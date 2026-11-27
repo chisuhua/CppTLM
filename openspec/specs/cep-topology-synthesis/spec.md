@@ -1,7 +1,8 @@
 # cep-topology-synthesis Specification
 
 ## Purpose
-TBD - created by archiving change cep-topology-synthesis. Update Purpose after archive.
+
+让「**协议声明（SSP）**」能产出**可运行的拓扑**：以「SSP × 拓扑模板」为输入，确定性地合成具体拓扑 JSON（bridge 绑定 + 协议相关字段填充）并提供一个由 SSP 表驱动的通用协议引擎，从而把「声明了一个协议」与「跑起来一个仿真」之间的链路补上前半段。本能力只覆盖**形态与引用闭环**（⛔ 零时序 / ⛔ 零瞬态态生成），且 ⛔ 不声称可替代既有的手写协议引擎（出站响应策略不可由声明面表达）。
 
 ## Requirements
 
