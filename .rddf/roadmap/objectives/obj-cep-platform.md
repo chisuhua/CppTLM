@@ -471,7 +471,7 @@ phase-1~9 完成(2026-04 ~ 2027-02)后,**协议中立基线缺位**:
 
 ### 5.2 当前真实 baseline(2026-11-07 实测,per oracle B1)
 
-`openspec/changes/` 当前 **1 个 active**（实测,per `openspec list --json`；⇒ **当前 Proposed 并发 = 1/3**） —— ⛔ **本行不再承载逐次 KPI 变更的归档流水**（每次立项 / 归档 / slot 释放 / 暂存归档）：per 本节自述（`:476`）与**历史快照去向**（`:477`），那些流水**已由 §11 台账完整承载**（append-only）⇒ **删除不丢信息**（逐条可由台账 Entry 回查）
+`openspec/changes/` 当前 **0 个 active**（实测,per `openspec list --json`；⇒ **当前 Proposed 并发 = 0/3**） —— ⛔ **本行不再承载逐次 KPI 变更的归档流水**（每次立项 / 归档 / slot 释放 / 暂存归档）：per 本节自述（`:476`）与**历史快照去向**（`:477`），那些流水**已由 §11 台账完整承载**（append-only）⇒ **删除不丢信息**（逐条可由台账 Entry 回查）
 
 > **⚠️ 本节只承载「活口径」(当前实测值)** —— 逐次 KPI 变更的**归档流水**(每次立项 / 归档 / slot 释放 / 暂存归档)**不堆在本节** ⇒ 全部见 **§11 台账**(Entry #28 ~ #273 的 KPI 相关条目)。
 > **历史快照去向**:本节原先承载的 2026-10-20 三者暂存归档、2026-10-22 ~ 2026-11-07 的逐次 baseline 变更链,已由 §11 台账**完整承载**(append-only)⇒ **删除不丢信息**。
@@ -30220,3 +30220,43 @@ metis 的 6 节共 23 条具体 finding，**全部处置**并回填进 objective
 **⑦ 关联**
 
 `.rddf/reviews/cep-ssp-pipeline-rulings.md`（v2）· `.rddf/reviews/cep-ssp-pipeline-oracle.md` · objective `obj-cep-ssp-driven-pipeline`（§0.4 / §2 / §4.2~4.4 / §6~§8）· Entry #563（立项）· `ADR-CEP-24` / `-18` / `-12` / `-07` / `-00` / `-20` / `-06` · `protocol_engine_base.hh` · `cep_coherence_bundles_tlm.hh` · `event_alphabet.hh` · `instance_assembly_loader.hh` · `experimental/metrics.schema.json`
+
+
+### Entry #565 — 2026-11-27 [builder](**`cep-topology-synthesis` 归档** + 新 main spec 入 M1 冻结集 · 五步链授权 —— objective `obj-cep-ssp-driven-pipeline` 首个 change 关闭)
+
+**① 主题**：change `cep-topology-synthesis`（SYN-2）**AC 9/9 PASS** → `openspec archive` 完成 → 新 main spec `openspec/specs/cep-topology-synthesis/spec.md`（5 Requirements）**命中 `openspec/specs/cep-*/spec.md` glob** ⇒ 须走五步链入集。
+
+**② 归档路径与语义**
+
+| 项 | 值 |
+|---|---|
+| 归档路径 | `openspec/changes/archive/2026-11-27-cep-topology-synthesis/` |
+| 语义 | **✅ 已完成归档**（`openspec archive` · delta 5 Requirements **已合并**进 main spec）|
+| commit 区间 | `15aa504c`（P1）→ `89d8af93`（T2b）→ `3367eb19`（T2a）→ `3ad6686e`（T2c/T2d/T2e）→ `9a80b63c`（T2f）→ `288baa6c`（验收报告）|
+| 验收 | `.rddf/reviews/cep-topology-synthesis-verify.md` · **AC 9/9 PASS** · verifier 轮次 **1** |
+| 分流说明 | `rdd-verifier` skill **未启用**（`derive_status` 返回 `committed` ∉ `_ELIGIBLE_STATUSES`）⇒ **本地验收**；verdict cache 由验收报告誊写（`.rddf/state/verifier/.ac-verdict-cep-topology-synthesis.json`）|
+| ⚠️ P3 脚本 | `phase3_archive.sh` 报 `worktree not found` —— 本 change 走 **lightweight（main 上直做）** ⇒ 按「✅ 已完成归档」语义用 `openspec archive` 手工归档（与 P3 等价：合并 delta + 移入 archive + iteration 同步）|
+
+**③ 五步链（本 Entry = 步 1 的授权载体）**
+
+- 命中冻结面 = **新增 1**（`openspec/specs/cep-topology-synthesis/spec.md`）· 移出 0 · hash 变更 0
+- `artifact_count` **101 → 102** · `globs` **26 不变**（该件由既有 glob 命中）
+- 链条（⛔ 不得合并提交）：① 本 Entry → ② 产物 commit（归档移动 + 新 main spec）→ ③ `--update --authorized-by "Entry #565"` → ④ 清单**单独** commit → ⑤ 无参复验 `rc=0`
+
+**④ 本批的实质交付（一句话）**
+
+SSP 驱动的**协议引擎**（10 流全实现 · 按地址状态 · 注入式声明）· **声明式事件映射**（键集 == 载荷域全组合 ⇒ 纯数据查表 · 5 个固定红因）· **生成模板 + 生成器**（幂等 · 越权拒绝 · `fillable` 双向相等 · 原子写 · 旁挂 provenance · 6 个固定红因）· **入库示例**（装配闸 PASS）⇒ 「SSP → 拓扑 + 引擎」链路**就位**。
+
+**⑤ ⚠️ 三条必须随引用传播的边界（⛔ 不得读成「已完整可用」）**
+
+1. **引擎出厂不可用**：`ssp_event_maps.json` 是**空表** ⇒ 实测 `set_ssp_tables` 返回 `ok=0 · ready=0 · error_code=SSPENG-01`（`event_map 未登记该 ssp_id`）⇒ 真映射的**逐条转写**属 **SYN-3**。
+2. **AC-2 的「5 条非激活流」= 计数器 + 状态不变**（空实现）⇒ ⛔ 不得读成「10 流语义完整」。
+3. **⛔ 未闭合仿真回环**（一条命令 + 4 件套 + `protocol_path_msgs` + user-defined 实例 = **SYN-3**）；⛔ 未提供**新增 SSP 的通道**（= **SYN-1**）；⛔ 不可替代 6 个手写引擎；⛔ 零时序（属 S2）。
+
+**⑥ 计数面（须同步）**
+
+active **1 → 0**（KPI 活口径 8 处）· 归档 change 目录数 +1 · `test_cep_*.cc` 86 不变 · 闸族 58 不变。
+
+**⑦ 关联**
+
+objective `obj-cep-ssp-driven-pipeline` §4.2 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项授权）· `.rddf/reviews/cep-ssp-pipeline-rulings.md`（v2）· `.rddf/reviews/cep-topology-synthesis-verify.md` · `ADR-CEP-18` 决策 4 · `ADR-CEP-24` 决策 1.3 / 2.2 · `ADR-CEP-00` 决策 1
