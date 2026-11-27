@@ -9,6 +9,7 @@
 #include "tlm/cep/cohif_noc_bridge.hh"
 #include "tlm/cep/cohif_protocol_engine.hh"
 #include "tlm/cep/mesif_protocol_engine.hh"
+#include "tlm/cep/ssp_driven_protocol_engine.hh"
 #include "tlm/cep/tilelink_protocol_engine.hh"
 #include "tlm/coherent_xbar_tlm.hh"
 #include "tlm/cpu_tlm.hh"
@@ -136,6 +137,11 @@ namespace cpptlm {
        装载声明后 `set_route(...)` 注入(引擎不解析 JSON ⇒ 声明是唯一真源)。 */                        \
     REGISTER_CHSTREAM_BIDIRECTIONAL_NAMED("MesifProtocolEngine", tlm::cep::MesifProtocolEngine,                             \
                                           bundles::CohIfBundle, 2);                                                         \
+    /* change `cep-topology-synthesis`(SYN-2 · 台账 Entry #564):**SSP 驱动的通用协议引擎**。                              \
+       形态 = **1 个引擎类型 + 1 张声明式映射**(`ssp_event_maps.json`) ⇒ ⛔ **不是**代码生成;                                     \
+       声明由装配方**注入**(`set_ssp_tables(...)`,⛔ 引擎不读文件)。与既有 6 引擎同为 N=2。 */                                        \
+    REGISTER_CHSTREAM_BIDIRECTIONAL_NAMED("SspDrivenProtocolEngine", tlm::cep::SspDrivenProtocolEngine,       \
+                                          bundles::CohIfBundle, 2);                                           \
     /* B3b 推进项(per 台账 Entry #243):TileLink-C 的**真插件**引擎(短名                                        \
        `TileLinkProtocolEngine`)。 与 `MesifProtocolEngine` 同为 N=2 ⇒ JSON 侧可逐实例选择;⛔                                                    \
        引擎**不解析 JSON** (T3 映射事件语义由规约真源 `tilelink_state_spec.hh` 的                                                         \

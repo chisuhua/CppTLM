@@ -79,14 +79,14 @@ else
 fi
 
 # ── AC-8：引擎头文件集反向存在性（恰 5 个已登记引擎头）────────────────
-# ⚠️ 6 个 = 5 个**实例引擎** + 1 个 **CohIf Null 外壳**（`cohif_protocol_engine.hh`：
+# ⚠️ **7** 个 = 6 个**实例引擎** + 1 个 **CohIf Null 外壳**（`cohif_protocol_engine.hh`：
 #    NullProtocolEngine<2> 的可注册形态，⛔ 不承载任何协议语义 ⇒ 无实例、无 EngineTypeTraits 特化）。
 #    反向存在性的目的仍是「**出现新引擎即红**」⇒ 新增第 7 个文件必须同步更新本清单与声明面。
-EXPECTED_ENGINE_HEADERS="chi_rnf_protocol_engine.hh cohif_protocol_engine.hh mesif_protocol_engine.hh moesi_gpu_protocol_engine.hh tilelink_protocol_engine.hh ualink_protocol_engine.hh"
+EXPECTED_ENGINE_HEADERS="chi_rnf_protocol_engine.hh cohif_protocol_engine.hh mesif_protocol_engine.hh moesi_gpu_protocol_engine.hh ssp_driven_protocol_engine.hh tilelink_protocol_engine.hh ualink_protocol_engine.hh"
 ACTUAL_ENGINE_HEADERS=$(ls "$INC_DIR"/*_protocol_engine.hh 2>/dev/null | xargs -r -n1 basename | sort | tr '\n' ' ' | sed 's/ *$//')
 EXPECTED_SORTED=$(printf '%s\n' $EXPECTED_ENGINE_HEADERS | sort | tr '\n' ' ' | sed 's/ *$//')
 if [ "$ACTUAL_ENGINE_HEADERS" = "$EXPECTED_SORTED" ]; then
-    pass "AC-8 引擎头文件集恰为已登记的 6 个（5 实例引擎 + 1 Null 外壳）"
+    pass "AC-8 引擎头文件集恰为已登记的 7 个（6 实例引擎 + 1 Null 外壳）"
 else
     fail "engine-cap-new-engine-detected / engine-cap-engine-header-missing"
     echo "      实际: $ACTUAL_ENGINE_HEADERS"
