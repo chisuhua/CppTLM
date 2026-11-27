@@ -2,19 +2,15 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-11-26T21:16:12.414790+00:00",
+  "planner_complete_at": "2026-11-27T04:23:26.164567+00:00",
   "current_sprint": "sprint-2026-11",
-  "proposals_ready": [
-    "cep-ssp-batch2"
-  ],
+  "proposals_ready": [],
   "proposals_approved_count": 2,
   "features_active": [],
-  "awaiting_builder": [
-    "cep-ssp-batch2"
-  ],
-  "recommended_route": "complex",
+  "awaiting_builder": [],
+  "recommended_route": "none",
   "active_objectives": [
     "obj-cep-custom-protocol"
   ],
-  "note": "2026-11-27（第三轮）：批 ① `cep-ssp-cp-q1b-landing` 已实施 + 验收 + 归档（AC-1~AC-7 7/7 · 两处冻结面五步链完成 · commit 550d1d74）⇒ 批 ② `cep-ssp-batch2` 的**硬前置已解除**（improvement 自述：「不落它，本 change 的 ⑧ 装配集成在第一步就红」）⇒ 本轮起批 ②。\nrecommended_route=**complex**（⛔ 禁 dispatch-quick：批 ② 含 ⑨ 掩码格 **contract 面扩展** + ⑩ 实验 4 件套 runner 集成 + 可能的冻结面改动 ⇒ 必走完整 P0-P3）。\n⛔ **待裁（登记在台账 Entry #557 ⑥）**：批 ② 的 ⑨ 声称 `ssp.schema.json` 是「冻结面」，但实测 M1 清单**无**此件（批 ① 新建的 `ssp.schema.json` / `ssps.json` 均未入集）⇒ 掩码格形状可被静默改写 ⇒ 是否同批纳入 M1 冻结集 = architect 域裁决（另立 Entry + 五步链）。"
+  "note": "2026-11-27（第五轮 · P0 批收口）：批 ① `cep-ssp-cp-q1b-landing` 与批 ② `cep-ssp-batch2` **均已实施 + 验收 + 归档**（`openspec/changes/archive/2026-11-27-cep-ssp-batch2/` · AC 8/8 · 验收 `.rddf/reviews/cep-ssp-batch2-verify.md`）⇒ `awaiting_builder` **清空**、`proposals_ready` **清空**（此前仍指向已归档的 `cep-ssp-batch2` ⇒ `rddf guide` 误报「进入变更生成」）。\n本轮 P0 批（台账 Entry #560 / #561）已完成：\n· **Entry #560**（architect 裁定 + 五步链）：`ssp.schema.json` / `ssps.json` **入 M1 冻结集**（清单 98 → 100）· `ADR-CEP-24` 两则 append-only SU（关联 change 指针回填 + 冻结集裁决）· `cep-usage.md` §12.6 计数去固化。\n· **Entry #561**（P0 批）：① objective §6 **强制-3/4** 的载体漏项补建（`test/cep_custom_protocol_deferrals.json` + 闸 `scripts/test/cep_custom_protocol_deferral_check.sh` + 台账根表）⇒ **S1 绿 ⛔ 不再等于 objective 可结项**；② `include/tlm/cep/*.schema.json` **5/5 全在集**（补 2 份 · 清单 100 → 102）⇒ objective §5 的冻结面表述不再是假话。\n⛔ **下一入口（尚无提案）**：`obj-cep-custom-protocol` 的 **S2**（需先起草 `ADR-CEP-25`）或 **S3**（需先补 **MSD 前置缺件** ⇒ per §4.0 `CP-I-4` 判据**不立项**）⇒ 二者**均未到立项条件**，⛔ **不得**在无 ADR 的情况下开 change；可并行的小项 = `CP-W-1`（载体文本同步剩余 3 项）与**已登记的后续项**（`schema ↔ loader E1~E14` 一致性闸 · 4 份实例面数据件的冻结集 membership · 事件名对照面）。\n⏸ **待裁（architect 域）**：`ADR-CEP-25` 的取向（缩窄式 vs 重裁式；撞 `Entry #543` 归档裁决 + J-3/J-4 现状锁翻转）。"
 }

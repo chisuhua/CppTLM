@@ -166,7 +166,7 @@ S1（声明面）──► S3（生成器）──► S2（时序）的「仿真
 |---|---|---|
 | OpenSpec Proposed 并发 | **≤ 1**（本 objective 内）· 全仓 **≤ 3** | `docs/guide/cep-usage.md` |
 | 本 objective 的 change 数 | **`CP-I-2` / `CP-I-3` / `CP-I-4` 共 3 个**（`CP-I-1` 与 `CP-W-1` 不占 slot）| 串行 |
-| 冻结面 | `docs/adr/ADR-CEP-*.md` · `docs/architecture/cep/*.md` · `openspec/specs/cep-*` · `include/tlm/cep/*.schema.json` · `fabric.json` | 改动走五步链（`§12.6`）|
+| 冻结面 | `docs/adr/ADR-CEP-*.md` · `docs/architecture/cep/*.md` · `openspec/specs/cep-*` · `include/tlm/cep/*.schema.json`（**5/5 全在集** · Entry #561 补齐最后 2 份）· `fabric.json` · `ssps.json`（Entry #560 入集）| 改动走五步链（`§12.6`）· ⛔ **4 份实例面数据件**（`protocol_instances.json` / `collective_planes.json` / `perm_upgrades.json` / `sources.json`）**未**在集 ⇒ 独立裁决待落（`.rddf/reviews/cep-freeze-schema-class-ruling.md` ②）|
 | 新增 invariant | **0**（`ADR-CEP-24` §5 零新造；S2/S3 的 ADR 须各自声明）| — |
 
 ---
@@ -175,14 +175,15 @@ S1（声明面）──► S3（生成器）──► S2（时序）的「仿真
 
 | # | 判据 | 当前 |
 |:--:|---|---|
-| 必达-1 | §0.1 的 S1 判据（数据面 + 装配 + 实验 + V-24-2 逐格对账）| ⏳ 待 `CP-I-2` |
-| 必达-2 | `CP-Q-1a` 已裁（裁决记录存在）| ⏳ |
-| **强制-3** | ⭐ **S2 状态已登记**（`test/cep_custom_protocol_deferrals.json` 的 S2 条目 `status` ∈ {`achieved`, `not_achieved(reason)`, `actively_not_promised`}）| ⏳ 待建载体文件 |
-| **强制-4** | ⭐ **S3 状态已登记**（同上）| ⏳ |
+| 必达-1 | §0.1 的 S1 判据（数据面 + 装配 + 实验 + V-24-2 逐格对账）| ✅ **达成**（`CP-I-2` 批①+批② 已归档：`openspec/changes/archive/2026-11-26-cep-ssp-declaration/` · `2026-11-27-cep-ssp-cp-q1b-landing/` · `2026-11-27-cep-ssp-batch2/` · 验收 `.rddf/reviews/cep-ssp-batch2-verify.md` AC 8/8）|
+| 必达-2 | `CP-Q-1a` 已裁（裁决记录存在）| ✅（`.rddf/reviews/cep-CP-Q-1a-adjudication.md` · 2026-11-26 用户批准 R1~R4）|
+| **强制-3** | ⭐ **S2 状态已登记**（`test/cep_custom_protocol_deferrals.json` 的 S2 条目 `status` ∈ {`achieved`, `not_achieved(reason)`, `actively_not_promised`}）| ✅ **载体已建**（Entry #561 · `test/cep_custom_protocol_deferrals.json` + 闸 `scripts/test/cep_custom_protocol_deferral_check.sh` · ctest 注册）—— ⛔ **登记 ≠ 达成**：S2 当前 = `not_achieved`（`ADR-CEP-25` 未起草）|
+| **强制-4** | ⭐ **S3 状态已登记**（同上）| ✅ **载体已建**（同上）—— ⛔ **登记 ≠ 达成**：S3 当前 = `not_achieved`（`ADR-CEP-26` 未起草 + MSD 前置缺件 ⇒ per §4.0 `CP-I-4` 判据**不立项**）|
 | **强制-5** | ⭐ **终止/Pivot 的登记形态**：若 §8.2 触发，objective 状态写为 `terminated(<原因>)` 或 `pivoted(<收窄范围>)`，⛔ **不得**写「完成」 | ✅ 条款在 |
 | 表述纪律 | §0.2 三条禁令 + 解禁登记 | ✅ 已登记 |
 
 > ⚠️ **强制-3/4 是 DoD 分层「不开后门」的关键**：没有这两行，S1 一绿即可宣布 objective 成功（metis 指出的后门）⇒ 新增载体文件 `test/cep_custom_protocol_deferrals.json` + `scripts/test/cep_custom_protocol_deferral_check.sh`（形态照抄 `cep_b3b2_deferrals.json` + `cep_b3b2_deferral_check.sh`）**须在 `CP-I-1` 同批落**（零代码：纯登记 + 闸）。
+> ✅ **载体已落**（2026-11-27 · 台账 Entry #561）—— `CP-I-1`（`Entry #551`）的判据**未含**这条义务 ⇒ 漏项未被检出，**本批补建**（§6 强制-3/4 的条款与语义**逐字未动**，只补载体 + 回填「当前」列）。⚠️ 载体只登记「S2/S3 当前状态」，⛔ **登记 ≠ 达成** ⇒ S1 绿 ⛔ **不等于** objective 可结项（闸会逐阶段打印 `S2 = not_achieved ← 未达成`）。
 
 ---
 
@@ -276,6 +277,6 @@ S1（声明面）──► S3（生成器）──► S2（时序）的「仿真
 | 例外集扩展留痕 | `docs/adr/ADR-CEP-07A-06bis-artifact-disposition.md` SU 2026-11-26 |
 | gap 台账（缺口事实）| `.rddf/roadmap/cep-gen-family-gap-closure.md` |
 | 论文侧证据锚点 | `docs/research/oswald/paper-claims-index.md` |
-| **S2/S3 状态登记载体（待建）** | `test/cep_custom_protocol_deferrals.json` + `scripts/test/cep_custom_protocol_deferral_check.sh`（`CP-I-1` 同批落）|
+| **S2/S3 状态登记载体** | `test/cep_custom_protocol_deferrals.json` + `scripts/test/cep_custom_protocol_deferral_check.sh` + 台账根表 `test/cep_custom_protocol_ledger_redirect.json`（✅ **已建** · Entry #561 · 补 `CP-I-1` 漏项）|
 
 > **§11 = CEP 全域台账**：本 objective 的后续 Entry **一律追加到 `obj-cep-platform.md` §11**（该文件的 ⏸ 暂存归档语义**不封存 §11** —— §11 是 append-only 的授权记录真源，Entry #543 / #551 均落于归档后，形态一致）⇒ ⛔ 本文件不另立台账。
