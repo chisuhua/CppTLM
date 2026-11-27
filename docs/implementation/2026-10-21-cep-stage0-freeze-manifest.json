@@ -1,5 +1,5 @@
 {
-  "artifact_count": 101,
+  "artifact_count": 102,
   "artifacts": {
     "docs/adr/ADR-CEP-00-platform-charter-and-governance.md": "a12f8d915c3575230984ff281e5c439b90fa256b1a19975c638e71647aaaee27",
     "docs/adr/ADR-CEP-00A-real-source-anchor-map.md": "4db673d7d582ac6231c6b3fa26ff78ef02dbea4483261b3cfcd7f4403201bd26",
@@ -95,6 +95,7 @@
     "openspec/specs/cep-tilelink-runtime-engine/spec.md": "3ce492054c09e639e7d8fc042d8c3d53af953c43bd446682a0309bb1be9ace00",
     "openspec/specs/cep-tilelink-state-spec/spec.md": "72d3fc4689ebcd6a8529306cc55d1404883af2c5bfa9f73ad0f1e2838e1079e7",
     "openspec/specs/cep-tilelink-tree-manager/spec.md": "764a049d02c808ef3ea2eb257df39ba13b9da0daf969f8d923d65ff3988e723d",
+    "openspec/specs/cep-topology-synthesis/spec.md": "606888ee65b9edc0464885b5cc08be7d70ff4aa9481aab2b849f8ae243575c0d",
     "openspec/specs/cep-ualink-coherence-engine/spec.md": "24d76262d96a52779976a203a560bcc571220c1c5d42afb5bb28e4e7c16bec8e",
     "openspec/specs/cep-ualink-inc-state-spec/spec.md": "8cf8d85fa46dd32b2b789e234fd115a4bf9ddc71148f4129da1f43b8f7f7246a",
     "openspec/specs/cep-ualink-inc/spec.md": "c1d8df1399706de9b66bbfb404b3f73b668a41eb45b3e554d31eef9d7dd939c1",
@@ -103,10 +104,10 @@
     "tools/render_report.py": "10399fed7a991e0b40f7ba84bb49cd27447af00baf9ccf45f372fdb455515850",
     "tools/run_sweep.py": "e085081f0313de7a747b0062257f2b4a23cc7cbdc76fccd8e61f4993e12c3114"
   },
-  "authorized_by": "Entry #562",
+  "authorized_by": "Entry #565",
   "exclusions": [],
   "frozen_at": "2026-11-27",
-  "frozen_at_commit": "1ff456491a2beab339f2c312f958b361ad3aa440",
+  "frozen_at_commit": "e8a2b9f3afdef08acf8cc7892bcab8edc1a878ba",
   "globs": [
     "docs/adr/ADR-CEP-*.md",
     "docs/architecture/07-coherence-exploration-platform.md",
