@@ -29988,3 +29988,110 @@ num, body = max(hits, key=lambda h: int(h[0]))   # hits = 同时含本批 id 的
 **⑧ 关联**
 
 `obj-cep-custom-protocol` §5 / §6 / §11（**本 Entry 落盘后由 planner 收口回填**）· `ADR-CEP-24` SU 第五则 ③ 后续项 ① ② · Entry #56 B1'（入集判据先例）· Entry #539（architect 裁定 + 五步链的形态先例）· Entry #551（`CP-I-1` 判据载体 —— 本条即其漏项补建）· `.rddf/reviews/cep-freeze-schema-class-ruling.md`（architect 裁决）· `.rddf/reviews/cep-ssp-freeze-scope-ruling.md`（SU 第五则审稿报告）· `scripts/test/cep_b3b2_deferral_check.sh` + `test/cep_b3b2_deferrals.json`（形态先例）
+
+
+### Entry #562 — 2026-11-27 [planner](**B2 批** —— `ADR-CEP-24` 决策 4 **路径 A** 实施 + 实例面数据件 **membership 移出 2 / 新增 1** + CP-W-1 三项 + `[IAG-10]` 一致性闸 + ADR SU · 一次五步链)
+
+**① 架构依据（3 裁决 + 2 oracle 记录 · 全部已落盘）**
+
+| 产出 | 内容 |
+|---|---|
+| `.rddf/reviews/cep-refkind-userdefined-ruling.md` | 决策 4 的**落点**（用户裁决 = **路径 A**）：「显式声明用户自定义」的机器落点 = **SSP 声明面的协议级字段**（候选③）+ `RefKind` 第 4 档；A1~A7 七步 + 代价 + 表述纪律 |
+| `.rddf/reviews/cep-ssp-taxonomy-test-audit.md` | **三项审计**（协议种类类型完整性 ❌ 不完整 · 单测完备性 ⚠️ 4 处判别力缺口 · 典型协议 E2E ❌ 1/6 族）+ 缺陷清单 **D-1**（真缺陷 · 已复现）~ **D-7** |
+| `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md` | 4 份实例面数据件的 **membership 逐件裁定**（含**修正本会话此前 2 处判断**）|
+| `.rddf/reviews/cep-ssp-taxonomy-test-audit-oracle.md` · `.../cep-refkind-userdefined-oracle.md` | oracle 1 轮（判定 **`APPROVE`** · 4 处执行前必改 + 中 3 条 + 低 1 条 · **全部已处置**）|
+
+**② 授权范围（A1~A7 · 逐条精确落点 · builder 执行）**
+
+| 步 | 落点 | 内容 | 冻结面 |
+|:--:|---|---|---|
+| **A1** | `include/tlm/cep/source_registry.hh:28-32` | `RefKind` 增第 4 档 **`UserDefined = 3`**（⛔ 不计入 `Direct` · ⛔ 不计入 `B3b` · ⛔ **不改**既有三档语义）| ❌ 非冻结面 |
+| **A2** | 同头 | 增**显式**解析入口 `resolve_explicit(id, declared_user_defined)`：未登记 **且** 显式声明 ⇒ `{kind = UserDefined, registered = false}`（**取代**「未登记 ⇒ 隐式 `RepoDerived`」的伪装）；未登记且未声明 ⇒ **仍** `RepoDerived`（既有 fail-closed 语义**零失效**）；已登记 ⇒ 仍按登记的档（逐格可挂既有三档 · `ADR-CEP-24:117`）| ❌ |
+| **A3** | `include/tlm/cep/ssp.schema.json` | SSP **协议级**增可选字段 `source`（值域**恰 1**：`user_defined`）⇒ 声明「**本协议的出处 = 用户自创**」；**未出现** = 有外部来源（⛔ 不许「省略即用户自定义」）；⚠️ 语义**只管协议出处** ⇒ ⛔ 不得读成「全格统一挂 `UserDefined`」。**同批**补「`states` 数 ≤ 64」（B1 的 E16 措辞缺口）| ✅ **在集** ⇒ 五步链 |
+| **A4** | `include/tlm/cep/ssp_loader.hh` | 新红因 **E15①**：`source` 值域外 ⇒ 红。⛔ **E15② 不实现**（`basis.ref` 字段不存在 ⇒ 永不可达 ⇒ 写了即死代码）⇒ 只在 schema 注释 + ADR SU 登记为「**前向守卫**：待 `ref` 字段引入时生效」| ❌ |
+| **A5** | `source_registry.hh` + `test/test_cep_source_registry.cc:157-167` | `kind_name` 补 `UserDefined` case（现 `switch` 无 `default` ⇒ 返回 `""` ⇒ **报错信息误导**）；⚠️ **⛔ 不改 `sources.json` 内容**（⛔ 不新增条目 —— 用户自创协议**无外部来源可登记**）⇒ 「`kind` 值域」的载体 = enum + `kind_name` + 测试映射，**不在** JSON 里 | `sources.json` ✅ **在集**（membership 新增 1）· 其余 ❌ |
+| **A6** | `openspec/specs/cep-refkind-coverage/spec.md` + `openspec/specs/cep-basis-source-kind/spec.md` | 文本 3 档 → **4 档** + 第 4 档的计数语义（⛔ 不计入 Direct / ⛔ 不计入 B3b）+ 「未登记 id 仍 fail-closed」**逐字保留** + **G-10** 一句话（`basis_kind` = 证据强度轴 · `RefKind` = 来源类型轴 · **两轴正交**）| ✅ **在集** ⇒ 五步链 |
+| **A7** | `docs/adr/ADR-CEP-24-*.md` 文末 | **append-only SU**（3 项内容，见 ⑧）| ✅ **在集** ⇒ 五步链 |
+
+**③ 移出声明行（⚠️ 五步链 C-1b 硬要求 · 须**逐字**含在本 Entry 正文内）**
+
+```
+- 冻结面移出 `include/tlm/cep/collective_planes.schema.json`:与 `ADR-CEP-01` 自带冻结前置冲突（`registered_regions` 无实例归属键 · 前置未满足）
+- 冻结面移出 `include/tlm/cep/perm_upgrades.schema.json`:与 `ADR-CEP-12` SU 2026-11-26 决策 ①「诞生即不冻结」逐字冲突
+```
+
+> ⚠️ 声明行**格式严格**（per `cep_freeze_check.sh` 的 `DECL_OUT_RE`）：`- 冻结面移出 \`<相对路径>\`:<理由>`；须在**本 Entry 的 `### Entry #562` 段内** · 路径形态合法（无尖括号/空格、含 `/`）· 且该路径**在本次 `removed` 集内** ⇒ 三者缺一 ⇒ **声明不生效**（fail-safe）⇒ **移出会被闸拒绝**。⛔ **不得**用「正文提及该路径」当授权。
+
+**④ membership 逐件裁定（4 份实例面数据件 · per `cep-instance-plane-freeze-membership-ruling.md`）**
+
+| 件 | 裁定 | 理由 |
+|---|---|---|
+| `include/tlm/cep/sources.json` | ⭐ **新增入集** | SRK-03 **内容级消费**（`test_cep_source_registry.cc:148-175` 逐条比对）+ `cep_source_effect_check.sh` ⇒ 静默改它**翻转来源登记 verdict**（Entry #56 B1' 判据）|
+| `include/tlm/cep/protocol_instances.json` | ⛔ 维持不冻 | 其 `status` 是**本仓权威字段**且**每个协议实现落地就翻转** ⇒ 整文件冻结 ⇒ 每次实现落地都走授权链（成本真实）⇒ 镜像域（12 键）若要保护应**分字段/分文件**（属 §8 F3）|
+| `include/tlm/cep/collective_planes.json` + schema | ⛔ 维持不冻 + **schema 移出** | 自带**冻结前置未满足**（`registered_regions` 无实例归属键 ⇒ 须先加 `owner_instance` 键）|
+| `include/tlm/cep/perm_upgrades.json` + schema | ⛔ 维持不冻 + **schema 移出** | **`ADR-CEP-12` SU 2026-11-26 决策 ① 逐字「诞生即不冻结」** |
+
+⚠️ **本条同时修正 Entry #561 ⑤.1 的登记**（⛔ 不改前条正文 ⇒ 以本条为准）：#561 记「4 份待独立裁决」⇒ 本条**逐件裁定完毕**；且**纠正本会话此前两处判断**：① #561 的 B 批冻结了 2 件与已签批口径/前置冲突的 schema ⇒ **本批移出**；② 「实例面装配件 = 例行实验操作的数据」的频率口径**表述不精确** ⇒ 逐件精确化（`protocol_instances.json` 频率论**成立**，其余三件是**声明注册表**）。
+
+**⑤ CP-W-1 三项（本批一次性做完 · 避免「注释说四档、代码只有三档」）**
+
+| # | 项 | 动作 |
+|:--:|---|---|
+| ① | `source_registry.hh:13` + `:27-28` 注释（「三档」→ 四档）| ✅ 本批改（随 A1）|
+| ② | `include/tlm/cep/AGENTS.md:41` 铁律 2（三类 → 四类允许面）| ✅ **实测已是四类**（含「SSP 声明面数据文件（**第四类**）」）⇒ **只需核对**，⛔ 无需改 |
+| ③ | `cep_refkind_coverage` / `cep_basis_source_kind` 两 spec 文本 | ✅ 本批改（= A6）|
+
+**⑥ `[IAG-10]` 一致性闸（决策 4 的**具名任务** · oracle 建议 ④）**
+
+**为何必需**：不做 ⇒ 决策 4 的保证链在「**未声明** `source` 的用户协议」侧留口（`family = user-defined` + 声明面无 `source` ⇒ 仍走隐式 `RepoDerived`）⇒ ⛔ 不得只做「声明」不做「交叉校验」。
+**形态**：装配闸第 **⑧** 维 —— 实例 `family == user-defined` ⇔ 该 SSP 的 `source == user_defined`（**双向**）⇒ 不一致 ⇒ 红。载体：`include/tlm/cep/instance_assembly_gate.hh`（`ssps_doc` **已在** `[IAG-09]` 使用 ⇒ ⛔ 无需新增入参）· 正控 + 反控 fixture。
+
+**⑦ ADR SU 的 3 项内容（A7）**
+
+1. **决策 4 的落点** = ③（SSP 声明面协议级字段）+ A1~A6（逐条登记）；
+2. ⭐ **V-24-7 判据重锚**（⛔ 不只翻状态）：现判据按注册表/载体模型书写（「移除一个 `UserDefined` id ⇒ 必红；`note` 置空 ⇒ 必红」）⇒ 路径 A 下**不新增** `sources.json` 条目、SSP 面**无** `note` 字段 ⇒ **不可原样沿用** ⇒ 新判据 = 「移除**被实例引用**的 user SSP id ⇒ `[IAG-09]` 红」+「`source` 值域外 ⇒ `E15①` 红」；
+3. ⭐ **决策 2.3 的 SSP 面口径澄清**（审计 D-7）：ADR 逐字把 loader 校验深度写成「形态 + 引用闭环（… **`Basis.ref` id** …）」⇒ 但 SSP 面**无 `ref` 字段**（批① D-3）⇒ 以 SU 声明「SSP 面的『引用闭环』= 状态 / 事件 / perm / flow 四项，⛔ 不含 `Basis.ref`」；
+4. ④⓪ 边际条款的**逐件精确化**（append-only ⇒ 追加，不改前则正文）：「自带/ADR 口径优先 ⇒ 其次 B1'（内容级消费）⇒ 最后频率（仅 `protocol_instances.json` 成立）」。
+
+**⑧ 五步链预期（⛔ 不得合并提交）**
+
+| 项 | 预期 |
+|---|---|
+| 新增 | **1**（`sources.json`）|
+| 移出 | **2**（上两件 schema）|
+| hash 变更 | **4**（`ssp.schema.json` 1 + 2 份 main spec + `ADR-CEP-24` 1）|
+| `artifact_count` | **102 → 101** |
+| `globs` | **27 → 26** |
+
+链条：① 本 Entry（授权 + ③ 移出声明行）② 产物 commit ③ `--update --authorized-by "Entry #562"` ④ 清单**单独** commit ⑤ 无参复验 `rc=0`。
+
+**⑨ 验收判据**
+
+| # | 判据 | 载体 |
+|:--:|---|---|
+| 机检 ① | **A1/A2**：第 4 档存在 + `resolve_explicit` 的三条语义（显式未登记 ⇒ `UserDefined` · 未声明未登记 ⇒ 仍 `RepoDerived` · 已登记 ⇒ 仍登记档）各有正例 + 反例 | 新增/扩展 `test_cep_source_registry.cc` |
+| 机检 ② | **A3/A4**：`source` 值域外 ⇒ **E15①** 红（反向 fixture）；合法 `source: user_defined` ⇒ loader 绿（正控）；既有 2 个内置 SSP **零改动**仍合法 | `test_cep_ssp_runtime.cc` / `test_cep_ssp_declaration.cc` |
+| 机检 ③ | **A5**：`kind_name(UserDefined) == "user_defined"`；`sources.json` 内容**逐字未变**（⛔ 无新条目）| `test_cep_source_registry.cc` + `git diff` |
+| 机检 ④ | **A6**：两 spec 含第 4 档语义 + 「未登记仍 fail-closed」逐字保留 + **G-10** 正交说明；`openspec validate --specs --strict` 不新增红 | `grep` + `openspec validate` |
+| 机检 ⑤ | **A7**：ADR SU 含 ⑦ 的 4 项内容；**正文 §1~§9 与既有 3 则 SU 逐字未变**（`git diff --numstat` 删除列 = 0）；V-24-7 判据**已重锚** | `git diff --numstat` + 阅读 |
+| 机检 ⑥ | **`[IAG-10]`**：双向一致性（`family`⇔`source`）正控 + **双向反控**（family=user-defined 但 source 缺 ⇒ 红 · source=user_defined 但 family 非 user-defined ⇒ 红）| 装配闸测试 |
+| 机检 ⑦ | **membership**：移出 2 件 + 新增 1 件 ⇒ `artifact_count == 101` · `globs == 26` · 移出件**不在** `artifacts` | 读 manifest |
+| 机检 ⑧ | **反向判别力**：移出件若未在本 Entry 声明行登记 ⇒ `--update` **拒绝写盘**（清单未被改）| 临时改 Entry 文本副本 + `--update` |
+| 机检 ⑨ | 全量回归：`[cep]` 全绿 · `ctest` 全绿 · 全部 `cep_*.sh` 全绿 · 文档/注册闸全绿 · `cep_freeze_check` 无参 rc=0 | 逐个跑 |
+
+**⑩ 变更形态**
+
+⛔ **0 新 capability** · ⛔ **0 新 invariant** · ⛔ **不改实例面 14 属性**（ADR 决策 2 的冻结面）⇒ **不占 OpenSpec Proposed KPI slot**（活口径维持 **active 0 / KPI 0/3**）· ⛔ **不开 openspec change**（治理面/契约面同步，沿 Entry #539 / #561 先例）。
+⚠️ **B1 已先行落地**（`cc097713` · D-1 掩码 8 位截断修复 · 零冻结面）⇒ 本批**不含** B1 的代码。
+
+**⑪ ⛔ 本批不做**
+
+1. ⛔ **不实现 E15②**（永不可达 ⇒ 死代码）⇒ 只在 schema 注释 + ADR SU 登记为前向守卫；
+2. ⛔ **不改 `sources.json` 内容**（⛔ 不新增条目）；
+3. ⛔ **不**做审计 **D-2**（掩码命名 vs 集合语义）/ **D-3**（`architect_approval` 只校验非空）/ **D-4**（协议族标记）/ **D-5**（多体裁）/ **D-7**（D-7 由 A7 的第 3 项**一并对齐** ⇒ 算已做）；
+4. ⛔ **不**做 **G-9**（掩码位序耦合）/ **G-10** 的闸（G-10 的**文档部分**在 A6，闸部分归 F3）；
+5. ⛔ **不**做 **B3/B4**（G-6 私有事件正例 · G-7 perm 口径 · 掩码协议 E2E · **user-defined 实例的 4 件套 E2E**）—— B4 是「用户自定义协议」端到端证据的**唯一缺口**，⛔ 但需装配面配合 ⇒ 另立批次。
+
+**⑫ 关联**
+
+`.rddf/reviews/cep-refkind-userdefined-ruling.md` · `.rddf/reviews/cep-ssp-taxonomy-test-audit.md` · `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md` · `.rddf/reviews/cep-ssp-taxonomy-test-audit-oracle.md` · `ADR-CEP-24` 决策 4（`:113-121` · 自我澄清 `:117`）/ V-24-7（`:222`）/ 决策 2.3（`:101`）· `ADR-CEP-12` SU(2026-11-26) 决策 ① · `Entry #561`（本条修正其 ⑤.1 登记）· `Entry #560`（上一批）· B1 = `cc097713`
