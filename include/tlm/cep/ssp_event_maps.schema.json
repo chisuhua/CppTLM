@@ -1,0 +1,41 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://cpptlm.local/schemas/ssp_event_maps.schema.json",
+  "title": "CEP SSP event map (cep-ssp-event-maps/v1)",
+  "description": "「回调 → SSP 事件」的声明式映射。⚠️ 键集 = 该 flow 的**载荷域全组合**（⛔ 无通配符 / ⛔ 无优先级 / ⛔ 无默认分支）⇒ 退化为全函数查表（⛔ 不是 DSL，per ADR-CEP-24 决策 1.3）。本 schema 只表达**形状**；键集完备性 / 引用闭环 / flow 一致性 / 私有事件必映射 由 `include/tlm/cep/ssp_event_map_loader.hh` 的 `check_event_map()` 判定（红因 SSPENG-01..05），⛔ 本 schema 不重复实现。",
+  "type": "object",
+  "required": ["schema", "maps"],
+  "additionalProperties": true,
+  "properties": {
+    "schema": {
+      "const": "cep-ssp-event-maps/v1"
+    },
+    "_note": {
+      "type": "string"
+    },
+    "maps": {
+      "type": "object",
+      "description": "键 = 已登记的 `ssp_id`（须出现在 SSP 声明面的 `ssps[].id`）。",
+      "additionalProperties": {
+        "type": "object",
+        "description": "键 = flow，只收 5 条跨 Stub↔PE 边界的流。",
+        "propertyNames": {
+          "enum": ["request", "completion", "snoop", "snoop_resp", "writeback"]
+        },
+        "additionalProperties": {
+          "type": "object",
+          "description": "键 = 该 flow 的载荷取值（全组合）；值 = 事件名 / 事件名数组 / 空数组。",
+          "additionalProperties": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
