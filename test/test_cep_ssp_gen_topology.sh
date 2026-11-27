@@ -173,6 +173,34 @@ else
     ng "G13 入库示例已漂移 —— 跑 tools/ssp_gen_topology.py 重新生成"
 fi
 
+# ── G14 AC-9 表述纪律**字面扫描**（⚠️ 只扫**产物文件**；⛔ 不扫 change 文档 —— 它们引用禁令原文）──
+#   禁令（任一出现即红）：生成了插件代码 · 可替代 6 个手写引擎 · 协议语义已验证 · 时序已建 ·
+#                        拓扑设计真源 · 闭合了仿真回环
+#   ⚠️ 排除**禁令语境的同一行**（含 `⛔` / `不得` / `SHALL NOT`）—— 那是「禁止表述」而不是「作出了该表述」
+PRODUCTS=(
+    "include/tlm/cep/ssp_driven_protocol_engine.hh"
+    "include/tlm/cep/ssp_event_maps.json"
+    "include/tlm/cep/ssp_event_maps.schema.json"
+    "tools/ssp_gen_topology.py"
+    "configs/cep_templates/minimal_ssp_soc.template.json"
+    "configs/cep_ssp_soc_minimal.json"
+    "configs/cep_ssp_soc_minimal.json.provenance.json"
+    "$OUT"
+    "$OUT.provenance.json"
+)
+_hits=""
+for f in "${PRODUCTS[@]}"; do
+    [ -f "$f" ] || continue
+    h="$(grep -nE '生成了插件代码|可替代 *6 *个手写引擎|可替代手写引擎|协议语义已验证|时序已建|拓扑设计真源|闭合了仿真回环' "$f" \
+         | grep -vE '⛔|不得|SHALL NOT' || true)"
+    [ -n "$h" ] && _hits="${_hits}${f}: ${h}"
+done
+if [ -z "$_hits" ]; then
+    ok "G14 AC-9 表述纪律：产物文件零禁词（禁令语境已排除）"
+else
+    ng "G14 AC-9 出现禁表述: ${_hits}"
+fi
+
 echo
 echo "  ── 通过 $pass · 失败 $fail ──"
 [ "$fail" -eq 0 ] || exit 1
