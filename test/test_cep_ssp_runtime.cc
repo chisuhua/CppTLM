@@ -9,6 +9,12 @@
 //        `kTransitions` **逐位**相等（转置对齐:手写面 [event][state] ↔ SSP [state][event]）
 //      · 反向 fixture:JSON 侧改一位 ⇒ 与手写面不等（判别力见证）
 //   ⑦ functional-only 解释器 —— 状态迁移 + perm 投影 + **洞命中违例计数**
+//   ★ 2026-11-27(审计 D-1 / G-5 / G-8 · B1 批):**掩码位宽边界**
+//      · 掩码位宽曾为 **8 位**(解释器 `std::uint8_t` 收 `target_mask`)⇒ states ≥ 9 的协议
+//        其**合法**掩码格被**静默截断** ⇒ 运行期误判为「洞命中」(实验判「不可判」)
+//      · 修法:位宽改 **64 位**(与 loader 的 `unsigned long long` 对齐)+ 防御性钳位
+//        + loader 显式拒 `states > 64`(红因 **E16**)
+//      · 本节用例 = **判别力见证**(修前红 / 修后绿)
 //
 // ⚠️ **零时序**:解释器输出结构**不承载**任何时长 / 延迟 / hop（属 S2 `ADR-CEP-25`）。
 //
@@ -38,6 +44,61 @@ nlohmann::json load_ssps_doc() {
     nlohmann::json j;
     in >> j;
     return j;
+}
+
+/// 合成一份 **N 态**的 SSP 声明（单事件 · 单掩码格）—— 用于掩码**位宽边界**用例。
+/// ⚠️ 掩码位 `bit i` 对应 `states[i]`（**声明顺序**）⇒ 测第 9 位即需 N ≥ 9。
+nlohmann::json synth_ssp(std::size_t nstates, unsigned long long mask) {
+    nlohmann::json states = nlohmann::json::array();
+    nlohmann::json perm = nlohmann::json::array();
+    for (std::size_t i = 0; i < nstates; ++i) {
+        states.push_back("S" + std::to_string(i));
+        perm.push_back("none");
+    }
+    nlohmann::json events = nlohmann::json::array();
+    nlohmann::json ev = nlohmann::json::object();
+    ev["name"] = "Ev";
+    ev["anchor"] = "ReadShared";
+    events.push_back(ev);
+
+    nlohmann::json transition = nlohmann::json::array();
+    nlohmann::json basis_kind = nlohmann::json::array();
+    nlohmann::json basis_pending = nlohmann::json::array();
+    for (std::size_t i = 0; i < nstates; ++i) {
+        nlohmann::json row = nlohmann::json::array();
+        nlohmann::json cell = nlohmann::json::object();
+        cell["target_mask"] = mask;
+        row.push_back(cell);
+        transition.push_back(row);
+        nlohmann::json brow = nlohmann::json::array();
+        nlohmann::json prow = nlohmann::json::array();
+        brow.push_back("primary");
+        prow.push_back(false);
+        basis_kind.push_back(brow);
+        basis_pending.push_back(prow);
+    }
+    nlohmann::json proj_kind = nlohmann::json::array();
+    nlohmann::json proj_pending = nlohmann::json::array();
+    for (std::size_t i = 0; i < nstates; ++i) {
+        proj_kind.push_back("primary");
+        proj_pending.push_back(false);
+    }
+
+    nlohmann::json s = nlohmann::json::object();
+    s["id"] = "synth_ssp";
+    s["states"] = states;
+    s["events"] = events;
+    s["transition"] = transition;
+    s["perm"] = perm;
+    s["basis_kind"] = basis_kind;
+    s["basis_pending"] = basis_pending;
+    s["basis_projection_kind"] = proj_kind;
+    s["basis_projection_pending"] = proj_pending;
+
+    nlohmann::json doc = nlohmann::json::object();
+    doc["schema"] = "cep-ssp-declaration/v1";
+    doc["ssps"] = nlohmann::json::array({s});
+    return doc;
 }
 
 const nlohmann::json& find_ssp(const nlohmann::json& doc, const std::string& id) {
@@ -163,6 +224,62 @@ TEST_CASE("[cep][ssp][mask] V-24-2 两形态反向:JSON 侧改一位 ⇒ 与手�
     const auto& cell = TileLinkStateSpec::kTransitions[0][0];  // Cap × Nothing
     REQUIRE(doc["ssps"][1]["transition"][0][0].at("target_mask").get<int>() !=
             static_cast<int>(cell.target_mask));
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// ★ 掩码位宽边界（审计 D-1 / G-5 / G-8 · B1 批 · 判别力见证）
+// ══════════════════════════════════════════════════════════════════════════
+
+TEST_CASE("[cep][ssp][mask] 掩码第 9 位可寻址(9 态)⇒ 解释命中 states[8] 而非洞命中",
+          "[cep][ssp][mask]") {
+    // ⚠️ **修前**(解释器用 `std::uint8_t` 收 mask):bit 8 被截断 ⇒ 命中不到 states[8]
+    //    ⇒ 走「洞命中」分支 ⇒ target_state 空 + violation_count=1 + judgeable=false
+    // ⇒ 本用例即**判别力见证**。
+    const auto doc = synth_ssp(9, 1ULL << 8);   // 只有 bit 8 置位 ⇒ 目标 = states[8]
+
+    // ① loader 侧：位宽 9 ≤ states 数 9 ⇒ **合法**（不红）
+    const auto chk = ssp::check_ssp_document(doc);
+    REQUIRE(chk.ok);
+    REQUIRE(chk.code.empty());
+
+    // ② 解释侧：**必须**命中 states[8]（⛔ 不得是洞命中）
+    const auto r = ssp::interpret_ssp(doc, "synth_ssp", "S0", std::vector<std::string>{"Ev"});
+    REQUIRE(r.ok);
+    REQUIRE(r.steps.size() == 1u);
+    REQUIRE(r.steps[0].source_state == "S0");
+    REQUIRE(r.steps[0].target_state == "S8");
+    REQUIRE(r.violation_count == 0u);
+    REQUIRE(r.judgeable);
+
+    // ③ 步级掩码记录**不截断**（8 位时此处会是 0）
+    REQUIRE(r.masks.size() == 1u);
+    REQUIRE(r.masks[0] == (1ULL << 8));
+}
+
+TEST_CASE("[cep][ssp][mask] states > 64 ⇒ loader 红 E16(掩码位宽不可表达)",
+          "[cep][ssp][mask]") {
+    // 65 态 ⇒ 掩码(64 位)无法寻址 states[64] ⇒ 整份声明**被拒**
+    // ⇒ ⛔ 不静默「只让前 64 个可达」（那会让合法声明在运行期被误判为洞命中）
+    const auto doc = synth_ssp(65, 1ULL << 8);
+    const auto chk = ssp::check_ssp_document(doc);
+    REQUIRE_FALSE(chk.ok);
+    REQUIRE(chk.code == "E16");
+
+    // 边界正控：恰好 64 态 ⇒ 合法
+    const auto doc64 = synth_ssp(64, 1ULL << 8);
+    REQUIRE(ssp::check_ssp_document(doc64).ok);
+}
+
+TEST_CASE("[cep][ssp][mask] 掩码位宽边界:8 位以内仍逐位一致(回归)",
+          "[cep][ssp][mask]") {
+    // 3 态 + bit 2（既有内置形态的量级）⇒ 修前修后**都**绿 ⇒ 零回归
+    const auto doc = synth_ssp(3, 0b100ULL);
+    REQUIRE(ssp::check_ssp_document(doc).ok);
+    const auto r = ssp::interpret_ssp(doc, "synth_ssp", "S0", std::vector<std::string>{"Ev"});
+    REQUIRE(r.ok);
+    REQUIRE(r.steps[0].target_state == "S2");
+    REQUIRE(r.violation_count == 0u);
+    REQUIRE(r.judgeable);
 }
 
 // ══════════════════════════════════════════════════════════════════════════

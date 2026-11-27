@@ -17,6 +17,7 @@
 //   E12 basis_projection_* 维度 != states
 //   E13 transition **全为空洞**（退化 SSP · ADR-CEP-24 §4 边界 E1）
 //   E14 transition **掩码格**非法（缺 target_mask / 带多余键 / 非整数 / 越位宽）
+//   E16 `states` 数 > 64 ⇒ 掩码位宽**不可表达**(2026-11-27 · 审计 D-1/G-8)
 //
 // ⛔ 本头**不**含协议名（通用层 · 铁律 2）；协议名只允许出现在**数据**（`ssps.json`）。
 //
@@ -25,6 +26,8 @@
 //   ② `null`   —— **空洞**（运行期事件落此 ⇒ 违例计数 + 该次实验判「不可判」）
 //   ③ `object` —— **掩码**形态 `{target_mask}`（目标为**集合** —— 源不定 ⇒ 目标非单值）
 //   ⚠️ 掩码的 bit i 对应 `states[i]`（**声明顺序**）；位宽上限 = states 数（E14 校验）。
+//   ⚠️ **states 数上界 = 64**(E16):掩码是 **64 位**整数 ⇒ states > 64 时后段 state
+//      **不可用掩码寻址** ⇒ 整份声明被拒(⛔ 不静默只让前 64 个可达)。
 //   ⚠️ 掩码形**只表达目标集合** ⇒ ⛔ 不承载时序 / hop（属 S2 `ADR-CEP-25`）。
 //
 // 作者：CppTLM Team / 日期：2026-11-26
@@ -145,6 +148,13 @@ namespace tlm::cep::ssp {
                 }
             }
             const std::size_t ne = evnames.size();
+
+            // E16（2026-11-27 · 审计 D-1/G-8）：`states` 数 > 64 ⇒ 掩码位宽不可表达
+            //   ⚠️ 掩码是 **64 位**整数 ⇒ states > 64 时 `states[64..]` 不可寻址 ⇒
+            //   整份声明**被拒**（⛔ 不静默只让前 64 个可达 —— 那会让「合法声明」在运行期
+            //   被误判为「洞命中」，即审计 D-1 的原始症状）。
+            if (ns > 64)
+                return detail::fail("E16", sid + ": states 数 > 64 ⇒ 掩码位宽不可表达");
 
             // E5 / E6 transition
             if (!ssp.contains("transition") || !ssp["transition"].is_array() ||

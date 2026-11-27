@@ -48,12 +48,18 @@ namespace tlm::cep::ssp {
         bool ok = false;              ///< 形态层是否**可解释**（⛔ 洞命中**不**影响本项）
         std::string error;            ///< 形态错误说明（起始态 / 事件不存在 · SSP 未登记）
         std::vector<SspStep> steps;   ///< 逐步结果（⛔ 无时长字段）
-        std::vector<std::uint8_t> masks;  ///< 逐步的目标掩码（0 = 单目标形态）
+        std::vector<std::uint64_t> masks;  ///< 逐步的目标掩码（0 = 单目标形态）
         std::size_t violation_count = 0;  ///< **洞命中次数**（⛔ 不静默跳过 · ⛔ 不 panic）
         bool judgeable = true;        ///< 洞命中 ⇒ false ⇒ 该次实验判「**不可判**」
     };
 
     /// functional-only 解释:SSP 声明表 → 状态迁移 + perm 投影。
+    ///
+    /// ⚠️ **入参前置条件(2026-11-27 · 审计 G-11)**:本函数**不**做形态/引用闭环校验 ——
+    ///    正常路径应由 `ssp_loader.hh` 的 `check_ssp_document()` **先**校验(⇒ E1~E16 全绿)
+    ///    再交本函数;⚠️ emit 测试等调用方**可绕过** loader 直接构造 JSON ⇒
+    ///    本函数只做**解释期**防护(掩码位宽钳位 · 目标态存在性)⇒
+    ///    **未经 loader 校验的声明不获得 loader 的 fail-closed 保证**。
     ///
     /// @param doc        SSP 声明面文档（`ssps.json` 解析结果）
     /// @param ssp_id     要解释的 SSP id（须在 `doc["ssps"]` 中已登记）
@@ -124,7 +130,7 @@ namespace tlm::cep::ssp {
 
             const std::string src_name = states[cur];
             std::string tgt_name;
-            std::uint8_t mask = 0;
+            std::uint64_t mask = 0;
 
             const auto& cell = transition[cur][ei];
             if (cell.is_string()) {
@@ -132,10 +138,17 @@ namespace tlm::cep::ssp {
                 tgt_name = cell.get<std::string>();
             } else if (cell.is_object()) {
                 // ② 掩码形态(目标为**集合**)—— 取声明顺序首个命中位
-                mask = cell.value("target_mask", static_cast<std::uint8_t>(0));
+                //    ⚠️ 2026-11-27(审计 D-1 · per oracle):位宽**原为 8 位**(`std::uint8_t`)
+                //       ⇒ states ≥ 9 的协议其**合法**掩码格被**静默截断** ⇒ 误判为「洞命中」。
+                //       ⇒ 位宽改 **64 位**,与 loader 的 `unsigned long long` 对齐
+                //       (loader 位宽上限 = states 数,且 states 数 > 64 由 **E16** 拒 ⇒ 见 `ssp_loader.hh`)。
+                mask = cell.value("target_mask", static_cast<std::uint64_t>(0));
                 bool hit = false;
-                for (std::size_t k = 0; k < states.size(); ++k) {
-                    const std::uint8_t bit = static_cast<std::uint8_t>(1u << k);
+                // ⚠️ **防御性钳位**:本函数**不经 loader** 校验(emit 测试直接调用)⇒
+                //    `1ULL << k` 在 k ≥ 64 时是 UB ⇒ 显式钳到 min(states.size(), 64)。
+                const std::size_t kmax = states.size() < 64 ? states.size() : 64;
+                for (std::size_t k = 0; k < kmax; ++k) {
+                    const std::uint64_t bit = (std::uint64_t{1} << k);
                     if ((mask & bit) != 0) {
                         tgt_name = states[k];
                         hit = true;
