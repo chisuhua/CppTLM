@@ -43,6 +43,7 @@
 
 ### Objectives
 
+> **2026-11-27 新增（第三个跨 sprint 目标；per 用户指令「SSP × 已给定拓扑（或拓扑模板）→ 具体拓扑 JSON（bridge 绑定 + 协议参数填充 + 生成插件）→ 端到端仿真」+「先不要考虑 ArchForge 越权，本仓先做完整端到端示例含拓扑骨架示例，供 ArchForge 参考」）**: [`obj-cep-ssp-driven-pipeline`](roadmap/objectives/obj-cep-ssp-driven-pipeline.md) —— **SSP 驱动的合成流水线**（SSP × 模板 → 拓扑 JSON + 协议引擎 → E2E 仿真）。**3 个 change 串行** = `SYN-2`（引擎 + 模板 + 生成器 · **无依赖 · 先做**）→ `SYN-1`（SSP 可配置 + 索引文件 + `configs/cep/{std,user}/` 落点 + 冻结边界 + ≥15 处消费者迁移）→ `SYN-3`（E2E：仿真器产 4 件套 + **一个 user-defined 实例** + 3 条命令复现）。⚠️ 顺序按 metis 1 轮建议重排（SYN-2 无依赖 · 迁移高风险宜后置 · 落点形态由生成器实测反向决定）。**3 个 architect 待裁**：`SYN-D1` 落点/冻结边界 · `SYN-D2` 引擎路线 · `SYN-D3` 「仿真器 vs 实验装置」。**编号空间 = `SYN-`（本 objective 独占）**。⚠️ **权威分层纪律**：产物是**可运行的参考示例**，⛔ 不是 ArchForge 的拓扑设计真源（`ADR-CEP-00` 决策 1 未改）· ⛔ **零时序**（时序面仍属 S2 `ADR-CEP-25`）。台账指针 = `obj-cep-platform.md` §11（**Entry id 以该文件实测为准**）。
 > **2026-11-26 新增（第二个跨 sprint 目标；per 用户指令「实现自定义一致性协议 + 生成瞬态态 + 真实物理链路仿真」）**: [`obj-cep-custom-protocol`](roadmap/objectives/obj-cep-custom-protocol.md) —— **CEP 用户自定义协议能力**（SSP 声明面 → 瞬态态生成 → 真实物理链路）。架构锚点 = `ADR-CEP-24`（**S1 · ✅ 已签发 2026-11-26**）+ `ADR-CEP-25`（S2 · 🟡 待起草）+ `ADR-CEP-26`（S3 · 🟡 待起草）。**唯一入口 = Q-1（F5 两维度裁决）**；⛔ `F5` 闭合前 S1 不可实施、⛔ 任何「CEP 已支持用户自定义协议」的表述均不成立。台账指针 = `obj-cep-platform.md` §11 **Entry #551**。
 > **2026-10-26 更新**: 排队扩至 **13** change / **13** 季度(`moesi_gpu` / `mesif` 排入 Stage 1,per 台账 Entry #71)—— 季度跨度**见 `obj §4.6`**。
 > **2026-10-27 更新**: 排队扩至 **14** change / **14** 季度(新增队列 #7 `cpptlm-cep-cohif-carrier` —— CohIf 载体,per 台账 Entry #74)—— 季度跨度**见 `obj §4.6`**。

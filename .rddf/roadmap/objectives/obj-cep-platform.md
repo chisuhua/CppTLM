@@ -30095,3 +30095,81 @@ num, body = max(hits, key=lambda h: int(h[0]))   # hits = 同时含本批 id 的
 **⑫ 关联**
 
 `.rddf/reviews/cep-refkind-userdefined-ruling.md` · `.rddf/reviews/cep-ssp-taxonomy-test-audit.md` · `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md` · `.rddf/reviews/cep-ssp-taxonomy-test-audit-oracle.md` · `ADR-CEP-24` 决策 4（`:113-121` · 自我澄清 `:117`）/ V-24-7（`:222`）/ 决策 2.3（`:101`）· `ADR-CEP-12` SU(2026-11-26) 决策 ① · `Entry #561`（本条修正其 ⑤.1 登记）· `Entry #560`（上一批）· B1 = `cc097713`
+
+
+### Entry #563 — 2026-11-27 [planner](**新 objective 立项** —— `obj-cep-ssp-driven-pipeline`（SSP 驱动的合成流水线：SSP × 模板 → 拓扑 JSON + 协议引擎 → E2E 仿真）· 3 change 串行)
+
+**① 触发依据（用户指令 · 逐字）**
+
+> 「SSP × 已给定的拓扑（或拓扑模板）→ 具体的拓扑 JSON（bridge 绑定 + 协议相关参数填充 + 生成插件）→ 端到端仿真」；
+> 「先不要考虑 ArchForge 越权的问题，我们要在本仓实现**完整的端到端示例，包括拓扑骨架示例**，这样 ArchForge 就有稳固的示例为参考」。
+
+⇒ **范围由用户直接给定**，本 Entry 只记「立项 + 队列 + DoD」，⛔ **不实施任何代码**、⛔ 不代裁架构取舍（见 ⑥）。
+
+**② 现状四断点（实测 · 逐条锚点）**
+
+| # | 断点 | 锚点 |
+|:--:|---|---|
+| 1 | 仿真**唯一**输入 = 拓扑 JSON（CLI `config_path`）| `src/main.cpp` |
+| 2 | 拓扑生成器只做**物理结构**（`mesh/ring/bus/hierarchical/crossbar` ← `rows/cols/num_nodes`）⇒ **不知道协议** | `scripts/topology/topology_generator.py` · `docs/architecture/10-topology-generation-management-system.md` |
+| 3 | 协议绑定**手写**（`cep.protocol_instances` 路径 + `cep.bridges[].protocol_instance` id）| `configs/cep_ualink_pe_minimal.json` |
+| 4 | SSP 只被**校验/解释**消费（`[IAG-09]/[IAG-10]` + 档 0 解释器）⇒ **不产出**任何可运行物；且 `cep.ssps` **无配置覆盖**（对照：`cep.protocol_instances` 支持路径/内联/缺省三形态）| `instance_assembly_loader.hh`（`kDefaultSspsPath`）· `ssp_interpreter.hh` |
+
+**③ 队列（§4.0 权威 · 3 个 change 串行）**
+
+| 顺 | change（提案名） | 主题 | 前置 |
+|:--:|---|---|---|
+| **1** | **SYN-2** `cep-topology-synthesis` | **引擎 + 模板 + 生成器**（`--ssp-file <path>` 直收路径）：`SspDrivenProtocolEngine`（注册一次 · `params.ssp_id` 选 SSP）+ 生成模板（`skeleton`/`protocol_slots`/`fillable`）+ 生成器（**幂等** + **两条反向** + **越权拒绝** + fail-closed 红因签名 + 原子写 + 字段级 provenance）| 无 ⇒ **可立即立项** |
+| **2** | **SYN-1** `cep-ssp-config-surface` | `cep.ssps` **三形态 + 索引文件** + 落点 `configs/cep/{std,user}/` + 冻结边界（std 逐件在集 / user 不在 / 根零 json / 同名按 **`id`**）+ 旧件移出 + **≥15 处硬编码消费者迁移** | SYN-2（形态由生成器实测需求反向决定） |
+| **3** | **SYN-3** `cep-ssp-e2e-demo` | E2E：生成 → **仿真器** → 4 件套 + 断言（收发 > 0 · 洞命中 0 · 档位声明）+ **一个 user-defined 实例** + 3 条命令复现 | SYN-1 + SYN-2 |
+
+> **⚠️ 顺序已按 metis 建议重排（原 SYN-1 在前）**：① SYN-2 无依赖（生成器可直收 `--ssp-file`）② SYN-1 是**迁移既有判据**的高风险动作 ⇒ 放在生成器验证后（若触发 Kill，生成器不至于白费）③ `std/`+`user/` 最终形态应由生成器**实测需求反向决定**。
+
+**④ DoD（7 条必达 · 可机器判）+ 表述纪律**
+
+- **必达-1（引擎）** SSP 驱动：同输入同结果 · **改 SSP 一格 ⇒ 行为变**
+- **必达-2（生成）** 幂等（⛔ **必要不充分**）+ **两条反向**：换 SSP ⇒ 指定字段必变 · 缺槽/引用不存在 ⇒ 非零退出 + 固定红因签名
+- **必达-3（越权拒绝）** 白名单外字段 ⇒ 红（⛔ 不是自证字段）
+- **必达-4（生成物可用）** 过 `[IAG-01]~[IAG-10]` + `config_type_registration_check`
+- **必达-5（落点/冻结）** `configs/cep/std/*.json`（⛔ 不得 `**`）逐件在集 · `user/` 不在 · **根零 `.json`** · 同名按 **`id`**
+- **必达-6（E2E）** 一条命令：**仿真器**产 4 件套 + **收发 > 0** + **洞命中 0** + 档位声明（⛔ Catch2 装置不算，见 SYN-T3.1）
+- **必达-7（用户路径）** E2E 必须产**一个 `family: user-defined` + `protocol_version: user:<id>` 的实例**并经 `[IAG-09]/[IAG-10]`
+- **必达-8（可抄走）** 模板 + 生成物 + **3 条命令** + 期望输出；从零可复现（⛔ 无手工步骤）
+
+⛔ **表述纪律**：不得说「协议语义已验证」（零时序 · 属 S2）· 「时序/hop 已建」· 「支持任意协议」（体裁限制）· 「本仓产物是 ArchForge 拓扑设计真源」。
+
+**⑤ ⛔ 范围外（6 条 · 逐条）**
+
+瞬态态/在飞（= S3 `ADR-CEP-26` · MSD 前置）· 时序/hop（= S2 `ADR-CEP-25`）· 多状态机/证书式体裁（审计 D-5）· 拓扑**设计与探索**（ArchForge 真源 2）· 组合接缝 C10 · ArchForge 侧任何改动。
+
+**⑥ 变更形态与**不代裁**项**
+
+- **变更形态**：objective + `roadmap.md` §Objectives 登记 = **路线图载体** ⇒ ⛔ **不占 OpenSpec Proposed KPI slot** · ⛔ **不开 change**（本 Entry 不建 change 目录）；⛔ **零代码 / 零冻结面**。
+- ⛔ **不代裁（architect 域 · 3 条）**：**`SYN-D1`** 落点与冻结边界（三形态 vs 双目录 ⇒ 本 objective 默认**索引文件**）· **`SYN-D2`** 引擎路线（(a) 参数化通用引擎 / (b) 代码生成 ⇒ 默认 (a)）· **`SYN-D3`** 必达-6 的「**仿真器 vs 实验装置**」二选一（`src/main.cpp` 今日**不产 `metrics.json`**；`cep_experiment_run.sh` 调的是 **Catch2**）。⇒ 裁决回填 §4.2/§4.3/§4.4 后方可立项 SYN-2。
+
+**⑦ 验收判据（本 Entry 自身）**
+
+| # | 判据 | 结果 |
+|:--:|---|---|
+| 机检 ① | `obj-cep-ssp-driven-pipeline.md` 存在且含 §0~§11（11 节齐备） | ✅ |
+| 机检 ② | §4.0 恰 3 行 change（`SYN-1/2/3`）+ 前置链无环 | ✅ |
+| 机检 ③ | 编号空间 `SYN-` 全仓**零占用**（实测 4 个候选前缀中唯一空闲） | ✅ |
+| 机检 ④ | `cep_docs_sync_check.sh` / `cep_gate_selftest.sh` / `rddf_stage_gate.sh` / `cep_registry_baseline_check.py` 全 **rc=0** | ✅（本 Entry 落盘后复验）|
+| 强制 ① | ⛔ 不引入新的「活口径」数字（§5 明写「以命令实测为准」）⇒ `rddf_stage_gate.sh` 的 6 文件集合**不扩** | ✅ |
+
+**⑧ 关联**
+
+`obj-cep-ssp-driven-pipeline.md`（本 objective）· `.rddf/roadmap.md` §Objectives（登记）· `ADR-CEP-24` 决策 2/2.2/6.2 · `ADR-CEP-18` 决策 4（SSP → 插件）· `ADR-CEP-12` · `ADR-CEP-00` 决策 1（权威分层 · 未改）· `ADR-CEP-20` 决策 6（档位）· `.rddf/reviews/cep-ssp-taxonomy-test-audit.md`（D-1~D-7 / G-1~G-11）· Entry #560 / #561 / #562（前置批次）
+
+**⑨ metis 1 轮（2026-11-27 · 判定 = 13 条全处置）**
+
+metis 的 6 节共 23 条具体 finding，**全部处置**并回填进 objective 的 **§0.4 处置表**（逐条：finding → 已改/降级/删除）。其中**改变了本 objective 结构**的 6 条：
+
+1. **顺序重排**（SYN-2 → SYN-1 → SYN-3，见 ③）；
+2. **DoD 7 → 8 条**（新增「可抄走」必达-8；把「幂等」降为**必要不充分**并补两条反向）；
+3. **「生成插件」正名**（= 一个通用引擎 + SSP 数据驱动 ⇒ ⛔ 不得索要生成出来的 `.hh`）；
+4. **骨架按已验证可连通的 6 模块重写**（原清单缺 `TrafficGenTLM` / `StubCacheEndpointTLM` ⇒ 零流量 ⇒ 必达-6 永远红）；
+5. **必达-6 的假绿三分**显式点名（4 件套产出者是 Catch2 · 计数无 CLI 出口 · 档位登记挂 `cep_e2e_runs.jsonl` / `run_tiers.json` / `07 号 SU` 冻结链）；
+6. **`ssps.json` 的 ≥15 处消费者迁移**列为 `SYN-T1c`（含 `test/cep_adr_parser.hh` 的**文本级**解析）⇒ 并加风险 **R7**（迁移中的红 ≠ Kill 触发）。
+
+⚠️ **metis 指出的两处「我原稿是错的」已确认（实测复核）**：① 「复用 `topology_generator.py` 的骨架」—— 其产物**无 `cep` 段**且 `Bus` → **`BusSim` 未注册**（注册表出现 0 次）⇒ 已在 §3 改为**明确不可复用**；② 「最小骨架清单」缺发起者与 StubCacheEndpoint ⇒ 已按 `configs/cep_mesh_e2e.json` 的 **6 模块**重写。
