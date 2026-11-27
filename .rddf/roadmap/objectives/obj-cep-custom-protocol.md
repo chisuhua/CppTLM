@@ -166,7 +166,7 @@ S1（声明面）──► S3（生成器）──► S2（时序）的「仿真
 |---|---|---|
 | OpenSpec Proposed 并发 | **≤ 1**（本 objective 内）· 全仓 **≤ 3** | `docs/guide/cep-usage.md` |
 | 本 objective 的 change 数 | **`CP-I-2` / `CP-I-3` / `CP-I-4` 共 3 个**（`CP-I-1` 与 `CP-W-1` 不占 slot）| 串行 |
-| 冻结面 | `docs/adr/ADR-CEP-*.md` · `docs/architecture/cep/*.md` · `openspec/specs/cep-*` · `include/tlm/cep/*.schema.json`（**5/5 全在集** · Entry #561 补齐最后 2 份）· `fabric.json` · `ssps.json`（Entry #560 入集）| 改动走五步链（`§12.6`）· ⛔ **4 份实例面数据件**（`protocol_instances.json` / `collective_planes.json` / `perm_upgrades.json` / `sources.json`）**未**在集 ⇒ 独立裁决待落（`.rddf/reviews/cep-freeze-schema-class-ruling.md` ②）|
+| 冻结面（**逐件枚举** · ⛔ 本行**不写 glob 口径**）| `docs/adr/ADR-CEP-*.md` · `docs/architecture/cep/*.md` · `openspec/specs/cep-*` · `include/tlm/cep/` 下**已入集**：`protocol_instance.schema.json` · `fabric.schema.json` · `ssp.schema.json` · `fabric.json` · `ssps.json`（Entry #560）· `sources.json`（Entry #562）| 改动走五步链（`§12.6`）· ⛔ **以下件未在集**（逐件有据）：`collective_planes.schema.json` + `collective_planes.json`（**冻结前置未满足**：`registered_regions` 无实例归属键）· `perm_upgrades.schema.json` + `perm_upgrades.json`（`ADR-CEP-12` SU 2026-11-26 决策 ① 「**诞生即不冻结**」）· `protocol_instances.json`（`status` 随每个实现落地翻转 ⇒ 频率成本真实）⇒ 逐件裁定见 `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md`（Entry #562）· ⚠️ **纠正**：Entry #561 曾写「`*.schema.json` 5/5 全在集」—— 该说法**已作废**（其中 2 份经逐件裁定**移出**）|
 | 新增 invariant | **0**（`ADR-CEP-24` §5 零新造；S2/S3 的 ADR 须各自声明）| — |
 
 ---
