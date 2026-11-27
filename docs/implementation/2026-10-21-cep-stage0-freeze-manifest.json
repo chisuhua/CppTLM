@@ -95,7 +95,7 @@
     "openspec/specs/cep-tilelink-runtime-engine/spec.md": "3ce492054c09e639e7d8fc042d8c3d53af953c43bd446682a0309bb1be9ace00",
     "openspec/specs/cep-tilelink-state-spec/spec.md": "72d3fc4689ebcd6a8529306cc55d1404883af2c5bfa9f73ad0f1e2838e1079e7",
     "openspec/specs/cep-tilelink-tree-manager/spec.md": "764a049d02c808ef3ea2eb257df39ba13b9da0daf969f8d923d65ff3988e723d",
-    "openspec/specs/cep-topology-synthesis/spec.md": "606888ee65b9edc0464885b5cc08be7d70ff4aa9481aab2b849f8ae243575c0d",
+    "openspec/specs/cep-topology-synthesis/spec.md": "04a335cd7e71a546b14e7162348a4c6a6fdc04bd4458d3a6520c226e2902cc4f",
     "openspec/specs/cep-ualink-coherence-engine/spec.md": "24d76262d96a52779976a203a560bcc571220c1c5d42afb5bb28e4e7c16bec8e",
     "openspec/specs/cep-ualink-inc-state-spec/spec.md": "8cf8d85fa46dd32b2b789e234fd115a4bf9ddc71148f4129da1f43b8f7f7246a",
     "openspec/specs/cep-ualink-inc/spec.md": "c1d8df1399706de9b66bbfb404b3f73b668a41eb45b3e554d31eef9d7dd939c1",
@@ -107,7 +107,7 @@
   "authorized_by": "Entry #565",
   "exclusions": [],
   "frozen_at": "2026-11-27",
-  "frozen_at_commit": "e8a2b9f3afdef08acf8cc7892bcab8edc1a878ba",
+  "frozen_at_commit": "ea69e18bc6449d8485bcdc3f13343f12c30c7e12",
   "globs": [
     "docs/adr/ADR-CEP-*.md",
     "docs/architecture/07-coherence-exploration-platform.md",
