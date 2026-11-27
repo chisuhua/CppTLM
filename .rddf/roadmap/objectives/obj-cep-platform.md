@@ -30173,3 +30173,50 @@ metis 的 6 节共 23 条具体 finding，**全部处置**并回填进 objective
 6. **`ssps.json` 的 ≥15 处消费者迁移**列为 `SYN-T1c`（含 `test/cep_adr_parser.hh` 的**文本级**解析）⇒ 并加风险 **R7**（迁移中的红 ≠ Kill 触发）。
 
 ⚠️ **metis 指出的两处「我原稿是错的」已确认（实测复核）**：① 「复用 `topology_generator.py` 的骨架」—— 其产物**无 `cep` 段**且 `Bus` → **`BusSim` 未注册**（注册表出现 0 次）⇒ 已在 §3 改为**明确不可复用**；② 「最小骨架清单」缺发起者与 StubCacheEndpoint ⇒ 已按 `configs/cep_mesh_e2e.json` 的 **6 模块**重写。
+
+
+### Entry #564 — 2026-11-27 [planner](**三份范围前置裁决回填**（`SYN-D1/D2/D3` · v2）+ **`SYN-2` 立项授权** —— objective `obj-cep-ssp-driven-pipeline` 首个 change)
+
+**① 裁决摘要（architect · v2 · 经 oracle 1 轮 `REJECT` 后重写）**
+
+| 裁决 | 结论 | 关键事实（per architect 实测复核）|
+|---|---|---|
+| **`SYN-D1`** | `cep.ssps` 取**目录形态（第四形态）**：`<dir>/std/*.json` + `<dir>/user/*.json` 合并；**9 条解析规则**；**⛔ 不取索引文件** | `cep.ssps` 当前是 **0 形态**（只有硬编码 `kDefaultSspsPath`）；消费者 **16 处**；`parse_registered_ssp_ids` 是**纯文本扫描**（目录形态下必然失效）|
+| **`SYN-D2`** | **通用引擎壳 + 声明式 `event_map` + 协议中立出站策略**；`event_map` 落**独立 born-unfrozen 声明源** `include/tlm/cep/ssp_event_maps.json`；⛔ 不落实例声明 | 引擎纯虚面 = **10 条**（v1 误写 4）；跨 Stub↔PE 流 **5 条**；`AnchorInfo` **无判别列**；`Perm`4×`SnoopType`3 装不下 14 锚 ⇒ **映射不可推导**；`Cap/Grow/Prune/Report` **不需** `event_map`（perm 投影承担）|
+| **`SYN-D3`** | **扩 `src/main.cpp`（`--experiment-dir`）**产 `simulation_config.json` + `metrics.json`；**键义分离**：新增 `protocol_path_msgs` 承载收发计数，`total_transactions` / `transactions_per_cycle` **保持 `not-collected`** | `total_transactions` 键义 = 「**完成事务总数**」（`ADR-CEP-06:57`）· 仓内现成计数是 **flit 级** ⇒ ⛔ 不得冒充（v1 在此写错）|
+
+**② oracle 首版 `REJECT` → v2 闭合（9 条必改全落 + 3 条可后补）**
+
+见 `.rddf/reviews/cep-ssp-pipeline-oracle.md` §2 的逐条处置表。其中**改变了 v1 结论**的 4 条：① 引擎纯虚面 4 → **10** ② 「锚表唯一推导」→ **不可推导，必须声明** ③ `Cap/Grow/Prune/Report` 不需 `event_map` ④ flit 计数写 `total_transactions` → **新增独立键**。
+⚠️ **architect 对 oracle 的 5 处事实断言逐条实测复核**（10 纯虚 / `AnchorInfo` 无判别列 / `CohIfBundle` 无事件名且 5 流 / `Perm`·`SnoopType` 值数 / `ADR-CEP-06:57` 键义）⇒ ⛔ 未直接采信。
+
+**③ objective 回填（8 处 · 已落）**
+
+§0.4（v2 说明）· §2 ⛔ Out of Scope +2（**出站响应策略不可声明表达** · 私有事件判别位不扩）· §4.2 SYN-2（10 条纯虚/5 条激活流/`event_map` 独立声明源/`SYN-T2e`）· §4.3 SYN-1（**目录形态 + 9 规则 + `FROZEN_GLOBS` + 空 glob 断言 + 16 处迁移 + C6 方向修正**）· §4.4 SYN-3（**键义分离表** + 4 件套分工）· §6 必达-6（`protocol_path_msgs`）· §7（`SYN-D2b` 已裁/待裁标注）· §8（**R8 表达力边界冒进**）。
+
+**④ `SYN-2` 立项授权**
+
+| 项 | 值 |
+|---|---|
+| change 名 | **`cep-topology-synthesis`** |
+| 占用 | ✅ **1 个 OpenSpec Proposed slot**（活口径 0/3 → 1/3，⚠️ 以 `openspec list --json` 实测为准）|
+| 前置 | **无**（生成器以 `--ssp-file <path>` 直收路径 ⇒ 不依赖 SYN-1）|
+| 范围 | objective §4.2 的 `SYN-T2a`~`SYN-T2f`（引擎壳 / 生成模板 / 模板排除表 / 生成器 / `event_map` 声明源 / 负控 4 条）|
+| AC | 必达-1 / 必达-2 / 必达-3 / 必达-4 + 裁决记录的 **V-D2-1~5** |
+| 开工前置 | 建 change 目录后须过 **metis 1 轮**（objective §7）|
+
+**⑤ ⛔ 本 Entry 不做**
+
+⛔ 不建 change 目录（下一步，planner）· ⛔ 零代码 / 零冻结面（本 Entry 只回填文档 + 授权）· ⛔ 不改任何 ADR 结论 · ⛔ 不宣称任何档位升级。
+
+**⑥ 验收（本 Entry 自身）**
+
+| # | 判据 | 结果 |
+|:--:|---|---|
+| 机检 ① | objective 的 8 处回填全部命中（`目录形态` / `ssp_event_maps.json` / `protocol_path_msgs` / `空 glob 断言` / `SYN-D2b` / `R8` / `v2 取代 v1` / `10 条` 逐项 grep）| ✅ |
+| 机检 ② | `cep_docs_sync_check.sh` / `cep_gate_selftest.sh` / `rddf_stage_gate.sh` 全 **rc=0** | ✅ |
+| 机检 ③ | 两份 architect 产出已入库（裁决 v2 + oracle 记录）| ✅ |
+
+**⑦ 关联**
+
+`.rddf/reviews/cep-ssp-pipeline-rulings.md`（v2）· `.rddf/reviews/cep-ssp-pipeline-oracle.md` · objective `obj-cep-ssp-driven-pipeline`（§0.4 / §2 / §4.2~4.4 / §6~§8）· Entry #563（立项）· `ADR-CEP-24` / `-18` / `-12` / `-07` / `-00` / `-20` / `-06` · `protocol_engine_base.hh` · `cep_coherence_bundles_tlm.hh` · `event_alphabet.hh` · `instance_assembly_loader.hh` · `experimental/metrics.schema.json`

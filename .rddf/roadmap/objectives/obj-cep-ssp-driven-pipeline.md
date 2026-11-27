@@ -69,6 +69,8 @@
 | 22 | 生成器写盘非原子 | ✅ 已改：§4.2 任务含 `os.replace` |
 | 23 | §11 需说明「已归档 objective 的 §11 仍是 append 目标」 | ✅ 已改：§11 末段 |
 
+> **2026-11-27 · 三份范围前置裁决已出（v2 · 经 oracle 1 轮 `REJECT` 后重写）**：`.rddf/reviews/cep-ssp-pipeline-rulings.md`（裁决）+ `.rddf/reviews/cep-ssp-pipeline-oracle.md`（审稿记录）。⚠️ **v2 取代 v1**：v1 有 3 处事实硬错（引擎纯虚面 = **10** 条不是 4 · `AnchorInfo` **无判别列** · flit 计数 **≠** `total_transactions`）+ 2 处自相矛盾，oracle 判 `REJECT` ⇒ v2 已逐条闭合。**9 条处置**见下表的 §4.2/§4.3/§4.4 与 §2/§8 回填。
+
 ---
 
 ## §1 Background
@@ -127,6 +129,8 @@
 5. **组合接缝（C10）** 与 `combination_capabilities` 的生成（C10 仍 SKIP）。
 6. **`ArchForge` 侧任何改动**。
 7. **`fillable` / provenance 的 JSON-Schema 校验器**（降级为生成器红因签名承担，见 §0.4 #13）。
+8. ⭐ **出站响应策略（6 条响应流）的声明化表达** —— `SYN-D2` 裁定其为「**协议中立固定策略**」，而**完整 6 个手写引擎的响应 glue**（含 MESIF `E-3`/`E-4` 那类上下文相关转移）**不可由声明面表达** ⇒ 登记为**表达力边界**，⛔ 本 objective 不主张能替代手写引擎，⛔ 不得为表达它而引入 DSL（撞 `ADR-CEP-24` 决策 1.3）。
+9. **私有事件判别位的扩展**（`CohIfBundle` 无事件名字段、`BUNDLE_FIELD_WIDTH` 编译期锁死、`Perm`4×`SnoopType`3 判别空间不足）⇒ 属载体现状，⛔ 本 objective 不改 bundle。
 
 ---
 
@@ -167,34 +171,70 @@ SYN-2（引擎 + 模板 + 生成器）
 
 ### 4.2 SYN-2 · `cep-topology-synthesis`（核心 · 先做）
 
-**先裁（`SYN-D2` · architect 域）**：「生成插件」的实现路线 —— **(a) 参数化通用引擎**（单个 `SspDrivenProtocolEngine` 编译期注册一次，`params.ssp_id` 选 SSP）vs **(b) 代码生成**。**本 objective 的默认 = (a)**，理由：零生成物 ⇒ 可审、幂等、无 diff 噪声；⛔ 若 (a) 被证明不可行再启用 (b) 并把「生成出来的 `.hh`」列为交付物。
+> ⚠️ **本节的 v2 回填（`SYN-D2`）**：引擎纯虚面 = **10 条**（不是 4 条）；跨 Stub↔PE 边界的流只有 **5 条**；`anchor → 回调` **不可唯一推导**（`AnchorInfo` 无判别列）；`Cap/Grow/Prune/Report` **不需要** `event_map`（本地权限转移由 perm 投影承担）；`event_map` 落**独立声明源**，⛔ 不落实例声明（`ADR-CEP-12` 派生副本 + 逐字段严格）。
+
+**先裁（`SYN-D2` · 已裁 · v2）**：**取 (a) 通用引擎壳**（⛔ 不取代码生成），**三段分工**：
+
+| 段 | 是否声明驱动 |
+|---|---|
+| **状态迁移面** | ✅ SSP 数据驱动（`ssp_interpreter` 已证）|
+| **入站事件映射**（回调 → SSP 事件）| ⚠️ **声明驱动但必须显式**（`event_map`，允许**序列**/空）—— 不可推导 |
+| **出站响应策略**（6 条响应流）| ❌ **协议中立固定策略**（不属于协议语义）|
 
 **任务**：
 | id | 内容 |
 |---|---|
-| `SYN-T2a` | **通用引擎**：`SspDrivenProtocolEngine`（`.hh`）—— 读 SSP 表做状态迁移 + `perm` 投影；`REGISTER_MODULE` 一次；`params.ssp_id` + `params.ssp_doc_path` |
-| `SYN-T2b` | **生成模板**（正名为「生成模板」· ⛔ 与 `configs/templates/` 的**模块蓝图**、`extends` 的**配置继承**区分）：`skeleton`（modules）/ `protocol_slots`（bridge 槽）/ `fillable`（**允许由 SSP 填充**的字段白名单）+ **≥1 个示例** |
-| `SYN-T2c` | **模板落点**：`configs/cep/templates/*.template.json` ⇒ **必须**把 `configs/cep/templates` 加入 `scripts/test/config_type_registration_check.sh` 的**排除表**（同 `configs/param_rules` 先例）；否则与必达-4 冲突 |
-| `SYN-T2d` | **生成器** `tools/ssp_gen_topology.py`：`--ssp-file <p> --template <t> --out <p>`；**幂等**；**越权拒绝**（模板要求填白名单外字段 ⇒ 红）；**fail-closed**（引用不存在的 SSP / 实例 ⇒ 非零退出 + 固定红因签名）；写盘 **`os.replace`**（原子）；**字段级 provenance**（每个被填字段标注来源 = `ssp` / `instance` / `template`，⛔ **不**声称解决审计 D-4） |
-| `SYN-T2e` | **负控**：① 换 SSP ⇒ 指定字段必变 ② 模板缺必填槽 ⇒ 红 ③ 越权字段 ⇒ 红 ④ 幂等 |
+| `SYN-T2a` | **通用引擎** `SspDrivenProtocolEngine`：实现**全部 10 条**纯虚；E2E **只激活 5 条**跨边界流（其余 5 条记账/空实现 + 注释说明）；`REGISTER_MODULE` **一次**；`params.ssp_id` / `params.ssp_doc_path` / `params.event_map_path` |
+| `SYN-T2b` | **生成模板**（正名 · ⛔ 与 `configs/templates/` 的**模块蓝图**、`extends` 的**配置继承**区分）：`skeleton`（modules）/ `protocol_slots`（bridge 槽）/ `fillable`（**允许由 SSP 填充**的字段白名单）+ **≥1 个示例** |
+| `SYN-T2c` | **模板落点**：`configs/cep/templates/*.template.json` ⇒ **必须**把 `configs/cep/templates` 加入 `config_type_registration_check.sh` 的**排除表**（同 `configs/param_rules` 先例）|
+| `SYN-T2d` | **生成器** `tools/ssp_gen_topology.py`：`--ssp-file --template --out`；**幂等**；**越权拒绝**（白名单外字段 ⇒ 红）；**fail-closed**（引用不存在的 SSP/实例 ⇒ 非零退出 + 固定红因签名）；写盘 **`os.replace`**（原子）；**字段级 provenance**（来源 = `ssp`/`instance`/`template`；⚠️ 此 provenance **不**解决审计 D-4）|
+| `SYN-T2e` | ⭐ **`event_map` 声明源**：新增 `include/tlm/cep/ssp_event_maps.json` + 同名 schema（`ssp_id` 为键）· **诞生即不冻结**（同 `perm_upgrades.json` 先例）· 内容允许**事件名 / 事件名数组 / 空数组**（对应 E-3/E-4 两种既有形态）· **私有事件缺映射 ⇒ 红**（固定签名）|
+| `SYN-T2f` | **负控 4 条**：① 换 SSP ⇒ 指定字段必变 ② 模板缺必填槽 ⇒ 红 ③ 越权字段 ⇒ 红 ④ 幂等 |
 
-**AC**：必达-1 / 必达-2 / 必达-3 / 必达-4（生成物过闸）。
+**AC**：必达-1 / 必达-2 / 必达-3 / 必达-4（生成物过闸）+ **V-D2-1~5**（见裁决记录 §4）。
 
-### 4.3 SYN-1 · `cep-ssp-config-surface`（落点 + 冻结边界 + 迁移）
+### 4.3 SYN-1 · `cep-ssp-config-surface`（定位形态 + 冻结边界 + 迁移）
 
-**先裁（`SYN-D1` · architect 域）**：`std/` + `user/` 双目录与「三形态同构」的**冲突解法** —— **本 objective 的默认 = 索引文件**：`cep.ssps` 仍指向**单一文件**（三形态不变），该文件可以是**索引**（`configs/cep/ssps.index.json`，列 `std/*.json` + `user/*.json`）；**跨文件 `id` 唯一性由 loader 合并后判**（重复 ⇒ 红，新红因签名）。⛔ 若 architect 选「路径数组（第四形态）」则本表相应改写。
+> ⚠️ **本节的 v2 回填（`SYN-D1`）**：`cep.ssps` 当前是 **0 形态**（只有硬编码常量）⇒ 本 change 是**新建**（含**第四形态**）。**取「目录形态」，⛔ 不取索引文件**（索引与「根目录零 `.json`」自相矛盾，且多一层间接 + 需漂移闸）。
+
+**裁定：`cep.ssps` 四形态** = 字符串（**文件**）· 字符串（**目录** ⇒ 扫 `<dir>/std/*.json` + `<dir>/user/*.json` 合并）· 内联（对象/数组）· 缺省（`configs/cep/`）。
+
+**9 条解析规则（缺一条即留洞 · 逐条须有反例）**：
+1. 只认 `std/`、`user/` 两个子目录，**不递归**；
+2. ⛔ 逃逸：`realpath` 必须仍在给定目录内（防 `..`）；
+3. ⛔ **symlink**（冻结按路径匹配、内容却指向外部）；
+4. 相对路径**相对 CWD**（与 `kDefaultSspsPath` 现状一致 ⇒ ⛔ 不改既有跨工作目录行为）；
+5. 判等前**路径规范化**；
+6. **空目录 / 0 个 SSP ⇒ 红**（对齐 `protocol_instances` 的「显式给了却 0 ⇒ 红」）；
+7. ⭐ `std/` 文件 ⛔ 不得带 `source: user_defined`；`user/` 文件**必须**带（与 `[IAG-10]` 同源）；
+8. 出现其它子目录 / 根级 `.json` ⇒ **红**（⛔ 不静默忽略）；
+9. loader 返回**合并后文档**（所有消费者吃整份 doc）。
 
 **任务**：
 | id | 内容 |
 |---|---|
-| `SYN-T1a` | `cep.ssps` **三形态**（路径 / 内联 / 缺省）+ **索引文件**支持 + 「显式给了却解析出 0 个 SSP ⇒ 红」（含 `[]` 空数组）|
-| `SYN-T1b` | **落点与冻结边界**：`configs/cep/std/*.json`（⛔ 不得 `**`）**逐件**入 M1 · `user/` 不入 · **`configs/cep/` 根零 `.json`** · 同名按 **`id`**；**前置**：先落 §11 Entry，再改 `scripts/test/cep_freeze_check.sh` 的 `FROZEN_GLOBS` + `--update --authorized-by`；**旧件移出**（C-1b 声明行）· ⛔ 双真源 |
-| `SYN-T1c` | ⭐ **≥15 处硬编码消费者迁移**（**本 objective 最可能的项目级失败点**）：<br>① **测试**：`test_cep_instance_assembly.cc` / `test_cep_schema.cc` / `test_cep_ssp_contract.cc` / `test_cep_ssp_declaration.cc` / `test_cep_ssp_experiment_emit.cc` / `test_cep_ssp_runtime.cc`<br>② **闸**：`scripts/test/cep_ssp_check.sh`（`DATA=`）· `scripts/test/cep_freeze_check.sh`（枚举那行）<br>③ **文本级解析**：`test/cep_adr_parser.hh`（按文本扫 `ssps` 数组、假设**单文档**）⇒ 索引化后必须重写<br>④ **头/注册**：`instance_assembly_loader.hh` · `test/CMakeLists.txt` |
-| `SYN-T1d` | 新闸 `scripts/test/cep_ssp_layout_check.sh`（必达-5 的 4 判据 + ≥2 决定性变异）；铁律 2 的第四类允许面**路径**改写 · 根 `AGENTS.md` STRUCTURE · `configs/AGENTS.md` 子目录表 |
+| `SYN-T1a` | `cep.ssps` **四形态**实现 + 9 条规则 + 「显式给空 ⇒ 红」（含 `[]`）|
+| `SYN-T1b` | ⭐ **冻结边界（本 change 的**第一条 AC**）**：`configs/cep/std/*.json` 入 `FROZEN_GLOBS` **+ 新增「glob 匹配数 > 0」断言**（否则空匹配**静默冻结 0 件** ⇒ 迁移后比现状**退化**）· `user/` 不在 glob · `configs/cep/` 根级 `.json` = 0 · 同名按 **`id`** · 旧 `include/tlm/cep/ssps.json` **移出**（C-1b 声明行）· ⛔ 双真源。**前置**：先落 §11 Entry 再 `--update --authorized-by` |
+| `SYN-T1c` | ⭐ **16 处消费者迁移**（最可能的项目级失败点）：① 测试 8 处 ② 闸 3 处（`cep_ssp_check.sh` 的 `DATA=` + D-2/D-3/A-9 · `cep_freeze_check.sh` 枚举行 · `scripts/README.md` 表行）③ 头/文档 5 处（`ssp_interpreter.hh` / `ssp_loader.hh` / `instance_assembly_gate.hh` / `instance_assembly_loader.hh` / `include/tlm/cep/AGENTS.md`）④ ⭐ `test/cep_adr_parser.hh` 的**纯文本扫描** `parse_registered_ssp_ids()` **必须改调 loader API**（文本扫描在目录形态下**必然失效**）⑤ `test/CMakeLists.txt` |
+| `SYN-T1d` | 新闸 `scripts/test/cep_ssp_layout_check.sh`（4 判据 + ≥2 决定性变异）；铁律 2 的第四类允许面**路径**改写 · 根 `AGENTS.md` STRUCTURE · `configs/AGENTS.md` 子目录表 |
+| `SYN-T1e` | ⚠️ **C6 方向**（v1 写反）：生成的示例拓扑**应落顶层 `configs/cep_*.json` 并登记 `cep_iag_gate_reconcile_check.sh` 的 C6 清单**（⛔ 不得为躲 C6 塞进子目录 = 逃出 IAG 校验）|
 
-**AC**：必达-5 + 既有 SSP 判据（E1~E16 · V-24-2 逐格对账 · `[IAG-09]/[IAG-10]`）**零回归**。
+**AC**：必达-5 + 既有 SSP 判据（E1~E16 · V-24-2 · `[IAG-09]/[IAG-10]`）零回归 + **V-D1-1~6**。
 
 ### 4.4 SYN-3 · `cep-ssp-e2e-demo`（交付示例 · 诚实化「仿真」）
+
+**⚠️ 键义分离（`SYN-D3` v2 · ⛔ 不得用 flit 计数冒充 `total_transactions`）**
+
+| 键 | 取值 | 理由 |
+|---|---|---|
+| `total_cycles` | **实测** | = 仿真 tick 数（`--cycles` 回显）⇒ 可写；⚠️ `verification_scope` 须注记「tick 数，**非**模型测得延迟」|
+| `total_transactions` | **`not-collected`** | 键义 = 「**完成事务总数**」（`ADR-CEP-06:57`）；flit 计数 ≠ 事务 ⇒ ⛔ 冒充即撞 `ADR-CEP-20` 决策 6 |
+| `transactions_per_cycle` | **`not-collected`** | 派生自上一项；零时序下无定义 |
+| 5 延迟分位 + 3 stalls + 2 violations | **`not-collected`** | 无采集链路 |
+| ⭐ **`protocol_path_msgs`（新增附加键）** | **实测 > 0** | 承载必达-6 的「收发计数」（⛔ 不是 `total_transactions`）|
+
+⇒ `_measured = ["total_cycles", "protocol_path_msgs"]` · `_not_collected` per-metric 注原因 · `verification_scope` **逐项点名**实测面。
+⇒ ⚠️ **4 件套分工**：`main.cpp` 只产 `simulation_config.json` + `metrics.json`；`trace.h5` 由既有 `emit_trace`、`report.html` 由 `tools/render_report.py` ⇒ 全由 wrapper `scripts/cep/ssp_e2e_run.sh` 串起（⛔ 不让 C++ 承担 HDF5）。
 
 **⚠️ 三个结构性缺口（须先解决，否则必达-6 按字面不成立）**：
 | id | 缺口 | 处置 |
@@ -234,7 +274,7 @@ SYN-2（引擎 + 模板 + 生成器）
 | 必达-3 | **越权拒绝**：白名单外字段 ⇒ 红 | ⏳ 待 SYN-2 |
 | 必达-4 | 生成物过 `[IAG-01]~[IAG-10]` + `config_type_registration_check` | ⏳ 待 SYN-2 |
 | 必达-5 | `std/*.json` 逐件在集 · `user/` 不在 · 根零 `.json` · 同名按 `id` | ⏳ 待 SYN-1 |
-| 必达-6 | 一条命令：**仿真器**产 4 件套 + 收发 > 0 + 洞命中 0 + 档位声明 | ⏳ 待 SYN-3 |
+| 必达-6 | 一条命令：**仿真器**产 4 件套 + **`protocol_path_msgs` > 0**（⛔ 不用 flit 计数冒充 `total_transactions`）+ 洞命中 0 + 档位声明 | ⏳ 待 SYN-3 |
 | 必达-7 | E2E 产 **user-defined 实例**并经 `[IAG-09]/[IAG-10]` | ⏳ 待 SYN-3 |
 | 必达-8 | 模板 + 生成物 + **3 条命令** + 期望输出；从零可复现 | ⏳ 待 SYN-3 |
 | 强制-1 | ⛔ 不宣称「协议语义已验证 / 时序已建 / 支持任意协议 / ArchForge 真源 / 生成了插件代码」 | ✅ 条款在（§0.3） |
@@ -249,7 +289,7 @@ SYN-2（引擎 + 模板 + 生成器）
 | 角色 | 时机 | 范围 |
 |---|---|---|
 | **metis** | 本 objective（已 1 轮 · §0.4）· 每个 change 的 proposal 新建（1 轮） | gap / 歧义 / slop / 缺失 AC |
-| **architect** | **`SYN-D1`**（落点与冻结边界 · 三形态 vs 双目录）· **`SYN-D2`**（引擎路线 (a)/(b)）· **`SYN-D3`**（必达-6 的「仿真器 vs 实验装置」二选一） | 架构取舍（⛔ 不属 planner） |
+| **architect** | ✅ **已裁（v2 · 2026-11-27）**：`SYN-D1`（**目录形态** + 9 规则 + 冻结/空 glob 断言）· `SYN-D2`（**通用引擎壳 + `event_map` 独立声明源** + 协议中立出站策略 · **表达力边界已登记**）· `SYN-D3`（**扩 `main.cpp`** + 键义分离 `protocol_path_msgs`）。⏸ **待裁 `SYN-D2b`**：某条跨边界流的载荷若**无法判别**其 SSP 事件 ⇒ 收窄 E2E 事件集（⛔ 不得引入条件分支 = DSL）| 架构取舍（⛔ 不属 planner）|
 | **oracle** | 上述三个裁决各 1 轮 | 会怎么坏 |
 | **verifier** | 每个 change 完成时 | AC 逐条 + 边界 + 遗留清扫 |
 
@@ -266,6 +306,8 @@ SYN-2（引擎 + 模板 + 生成器）
 | **R5** | 生成物**不可审**（代码生成 diff 噪声） | 无字段级 provenance / 无法逐格 diff | 优先 (a) 参数化引擎 ⇒ 零生成物 |
 | **R6** | ⭐ **必达-6 假绿**：Catch2 产 4 件套 + mesh 测试有 `nic_b_recv > 0`，两件各看都绿，但中间**没有 SSP、没有一条命令** | 必达-6 的证据来自 `[cep][ssp][emit]` 而非**仿真器** | 判红；按 `SYN-T3.1` 二选一 |
 | **R7** | ⭐ **迁移打断 ≥15 处消费者** ⇒ 大面积红被误判成 Kill | SYN-1 一动就多闸红 | 按 `SYN-T1c` 逐类迁移 + **先落 Entry 再 `--update`**；⛔ 不得据此触发 K2 |
+
+| **R8** | ⭐ **表达力边界的表述冒进**：把「通用引擎（限 E2E 骨架）」说成「可替代 6 个手写引擎」或「生成了插件代码」 | 文档/commit 出现该表述；或 `event_map` 被要求表达**响应策略** | 逐处回退（§0.3 + §2 ⛔ 8）；⛔ 不得为表达响应策略引入 DSL |
 
 **Kill / Pivot**：
 - **K1** (a) 参数化引擎不可行 **且** (b) 代码生成不满足可审 ⇒ **Pivot**：SYN-3 降级为「**解释器驱动**的示例」（不生成引擎），状态写 `pivoted(<收窄范围>)`。
