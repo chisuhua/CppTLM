@@ -29923,3 +29923,68 @@ num, body = max(hits, key=lambda h: int(h[0]))   # hits = 同时含本批 id 的
 **⑧ 关联**
 
 `Entry #557 ⑥`（本条的待裁来源）· `Entry #56 B1'` / `Entry #520`（冻结集 membership 变更的先例形态）· `Entry #324 C-2′`（glob 全量 + 显式排除表口径）· `.rddf/reviews/cep-ssp-freeze-scope-ruling.md`（审稿报告）· `ADR-CEP-24` 决策 2 / 2.2 / 2.3 / 6.2（本裁决只扩**保护面**，⛔ 不改这四条）· `docs/guide/cep-usage.md` §12.6（五步授权链）
+
+
+### Entry #561 — 2026-11-27 [planner](**P0 批** —— DoD **强制-3/4 载体补建**（CP-I-1 漏项）+ `include/tlm/cep/*.schema.json` **全类入 M1 冻结集**（2 份补入）· 目标 `obj-cep-custom-protocol` 收口)
+
+**⏱ 顺序偏差登记（⛔ 如实记录，不重写历史）**：本 Entry 的**台账落盘**（写入本文件）发生在五步链的**步 2/3 之前**（`--update` 的授权校验「台账 entry 'Entry #561'」**已通过** ⇒ 授权先于变更被吸收进冻结清单，链条的**实质**顺序成立）；但本 Entry 的 **commit** 落在步 2（产物 `2606508a`）与步 4（清单 `5d69b839`）**之后** ⇒ **git 历史顺序**与五步链「① 台账 Entry 先 commit」的要求不一致。⇒ **不重写历史**（重写会打断 manifest 的 `frozen_at_commit = 2606508a` provenance ⇒ 须再跑一次 `--update` ⇒ 徒增一条差集）⇒ 以本行登记替代。
+
+**① 主题**：两件同批（互不依赖，合并为一次 builder 执行 + 一次五步链）。
+
+| # | 事项 | 性质 |
+|:--:|---|---|
+| **A** | **强制-3/4 的载体补建**：`test/cep_custom_protocol_deferrals.json` + `scripts/test/cep_custom_protocol_deferral_check.sh`（形态照抄 `cep_b3b2_deferrals.json` + `cep_b3b2_deferral_check.sh`）| **零业务代码**（纯登记 + 闸）|
+| **B** | **冻结集补入 2 份 schema**：`collective_planes.schema.json` + `perm_upgrades.schema.json` ⇒ `include/tlm/cep/*.schema.json` **全类在集**（5/5）| 冻结面治理面配置（走五步链）|
+
+**② A 的漏项事实（为什么现在补）**
+
+- 目标 objective §6 **强制-3/4** 明写：「S2/S3 状态已登记」须落在 `test/cep_custom_protocol_deferrals.json`，且「**须在 `CP-I-1` 同批落**」。
+- 实测：**该载体文件与闸脚本至今均不存在**；而 `CP-I-1` 的判据（`Entry #551` 存在 + 冻结面 rc=0 + ADR 结构闸 4/4 + `AGENTS.md` 计数 24 + 双 lint 绿）**不含这条义务** ⇒ **漏了也不会红**（判据覆盖缺口）。
+- ⚠️ **后果**：S1 **已经绿**（批②已归档）⇒ 「S2/S3 未达成」**没有任何机器登记** ⇒ objective 可被误判为完成 —— 这正是 metis 当初指出的后门，**现在真的开着**。
+- ⛔ 本批**不**改 objective 的 DoD 分层结构（强制-3/4 的条款与语义**逐字不动**）—— 只补载体 + 把 §6 的「当前」列回填为实测态。
+
+**③ A 的授权范围（builder 一次做完）**
+
+- **新建**：`test/cep_custom_protocol_deferrals.json`（载体）· `scripts/test/cep_custom_protocol_deferral_check.sh`（闸）
+- **改**：`test/CMakeLists.txt`（`add_test` 注册，⛔ 名称 `cep_custom_protocol_deferral_check`）· `scripts/README.md` §CEP 契约守门脚本（表行）
+- **载体字段**（对齐 b3b2 形态）：`schema`（字面量 `cep-custom-protocol-deferrals/v1`）· `note` · `deferrals[]`，每条 = `stage`（`S2` / `S3`）· `status` ∈ {`achieved`, `not_achieved`, `actively_not_promised`} · `reason` · `trigger_condition` · `ledger_entry` · `evidence` · `internal_predecessor`
+- **闸的判据（7 条 + 反向变异 ≥ 3）**：
+  ① 载体存在 + `schema` 字面量正确 ② `deferrals` **恰含** `S2` / `S3` 两条（⛔ 多一条即红：未登记的阶段不得混入）③ 每条 `status` ∈ 三值域 ④ `not_achieved` ⇒ `reason` **非空**；`achieved` ⇒ `evidence` 非空**且所指文件真实存在** ⑤ `ledger_entry` 指向的 Entry id 在 `obj-cep-platform.md` §11 **真实存在**（`^### Entry #<数字> ` **行首匹配**，⛔ 不得全文子串）⑥ 与 objective §6 **强制-3 / 强制-4** 两行**交叉校验**（行首标题匹配）⑦ **反向变异 ≥ 3**（在**临时副本**上做）：M1 删 `S3` 条目 ⇒ 红 · M2 `status` 越界 ⇒ 红 · M3 `ledger_entry` 指向不存在的 Entry ⇒ 红
+- ⚠️ **登记 ≠ 达成**：`status != achieved` 时闸须显式打印「S2/S3 未达成」⇒ ⛔ 不得让「载体存在」被读成「objective 可结项」。
+
+**④ B 的冻结面与五步链预期**
+
+- architect 裁决记录 = `.rddf/reviews/cep-freeze-schema-class-ruling.md`（**应用已审判据**：SU 第五则 ④⓪ 边际条款 + Entry #56 B1' 先例；⛔ 非新决策、⛔ 非反转 ⇒ 不触发 oracle→critic 双审，理由写在该记录首段）。
+- 入集理由（逐件实测）：`collective_planes.schema.json` 被 `test/test_cep_collective_plane_contract.cc:121-128` **内容级消费**（断言 `additionalProperties == false` + `required.size() == 3`）⇒ 静默改它**测试红**；`perm_upgrades.schema.json` 被 `scripts/test/cep_decl_alignment_check.sh:463-468` 以 `referencing` 做**跨 schema `$ref` 校验** ⇒ 静默改它**对齐闸 verdict 翻转** ⇒ 与已入集的 3 份**同型**。
+- 形态：逐条枚举（⛔ 不加 `include/tlm/cep/*.schema.json` 开放 glob —— 理由见裁决记录 ②）。
+- 预期清单差集 = **新增 2 · 移出 0 · hash 变更 0** ⇒ `artifact_count` **100 → 102** · `globs` 25 → 27。
+- 链条（⛔ 不得合并提交）：① 本 Entry（授权载体）② 产物 commit（`cep_freeze_check.sh` +2 行枚举）③ `--update --authorized-by "Entry #561"` ④ 清单**单独** commit ⑤ 无参复验 `rc=0`。
+
+**⑤ ⛔ 本批不做（逐条）**
+
+1. **不**把 4 份**实例面数据件**（`protocol_instances.json` / `collective_planes.json` / `perm_upgrades.json` / `sources.json`）纳入冻结集 —— 裁决记录 ② 已登记该张力（它们**同样**满足 B1' 判据，但 SU 第五则 ④⓪ 以频率口径排除 ⇒ 后续项 ② 的裁决**必须同时权衡 B1' 与频率**，⛔ 不得只引一条）。
+2. **不**新增 `schema ↔ loader E1~E14` 一致性闸（`ADR-CEP-24` SU 第五则 ③ 后续项 ①）—— ⛔ 本批只登记 S2/S3 状态。
+3. **不**起草 `ADR-CEP-25` / `ADR-CEP-26`（S2/S3 的 ADR 仍 ⏳；且 S3 的 MSD 前置缺位 ⇒ per objective 判据**不立项**）。
+4. **不**动任何 **ADR 正文**（⛔ 本批零 ADR 改动 ⇒ 无需 ADR 侧五步链）。
+
+**⑥ 变更形态**
+
+- **0 新 capability** · **0 函数签名** · **0 构建改动**（脚本改动 = 闸新增 + `FROZEN_GLOBS` +2 行枚举）⇒ ⛔ **不占 OpenSpec Proposed KPI slot**（活口径维持 **active 0 / KPI 0/3**）· ⛔ **不开 openspec change**。
+- 判据来源：本 Entry + 目标 objective §6 强制-3/4 + 裁决记录 `.rddf/reviews/cep-freeze-schema-class-ruling.md`。
+
+**⑦ 验收判据**
+
+| # | 判据 | 载体 |
+|:--:|---|---|
+| 机检 ① | 新闸 rc=0 且**自证有牙**：3 条反向变异（缺 `S2` / `status` 越界 / `ledger_entry` 指向不存在 Entry）**逐条红** | `bash scripts/test/cep_custom_protocol_deferral_check.sh` + 变异副本 |
+| 机检 ② | 载体内容与 objective §6 强制-3/4 **交叉一致**（`S2`/`S3` 两条齐 + `status` 合法 + `reason` 非空 + `ledger_entry` 可解析）| 同上 |
+| 机检 ③ | 冻结集：无参 `cep_freeze_check.sh` **rc=0** 且 `artifact_count == len(artifacts) == 102`、两件新 schema 各有一个 `<path>: <hex>` 条目、`globs` == 27 | `bash scripts/test/cep_freeze_check.sh` + `python3 -c` 读 manifest |
+| 机检 ④ | **反向判别力**：两份 schema 任一改 1 字节而**未** `--update` ⇒ 无参复验**红**；恢复 ⇒ **绿** | 临时改 + 复验 + `git checkout --` |
+| 机检 ⑤ | 闸族与 ctest 计数同步：`scripts/test/cep_*.sh` 数 +1 ⇒ 登记册 §0.1「闸族」行 + `test/CMakeLists.txt` 注册 ⇒ `ctest` 计数 +1 | `ls scripts/test/cep_*.sh \| wc -l` · `ctest -N` |
+| 机检 ⑥ | 全量回归：`scripts/test/cep_*.sh` 全绿 · `ctest --test-dir build -j4` 全绿 · 文档闸（`cep_docs_sync_check.sh` / `cep_gate_selftest.sh` / `cep_adr_structural_check.py` / `cep_decision_block_check.py` / `cep_registry_baseline_check.py`）全绿 | 逐个跑 |
+| 人工 ① | 载体**不得**被读成「已达成」（`status` 为 `not_achieved` 时闸须显式提示未达成）| 阅读闸输出 |
+| 人工 ② | 目标 objective §6「当前」列的回填与实测一致（必达-1/2 / 强制-3/4）· §5 冻结面行与实测一致 | `git diff` |
+
+**⑧ 关联**
+
+`obj-cep-custom-protocol` §5 / §6 / §11（**本 Entry 落盘后由 planner 收口回填**）· `ADR-CEP-24` SU 第五则 ③ 后续项 ① ② · Entry #56 B1'（入集判据先例）· Entry #539（architect 裁定 + 五步链的形态先例）· Entry #551（`CP-I-1` 判据载体 —— 本条即其漏项补建）· `.rddf/reviews/cep-freeze-schema-class-ruling.md`（architect 裁决）· `.rddf/reviews/cep-ssp-freeze-scope-ruling.md`（SU 第五则审稿报告）· `scripts/test/cep_b3b2_deferral_check.sh` + `test/cep_b3b2_deferrals.json`（形态先例）
