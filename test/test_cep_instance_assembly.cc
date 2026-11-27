@@ -10,6 +10,9 @@
 //   IAG-06 反控 —— bridge 引用的模块不在拓扑里 ⇒ `[IAG-06]`
 //   IAG-07 反控 —— bridge_id 重复 ⇒ `[IAG-07]`
 //   IAG-08 一致性 —— `ualink_4` 在 channel dependency 闸中也有逐 VC verdict
+//   IAG-09 SSP 绑定维 —— 用户自定义协议的 id + adapter + SSP 三方解析（批 2）
+//   IAG-10 一致性维 —— 实例 `family==user-defined` ⇔ 其 SSP 的 `source==user_defined`
+//          （`ADR-CEP-24` 决策 4 与 SU 2026-11-27 · 台账 Entry #562）
 //
 // 作者: builder  日期: 2026-11-06
 #include "catch_amalgamated.hpp"
@@ -32,6 +35,20 @@ namespace {
         nlohmann::json j;
         in >> j;
         return j;
+    }
+
+    /// 合成一份 SSP 声明面：`acme_ssp` = **用户自定义**（`source: user_defined`）。
+    /// ⚠️ 为什么需要它：`ssps.json` 的两个 SSP（`mesif_ssp` / `tilelink_cap_ssp`）是
+    ///    **内置协议**的声明（无 `source` 字段）⇒ 用它们充当「用户自定义」的正控夹具
+    ///    本身就是**伪装**（实例自称 user-defined 却绑定内置协议）⇒ 会被 `[IAG-10]` 判红。
+    nlohmann::json user_ssps_doc() {
+        nlohmann::json s = nlohmann::json::object();
+        s["id"] = "acme_ssp";
+        s["source"] = "user_defined";
+        nlohmann::json doc = nlohmann::json::object();
+        doc["schema"] = "cep-ssp-declaration/v1";
+        doc["ssps"] = nlohmann::json::array({s});
+        return doc;
     }
 
     constexpr const char* kConfigRel = "configs/cep_ualink_pe_minimal.json";
@@ -204,6 +221,65 @@ TEST_CASE("IAG-08: 装配闭环与既有闸一致 —— channel 闸对 ualink_4
 //   ⚠️ 只覆盖**形态 + 引用闭环**（⛔ 不承诺语义）· ⚠️ `[IAG-08]` 已被占用 ⇒ 本维用 `[IAG-09]`。
 // ══════════════════════════════════════════════════════════════════════════
 
+TEST_CASE("IAG-10: 实例 `family==user-defined` ⇔ SSP 的 `source==user_defined`（双向一致）",
+          "[cep][assembly][iag]") {
+    const auto cfg = load_json(kConfigRel);
+    const auto instances = load_json(kInstancesRel);
+    const auto planes = load_json(kPlanesRel);
+
+    auto make_inst = [&](const std::string& version) {
+        auto user_cfg = cfg;
+        auto user_inst = instances;
+        user_cfg["cep"]["bridges"][0]["protocol_instance"] = "user_demo";
+        nlohmann::json demo;
+        demo["id"] = "user_demo";
+        demo["family"] = "user-defined";
+        demo["adapter"] = "UserSspAdapter";
+        demo["protocol_version"] = version;
+        user_inst["instances"].push_back(demo);
+        return std::make_pair(user_cfg, user_inst);
+    };
+
+    // ── 正控：SSP 自述 `source: user_defined` ⇒ PASS ────────────────────────
+    {
+        const auto user_ssps = user_ssps_doc();
+        auto [c, i] = make_inst("user:acme_ssp");
+        const auto rep = run_instance_assembly_gate(c, i, planes, {}, &user_ssps);
+        INFO(rep.log);
+        REQUIRE(rep.verdict == InstanceAssemblyVerdict::PASS);
+        REQUIRE_FALSE(rep.has_error("[IAG-10]"));
+    }
+
+    // ── 反控（本维的存在理由）：绑定**内置协议**（无 `source`）却自称 user-defined
+    //    ⇒ 「未声明的用户协议」留口 ⇒ **必红** ────────────────────────────────
+    {
+        const auto builtin_ssps = load_json("include/tlm/cep/ssps.json");
+        auto [c, i] = make_inst("user:mesif_ssp");
+        const auto rep = run_instance_assembly_gate(c, i, planes, {}, &builtin_ssps);
+        INFO(rep.log);
+        REQUIRE(rep.verdict == InstanceAssemblyVerdict::FAIL);
+        REQUIRE(rep.has_error("[IAG-10]"));
+    }
+
+    // ── 边界：`ssps_doc == nullptr` ⇒ 本维**不判**（既有调用方零行为变更）────────
+    {
+        auto [c, i] = make_inst("user:acme_ssp");
+        const auto rep = run_instance_assembly_gate(c, i, planes, {}, nullptr);
+        INFO(rep.log);
+        REQUIRE_FALSE(rep.has_error("[IAG-10]"));
+    }
+
+    // ── 回归：**内置**实例（family ≠ user-defined）⇒ 本维不触发 ──────────────
+    {
+        const auto builtin_ssps = load_json("include/tlm/cep/ssps.json");
+        const auto rep =
+            run_instance_assembly_gate(cfg, instances, planes, {}, &builtin_ssps);
+        INFO(rep.log);
+        REQUIRE(rep.verdict == InstanceAssemblyVerdict::PASS);
+        REQUIRE_FALSE(rep.has_error("[IAG-10]"));
+    }
+}
+
 TEST_CASE("IAG-09: 用户自定义协议的 SSP 绑定维 —— id + adapter + SSP 三方解析",
           "[cep][assembly][iag]") {
     const auto cfg = load_json(kConfigRel);
@@ -220,13 +296,18 @@ TEST_CASE("IAG-09: 用户自定义协议的 SSP 绑定维 —— id + adapter + 
         demo["id"] = "user_demo";
         demo["family"] = "user-defined";
         demo["adapter"] = "UserSspAdapter";
-        demo["protocol_version"] = "user:mesif_ssp";
+        demo["protocol_version"] = "user:acme_ssp";
         user_inst["instances"].push_back(demo);
 
-        const auto rep = run_instance_assembly_gate(user_cfg, user_inst, planes, {}, &ssps);
+        // ⚠️ 2026-11-27（`[IAG-10]` 引入后）：正控**不能**再用内置的 `mesif_ssp`
+        //    —— 实例自称 `user-defined` 却绑定内置协议的声明 = **伪装** ⇒ `[IAG-10]` 会判红。
+        //    ⇒ 改用合成声明面（`acme_ssp` + `source: user_defined`）。
+        const auto user_ssps = user_ssps_doc();
+        const auto rep = run_instance_assembly_gate(user_cfg, user_inst, planes, {}, &user_ssps);
         INFO(rep.log);
         REQUIRE(rep.verdict == InstanceAssemblyVerdict::PASS);
         REQUIRE_FALSE(rep.has_error("[IAG-09]"));
+        REQUIRE_FALSE(rep.has_error("[IAG-10]"));
     }
 
     // ── 反向 fixture ①:SSP **未登记** ⇒ `[IAG-09]` ────────────────────────

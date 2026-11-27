@@ -75,6 +75,11 @@
           "pattern": "^[a-z][a-z0-9_]*$",
           "description": "全局唯一（装配期唯一性检查 · E2）"
         },
+        "source": {
+          "type": "string",
+          "enum": ["user_defined"],
+          "description": "**协议出处** = 用户自创（无外部来源）· per ADR-CEP-24 决策 4 + SU 2026-11-27（路径 A 落点）。⚠️ 只管**协议出处** ⇒ ⛔ 不得读成「全格统一挂 UserDefined」（逐格 basis 可挂既有三档 · ADR-CEP-24:117）。**未出现** = 有外部来源（⛔ 不许「省略即用户自定义」）。值域外 ⇒ loader 红因 E15。"
+        },
         "states": {
           "type": "array",
           "minItems": 1,
@@ -97,7 +102,7 @@
                 "target_mask": {
                   "type": "integer",
                   "minimum": 0,
-                  "description": "目标状态**集合**的位掩码；bit i 对应 states[i]（声明顺序）。位宽上限 = states 数（由 loader 校验 · E14）。⛔ 不承载时序 / hop（属 S2 ADR-CEP-25）。"
+                  "description": "目标状态**集合**的位掩码；bit i 对应 states[i]（声明顺序）。位宽上限 = states 数（由 loader 校验 · E14）；⚠️ 掩码为 **64 位**整数 ⇒ states 数须 ≤ 64（由 loader 校验 · E16）。⛔ 不承载时序 / hop（属 S2 ADR-CEP-25）。"
                 }
               },
               "required": ["target_mask"],

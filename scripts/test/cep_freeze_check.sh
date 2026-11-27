@@ -75,20 +75,33 @@ FROZEN_GLOBS=(
   #   ⚠️ 未覆盖项(见 SU 第五则 ③):`schema ↔ loader E1~E14` 一致性闸 · 实例面四个装配件的 membership。
   "include/tlm/cep/ssp.schema.json"
   "include/tlm/cep/ssps.json"
-  # 2026-11-27(台账 Entry #561;per `.rddf/reviews/cep-freeze-schema-class-ruling.md`):
-  #   **补齐 `include/tlm/cep/*.schema.json` 类的最后 2 份** ⇒ 该类 **5/5 全在集**
-  #   (与目标 objective `obj-cep-custom-protocol §5` 的声明一致 ⇒ 该表述不再是假话)。
-  #   · `collective_planes.schema.json` —— 被 `test/test_cep_collective_plane_contract.cc`
-  #     **内容级消费**(断言 `additionalProperties == false` + `required.size() == 3`)
-  #     ⇒ 静默改它 ⇒ **测试红** ⇒ 同型于 `fabric.schema.json`(Entry #56 B1' 判据)。
-  #   · `perm_upgrades.schema.json` —— 被 `scripts/test/cep_decl_alignment_check.sh`
-  #     以 `referencing` 做**跨 schema `$ref` 校验** ⇒ 静默改它 ⇒ **对齐闸 verdict 翻转**。
-  #   ⚠️ 逐条枚举(⛔ 不加 `include/tlm/cep/*.schema.json` 开放 glob —— 会把未裁决的件一并拖入)。
-  #   ⚠️ **未入集**(裁决记录 ②:4 份实例面**数据**件 `protocol_instances.json` /
-  #     `collective_planes.json` / `perm_upgrades.json` / `sources.json` 仍待独立裁决)
-  #     ⇒ ⛔ 不得把该 glob 口径读成「该目录整目录已冻结」。
-  "include/tlm/cep/collective_planes.schema.json"
-  "include/tlm/cep/perm_upgrades.schema.json"
+  # 2026-11-27(台账 **Entry #562**;per `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md`):
+  #   **实例面件 membership 逐件裁定** ⇒ ⚠️ **移出 2 件 / 新增 1 件**。
+  #
+  #   ⚠️ **移出 2 件（本条同时修正 Entry #561 的误判）**：
+  #     · `collective_planes.schema.json` —— 该件**自带冻结前置未满足**
+  #       (`registered_regions` 无实例归属键 ⇒ 须先加 `owner_instance` 键) ⇒ 冻结即固化
+  #       一个**不可判定归属**的面。⛔ 不是「不被消费」，而是「前置未满足」。
+  #     · `perm_upgrades.schema.json` —— **`ADR-CEP-12` SU 2026-11-26 决策 ① 逐字
+  #       「落新文件 `perm_upgrades.json` + 配套 schema，**诞生即不冻结**」** ⇒ 冻结它
+  #       与已签批决策**冲突**。
+  #     ⇒ 两件的移出须由授权 Entry 正文的**声明行**授权（C-1b）⇒ 见 Entry #562 ③。
+  #
+  #   · **新增** `sources.json` —— SRK-03 **内容级消费**(`test/test_cep_source_registry.cc`
+  #     逐条比对 `sources.json` ↔ `kSources[]`)+ `cep_source_effect_check.sh`
+  #     ⇒ 静默改它**翻转来源登记 verdict** ⇒ Entry #56 B1' 判据。
+  #   ⚠️ **仍不冻**(逐件理由)：
+  #     · `protocol_instances.json` —— 其 `status` 是**本仓权威字段**且**每个协议实现落地就翻转**
+  #       ⇒ 整文件冻结会把「每次实现落地」变成一次授权链(频率成本**真实**)⇒ 镜像域(12 键)
+  #       若要保护应**分字段/分文件**(属 §8 F3)。
+  #     · `collective_planes.json` —— 同上「冻结前置未满足」。
+  #     · `perm_upgrades.json` —— 同上「诞生即不冻结」(ADR-CEP-12 SU 决策 ①)。
+  #   ⚠️ 逐条枚举(⛔ 不加 `include/tlm/cep/*.json` 开放 glob —— 会把未裁决的件一并拖入)。
+  #   ⚠️ **过程教训**:判 membership 时除了查「**谁消费它**」，还必须查
+  #      「**它自己(或其所属 ADR)声明了什么冻结口径**」—— 口径藏在 JSON 的
+  #      `derived_from.freeze_state` / `authority_note` **字段值里**(易漏读)⇒ Entry #561 的
+  #      2 处误判**全部**源于漏读这一层。
+  "include/tlm/cep/sources.json"
   # 2026-10-25(Entry #64):队列 #4 归档 → 3 份 main spec 进入 M1 冻结集(34 → 37)。
   #   ⚠️ **只**匹配 main spec 路径(归档后的权威形态);归档件里的 delta 副本**不**入集 ——
   #   否则同一能力会有两份"冻结产物",语义重复且漂移面翻倍。

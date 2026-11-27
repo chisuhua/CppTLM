@@ -11,7 +11,9 @@
 #   C1 装配路径臂存在(调用 `run_instance_assembly_gate`)
 #   C2 离线 CLI 臂存在(调用 `run_instance_assembly_gate`)
 #   C3 两臂**共用加载器**(`load_instance_assembly_inputs`)⇒ 禁双实现
-#   C4 **判据本体零 diff**(`instance_assembly_gate.hh` 未被改口径)
+#   C4 判据本体**纯追加**(`instance_assembly_gate.hh` 的删除列 == 0 ⇒ 未改口径;
+#      ⚠️ 2026-11-27 Entry #562 由「零 diff」放宽 —— 「新增判据维度」必然改文件;
+#      判别力由 **M3a/M3b** 见证)
 #   C5 离线 CLI 已注册(`add_executable` + `add_test`)
 #   C6 `validate_topology` 的 **IAG 第二段**在命令面内,且 CEP config 清单 == 磁盘实数
 #   C7 装配路径臂位于**模块创建之前**(行序早于 hierarchy 解析 ⇒ 失败时零副作用)
@@ -19,6 +21,7 @@
 # 决定性变异(影子树 + 临时 config,⛔ 不动真实仓):
 #   M1 破坏 config(bridge → 未声明实例)⇒ CLI 必红且**按签名** `[IAG-02]`
 #   M2 摘掉 `validate_topology` 的 IAG 段 ⇒ C6 必红
+#   M3 C4 的判别力:改既有行 ⇒ 红 · 纯追加 ⇒ 绿(2026-11-27 补)
 #
 # 退出码: 0 = 全绿 · 1 = 有 FAIL · 2 = 环境缺失(CLI 未编译 / 影子树 helper 缺失)
 set -uo pipefail
@@ -85,12 +88,35 @@ else
     say "C3" "双实现" "装配臂/CLI 臂未同时使用 load_instance_assembly_inputs"
 fi
 
-# ── C4 · 判据本体零 diff ────────────────────────────────────────────────
-if git diff --quiet -- "$GATE_HH" 2>/dev/null; then
-    ok "C4 判据本体「instance_assembly_gate.hh」零 diff"
+# ── C4 的判据函数（抽出来 ⇒ 可被 **M3 变异**直接调用）────────────────────
+#   · 单参模式：实仓文件 —— `git diff --numstat` 的**删除列**
+#   · 双参模式：两个文件做 `git diff --no-index --numstat`（影子树 / 变异副本用）
+#     返回值 = 删除行数（0 ⇒ 纯追加）
+c4_deletions() {
+    if [ $# -eq 1 ]; then
+        git diff --numstat -- "$1" 2>/dev/null | awk '{print $2}'
+    else
+        git diff --no-index --numstat -- "$1" "$2" 2>/dev/null | awk '{print $2}'
+    fi
+}
+
+# ── C4 · 判据本体**纯追加**（⛔ 不得改口径）──────────────────────────────
+#   ⚠️ 2026-11-27（台账 **Entry #562** · `[IAG-10]` 引入后修改）：
+#      原判据 = 「`instance_assembly_gate.hh` **零 diff**」⇒ 它把「文件被改」当作
+#      「判据口径漂移」的**代理**。但**新增一个判据维度**（`[IAG-10]`：实例 `family` ×
+#      SSP `source` 一致性）**必然**要求改该文件 ⇒ 原判据把「合法扩展」与「口径漂移」
+#      判成同一件事 ⇒ **判据与被守护的边界错位**（与 C4 的原意相反）。
+#   ⇒ 改为**可机器判且语义准确**的形式：**删除列 == 0**（= 纯追加）⇒
+#      · 改/删既有行（= 改口径）⇒ 删除列 > 0 ⇒ **红**
+#      · 新增独立块（= 新增维度）⇒ 删除列 == 0 ⇒ **绿**
+#   ⚠️ 判别力由**变异 M3** 见证（见文件末段：破坏既有判据行 ⇒ C4 必红）。
+_c4_del="$(c4_deletions "$GATE_HH")"
+_c4_del="${_c4_del:-0}"
+if [ "$_c4_del" = "0" ]; then
+    ok "C4 判据本体「instance_assembly_gate.hh」**纯追加**（删除列 0 ⇒ 未改口径）"
 else
-    ng "C4 判据本体被改动"
-    say "C4" "口径漂移" "$GATE_HH 有 diff(本 change 只补执行臂,不改判据口径)"
+    ng "C4 判据本体被改口径"
+    say "C4" "口径漂移" "$GATE_HH 有 $_c4_del 行删除(只允许**纯追加**新增维度)"
 fi
 
 # ── C5 · CLI 注册 ───────────────────────────────────────────────────────
@@ -198,6 +224,40 @@ else
     say "M2" "还原失败" "检查结果: $m2_out2"
 fi
 
+# ── M3 · C4 的**判别力**（2026-11-27 · 台账 Entry #562 · C4 由「零 diff」改为「纯追加」后补）
+#    原实现是「文件零 diff」⇒ 与「**新增判据维度**」直接冲突（必然改文件）⇒ 改为「删除列 == 0」。
+#    ⚠️ 放宽判据**必须**同时证明仍有牙 ⇒ 两条对照：
+#      M3a 变**既有**一行（= 改口径）⇒ 删除列 > 0 ⇒ C4 **必红**
+#      M3b **纯追加**一段（= 新增维度）⇒ 删除列 == 0 ⇒ C4 **必绿**
+_m3_dir="$(mktemp -d "$_shadow_base/cep-c4-m3.XXXXXX")"
+cp "$GATE_HH" "$_m3_dir/mutated.hh"
+cp "$GATE_HH" "$_m3_dir/appended.hh"
+python3 - "$_m3_dir/mutated.hh" "$_m3_dir/appended.hh" <<'STEOF'
+import sys
+mut, app = sys.argv[1], sys.argv[2]
+src = open(mut, encoding="utf-8").read()
+# M3a：改**既有**判据行（把 `[IAG-01]` 的 tag 改成 `[IAG-01x]`；只改一处 ⇒ 1 删 1 增）
+assert "[IAG-01]" in src
+open(mut, "w", encoding="utf-8").write(src.replace("[IAG-01]", "[IAG-01x]", 1))
+# M3b：**纯追加**（文件末尾加一行注释 ⇒ 0 删 1 增）
+open(app, "w", encoding="utf-8").write(src + "// M3b: 纯追加一行（模拟「新增判据维度」）\n")
+STEOF
+_m3a="$(c4_deletions "$GATE_HH" "$_m3_dir/mutated.hh")"; _m3a="${_m3a:-0}"
+_m3b="$(c4_deletions "$GATE_HH" "$_m3_dir/appended.hh")"; _m3b="${_m3b:-0}"
+if [ "$_m3a" -gt 0 ]; then
+    ok "M3a 改既有判据行 ⇒ 删除列 $_m3a > 0 ⇒ C4 **必红**(仍能抓口径漂移)"
+else
+    ng "M3a 改既有判据行却被判为纯追加(C4 无牙)"
+    say "M3a" "闸无牙" "删除列=$_m3a"
+fi
+if [ "$_m3b" = "0" ]; then
+    ok "M3b 纯追加 ⇒ 删除列 0 ⇒ C4 **必绿**(允许新增判据维度)"
+else
+    ng "M3b 纯追加却被判为改口径(C4 误伤合法扩展)"
+    say "M3b" "误伤" "删除列=$_m3b"
+fi
+rm -rf -- "$_m3_dir"
+
 # ── 真实仓零改动(**字节指纹前后比对**)────────────────────────────────────
 # ⚠️ 不得用「工作区必须干净」作判据 —— 实施期本就有未提交改动 ⇒ 改用指纹前后比对。
 if [[ "$(fp_real)" == "$FP_BEFORE" ]]; then
@@ -210,4 +270,4 @@ fi
 echo "───────────────────────────────────────────────"
 echo "  通过 $pass · 失败 $fail"
 [[ $fail -eq 0 ]] || exit 1
-echo "✅ cep_iag_gate_reconcile_check 全绿(7 条判据 + 2 条决定性变异)"
+echo "✅ cep_iag_gate_reconcile_check 全绿(7 条判据 + 4 条决定性变异: M1 · M2 · M3a · M3b)"

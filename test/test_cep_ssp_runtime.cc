@@ -283,6 +283,47 @@ TEST_CASE("[cep][ssp][mask] 掩码位宽边界:8 位以内仍逐位一致(回归
 }
 
 // ══════════════════════════════════════════════════════════════════════════
+// 协议级 `source` 字段（`ADR-CEP-24` 决策 4 · 台账 Entry #562 的 A3/A4）
+// ══════════════════════════════════════════════════════════════════════════
+
+TEST_CASE("[cep][ssp] 协议级 source 字段：值域恰 user_defined（E15）+ 缺省即「有外部来源」",
+          "[cep][ssp]") {
+    auto doc = synth_ssp(3, 0b100ULL);
+    auto& entry = doc["ssps"][0];
+
+    // ① **缺省**（无 `source`）⇒ 合法 = 「有外部来源」⇒ ⛔ 不许「省略即用户自定义」
+    REQUIRE_FALSE(entry.contains("source"));
+    REQUIRE(ssp::check_ssp_document(doc).ok);
+
+    // ② `source: user_defined` ⇒ 合法（协议自述「用户自创 · 无外部来源」）
+    entry["source"] = "user_defined";
+    REQUIRE(ssp::check_ssp_document(doc).ok);
+
+    // ③ 值域外 ⇒ **E15**（唯一合法值 ⇒ ⛔ 不接受 "builtin" / "user" 等近义写法）
+    entry["source"] = "builtin";
+    {
+        const auto chk = ssp::check_ssp_document(doc);
+        REQUIRE_FALSE(chk.ok);
+        REQUIRE(chk.code == "E15");
+    }
+
+    // ④ 非字符串 ⇒ **E15**
+    entry["source"] = 42;
+    {
+        const auto chk = ssp::check_ssp_document(doc);
+        REQUIRE_FALSE(chk.ok);
+        REQUIRE(chk.code == "E15");
+    }
+
+    // ⑤ 零回归：`ssps.json` 的 2 个内置 SSP **均无** `source`（⛔ 不改数据）⇒ 整体仍合法
+    const auto real = load_ssps_doc();
+    REQUIRE(ssp::check_ssp_document(real).ok);
+    for (const auto& s : real["ssps"]) {
+        REQUIRE_FALSE(s.contains("source"));
+    }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
 // ⑦ functional-only 解释器
 // ══════════════════════════════════════════════════════════════════════════
 

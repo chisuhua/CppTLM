@@ -240,6 +240,26 @@ inline InstanceAssemblyReport run_instance_assembly_gate(
                     rep.errors.emplace_back("[IAG-09] ssp not declared: " + ssp_id + " (" + id + ")");
                 }
             }
+            // ⑧ **用户自定义的「声明 × 实例」一致性维**(`[IAG-10]` · per `ADR-CEP-24`
+            //    决策 4 与 SU 2026-11-27 · 台账 Entry #562 的具名任务):
+            //    实例 `family == user-defined` ⇒ 其 SSP **必须**自述
+            //    `source: user_defined`(协议级字段,`ssp.schema.json` 的 `source`)。
+            //    ⚠️ 不做本维 ⇒ 决策 4 的保证链在「**未声明** `source` 的用户协议」侧**留口**
+            //       (实例声明了 user-defined,声明面却无可判的出处 ⇒ 仍退回隐式 `RepoDerived`)。
+            //    ⚠️ 反向(SSP 自述 user_defined 但实例 `family` 非 user-defined)已由
+            //       `[IAG-09]` ① 的**分支一致性**覆盖 ⇒ 本维⛔ 不重复判。
+            //    ⚠️ 本维以**独立块**实现(⛔ 不改既有 7 维任何一行)⇒ 冻结面闸
+            //       `cep_iag_gate_reconcile_check.sh` 的 C4 判据 =「纯追加」(见该闸)。
+            if (user_family && !ssp_id.empty() && ssp::ssp_id_registered(*ssps_doc, ssp_id)) {
+                const nlohmann::json* ssp_entry = ssp::find_ssp_entry(*ssps_doc, ssp_id);
+                const std::string src =
+                    (ssp_entry != nullptr) ? ssp_entry->value("source", std::string{}) : std::string{};
+                if (src != "user_defined") {
+                    rep.errors.emplace_back(
+                        "[IAG-10] user-defined instance's SSP lacks `source: user_defined`: " +
+                        ssp_id + " (" + id + ")");
+                }
+            }
         }
 
         rep.mounted.push_back(id);

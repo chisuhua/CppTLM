@@ -15,6 +15,7 @@ CEP 的 4 个状态载体(`tilelink` / `cxl` / `mesif` / `ualink_inc`)SHALL 使�
 
 - **WHEN** 遍历 4 载体的每一格
 - **THEN** 非空 `ref` SHALL 解析到 `kSources[]` 中已登记条目(未登记计数 = 0);空 `ref` SHALL 解析为 `repo_derived`
+- **AND** ⚠️ 本句的「空 `ref` ⇒ `repo_derived`」SHALL **只**适用于本 Requirement 所列的 **4 个手写载体**(`tilelink` / `cxl` / `mesif` / `ualink_inc`)—— 对 **SSP 声明面**的用户协议,「空 `ref` + 协议级 `source: user_defined`」SHALL 解析为 **`user_defined`**(per `ADR-CEP-24` 决策 4 与 SU 2026-11-27;⛔ 不得读成隐式 `repo_derived`)
 
 #### Scenario: SRK-02 —— 按载体映射零违规
 
@@ -35,3 +36,11 @@ CEP 的 4 个状态载体(`tilelink` / `cxl` / `mesif` / `ualink_inc`)SHALL 使�
 
 - **WHEN** 影子树执行三条变异(删注册表条目 / 弱来源配 `Direct` / `Free` 误当 `Unknown`)
 - **THEN** 各自按**预期签名**红(缺 id / 映射不一致 / 四态断言失败),真源 sha256 未变
+
+#### Scenario: SRK-07 —— 第 4 档 `user_defined` 与 `resolve_explicit` 的三条语义
+
+- **WHEN** 调用 `resolve_explicit(id, declared_user_defined)`
+- **THEN** 三条语义 SHALL 逐条成立:① 未登记 + 显式声明 ⇒ `user_defined` + `registered=false`;② 未登记 + 未声明 ⇒ `repo_derived` + `registered=false`(既有 fail-closed 零失效);③ 已登记 ⇒ 仍按登记的档
+- **AND** `resolve_explicit(id, false)` SHALL **逐字等价**于 `resolve(id)`(既有调用方零语义变更)
+- **AND** ⚠️ `UserDefined` SHALL 与 `RepoDerived` 为**两个不同的档** ⇒ 「用户自创」与「本仓推导」SHALL 可机器区分
+- **AND** ⚠️ **两轴正交**:`basis_kind`(证据**强度**)与 `RefKind`(来源**类型**)SHALL 正交 ⇒ ⛔ 以任一轴的 token 充当另一轴的值

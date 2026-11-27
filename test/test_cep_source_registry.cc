@@ -162,6 +162,11 @@ TEST_CASE("SRK-03: sources.json ↔ kSources[] 逐条一致", "[cep][source-regi
             return "public_nonnormative";
         case RefKind::RepoDerived:
             return "repo_derived";
+        case RefKind::UserDefined:
+            // 第 4 档（per `ADR-CEP-24` 决策 4 + SU 2026-11-27 · 台账 Entry #562）：
+            // ⚠️ 目前 `sources.json` **无** `user_defined` 条目（用户自创协议**无外部来源可登记**
+            //    ⇒ ⛔ 不新增条目）⇒ 本 case 是**值域对齐**，供未来条目/载体自足白名单引用。
+            return "user_defined";
         }
         return "";
     };
@@ -171,6 +176,43 @@ TEST_CASE("SRK-03: sources.json ↔ kSources[] 逐条一致", "[cep][source-regi
         REQUIRE(arr.at(i).at("id").get<std::string>() == std::string(kSources[i].id));
         REQUIRE(arr.at(i).at("kind").get<std::string>() == kind_name(kSources[i].kind));
         REQUIRE(arr.at(i).at("title").get<std::string>() == std::string(kSources[i].title));
+    }
+}
+
+TEST_CASE("SRK-07: RefKind 第 4 档 UserDefined + resolve_explicit 的三条语义",
+          "[cep][source-registry]") {
+    // 背景（`ADR-CEP-24` 决策 4 + SU 2026-11-27 · 台账 Entry #562 的 A1/A2）：
+    // 第 4 档的存在理由 = 把「用户自创（无外部来源）」**显式化**，
+    // ⛔ 而不是让 `resolve()` 把它**隐式**落成 `RepoDerived`（仓内现状恰是该伪装：
+    //    `mesif_state_spec.hh` 的空 ref ⇒ `resolve("repo")`，而 `repo` 是**已登记**条目
+    //    ⇒ `registered = true` ⇒ 连 fail-closed 都不是）。
+
+    // ① 未登记 + **显式声明** ⇒ `UserDefined`（不再是隐式 `RepoDerived`）
+    const auto a = resolve_explicit("acme_private_ssp", true);
+    REQUIRE(a.kind == RefKind::UserDefined);
+    REQUIRE_FALSE(a.registered);
+    // ①② 的分界：UserDefined 与 RepoDerived 是**两个不同的档**（⇒ 可机器区分「用户自创」与「本仓推导」）
+    REQUIRE(a.kind != RefKind::RepoDerived);
+
+    // ② 未登记 + **未**声明 ⇒ 仍 `RepoDerived` + `registered=false`（**既有 fail-closed 语义零失效**）
+    const auto b = resolve_explicit("acme_private_ssp", false);
+    REQUIRE(b.kind == RefKind::RepoDerived);
+    REQUIRE_FALSE(b.registered);
+
+    // ③ 已登记（不论是否声明）⇒ 仍按**登记**的档（逐格 basis 可挂既有三档 · `ADR-CEP-24:117`）
+    const auto c = resolve_explicit("tilelink-c", true);
+    REQUIRE(c.kind == RefKind::SpecClause);
+    REQUIRE(c.registered);
+    const auto d = resolve("tilelink-c");
+    REQUIRE(c.kind == d.kind);
+    REQUIRE(c.registered == d.registered);
+
+    // ④ `resolve_explicit(id, false)` ≡ `resolve(id)`（逐字等价 · 既有调用方零语义变更）
+    for (const auto& e : kSources) {
+        const auto r1 = resolve(e.id);
+        const auto r2 = resolve_explicit(e.id, false);
+        REQUIRE(r1.kind == r2.kind);
+        REQUIRE(r1.registered == r2.registered);
     }
 }
 

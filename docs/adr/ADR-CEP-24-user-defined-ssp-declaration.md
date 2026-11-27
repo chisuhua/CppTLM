@@ -517,3 +517,66 @@ CEP **不能**让用户自定义一致性协议 —— 不是「没有协议引�
 **汇总**：21 条子规则中 **12 条** schema 已表达（✅）· **9 条** loader-only（❌）⇒ ⛔ **不得**把 `ssp.schema.json` 读作 loader 的等价物（本表即为「不」的证据）。
 
 **关联**：台账 **Entry #557 ⑥**（待裁项）· 实施五步链的 Entry（**待 planner 落**）· `docs/guide/cep-usage.md` §12.6（五步授权链）· 先例 `Entry #56 B1'`（`fabric.json` 入集：**被闸消费 ⇒ 静默改它翻转 verdict**）· `Entry #324 C-2′`（glob 全量 + 显式排除表口径）
+
+---
+
+## Status Update（2026-11-27 · 第六则）—— **决策 4 的落点**（路径 A）+ **V-24-7 判据重锚** + **决策 2.3 的 SSP 面口径澄清** + ④⓪ 逐件精确化
+
+> **性质**：末尾追加 SU（append-only）。⛔ 不改 §1~§9 与前五则 · ⛔ 新增 invariant 编号 = **0** · ⛔ 不改决策 1~7 的**结论**（本则填的是决策 4 的**实施前置**：载体落点）。
+> **触发**：用户裁决「**走路径 A**」+ 核查发现 —— 决策 4 的载体（`RefKind` 第 4 档 + `sources.json`）**全仓未实施**，而 ADR 自己的 **V-24-7 判据状态仍是「待落地」**。
+> **审查**：`.rddf/reviews/cep-refkind-userdefined-ruling.md`（裁决）+ `.rddf/reviews/cep-ssp-taxonomy-test-audit-oracle.md`（oracle 1 轮 · `APPROVE` · 4 处执行前必改已全落）· 台账 **Entry #562**（授权载体）
+
+### ① 决策 4 的**落点**已定（⛔ 不改决策 4 的结论，只定载体）
+
+**问题**：决策 4 逐字要求「须**显式声明**『本声明为用户自定义』（⛔ 不得隐式落 `RepoDerived`）」，但**未指定载体落点** ⇒ 实施阶段该义务悬空。
+
+**裁定（三候选逐一排除后取 ③）**：
+
+| 候选 | 裁定 | 理由 |
+|---|---|---|
+| ① 实例面 `family = user-defined` | ❌ 不足以单独承担 | 它确实显式声明了「用户自定义」（协议级诚实性成立），但只在**实例面**；决策 4 要治的是**逐格 `basis` 的来源伪装**，且手写载体是**协议内**的（让它感知实例属性 = **层次倒置**）|
+| ② `sources.json` 登记一条 `user_defined` 条目 | ❌ 语义不通 | `sources.json` 的条目 = **外部来源**（规范条款 / 论文 / 仓内锚点）⇒ 用户自创协议**无外部来源** ⇒ **无条目可登记**（第 4 档是「**来源类型**」，不是「来源条目」）|
+| ③ **SSP 声明面加协议级字段 `source`**（值域恰 `user_defined`）| ✅ **采纳** | SSP 声明面**就是**「用户协议的自描述面」⇒ 「本协议出处 = 用户自创」在此自述最自然；⛔ 不与 4 个手写载体耦合；⛔ 不扩实例面 14 属性（决策 2 的冻结面）|
+
+**配套实施面（A1~A6）**：① `RefKind` 增第 4 档 `UserDefined = 3`（⛔ 不计入 `Direct` / `B3b`）② 新增 `resolve_explicit(id, declared_user_defined)` 三条语义（未登记+声明 ⇒ `UserDefined`；未登记+未声明 ⇒ **仍** `RepoDerived`；已登记 ⇒ 仍登记档）③ `ssp.schema.json` 的 `ssp` 增可选 `source` ④ loader 新红因 **E15**（值域外）⑤ `kind_name` 补 case ⑥ 两 spec 文本 3 档 → 4 档。
+**配套一致性闸**：装配闸第 ⑧ 维 **`[IAG-10]`** —— 实例 `family == user-defined` ⇒ 其 SSP **必须**自述 `source: user_defined`。⚠️ 不做本维 ⇒ 保证链在「**未声明** `source` 的用户协议」侧**留口**（实例声明 user-defined、声明面却无可判出处 ⇒ 仍退回隐式 `RepoDerived`）。
+
+### ② ⭐ **V-24-7 判据重锚**（⛔ 不只翻状态 —— 原判据在路径 A 下**不可用**）
+
+**原判据**（§6，逐字）：「**来源登记**：`UserDefined` 档未登记 id ⇒ **fail-closed**；`ref` 可空但其余四字段必填」+「移除一个 `UserDefined` id ⇒ 必红；`note` 置空 ⇒ 必红」。其**载体列**写的是「`source_registry.hh` 第 4 档 + `sources.json` + 载体自足白名单」。
+
+**为何不可原样沿用**：路径 A 下**不新增** `sources.json` 条目（无外部来源可登记）、SSP 面**无** `note` 字段（批① D-3）⇒ 原判据的**触发面在实现形态里不存在** ⇒ 照原样「勾上」= 用一个不可触发的判据冒充已验收。
+
+**⇒ 自本则起，V-24-7 以如下文本为准**：
+
+> **V-24-7（重锚）** —— 第 4 档的**三条**机器判据：
+> ① **`resolve_explicit` 的三条语义**：未登记 + 显式声明 ⇒ `UserDefined` + `registered=false`（⛔ 不得隐式 `RepoDerived`）· 未登记 + 未声明 ⇒ **仍** `RepoDerived` + `registered=false`（既有 fail-closed **零失效**）· 已登记 ⇒ 仍按登记的档（逐格可挂既有三档）。载体：`test/test_cep_source_registry.cc` 的 **SRK-07**。
+> ② **`source` 值域**：值域外 ⇒ **`E15`** 红；缺省 = 「有外部来源」（⛔ 不许「省略即用户自定义」）。载体：`ssp_loader.hh` 的 E15 + `test_cep_ssp_runtime.cc` 的 E15 用例。
+> ③ **声明 × 实例一致**：移除**被实例引用**的 user SSP id ⇒ **`[IAG-09]`** 红；实例 `family == user-defined` 但其 SSP 未自述 `source: user_defined` ⇒ **`[IAG-10]`** 红。载体：`test/test_cep_instance_assembly.cc` 的 IAG-09/IAG-10 用例。
+> ⚠️ **保留**：`UserDefined` ⛔ 不计入 `Direct` · ⛔ 不计入 `B3b`（决策 4 原文，本则不改）。
+> ⚠️ **前向守卫**：「声明 `user_defined` 却带非空 `basis.ref` ⇒ 红」**不实现** —— SSP 面**无** `basis.ref` 字段（批① D-3 + `additionalProperties: false`）⇒ 该规则**永不可达** ⇒ 写了即**死代码**。将来引入 `ref` 字段时须补（已在 loader 注释与 §1 登记）。
+
+### ③ **决策 2.3 的 SSP 面口径澄清**（与正文的**字面**不一致，⛔ 不改正文）
+
+**事实**：决策 2.3（`:101`）逐字把 loader 校验深度写成「形态 + **引用闭环**（状态 / 事件 / **`Basis.ref` id** / perm 值 / flow 引用均在允许集内）」；但批① design **D-3** 显式收窄 ⇒ SSP 面**不表达** `basis.ref` / `basis.note`，且 `ssp.schema.json` 的 `additionalProperties: false` ⇒ **SSP 面连 `ref` 字段都不存在** ⇒ `ssp_loader.hh` 的 E1~E16 **无一校验 `ref`**。
+
+**⇒ 自本则起，决策 2.3 的「引用闭环」在 **SSP 面**读作**四项**：状态 / 事件 / `perm` 值 / `flow` 引用（⛔ **不含** `Basis.ref`）。⚠️ 该澄清**只**针对 SSP 声明面；4 个**手写载体**的 `basis_ref_kind_consistent()` 义务（含 `ref` 解析）**逐字不变**。
+
+### ④ SU 第五则 ④⓪「边际条款」的**逐件精确化**（append-only ⇒ 追加，⛔ 不改前则正文）
+
+前则把 4 份实例面数据件统称为「例行实验操作的数据（每加一个实验就改）」⇒ **实测不精确**（它们是**声明注册表**）⇒ 判据改为**三条按序**：
+
+1. **自带 / 所属 ADR 的冻结口径优先**（⛔ 不得越过）；
+2. 其次 **Entry #56 B1'**（内容级消费 ⇒ 静默改它翻转 verdict）；
+3. 最后**频率**（仅对 `protocol_instances.json` 成立 —— 其 `status` 随**每个协议实现落地**翻转）。
+
+**逐件结果（台账 Entry #562 · `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md`）**：`sources.json` **入集**（B1' 成立）· `protocol_instances.json` **不冻**（频率成立）· `collective_planes.json` + schema **不冻**（自带**冻结前置未满足**：`registered_regions` 无实例归属键）· `perm_upgrades.json` + schema **不冻**（**`ADR-CEP-12` SU 2026-11-26 决策 ① 逐字「诞生即不冻结」**）。
+⚠️ **本条同时纠正本会话此前 2 处判断**：SU 第五则 ③ 的后继批（Entry #561）曾把 `collective_planes.schema.json` / `perm_upgrades.schema.json` **冻结**；后者的口径与已签批决策**直接冲突**、前者**前置未满足** ⇒ 已由 Entry #562 **移出**（C-1b 声明行）。**过程教训**：判 membership 时除查「谁消费它」，还须查「**它自己（或其所属 ADR）声明了什么冻结口径**」—— 口径藏在 JSON 的 `derived_from.freeze_state` / `authority_note` **字段值里**（易漏读）。
+
+### ⑤ 边界
+
+- ⛔ 不改决策 1~7 的结论（本则只填**载体落点**与**判据文本**）；
+- ⛔ 不新增 invariant 编号；⛔ 不扩实例面 14 属性；⛔ 不改 `sources.json` 内容（⛔ 不新增条目）；
+- ⛔ **不宣称**「决策 4 已完整落地」：**逐格 `basis.ref`** 仍不在 SSP 面（决策 2.3 的口径澄清已明示）⇒ 「用户协议的**逐格**来源登记」在 SSP 面**不存在**，本则只保证「**协议级**出处自述 + 三条机器判据」。
+
+**关联**：`.rddf/reviews/cep-refkind-userdefined-ruling.md` · `.rddf/reviews/cep-ssp-taxonomy-test-audit.md`（D-1 ~ D-7）· `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md` · `.rddf/reviews/cep-ssp-taxonomy-test-audit-oracle.md` · 台账 **Entry #562** · `ADR-CEP-12` SU 2026-11-26 决策 ① · `CP-Q-1a`（事件词表 · 私有事件事实）

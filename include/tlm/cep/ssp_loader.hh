@@ -18,6 +18,7 @@
 //   E13 transition **全为空洞**（退化 SSP · ADR-CEP-24 §4 边界 E1）
 //   E14 transition **掩码格**非法（缺 target_mask / 带多余键 / 非整数 / 越位宽）
 //   E16 `states` 数 > 64 ⇒ 掩码位宽**不可表达**(2026-11-27 · 审计 D-1/G-8)
+//   E15 `source` 值域外（唯一合法值 `user_defined`）⇒ 红（协议级「用户自定义」声明）
 //
 // ⛔ 本头**不**含协议名（通用层 · 铁律 2）；协议名只允许出现在**数据**（`ssps.json`）。
 //
@@ -104,6 +105,19 @@ namespace tlm::cep::ssp {
             // E2
             if (!detail::id_ok(sid)) return detail::fail("E2", "ssp.id 缺失或形态非法: '" + sid + "'");
             if (!ids.insert(sid).second) return detail::fail("E2", "ssp.id 重复: " + sid);
+
+            // E15（**条目级** · per `ADR-CEP-24` 决策 4 + SU 2026-11-27 · 台账 Entry #562 的 A3/A4）：
+            //    `source` = 「**本协议的出处**」的协议级自述，值域**恰 1**（`user_defined`）。
+            //    ⚠️ **未出现** = 有外部来源（⛔ 不许「省略即用户自定义」）。
+            //    ⚠️ E15②（「声明 user_defined 却带非空 `basis.ref`」）**故意不实现** ——
+            //       SSP 面**无** `basis.ref` 字段（批① D-3 + 本 schema 的 additionalProperties:false）
+            //       ⇒ 该规则**永不可达** ⇒ 写了即**死代码**。⇒ 登记为**前向守卫**：
+            //       将来若引入 `basis.ref`，须在此补「声明 user_defined + 非空 ref ⇒ 红」。
+            if (ssp.contains("source")) {
+                const auto& src = ssp["source"];
+                if (!(src.is_string() && src.get<std::string>() == "user_defined"))
+                    return detail::fail("E15", sid + ": source 值域外（唯一合法值 = user_defined）");
+            }
 
             // E3 states
             if (!ssp.contains("states") || !ssp["states"].is_array() || ssp["states"].empty())
@@ -277,6 +291,18 @@ namespace tlm::cep::ssp {
     inline bool ssp_id_registered(const nlohmann::json& doc, const std::string& id) {
         if (id.empty()) return false;
         return registered_ssp_ids(doc).count(id) == 1;
+    }
+
+    /// 按 id 取 SSP 条目的**只读指针**（未登记 ⇒ `nullptr`）。
+    /// ⚠️ 与 `ssp_id_registered()` **同源**（同一 id 词表：`ssps[].id`）⇒ 两者结论必然一致。
+    /// 用途：[IAG-10]（`ADR-CEP-24` 决策 4 的「声明 × 实例」一致性维）读协议级 `source`。
+    inline const nlohmann::json* find_ssp_entry(const nlohmann::json& doc, const std::string& id) {
+        if (id.empty() || !doc.is_object()) return nullptr;
+        if (!doc.contains("ssps") || !doc["ssps"].is_array()) return nullptr;
+        for (const auto& s : doc["ssps"]) {
+            if (s.is_object() && s.value("id", std::string{}) == id) return &s;
+        }
+        return nullptr;
     }
 
     // ── `protocol_version` 的 `user:<ssp-id>` 分支解析（**唯一实现**）──────────
