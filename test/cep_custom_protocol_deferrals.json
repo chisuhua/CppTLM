@@ -1,0 +1,24 @@
+{
+  "schema": "cep-custom-protocol-deferrals/v1",
+  "note": "`obj-cep-custom-protocol` 的 **S2 / S3 状态机器可查登记**（per 目标 objective §6 **强制-3 / 强制-4**）。闸脚本 `scripts/test/cep_custom_protocol_deferral_check.sh` 逐条校验：载体形态 + 阶段集合恰为 {S2, S3} + `status` 值域 + `not_achieved ⇒ reason 非空` / `achieved ⇒ evidence 非空且文件存在` + `ledger_entry` 在台账真实存在（行首标题匹配）+ 与 objective §6 强制-3/4 两行交叉一致。⚠️ **登记 ≠ 达成**：本文件登记的是「S2/S3 当前处于什么状态、为什么、什么条件下可重启」，⛔ **不**代表任何阶段已完成；S1 绿 ⛔ **不等于** objective 可结项（per objective §6 强制-3/4 的分层与 objective §0.2 禁令）。",
+  "deferrals": [
+    {
+      "stage": "S2",
+      "status": "not_achieved",
+      "reason": "`ADR-CEP-25`（协议语义层 hop / 时序 + 引擎 egress 接 fabric）**未起草** ⇒ S2 **未启动**；S1 交付的是**零时序**的档 0 实验面（H9 全部 13 项 metric 不采）⇒ per objective §0.2 禁令，S1 绿 ⛔ **不等于**「协议语义已验证」",
+      "trigger_condition": "`ADR-CEP-25` 签发（`CP-Q-2`）+ `CP-I-3` 立项 ⇒ S2 实施开始；⚠️ 前置含 **J-3/J-4 现状锁翻转**（`hop_timing_capabilities.hh` 的反向 fixture 须全部重写）与 `Entry #543` 归档裁决的显式处置",
+      "ledger_entry": "Entry #561",
+      "evidence": null,
+      "internal_predecessor": "S1 批② `cep-ssp-batch2` 已归档（`openspec/changes/archive/2026-11-27-cep-ssp-batch2/` · AC 8/8）—— S1 的档 0 实验面是 S2 的前置"
+    },
+    {
+      "stage": "S3",
+      "status": "not_achieved",
+      "reason": "`ADR-CEP-26`（SSP → 插件生成器：瞬态态 + 在飞事务）**未起草** + **MSD（消息停滞检测）前置缺件** ⇒ per 目标 objective §4.0 `CP-I-4` 判据「MSD 缺件时**不立项**」⇒ S3 **不得启动**（且 `ADR-CEP-18` 决策 4 的「SSP 描述 → 插件生成」演进位仍空缺）",
+      "trigger_condition": "MSD 缺件补齐（`ADR-CEP-18` 缺件登记）+ `ADR-CEP-26` 签发（`CP-Q-3`）⇒ 方可评估 `CP-I-4` 立项",
+      "ledger_entry": "Entry #561",
+      "evidence": null,
+      "internal_predecessor": "S1 批①/② 已归档（声明面 + 解释器）—— 生成器的**输入面**已具备（per `ADR-CEP-24` 决策 2.2 的「机器可序列化 / 可逐格 diff / 来源可归因」）"
+    }
+  ]
+}

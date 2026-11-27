@@ -1,0 +1,6 @@
+{
+  "roots": [
+    ".rddf/roadmap/objectives/obj-cep-platform.md"
+  ],
+  "note": "CEP 台账根集合（`obj-cep-custom-protocol` §6 强制-3/4 的 `ledger_entry` 解析用）。⚠️ 台账若归档（移动 / 改名），**只改本表、不改闸代码**（形态照抄 `test/cep_b3b2_ledger_redirect.json`）。环境变量 `CEP_LEDGER_PATH` 可临时覆盖（调试取证用）。"
+}

@@ -967,6 +967,16 @@ add_test(NAME cep_refkind_coverage
 add_test(NAME cep_b3b2_deferral_check
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_b3b2_deferral_check.sh)
 
+# `obj-cep-custom-protocol` §6 **强制-3 / 强制-4**(台账 Entry #561)的判据:
+#   ① S2 / S3 两条状态登记齐备 + `status` 值域合法 + `reason` 非空 + `ledger_entry` 可解析;
+#   ② 与 objective §6 强制-3/4 两行**交叉一致**(行首匹配);
+#   ③ **4 条决定性变异**(删 S3 / status 越界 / ledger_entry 指向不存在 Entry / not_achieved 无 reason)
+#      ⇒ 闸有牙;**基线变异(M0 未变异)必须报绿** ⇒ 无误伤。
+#   ⚠️ 该闸**不改** S2/S3 的达成状态 —— 登记 ≠ 达成(per objective §6 强制-3/4 与 §0.2 禁令):
+#      S1 绿 ⛔ **不等于** objective 可结项。
+add_test(NAME cep_custom_protocol_deferral_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_custom_protocol_deferral_check.sh)
+
 # change `cpptlm-cep-ualink-coherence-engine`(2026-11-07,台账 Entry #269)的判据:
 #   ① UALink **记账级专用承载**引擎的三分法观测面(记账 2 / 拒绝 7 / pending 1)+ 4 条机器可判不变量;
 #   ② completion 记账**不依赖有序性**(中途探针 + 端态 + **决定性变异** ⇒ 判据有牙);
