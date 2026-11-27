@@ -154,7 +154,7 @@
 
 | # | change 名（提案） | 主题 | 占用 openspec slot | 前置 | 状态 |
 |:--:|---|---|:--:|---|---|
-| **SYN-2** | `cep-topology-synthesis` | **引擎 + 模板 + 生成器**（`--ssp-file <path>` 直收路径，**不**依赖 SYN-1） | ✅ 占 1 | 无 ⇒ **可立即立项** | 📋 Planned |
+| **SYN-2** | `cep-topology-synthesis` | **引擎 + 模板 + 生成器**（`--ssp-file <path>` 直收路径，**不**依赖 SYN-1） | ✅ 占 1 | 无 ⇒ **可立即立项** | ✅ **已归档**（2026-11-27 · Entry #565）|
 | **SYN-1** | `cep-ssp-config-surface` | `cep.ssps` 三形态 + 索引文件 + `configs/cep/{std,user}/` + 冻结边界 + **≥15 处消费者迁移** | ✅ 占 1 | SYN-2（形态由生成器实测需求反向决定） | 📋 Planned |
 | **SYN-3** | `cep-ssp-e2e-demo` | E2E：生成 → **仿真器** → 4 件套 + 断言 + **user-defined 实例** + 3 条命令复现 | ✅ 占 1 | SYN-1 + SYN-2 | 📋 Planned |
 
@@ -192,6 +192,17 @@ SYN-2（引擎 + 模板 + 生成器）
 | `SYN-T2f` | **负控 4 条**：① 换 SSP ⇒ 指定字段必变 ② 模板缺必填槽 ⇒ 红 ③ 越权字段 ⇒ 红 ④ 幂等 |
 
 **AC**：必达-1 / 必达-2 / 必达-3 / 必达-4（生成物过闸）+ **V-D2-1~5**（见裁决记录 §4）。
+
+> ✅ **SYN-2 已归档（2026-11-27 · Entry #565）** —— 交付与**两处对计划的任务级偏离**（均已落归档件，⛔ 不改上表原文）：
+>
+> | 计划条目 | 实际实现 | 偏离理由 |
+> |---|---|---|
+> | `SYN-T2a` 的 `params.ssp_doc_path` / `params.event_map_path` | 引擎**注入式** `set_ssp_tables(doc, event_map, ssp_id)`；模板只填 `params.ssp_id` + `params.event_map_ref` | 「引擎不解析 JSON」是既有纪律（`tilelink_protocol_engine.hh:37`）⇒ design.md D-1.2 |
+> | `SYN-T2c` 模板落 `configs/cep/templates/` 并**加排除表** | 落 `configs/cep_templates/`（**无需**排除表） | `configs/cep/` 按 SYN-1 裁决规则 1/8 只认 `std/`+`user/` ⇒ 避开该目录；实测 `config_type_registration_check` 扫到模板且 **rc=0**（`SspDrivenProtocolEngine` 已注册）⇒ 排除表不需要 |
+>
+> **证据**：`.rddf/reviews/cep-topology-synthesis-verify.md`（AC 9/9）· `openspec/specs/cep-topology-synthesis/spec.md`（5 Requirements）· 6 个 commit `15aa504c`→`288baa6c`。
+>
+> ⚠️ **两条必须随引用传播的边界**：① 出厂 `ssp_event_maps.json` 是**空表** ⇒ 引擎实测 `ready()==false`（`SSPENG-01`）⇒ ⛔ 不得说「引擎开箱可用」（真映射的逐条转写属 SYN-3）；② AC-2 的「5 条非激活流」判据 = 计数器 + 状态不变（**空实现**）⇒ ⛔ 不得读成「10 流语义完整」。
 
 ### 4.3 SYN-1 · `cep-ssp-config-surface`（定位形态 + 冻结边界 + 迁移）
 
@@ -269,10 +280,10 @@ SYN-2（引擎 + 模板 + 生成器）
 
 | # | 判据 | 当前 |
 |:--:|---|---|
-| 必达-1 | 引擎由 SSP 驱动（同输入同结果 · **改一格行为变**） | ⏳ 待 SYN-2 |
-| 必达-2 | 生成**幂等**（必要不充分）+ **两条反向**（换 SSP 必变 · 缺槽/不存在引用 ⇒ 非零退出 + 红因签名） | ⏳ 待 SYN-2 |
-| 必达-3 | **越权拒绝**：白名单外字段 ⇒ 红 | ⏳ 待 SYN-2 |
-| 必达-4 | 生成物过 `[IAG-01]~[IAG-10]` + `config_type_registration_check` | ⏳ 待 SYN-2 |
+| 必达-1 | 引擎由 SSP 驱动（同输入同结果 · **改一格行为变**） | ✅ AC-1（`.rddf/reviews/cep-topology-synthesis-verify.md` §2）|
+| 必达-2 | 生成**幂等**（必要不充分）+ **两条反向**（换 SSP 必变 · 缺槽/不存在引用 ⇒ 非零退出 + 红因签名） | ✅ AC-5（`G2`/`G4`/`G5~G7`）|
+| 必达-3 | **越权拒绝**：白名单外字段 ⇒ 红 | ✅ AC-4（`[GEN-04]` 模板预填生成器字段）+ `fillable` 双向相等（`G9a/b/c`）|
+| 必达-4 | 生成物过 `[IAG-01]~[IAG-10]` + `config_type_registration_check` | ✅ AC-6（装配闸 PASS · 类型注册闸 rc=0 · C6 14 项全绿）|
 | 必达-5 | `std/*.json` 逐件在集 · `user/` 不在 · 根零 `.json` · 同名按 `id` | ⏳ 待 SYN-1 |
 | 必达-6 | 一条命令：**仿真器**产 4 件套 + **`protocol_path_msgs` > 0**（⛔ 不用 flit 计数冒充 `total_transactions`）+ 洞命中 0 + 档位声明 | ⏳ 待 SYN-3 |
 | 必达-7 | E2E 产 **user-defined 实例**并经 `[IAG-09]/[IAG-10]` | ⏳ 待 SYN-3 |
