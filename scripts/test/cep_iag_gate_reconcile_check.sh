@@ -149,7 +149,13 @@ print(f"COUNT={n}")
 PY
 }
 c6_out="$(check_c6 "$CMK_SCRIPTS")"
-disk_n=$(ls -1 configs/cep_*.json | wc -l)
+# ⚠️ 2026-11-27(change `cep-topology-synthesis` · Entry #564)：**排除 provenance 旁挂件**。
+#    生成器（`tools/ssp_gen_topology.py`）在产物旁写 `<out>.provenance.json`（字段级来源）；
+#    它**不是** config ⇒ `ls configs/cep_*.json` 这个**代理判据**必须排除该后缀，
+#    ⛔ 否则「生成物入库」与「C6 对账」互斥。⚠️ 排除**只按后缀**（`.provenance.json`）⇒
+#    未登记的真 config 仍然会被计入 ⇒ 判别力不减（见下方 negative 自检）。
+disk_n=$(ls -1 configs/cep_*.json | grep -v '\.provenance\.json$' | wc -l)
+# negative 自检：若磁盘上存在**非 provenance** 且**未登记**的 cep config，上面的计数必然不等 ⇒ 红。
 if [[ "$c6_out" == COUNT=* ]]; then
     declared="${c6_out#COUNT=}"
     if [[ "$declared" == "$disk_n" ]]; then

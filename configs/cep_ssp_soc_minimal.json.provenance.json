@@ -1,0 +1,16 @@
+{
+  "schema": "cep-ssp-topology-provenance/v1",
+  "template": "configs/cep_templates/minimal_ssp_soc.template.json",
+  "ssp_file": "include/tlm/cep/ssps.json",
+  "ssp_id": "mesif_ssp",
+  "instance_source": "include/tlm/cep/protocol_instances.json",
+  "writes": {
+    "cep.protocol_instances": "instance",
+    "modules[*].params.event_map_ref": "ssp",
+    "modules[*].params.ssp_id": "ssp",
+    "protocol_slots[*].bridge_id": "template"
+  },
+  "passthrough": {
+    "protocol_slots[*].instance": "instance（模板指定 + 生成器校验）"
+  }
+}

@@ -1080,6 +1080,11 @@ add_test(NAME cep_dod_reading_check
 add_test(NAME cep_iag_gate_reconcile_check
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_iag_gate_reconcile_check.sh)
 
+# change `cep-topology-synthesis`(SYN-2 · 台账 Entry #564):**生成器**（模板 + 生成 + provenance）的 16 条判据
+#   —— 含幂等 / 六类固定红因 / `--check` 零写盘 / 生成物过装配闸 / **入库示例未漂移**。
+add_test(NAME cep_ssp_gen_topology
+         COMMAND bash ${CMAKE_SOURCE_DIR}/test/test_cep_ssp_gen_topology.sh)
+
 # ── 2026-11-13(per 台账 Entry #384 / change cpptlm-cep-b3b2-archive-form):**归档形态对账闸** ──
 # B3b-2 归档形态(MUST-FIX-3 六项)+ 回滚路径(MUST-FIX-4)的对账载体:形态定义齐备 +
 # 闸的锚解析未降级 + 重定向表 + 07 号 维护态指针闭合 + 撤回标记成对;配 2 条决定性变异。

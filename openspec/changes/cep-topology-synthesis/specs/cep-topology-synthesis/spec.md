@@ -63,7 +63,7 @@ CEP SHALL 提供**一个通用协议引擎**（非模板 `N=2` 外壳，实现 `
 
 ### Requirement: cep-topology-generator
 
-生成器 SHALL 以 `SSP × 模板 → 拓扑 JSON` 产出，且（a）**幂等**（同输入两次字节相同）·（b）**fail-closed**（缺块 `[GEN-01]` / 未声明 SSP `[GEN-02]` / 未声明实例 `[GEN-03]` / 非法来源 `[GEN-05]` / `--check` 缺文件 `[GEN-06]`）·（c）**原子写** ·（d）**provenance 旁挂**（`<out>.provenance.json`，键集 == 写操作集合）。
+生成器 SHALL 以 `SSP × 模板 → 拓扑 JSON` 产出，且（a）**幂等**（同输入两次字节相同）·（b）**fail-closed**（缺块 `[GEN-01]` / 未声明 SSP `[GEN-02]` / 未声明实例 `[GEN-03]` / 非法来源 `[GEN-05]` / `--check` 失败（输出或其 provenance 缺失 / 内容不一致）`[GEN-06]`）·（c）**原子写** ·（d）**provenance 旁挂**（`<out>.provenance.json`，键集 == 写操作集合）。
 
 #### Scenario: 幂等是必要不充分；`--check` 零写
 

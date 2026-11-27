@@ -70,12 +70,16 @@ if(Python3_EXECUTABLE)
     #    本段每条 config **只**跑 IAG CLI。
     # ⚠️ **清单派生**:本段从 `CPPTLM_CEP_VALIDATION_CONFIGS` 派生 ⇒ 两处不可能漂移
     #    (per Entry #358 的结构性修复思路)。
+    # ⚠️ change `cep-topology-synthesis` SYN-2 · Entry #564：`cep_ssp_soc_minimal.json` 是
+    #    `tools/ssp_gen_topology.py` 的**生成物** ⇒ 与手写 config 受同一 IAG 闸校验。
+    #    ⚠️ 本 set() 块内 ⛔ 不得出现括号 —— C6 的解析是**非贪婪到第一个 ')'**。
     set(CPPTLM_CEP_VALIDATION_CONFIGS
         "${CMAKE_SOURCE_DIR}/configs/cep_chi_rnf_e2e_a.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_chi_rnf_e2e_b.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_chi_rnf_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_cohif_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_mesh_e2e.json"
+        "${CMAKE_SOURCE_DIR}/configs/cep_ssp_soc_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_mesif_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_moesi_gpu_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_tilelink_pe_minimal.json"

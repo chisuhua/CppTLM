@@ -1,0 +1,25 @@
+{
+  "_note": "**生成模板**（change `cep-topology-synthesis` · SYN-T2c）。三块语义：`skeleton` = 拓扑骨架（**常量** · ⛔ 不是规模参数化）· `protocol_slots` = 协议绑定槽（`instance` 是**直通输入**，生成器校验其存在于实例声明源）· `fillable` = **生成器写字段的白名单**（键集必须 == 写操作集合；模板 ⛔ 不得预填这些字段 ⇒ `[GEN-04]`）。",
+  "name": "minimal_ssp_soc",
+  "ssp_id": "mesif_ssp",
+  "skeleton": {
+    "description": "SSP 驱动的最小协议对拓扑（2 × SspDrivenProtocolEngine · N=2 双向；ssp 绑定由生成器填充）",
+    "modules": [
+      { "name": "ep0", "type": "SspDrivenProtocolEngine", "params": {} },
+      { "name": "ep1", "type": "SspDrivenProtocolEngine", "params": {} }
+    ],
+    "connections": [
+      { "src": "ep0.0", "dst": "ep1.0" },
+      { "src": "ep1.0", "dst": "ep0.0" }
+    ]
+  },
+  "protocol_slots": [
+    { "bridge": "cohif_noc", "instance": "mesif", "modules": ["ep0", "ep1"] }
+  ],
+  "fillable": {
+    "modules[*].params.ssp_id": "ssp",
+    "modules[*].params.event_map_ref": "ssp",
+    "protocol_slots[*].bridge_id": "template",
+    "cep.protocol_instances": "instance"
+  }
+}
