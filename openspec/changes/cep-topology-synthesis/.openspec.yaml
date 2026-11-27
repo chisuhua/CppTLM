@@ -1,0 +1,30 @@
+schema: spec-driven
+created: 2026-11-27
+x-phase: phase-10
+x-priority: P1
+x-status: proposed
+goal: |
+  把「SSP 声明」接上「可运行的拓扑」—— 交付 (a) 一个**通用协议引擎壳**（`SspDrivenProtocolEngine`：
+  状态迁移与 perm 投影由 SSP 表驱动；实现全部 10 条纯虚，E2E 只激活 5 条跨 Stub↔PE 流）、
+  (b) 一份**声明式事件映射** `event_map`（回调 → SSP 事件；允许**序列**与**空**，因为映射不可从锚表推导）、
+  (c) **生成模板**（骨架 / 协议槽 / 可填空位）与 **生成器**（`SSP × 模板 → 拓扑 JSON`：幂等 + 越权拒绝 +
+  fail-closed + 原子写 + 字段级 provenance）。
+  ⛔ 不生成插件代码（形态 = 通用引擎 + 数据驱动）· ⛔ 零时序（属 S2 `ADR-CEP-25`）· ⛔ 零瞬态态生成（属 S3 `ADR-CEP-26`）。
+affected_areas:
+  - include/tlm/cep/ssp_driven_protocol_engine.hh
+  - include/tlm/cep/ssp_event_maps.json
+  - include/tlm/cep/ssp_event_maps.schema.json
+  - configs/cep/templates/
+  - tools/ssp_gen_topology.py
+  - scripts/test/config_type_registration_check.sh
+  - test/test_cep_ssp_driven_engine.cc
+  - test/test_cep_ssp_gen_topology.sh
+  - openspec/specs/cep-topology-synthesis/spec.md
+x-ledger: |
+  objective `obj-cep-ssp-driven-pipeline` §4.2（SYN-2）· 台账 Entry #564（立项授权）· Entry #563（objective 立项）。
+  范围前置裁决 = `.rddf/reviews/cep-ssp-pipeline-rulings.md` **v2**（oracle 首版 REJECT → 9 条必改全闭合）：
+  本 change 只落 `SYN-D2`；`SYN-D1`（SSP 定位形态/冻结边界）与 `SYN-D3`（仿真器产 metrics）由后续 change 承担。
+  ⚠️ **本 change 零冻结面**（新件均 born-unfrozen：`ssp_event_maps.json` 同 `perm_upgrades.json` 先例；
+  `tools/ssp_gen_topology.py` 不在 `FROZEN_GLOBS` 的 3 个枚举件内）⇒ 不需五步链。
+  ⚠️ **archive 时**会新增 main spec `openspec/specs/cep-topology-synthesis/spec.md` ⇒ 命中
+  `openspec/specs/cep-*/spec.md` glob ⇒ **archive 阶段一次五步链**（届时须先落台账 Entry）。
