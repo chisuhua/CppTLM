@@ -2,15 +2,20 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-11-27T07:52:29.051559+00:00",
+  "planner_complete_at": "2026-11-28T00:50:04.677214+00:00",
   "current_sprint": "sprint-2026-11",
-  "proposals_ready": [],
-  "proposals_approved_count": 2,
-  "features_active": [],
-  "awaiting_builder": [],
-  "recommended_route": "none",
-  "active_objectives": [
-    "obj-cep-custom-protocol"
+  "proposals_ready": [
+    "cep-ssp-config-surface"
   ],
-  "note": "2026-11-27（第六轮 · B1 + B2 收口）：批 ①/② 已归档；**B1**（`cc097713`）= 审计 D-1 真缺陷修复（SSP 掩码位宽 8 位截断 ⇒ 合法声明被误判为「洞命中」；含防御性钳位 + loader 拒 `states > 64`(E16) + 3 个边界用例）。\n**B2**（Entry #562 · `1ff45649` 产物 + `49869058` 清单）= `ADR-CEP-24` 决策 4 **路径 A** 落地：\n· `RefKind` 第 4 档 `UserDefined` + `resolve_explicit()` 三条语义（未登记+声明 ⇒ UserDefined；未登记+未声明 ⇒ 仍 RepoDerived；已登记 ⇒ 登记档）\n· SSP 协议级字段 `source`（值域恰 `user_defined`）+ loader 新红因 **E15**（E15② 故意不实现 = 前向守卫）\n· **`[IAG-10]`** 装配闸第 ⑧ 维（实例 family × SSP source 双向一致）⇒ 不留「未声明 source 的用户协议」的口子\n· 两 main spec 3 档 → 4 档（RKC-05 / SRK-07）· ADR 第六则 SU（63 行纯追加：落点 + **V-24-7 重锚** + 决策 2.3 口径澄清 + ④⓪ 逐件精确化）\n· membership **移出 2 / 新增 1**（`artifact_count` 102 → **101**）· 闸 C4 由「零 diff」改「纯追加」+ M3a/M3b 判别力见证。\n⚠️ **纠正**：Entry #561 的「`*.schema.json` 5/5 全在集」**已作废** —— 其中 `collective_planes.schema.json`（冻结前置未满足）\n   与 `perm_upgrades.schema.json`（`ADR-CEP-12` SU 决策 ①「诞生即不冻结」）经逐件裁定**移出** ⇒ objective §5 已改为**逐件枚举**。\n⛔ **下一入口（仍无提案）**：S2 需先起草 `ADR-CEP-25`（撞 Entry #543 + J-3/J-4 现状锁翻转）· S3 需先补 MSD 缺件（判据：缺位**不立项**）。\n📋 **审计登记但未做的批次**（`.rddf/reviews/cep-ssp-taxonomy-test-audit.md` ⑤）：B3（G-6 私有事件正例 · G-7 perm 口径 · D-2 措辞 · D-3 已知限制）·\n   **B4（`tilelink_cap_ssp` 的 E2E + **一个 user-defined 实例**的 4 件套 ⇒ AC-2 在用户路径上的唯一缺口）**· B5（D-4 协议族标记 · D-5 多体裁 · G-9 掩码位序 ⇒ 与 §8 F3 合并）。"
+  "proposals_approved_count": 3,
+  "features_active": [],
+  "awaiting_builder": [
+    "cep-ssp-config-surface"
+  ],
+  "recommended_route": "complex",
+  "active_objectives": [
+    "obj-cep-custom-protocol",
+    "obj-cep-ssp-driven-pipeline"
+  ],
+  "note": "2026-11-28（planner · SYN-1 立项）：**`cep-ssp-config-surface`**（SYN-1）improvement 草稿已落盘 `.rddf/improvements/cep-ssp-config-surface.md`（7 段 gate 合规 · frontmatter · `**主题**:` · 「metis 结论」段 23 条逐条处置）⇒ `proposals_ready` / `awaiting_builder` 各 +1 · `recommended_route=complex`（19 处消费者迁移 + 冻结面变动 + 五步链）。\n**用户裁决（2026-11-28）**：① 允许**显式仓外根**（containment 只在给定根内）· ② `ADR-CEP-24` V-24-14/15/17 走 **append-only `## Status Update` 重锚**（决策正文不动）。\n⛔ 下一入口：切 builder → `rdd-builder` **P0** 生成 `openspec/changes/cep-ssp-config-surface/proposal.md`（⛔ planner 不手写 proposal.md）⇒ P1 补 design.md / tasks.md。\n⚠️ 保留上下文（B 系列）：批 ①② 已归档 · **B1**（`cc097713`）= 审计 D-1 真缺陷修复（SSP 掩码位宽 8 位截断）· **B2**（Entry #562）= `ADR-CEP-24` 决策 4 路径 A 落地（`RefKind::UserDefined` + `source` + E15 + `[IAG-10]` 第 ⑧ 维）· ⛔ 下一入口（仍无提案）：S2 需先起草 `ADR-CEP-25` · S3 需先补 MSD 缺件。"
 }

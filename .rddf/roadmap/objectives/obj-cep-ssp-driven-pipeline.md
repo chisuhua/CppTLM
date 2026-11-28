@@ -26,7 +26,7 @@
 | **必达-2（生成）** | `SSP × 模板 → 拓扑 JSON`：**幂等**（同输入两次字节相同，⛔ **必要不充分**）+ **两条反向**：① 换 SSP ⇒ 指定字段**必变** ② 模板缺必填槽 / 引用不存在的 SSP 或实例 ⇒ **非零退出 + 固定红因签名**（fail-closed） | 生成器 `--check` + 负控 fixture |
 | **必达-3（越权拒绝）** | **`fillable` 白名单是行为判据**：模板要求生成器填一个**白名单外**字段 ⇒ **红**（⛔ 不是自证字段） | 负控 fixture |
 | **必达-4（生成物可用）** | 生成的拓扑 JSON 通过 `[IAG-01]~[IAG-10]` 且通过 `config_type_registration_check` | ctest（生成物落**确定名**目录，⛔ 不污染 `configs/`） |
-| **必达-5（落点与冻结边界）** | `configs/cep/std/*.json`（⛔ **不得**用 `**`）**逐件**在 M1 冻结集 · `user/` **不在**该 glob · **`configs/cep/` 根零 `.json`** · 同名按 **`id`**（⛔ 不按文件名） | 新闸 `cep_ssp_layout_check.sh`（4 判据 + ≥2 决定性变异） |
+| **必达-5（落点与冻结边界）** | `configs/cep/std/*.json`（⛔ **不得**用 `**`）**逐件**在 M1 冻结集 · `user/` **不在**该 glob · **`configs/cep/` 根零 `.json`** · 同名按 **`id`**（⛔ 不按文件名） | 新闸 `cep_ssp_layout_check.sh`（**10 条规则 × 红因签名断言** + **零残留 grep** + **空 glob 断言** + ≥2 决定性变异）|
 | **必达-6（E2E 一条命令）** | 一条命令跑完「生成 → **仿真器** → 4 件套 → 断言」：**协议路径收发计数 > 0** · **洞命中 = 0** · `verification_mode` / `verification_scope` **档位声明**齐备 | 包装脚本 + 产物断言 |
 | **必达-7（用户自定义路径）** | E2E 必须产出**一个 `family: user-defined` + `protocol_version: user:<id>` 的实例**，并通过 `[IAG-09]`/`[IAG-10]` | E2E 产物 + 闸 PASS |
 | **必达-8（可抄走）** | 示例 = 模板 + 生成物 + **3 条命令** + 期望输出摘要；从零重跑成功（⛔ 无手工步骤） | `cep_ssp_e2e_demo_check.sh` |
@@ -155,7 +155,7 @@
 | # | change 名（提案） | 主题 | 占用 openspec slot | 前置 | 状态 |
 |:--:|---|---|:--:|---|---|
 | **SYN-2** | `cep-topology-synthesis` | **引擎 + 模板 + 生成器**（`--ssp-file <path>` 直收路径，**不**依赖 SYN-1） | ✅ 占 1 | 无 ⇒ **可立即立项** | ✅ **已归档**（2026-11-27 · Entry #565）|
-| **SYN-1** | `cep-ssp-config-surface` | `cep.ssps` 三形态 + 索引文件 + `configs/cep/{std,user}/` + 冻结边界 + **≥15 处消费者迁移** | ✅ 占 1 | SYN-2（形态由生成器实测需求反向决定） | 📋 Planned |
+| **SYN-1** | `cep-ssp-config-surface` | `cep.ssps` **四形态**（文件 / **目录** / 内联 / 缺省）+ `configs/cep/{std,user}/` + 冻结边界 + **消费者零残留迁移**（⛔ 不用计数口径）| ✅ 占 1 | SYN-2（已归档 ✅）| 🟡 **立项中**（improvement 已落盘 · 2026-11-28 · Entry #566 · 待 `rdd-builder` P0 生成 proposal）|
 | **SYN-3** | `cep-ssp-e2e-demo` | E2E：生成 → **仿真器** → 4 件套 + 断言 + **user-defined 实例** + 3 条命令复现 | ✅ 占 1 | SYN-1 + SYN-2 | 📋 Planned |
 
 > **为何 SYN-2 在前**（metis 建议 · 采纳）：① SYN-2 无依赖（生成器可直收 `--ssp-file`）；② SYN-1 是**迁移既有判据**的高风险动作 ⇒ 放在生成器验证之后，若真触发 Kill，已交付的生成器不至于白费；③ `std/`+`user/` 的最终形态（单文件 / 索引 / 路径数组）应由**生成器实测需求反向决定**，⛔ 不先拍定再让生成器迁就。
@@ -226,11 +226,19 @@ SYN-2（引擎 + 模板 + 生成器）
 |---|---|
 | `SYN-T1a` | `cep.ssps` **四形态**实现 + 9 条规则 + 「显式给空 ⇒ 红」（含 `[]`）|
 | `SYN-T1b` | ⭐ **冻结边界（本 change 的**第一条 AC**）**：`configs/cep/std/*.json` 入 `FROZEN_GLOBS` **+ 新增「glob 匹配数 > 0」断言**（否则空匹配**静默冻结 0 件** ⇒ 迁移后比现状**退化**）· `user/` 不在 glob · `configs/cep/` 根级 `.json` = 0 · 同名按 **`id`** · 旧 `include/tlm/cep/ssps.json` **移出**（C-1b 声明行）· ⛔ 双真源。**前置**：先落 §11 Entry 再 `--update --authorized-by` |
-| `SYN-T1c` | ⭐ **16 处消费者迁移**（最可能的项目级失败点）：① 测试 8 处 ② 闸 3 处（`cep_ssp_check.sh` 的 `DATA=` + D-2/D-3/A-9 · `cep_freeze_check.sh` 枚举行 · `scripts/README.md` 表行）③ 头/文档 5 处（`ssp_interpreter.hh` / `ssp_loader.hh` / `instance_assembly_gate.hh` / `instance_assembly_loader.hh` / `include/tlm/cep/AGENTS.md`）④ ⭐ `test/cep_adr_parser.hh` 的**纯文本扫描** `parse_registered_ssp_ids()` **必须改调 loader API**（文本扫描在目录形态下**必然失效**）⑤ `test/CMakeLists.txt` |
+| `SYN-T1c` | ⭐ **消费者迁移**（最可能的项目级失败点）—— ⛔ **不用计数口径**（「N 处都改了」不可判）⇒ 改**零残留 grep 判据**：代码域（`include/ src/ test/ scripts/ tools/ configs/ examples/`）内 `include/tlm/cep/ssps.json` 字面量**命中数 == 0**（豁免清单逐条列出且仅含冻结 ADR/spec 引用；现值 ~19 处，**实施时以 grep 复算**，⛔ 不固化）：① 测试 8 处 ② 闸 3 处（`cep_ssp_check.sh` 的 `DATA=` + D-2/D-3/A-9 · `cep_freeze_check.sh` 枚举行 · `scripts/README.md` 表行）③ 头/文档 5 处（`ssp_interpreter.hh` / `ssp_loader.hh` / `instance_assembly_gate.hh` / `instance_assembly_loader.hh` / `include/tlm/cep/AGENTS.md`）④ ⭐ `test/cep_adr_parser.hh` 的**纯文本扫描** `parse_registered_ssp_ids()` **必须改调 loader API**（文本扫描在目录形态下**必然失效**）⑤ `test/CMakeLists.txt` |
 | `SYN-T1d` | 新闸 `scripts/test/cep_ssp_layout_check.sh`（4 判据 + ≥2 决定性变异）；铁律 2 的第四类允许面**路径**改写 · 根 `AGENTS.md` STRUCTURE · `configs/AGENTS.md` 子目录表 |
 | `SYN-T1e` | ⚠️ **C6 方向**（v1 写反）：生成的示例拓扑**应落顶层 `configs/cep_*.json` 并登记 `cep_iag_gate_reconcile_check.sh` 的 C6 清单**（⛔ 不得为躲 C6 塞进子目录 = 逃出 IAG 校验）|
 
 **AC**：必达-5 + 既有 SSP 判据（E1~E16 · V-24-2 · `[IAG-09]/[IAG-10]`）零回归 + **V-D1-1~6**。
+
+> 🟡 **SYN-1 已立项（2026-11-28 · Entry #566）** —— 立项产物 = `.rddf/improvements/cep-ssp-config-surface.md`（**7 段** gate 合规 + **「metis 结论」段 23 条逐条处置**）· 索引 + handoff（`proposals_ready` / `awaiting_builder` +1 · `recommended_route=complex`）⇒ ⛔ **proposal.md 由 `rdd-builder` P0 生成**（planner 不手写）。
+>
+> **用户裁决（3 项）**：① **允许显式仓外根**（containment 只在**给定根之内**生效 · 仓外文件不在冻结集）；② `ADR-CEP-24` V-24-14/15/17 走 **append-only `## Status Update` 重锚**（⛔ 决策正文不动 ⇒ **不需切 architect**）；③ 5 段设计批准。
+>
+> **metis 1 轮带来的 4 处对原计划的修正**（⛔ 均已折进 improvement 的 `## Acceptance`）：① **9 条 → 10 条规则**（补**第 10 条冻结逃逸封堵**：含 `.`/`..` 段的路径 ⇒ 红）；② **每文件形状 = 完整声明文档**（⛔ 不是单条 SSP）⇒ **零 schema 变更**；③ **红因码族 `SSPCFG-01..12`**（⛔ 不复用已占满的 `E1~E16`）⇒ 规则「全红」**可按签名断言**（⛔ 不断言 rc≠0）；④ **迁移完整性的判据 = 零残留 grep**（⛔ 不是「N 处都改了」）。
+>
+> ⚠️ **本节（§4.3）原文保留不改** —— 上表的「9 条规则」「16 处」等旧口径以 **improvement 草稿 + Entry #566** 为准（⛔ 过程日志不进本文件正文）。
 
 ### 4.4 SYN-3 · `cep-ssp-e2e-demo`（交付示例 · 诚实化「仿真」）
 
@@ -284,7 +292,7 @@ SYN-2（引擎 + 模板 + 生成器）
 | 必达-2 | 生成**幂等**（必要不充分）+ **两条反向**（换 SSP 必变 · 缺槽/不存在引用 ⇒ 非零退出 + 红因签名） | ✅ AC-5（`G2`/`G4`/`G5~G7`）|
 | 必达-3 | **越权拒绝**：白名单外字段 ⇒ 红 | ✅ AC-4（`[GEN-04]` 模板预填生成器字段）+ `fillable` 双向相等（`G9a/b/c`）|
 | 必达-4 | 生成物过 `[IAG-01]~[IAG-10]` + `config_type_registration_check` | ✅ AC-6（装配闸 PASS · 类型注册闸 rc=0 · C6 14 项全绿）|
-| 必达-5 | `std/*.json` 逐件在集 · `user/` 不在 · 根零 `.json` · 同名按 `id` | ⏳ 待 SYN-1 |
+| 必达-5 | `std/*.json` 逐件在集 · `user/` 不在 · 根零 `.json` · 同名按 `id` | 🟡 **立项中**（improvement 已落盘 · Entry #566）|
 | 必达-6 | 一条命令：**仿真器**产 4 件套 + **`protocol_path_msgs` > 0**（⛔ 不用 flit 计数冒充 `total_transactions`）+ 洞命中 0 + 档位声明 | ⏳ 待 SYN-3 |
 | 必达-7 | E2E 产 **user-defined 实例**并经 `[IAG-09]/[IAG-10]` | ⏳ 待 SYN-3 |
 | 必达-8 | 模板 + 生成物 + **3 条命令** + 期望输出；从零可复现 | ⏳ 待 SYN-3 |

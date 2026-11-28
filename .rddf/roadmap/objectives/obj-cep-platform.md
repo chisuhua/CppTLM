@@ -30260,3 +30260,38 @@ active **1 → 0**（KPI 活口径 8 处）· 归档 change 目录数 +1 · `tes
 **⑦ 关联**
 
 objective `obj-cep-ssp-driven-pipeline` §4.2 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项授权）· `.rddf/reviews/cep-ssp-pipeline-rulings.md`（v2）· `.rddf/reviews/cep-topology-synthesis-verify.md` · `ADR-CEP-18` 决策 4 · `ADR-CEP-24` 决策 1.3 / 2.2 · `ADR-CEP-00` 决策 1
+
+### Entry #566 — 2026-11-28 [planner](**`cep-ssp-config-surface` 立项**（SYN-1）—— improvement 草稿落盘 + 用户 2 项待裁点裁决 + 预期冻结面变动预登记 · objective `obj-cep-ssp-driven-pipeline` 第二个 change)
+
+**① 主题**：objective `obj-cep-ssp-driven-pipeline` §4.3（SYN-1）立项 —— `cep.ssps` 配置面（**四形态** + **10 条解析规则** + 目录化冻结边界 + 消费者零残留迁移）。**规划中**（非实施）⇒ ⛔ 本 Entry 不含任何实现产物。
+
+**② 立项产物（planner 写集）**
+
+| 落点 | 内容 |
+|---|---|
+| `.rddf/improvements/cep-ssp-config-surface.md` | **7 段**（架构依据 / 范围 / Why / What Changes / Acceptance / Capabilities / Impact）+ YAML frontmatter + `**主题**:` + **「metis 结论」段**（23 条逐条处置）⇒ `pre_create_brainstorm_check.sh` **通过**（HARD-GATE 合规）|
+| `.rddf/improvement-suggestions.md` | 索引行 +1（P1 · 来源 = objective §4.3 + 裁决 `SYN-D1`（v2）+ metis 1 轮）|
+| `.rddf/state/.planner-handoff.json` | `proposals_ready` / `awaiting_builder` 各 +1（`cep-ssp-config-surface`）· `proposals_approved_count` 2 → 3 · `recommended_route` = **complex**（19 处消费者迁移 + 冻结面变动 + 五步链）· `active_objectives` +`obj-cep-ssp-driven-pipeline` |
+
+**③ metis 1 轮（planner 的固定审查者）**：**8 条 P0**（9 条规则无红因码 ⇒ 不可判 · 内联数组正例写不出 · 文件形状未定义 · 规则 7 判定单元 · 空目录语义混用 · `user/` 缺失合法性 · 规则 2+5 冻结逃逸组合洞 · 消费者迁移计数不可判 · 空 glob 断言作用域）+ **5 条 P1**（冻结文本同步 5 文件 + ADR 三条永久不可满足 · schema 成对重述 · SYN-2 生成物再生成 · `user/` 不污染既有闸 · 迁移不退化的比较判据）+ 5 条 P2 ⇒ **23 条全部折进 `## Acceptance`**（⛔ 逐条处置表见 improvement 的「metis 结论」段）。
+
+**④ 用户裁决（2026-11-28 · 3 项）**
+
+1. **允许显式仓外根** —— 规则 2 的 containment 基准 = **显式给出的那个根**（⛔ 不是「仓内目录」）⇒ 仓外绝对路径目录**允许**；该根仍受 10 条规则与 `std`/`user` 布局约束；仓外文件**不在**冻结集（同 `user/`）。
+2. **`ADR-CEP-24` V-24-14/15/17 走 append-only `## Status Update` 重锚**（视作**指针迁移**，⛔ 决策正文不动 · ⛔ 不重裁决策 ⇒ **不需切 architect**）。
+3. **5 段设计批准** ⇒ 本 Entry = 立项授权载体。
+
+**⑤ 预期冻结面变动（供 builder 的五步链引用 · 本 Entry 仅**预登记**）**
+
+| 项 | 值 |
+|---|---|
+| 移出 | `include/tlm/cep/ssps.json`（C-1b 声明行 · 理由：**旧件退场** —— 新声明面落 `configs/cep/std/` + ⛔ 不留双真源 ⇒ 物理删除）|
+| 新增 | `configs/cep/std/*.json`（初始 **2** 件：`mesif_ssp` / `tilelink_cap_ssp`）+ `configs/cep/std/*.json` glob（**必须非空**断言）|
+| 计数 | `artifact_count` **102 → 103+** · `globs` **26 → 27+** |
+| 链条 | Entry → 产物 commit → `--update --authorized-by "Entry #566"` → 清单**单独** commit → 无参复验 rc=0（⛔ 不得合并提交）|
+
+**⑥ 计数面**：OpenSpec active **仍 0**（本 change **未**生成 `openspec/changes/` ⇒ 提案由 `rdd-builder` **P0** 生成，⛔ planner 不手写）· KPI 活口径 **0/3** 不变 · improvement 数 +1 · 闸族 58 不变（新增闸属**实施期**）。
+
+**⑦ 关联**
+
+objective `obj-cep-ssp-driven-pipeline` §4.3 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项授权）· **#565**（SYN-2 归档 + 五步链）· `.rddf/reviews/cep-ssp-pipeline-rulings.md` §①（`SYN-D1` v2）· `.rddf/improvements/cep-ssp-config-surface.md` · `ADR-CEP-24` 决策 4 / SU 第五则 · `ADR-CEP-12` 裁决① · `ADR-CEP-00` 决策 1
