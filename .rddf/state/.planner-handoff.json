@@ -2,20 +2,16 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-11-28T00:50:04.677214+00:00",
+  "planner_complete_at": "2026-11-28T17:50:59.107123+00:00",
   "current_sprint": "sprint-2026-11",
   "proposals_ready": [
-    "cep-ssp-config-surface"
+    "cep-ssp-e2e-demo"
   ],
-  "proposals_approved_count": 3,
+  "proposals_approved_count": 1,
   "features_active": [],
   "awaiting_builder": [
-    "cep-ssp-config-surface"
+    "add-cep-ssp-e2e-demo"
   ],
   "recommended_route": "complex",
-  "active_objectives": [
-    "obj-cep-custom-protocol",
-    "obj-cep-ssp-driven-pipeline"
-  ],
-  "note": "2026-11-28（planner · SYN-1 立项）：**`cep-ssp-config-surface`**（SYN-1）improvement 草稿已落盘 `.rddf/improvements/cep-ssp-config-surface.md`（7 段 gate 合规 · frontmatter · `**主题**:` · 「metis 结论」段 23 条逐条处置）⇒ `proposals_ready` / `awaiting_builder` 各 +1 · `recommended_route=complex`（19 处消费者迁移 + 冻结面变动 + 五步链）。\n**用户裁决（2026-11-28）**：① 允许**显式仓外根**（containment 只在给定根内）· ② `ADR-CEP-24` V-24-14/15/17 走 **append-only `## Status Update` 重锚**（决策正文不动）。\n⛔ 下一入口：切 builder → `rdd-builder` **P0** 生成 `openspec/changes/cep-ssp-config-surface/proposal.md`（⛔ planner 不手写 proposal.md）⇒ P1 补 design.md / tasks.md。\n⚠️ 保留上下文（B 系列）：批 ①② 已归档 · **B1**（`cc097713`）= 审计 D-1 真缺陷修复（SSP 掩码位宽 8 位截断）· **B2**（Entry #562）= `ADR-CEP-24` 决策 4 路径 A 落地（`RefKind::UserDefined` + `source` + E15 + `[IAG-10]` 第 ⑧ 维）· ⛔ 下一入口（仍无提案）：S2 需先起草 `ADR-CEP-25` · S3 需先补 MSD 缺件。"
+  "active_objectives": []
 }

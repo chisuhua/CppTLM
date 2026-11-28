@@ -156,7 +156,7 @@
 |:--:|---|---|:--:|---|---|
 | **SYN-2** | `cep-topology-synthesis` | **引擎 + 模板 + 生成器**（`--ssp-file <path>` 直收路径，**不**依赖 SYN-1） | ✅ 占 1 | 无 ⇒ **可立即立项** | ✅ **已归档**（2026-11-27 · Entry #565）|
 | **SYN-1** | `cep-ssp-config-surface` | `cep.ssps` **四形态**（文件 / **目录** / 内联 / 缺省）+ `configs/cep/{std,user}/` + 冻结边界 + **消费者零残留迁移**（⛔ 不用计数口径）| ✅ 占 1 | SYN-2（已归档 ✅）| ✅ **已归档**（2026-11-28 · Entry #566 立项 → #567 归档 + 验收 AC 23/23）|
-| **SYN-3** | `cep-ssp-e2e-demo` | E2E：生成 → **仿真器** → 4 件套 + 断言 + **user-defined 实例** + 3 条命令复现 | ✅ 占 1 | SYN-1 + SYN-2 | 📋 Planned |
+| **SYN-3** | `cep-ssp-e2e-demo` | E2E：生成 → **仿真器** → 4 件套 + 断言 + **user-defined 实例** + 3 条命令复现 | ✅ 占 1 | SYN-1 + SYN-2 | 🟡 **立项中**（improvement + handoff 已落 · 2026-11-29 · metis 1 轮 15 条 · 待 `rdd-builder` P0）|
 
 > **为何 SYN-2 在前**（metis 建议 · 采纳）：① SYN-2 无依赖（生成器可直收 `--ssp-file`）；② SYN-1 是**迁移既有判据**的高风险动作 ⇒ 放在生成器验证之后，若真触发 Kill，已交付的生成器不至于白费；③ `std/`+`user/` 的最终形态（单文件 / 索引 / 路径数组）应由**生成器实测需求反向决定**，⛔ 不先拍定再让生成器迁就。
 > ⚠️ **删除 / 重排**本表任一行 ⇒ 必须按 `obj-cep-platform §4.7` 的状态更新协议执行，并在 §11 追加 Entry。
@@ -275,6 +275,14 @@ SYN-2（引擎 + 模板 + 生成器）
 
 **AC**：必达-6 / 必达-7 / 必达-8。
 
+> 🟡 **SYN-3 已立项（2026-11-29）** —— 立项产物 = `.rddf/improvements/cep-ssp-e2e-demo.md`（**7 段** gate 合规 + **「metis 结论」段 15 条逐条处置**）· 索引 + handoff（`proposals_ready` / `awaiting_builder` · `recommended_route=complex`）⇒ ⛔ **proposal.md 由 `rdd-builder` P0 生成**（planner 不手写）。
+>
+> **用户裁决（3 项）**：① 走 **planner 立项 → builder P0** 的增强层链；② 4 件套产出者 = **扩 `src/main.cpp`**（`--experiment-dir`），⛔ 不取「Catch2 装置改名」降级；③ SSP 走**生成期驱动 + 生成期洞检**，骨架保持 6 模块，⛔ 不在运行期接 `set_ssp_tables`。
+>
+> **user-defined SSP 取 A 形态**：**3 态能力协议**（`none` / `read_cap` / `write_cap` × `Cap` / `Grow` / `Prune`，9 格全定义，`source: user_defined`）。⚠️ 不取 4 态：4 态 + 读写驱逐 ≈ MSI/MESIF 的改名件 ⇒ `source: user_defined` 变**伪声明**；且真实 4 态协议必有合法洞 ⇒ 「洞命中 = 0」从**全域性质**退化为**某条 trace 上成立**。
+>
+> **三条实测事实（立项前勘察，非估计）**：① 生成器写给**每个**骨架模块 `params.ssp_id` ⇒ 6 模块里 4 个是已准入类型 ⇒ `ParamValidationError` ⇒ `cpptlm_sim` **rc=1**（剥掉后 rc=0 / 300 cycles 正常）⇒ 本 change 的硬前置 T3.0；② `set_ssp_tables()` 全仓**无生产调用**（SSP 运行期零消费者）；③ `experimental/preregistration.json` 的 **H9 已存在且 13 项全 out_of_scope** ⇒ 本 change 冻结面**零变动**（无五步链）。
+
 ---
 
 ## §5 KPI 预算与治理
@@ -298,9 +306,9 @@ SYN-2（引擎 + 模板 + 生成器）
 | 必达-3 | **越权拒绝**：白名单外字段 ⇒ 红 | ✅ AC-4（`[GEN-04]` 模板预填生成器字段）+ `fillable` 双向相等（`G9a/b/c`）|
 | 必达-4 | 生成物过 `[IAG-01]~[IAG-10]` + `config_type_registration_check` | ✅ AC-6（装配闸 PASS · 类型注册闸 rc=0 · C6 14 项全绿）|
 | 必达-5 | `std/*.json` 逐件在集 · `user/` 不在 · 根零 `.json` · 同名按 `id` | ✅ **已达成**（AC 4/5/6/8/12/14/18/20 · 验收报告 §2 · Entry #567）|
-| 必达-6 | 一条命令：**仿真器**产 4 件套 + **`protocol_path_msgs` > 0**（⛔ 不用 flit 计数冒充 `total_transactions`）+ 洞命中 0 + 档位声明 | ⏳ 待 SYN-3 |
-| 必达-7 | E2E 产 **user-defined 实例**并经 `[IAG-09]/[IAG-10]` | ⏳ 待 SYN-3 |
-| 必达-8 | 模板 + 生成物 + **3 条命令** + 期望输出；从零可复现 | ⏳ 待 SYN-3 |
+| 必达-6 | 一条命令：**仿真器**产 4 件套 + **`protocol_path_msgs` > 0**（⛔ 不用 flit 计数冒充 `total_transactions`）+ 洞命中 0 + 档位声明 | 🟡 **立项中**（`cep-ssp-e2e-demo` · 2026-11-29 · metis 15 条处置已落）|
+| 必达-7 | E2E 产 **user-defined 实例**并经 `[IAG-09]/[IAG-10]` | 🟡 **立项中**（`cep-ssp-e2e-demo` · 2026-11-29 · metis 15 条处置已落）|
+| 必达-8 | 模板 + 生成物 + **3 条命令** + 期望输出；从零可复现 | 🟡 **立项中**（`cep-ssp-e2e-demo` · 2026-11-29 · metis 15 条处置已落）|
 | 强制-1 | ⛔ 不宣称「协议语义已验证 / 时序已建 / 支持任意协议 / ArchForge 真源 / 生成了插件代码」 | ✅ 条款在（§0.3） |
 | 强制-2 | 数值一律命令实测（⛔ 本文件与引用处不固化计数） | ✅ 条款在（§5） |
 | 强制-3 | 每个 change 的 `proposal.md` 必须有 `## 验收标准` 段（否则 verifier 按 `proposal_drift` 处理） | ✅ 条款在 |

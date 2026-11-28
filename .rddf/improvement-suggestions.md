@@ -63,3 +63,4 @@
 | [cep-ssp-cp-q1b-landing](improvements/cep-ssp-cp-q1b-landing.md) | P1 | `CP-Q-1b` 裁决（已 ratify R1~R4）+ 3 份 ADR SU | 2026-11-26 |
 | [cep-ssp-batch2](improvements/cep-ssp-batch2.md) | P1 | 批 1 的 `cep-ssp-declaration.md:57`（⑦⑧⑨⑩）+ `ADR-CEP-24` 决策 6 | 2026-11-26 |
 | [cep-ssp-config-surface](improvements/cep-ssp-config-surface.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.3（SYN-1）· architect 裁决 `SYN-D1`（v2）· metis 1 轮 | 2026-11-28 |
+| [cep-ssp-e2e-demo](improvements/cep-ssp-e2e-demo.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.4（SYN-3）· 用户 3 项裁决（2026-11-29）· metis 1 轮 15 条 | 2026-11-29 |

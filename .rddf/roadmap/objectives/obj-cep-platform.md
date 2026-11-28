@@ -30347,3 +30347,46 @@ OpenSpec active **1 → 0**（KPI 活口径 8 处 1/3 → **0/3**）· 归档 ch
 **⑧ 关联**
 
 objective `obj-cep-ssp-driven-pipeline` §4.3 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项）· **#565**（SYN-2 归档）· **#566**（SYN-1 立项 + C-1b 授权 + 用户 2 项裁决）· `.rddf/reviews/cep-ssp-pipeline-rulings.md` §①（`SYN-D1` v2）· `.rddf/improvements/cep-ssp-config-surface.md`（23 条 AC + metis 1 轮 23 条处置）· `.rddf/reviews/cep-ssp-config-surface-verify.md` · `ADR-CEP-24` 决策 4 / SU 第五则 / **SU 第七则** · `ADR-CEP-12` 裁决① · `ADR-CEP-00` 决策 1
+
+### Entry #568 — 2026-11-29 [planner](**`cep-ssp-e2e-demo` 立项**（SYN-3）—— improvement 落盘 + 3 项用户裁决 + 3 条立项前实测事实 · objective `obj-cep-ssp-driven-pipeline` 第三个 change)
+
+**① 主题**：SYN-3 立项。交付「**SSP 驱动的生成 + 拓扑级 E2E 一条命令**」：生成（+幂等复查）→ 洞检 → **仿真器** → 4 件套 → 断言，并留下 `--verify-committed`（零写盘复查）/ `--reproduce`（scratch 重放 + 字节比对）两条命令。
+
+**② 立项产物**
+
+| 项 | 值 |
+|---|---|
+| improvement | `.rddf/improvements/cep-ssp-e2e-demo.md`（YAML frontmatter + **7 段** + **「metis 结论」段 15 条逐条处置**）|
+| 索引 | `.rddf/improvement-suggestions.md` 追加 1 行（2026-11-29）|
+| handoff | `.rddf/state/.planner-handoff.json`（`planner-handoff-v1` · `proposals_ready=[cep-ssp-e2e-demo]` · `awaiting_builder=[add-cep-ssp-e2e-demo]` · **`recommended_route=complex`**）|
+| gate | `pre_create_brainstorm_check.sh` ⇒ `✅ brainstorm HARD-GATE satisfied` |
+| 下游 | ⛔ planner **不手写** `proposal.md` ⇒ 由 `rdd-builder` P0 生成 |
+
+**③ 用户裁决（3 项 + 1 项形态选择）**
+
+1. **立项路径**：走 planner 起草 improvement + handoff → builder `rdd-builder` P0（与 SYN-1 一致）。
+2. **4 件套产出者**（`SYN-T3.1` 二选一）：**扩 `src/main.cpp`**（`--experiment-dir`）⇒ 真「仿真器」；⛔ 不取「Catch2 装置改名」降级。
+3. **SSP 运行期地位**（`SYN-T3.2`）：**生成期驱动 + 生成期洞检**，骨架保持 6 模块；⛔ 不把 `set_ssp_tables()` 接进 `ModuleFactory`；`verification_scope` 须明示「运行期无 SSP 消费」。
+4. **user-defined SSP 形态**：取 **A · 3 态能力协议**（`none` / `read_cap` / `write_cap` × `Cap` / `Grow` / `Prune`，**9 格全定义**，`source: user_defined`）。⚠️ 不取 4 态：4 态 + 读写驱逐 ≈ MSI/MESIF 改名件 ⇒ `source: user_defined`（定义 = 用户自创、**无外部来源**）变**伪声明**；且真实 4 态协议必有合法洞 ⇒「洞命中 = 0」从**全域性质**退化为**某条 trace 上成立**。
+
+**④ 立项前实测事实（3 条，均非估计）**
+
+| # | 事实 | 证据 | 影响 |
+|:--:|---|---|---|
+| 1 | 生成器把 `params.ssp_id` / `event_map_ref` 写到骨架**每个**模块；6 模块骨架里 `TrafficGenTLM` / `CohIfNICTLM` / `CohIfResponderTLM` / `CepMeshInterconnect` 都在 `include/core/param_admission.hh` 的已准入表 ⇒ 未知键 ⇒ `ParamValidationError` | 按 6 模块骨架生成后 `cpptlm_sim` **rc=1**；手工剥掉 4 个模块的两键 ⇒ **rc=0**、300 cycles 正常 | 硬前置 **T3.0**（写面收窄 + `[GEN-07]/[GEN-08]` + 装配冒烟 G12b）|
+| 2 | **SSP 运行期零消费者**：`set_ssp_tables()` 全仓只有 `test/test_cep_ssp_driven_engine.cc` 调用；`params.ssp_id` 无人读 | `grep -rn set_ssp_tables` | 范围里显式写「⛔ 不接运行期注入」+ scope 措辞 |
+| 3 | `experimental/preregistration.json` 的 **H9 已存在且 13 项全 out_of_scope** | `python3 -c` 读 `H9.out_of_scope` | 本 change **冻结面零变动** ⇒ **无五步链**（⛔ 不改冻结文件）|
+
+**⑤ metis 1 轮（15 条）的净效果**
+
+- **采纳 12 条**：写面「声明 vs 事实」拆分（`applied`/`targets`）· G12b 装配冒烟替代「Python 维护类型表」· `--experiment-dir` 走通用 `ExperimentSink`（main.cpp **零** CEP 类型）· 三模式拆开（⛔ 禁止「生成后再 `--check` 自己」）· `protocol_path_msgs` **双向各自 > 0** · `preregistration_deviation` 显式化 · `harness-only` 可 grep · h5py/build/CWD 前置。
+- **不采纳 2 条（写明理由）**：① **不填** `ssp_event_maps.json`（其 `_note` 要求映射真值来自**手写引擎 dispatch 的逐条转写**，而 user 协议无手写 dispatch ⇒ 填表 = 发明语义胶水）⇒ 洞检改**静态逐格**；② **不做** mesif 孪生（V-24-2 **已落地**于 `test/test_cep_ssp_declaration.cc:84-146` + `test_cep_ssp_runtime.cc:169`；孪生 + `source: user_defined` = 伪声明）。
+- **推迟 1 条**：台账 `metrics_13_reasons` 与产物 `_not_collected` 交叉校验闸（改既有闸口径有回归风险）⇒ 记入 improvement 的 Impact「已知残留」。
+
+**⑥ 边界（⛔ 不得读成「协议语义已验证」）**
+
+① 档 0：只证**拓扑级通路活性 + 声明面完整**；⛔ 不证语义 / 时序 / 兼容性；② `protocol_path_msgs` 单位 = **消息**（约 2 × 完成事务数）⇒ ⛔ 不得与 `total_transactions` 互换；③ `.gitignore` 只放开 `experimental/run-*/{metrics.json,simulation_config.json}` ⇒ 入库的是 **2 件**，`trace.h5` / `report.html` 是运行期产物；④ `--reproduce` 必须**仓根 CWD**（`_norm_rel` 与 `protocol_instances` 均按 CWD 解析）。
+
+**⑦ 关联**
+
+objective `obj-cep-ssp-driven-pipeline` §4.4 + §4.0 队列 + §6 必达-6/7/8 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项）· **#565**（SYN-2 归档）· **#566**（SYN-1 立项）· **#567**（SYN-1 归档 + 验收）· `ADR-CEP-24` 决策 4 / 6 / 6.1 · `ADR-CEP-20` 决策 6 · `ADR-CEP-06` IC1 + SU#1 §② · `ADR-CEP-12` 裁决①
