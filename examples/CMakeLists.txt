@@ -166,7 +166,8 @@ set_tests_properties(cep_instance_assembly_gate PROPERTIES
 add_executable(cep_ssp_surface_gate cep_ssp_surface_gate.cc)
 target_link_libraries(cep_ssp_surface_gate PRIVATE cpptlm_core)
 target_include_directories(cep_ssp_surface_gate PRIVATE ${EXAMPLES_INCLUDE_DIRS})
-add_test(NAME cep_ssp_surface_gate COMMAND cep_ssp_surface_gate --help)
+# ctest = **正控冒烟**：对仓内真实声明根跑一次解析（期望 rc=0）
+add_test(NAME cep_ssp_surface_gate COMMAND cep_ssp_surface_gate configs/cep)
 set_tests_properties(cep_ssp_surface_gate PROPERTIES
                      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
