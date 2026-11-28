@@ -30295,3 +30295,7 @@ objective `obj-cep-ssp-driven-pipeline` §4.2 · Entry **#563**（objective 立�
 **⑦ 关联**
 
 objective `obj-cep-ssp-driven-pipeline` §4.3 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项授权）· **#565**（SYN-2 归档 + 五步链）· `.rddf/reviews/cep-ssp-pipeline-rulings.md` §①（`SYN-D1` v2）· `.rddf/improvements/cep-ssp-config-surface.md` · `ADR-CEP-24` 决策 4 / SU 第五则 · `ADR-CEP-12` 裁决① · `ADR-CEP-00` 决策 1
+
+**⑧ C-1b 移出声明行**（`cep_freeze_check.sh` 的 `DECL_OUT_RE` = `^-\s*冻结面移出\s*`([^`]+)`\s*[:：]\s*(\S.*)$` ⇒ **必须行首短横线**；⛔ 表格行不生效 ⇒ fail-safe 拒绝写盘）：
+
+- 冻结面移出 `include/tlm/cep/ssps.json`:旧件退场 —— SSP 声明面迁至 `configs/cep/std/`（逐件入冻结 glob）+ `user/` 免授权；⛔ 不留双真源 ⇒ 物理删除
