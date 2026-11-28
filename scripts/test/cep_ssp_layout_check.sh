@@ -173,12 +173,15 @@ fi
 echo "── J3 · 零残留(旧路径字面量) ──"
 #   代码域 = include/ src/ test/ scripts/ tools/ configs/ examples/
 #   豁免 = 冻结 ADR/spec 与评审记录(历史记述,非消费面)
-#   ⚠️ **判据只抓「承重位置」的残留** ⇒ 过滤两类非承重命中:
+#   ⚠️ **判据只抓「承重位置」的残留** ⇒ 过滤三类非承重命中(豁免清单**逐条**列出):
 #     ① **注释行**(C++ 的 `//` / `*`、bash 的 `#`)—— 迁移说明不是消费面;
-#     ② **判据自身**(本文件内含该字面量 ⇒ 否则自我命中 ⇒ 判据恒红)。
-#   ⇒ 豁免清单 = {注释行 · 判据自身};⛔ 不豁免任何**代码/配置/数据**位置。
+#     ② **判据自身**(本文件内含该字面量 ⇒ 否则自我命中 ⇒ 判据恒红);
+#     ③ **死路径登记表** `scripts/test/cep_doc_ref_check.sh` 的 `VIRTUAL_PATHS`
+#        —— 它**必须**写着已迁出的路径(那正是「登记」的含义)⇒ 属闸的**数据**而非消费面。
+#   ⛔ 除此之外**不豁免任何**代码 / 配置 / 数据位置。
 resid=$(grep -rn "include/tlm/cep/ssps.json" include/ src/ test/ scripts/ tools/ configs/ examples/ 2>/dev/null \
         | grep -vF "scripts/test/cep_ssp_layout_check.sh" \
+        | grep -vF "scripts/test/cep_doc_ref_check.sh" \
         | grep -vE ':[0-9]+:[[:space:]]*(//|#|\*)' | wc -l)
 if [ "$resid" -eq 0 ]; then
     ok "J3 代码域内旧路径**承重**命中数 = 0(注释与判据自身除外)"
@@ -186,6 +189,7 @@ else
     bad "J3 残留命中数 = $resid(须 0)"
     grep -rn "include/tlm/cep/ssps.json" include/ src/ test/ scripts/ tools/ configs/ examples/ 2>/dev/null \
         | grep -vF "scripts/test/cep_ssp_layout_check.sh" \
+        | grep -vF "scripts/test/cep_doc_ref_check.sh" \
         | grep -vE ':[0-9]+:[[:space:]]*(//|#|\*)' | head -5
 fi
 
