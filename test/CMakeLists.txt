@@ -1080,6 +1080,12 @@ add_test(NAME cep_dod_reading_check
 add_test(NAME cep_iag_gate_reconcile_check
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_iag_gate_reconcile_check.sh)
 
+# change `cep-ssp-config-surface`(SYN-1 · 台账 Entry #566):**SSP 声明面定位面**闸
+#   —— 10 条布局规则 × **红因签名断言**（⛔ 不断言 rc≠0）+ 零残留 + 空 glob 断言有牙
+#      + 用户面不污染既有闸 + ≥2 条决定性变异
+add_test(NAME cep_ssp_layout_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_ssp_layout_check.sh)
+
 # change `cep-topology-synthesis`(SYN-2 · 台账 Entry #564):**生成器**（模板 + 生成 + provenance）的 16 条判据
 #   —— 含幂等 / 六类固定红因 / `--check` 零写盘 / 生成物过装配闸 / **入库示例未漂移**。
 add_test(NAME cep_ssp_gen_topology
@@ -1127,7 +1133,7 @@ add_test(NAME agents_md_lint_selftest
 set_tests_properties(agents_md_lint_selftest PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 # ── 2026-11-26(per 台账 Entry #553 / change cep-ssp-declaration):**SSP 声明面（批 1）** ──
-# ★ V-24-2 killer：`ssps.json` 的 MESIF SSP 与 `mesif_state_spec.hh` 的 `kTable` 逐格相等
+# ★ V-24-2 killer：`configs/cep/std/` 的 MESIF SSP 与 `mesif_state_spec.hh` 的 `kTable` 逐格相等
 #   （state/event 数 · transition 目标 · perm 投影 · 逐格 basis.kind/pending · 投影 basis）·
 #   **双向** + 反向见证（JSON 改一格 ⇒ 不等）+ loader fail-closed 红因签名 E1..E12 抽样
 #   + 14 核心锚封闭 / 逐字名 / flow 部分映射的诚实边界。

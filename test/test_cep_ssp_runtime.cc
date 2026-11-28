@@ -30,6 +30,7 @@
 
 #include "tlm/cep/ssp_interpreter.hh"
 #include "tlm/cep/ssp_loader.hh"
+#include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 #include "tlm/cep/tilelink_state_spec.hh"
 
 namespace {
@@ -38,12 +39,8 @@ using tlm::cep::TileLinkStateSpec;
 namespace ssp = tlm::cep::ssp;
 
 nlohmann::json load_ssps_doc() {
-    const std::string path = std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/ssps.json";
-    std::ifstream in(path);
-    REQUIRE(in.good());
-    nlohmann::json j;
-    in >> j;
-    return j;
+    // 目录形态 ⇒ 走**合并后**文档(loader API;⛔ 不再各自读单文件)
+    return cpptlm::cep::load_builtin_ssps_doc();
 }
 
 /// 合成一份 **N 态**的 SSP 声明（单事件 · 单掩码格）—— 用于掩码**位宽边界**用例。
@@ -104,7 +101,7 @@ nlohmann::json synth_ssp(std::size_t nstates, unsigned long long mask) {
 const nlohmann::json& find_ssp(const nlohmann::json& doc, const std::string& id) {
     for (const auto& s : doc["ssps"])
         if (s.value("id", "") == id) return s;
-    FAIL("ssps.json 缺 " << id);
+    FAIL("合并声明面缺 " << id);
     return doc["ssps"][0];
 }
 
@@ -315,7 +312,7 @@ TEST_CASE("[cep][ssp] 协议级 source 字段：值域恰 user_defined（E15）+
         REQUIRE(chk.code == "E15");
     }
 
-    // ⑤ 零回归：`ssps.json` 的 2 个内置 SSP **均无** `source`（⛔ 不改数据）⇒ 整体仍合法
+    // ⑤ 零回归：`configs/cep/std/` 的 2 个内置 SSP **均无** `source`（⛔ 不改数据）⇒ 整体仍合法
     const auto real = load_ssps_doc();
     REQUIRE(ssp::check_ssp_document(real).ok);
     for (const auto& s : real["ssps"]) {

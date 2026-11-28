@@ -8,14 +8,14 @@
 # `test/test_cep_ssp_declaration.cc` 的 `[cep][ssp]` 承担 —— ctest 已注册 `cep_ssp_declaration`）：
 #   A-4   锚集封闭：kCoreAnchorCount == 14 且 kCoreAnchors 恰 14 行
 #   A-6   14 个锚名**逐字**（防改名漂移 · 先例 kEventNames）
-#   A-9   「无等价」占比可观测：ssps.json 中无 anchor 的私有事件占比 > 半数 ⇒ 红（触发锚集复审）
+#   A-9   「无等价」占比可观测：声明面中无 anchor 的私有事件占比 > 半数 ⇒ 红（触发锚集复审）
 #   A-11  通用层（event_alphabet.hh / ssp_loader.hh）**零协议名**
 #   A-12a 声明面**不表达** belief / token / atomic / 瞬态态
 #   A-12b 措辞禁令：无「保证无死锁 / 保证无违例 / 保证兼容」
 #   A-14  表达力表述须含「3/6」「2/6」，且**不得**出现「6/6」
-#   D-1   JSON 与 schema 成对（AGENTS.md 铁律 3）
-#   D-2   ssps.json 的每个 event 的 anchor ∈ 14 锚（独立于 C++ loader 的复述）
-#   D-3   ssps.json 的 event **原子性**：不得含嵌套 `events` 键
+#   D-1   **一个 schema 覆盖一族声明件**（AGENTS.md 铁律 3 · 按「族」判）
+#   D-2   声明面**每件**的每个 event 的 anchor ∈ 14 锚（独立于 C++ loader 的复述）
+#   D-3   声明面**每件**的 event **原子性**：不得含嵌套 `events` 键
 #
 # 判据纪律：⛔ 「rc≠0」不构成红因；fixture 必须断言**红因签名命中**。
 # 作者: CppTLM Team / 日期: 2026-11-26
@@ -40,7 +40,10 @@ done
 INC="include/tlm/cep"
 ALPHA="$INC/event_alphabet.hh"
 LOADER="$INC/ssp_loader.hh"
-DATA="$INC/ssps.json"
+# ⭐ 声明面 = **目录形态**(per change `cep-ssp-config-surface` · 台账 Entry #566):
+#   `std/` = 内置声明(逐件入 M1 冻结集)· `user/` = 用户自写(免授权)⇒ 两者**逐件**校验
+DATA_DIR="configs/cep/std"
+DATA_USER_DIR="configs/cep/user"
 SCHEMA="$INC/ssp.schema.json"
 SPEC="openspec/specs/cep-ssp-declaration/spec.md"
 
@@ -83,22 +86,50 @@ run_checks() {
         [ "$miss" -eq 0 ] && ok "14 锚名逐字齐备"
     fi
 
-    echo "── 判据 4（D-1）JSON 与 schema 成对 ──"
-    need "$DATA" && need "$SCHEMA" && ok "ssps.json + ssp.schema.json 成对"
+    echo "── 判据 4（D-1）一个 schema 覆盖一族声明件 ──"
+    #   ⛔ **不要求**「一数据件 ↔ 一同名 schema」(per `include/tlm/cep/AGENTS.md` 铁律 3 的族口径):
+    #   `ssp.schema.json` **同时**覆盖 `configs/cep/std/*.json` 与 `configs/cep/user/*.json` 的每件
+    #   ⇒ 判据 = 「schema 存在 ∧ `std/` 至少 1 件 ∧ 每件的形状合规」
+    need "$SCHEMA" || return 1
+    local n_std; n_std=$(ls -1 "$R/$DATA_DIR"/*.json 2>/dev/null | wc -l)
+    if [ "$n_std" -ge 1 ]; then
+        local bad_schema=0
+        for f in "$R/$DATA_DIR"/*.json; do
+            python3 - "$f" "$R/$SCHEMA" <<'PYSHAPE' || bad_schema=1
+import json, sys
+doc = json.load(open(sys.argv[1], encoding="utf-8"))
+if "schema" not in doc or "ssps" not in doc or not isinstance(doc["ssps"], list) or not doc["ssps"]:
+    print(f"  \033[0;31m✗\033[0m 声明件形状不合(须含 schema + 非空 ssps 数组): {sys.argv[1]}")
+    sys.exit(1)
+# ⚠️ **每件的 schema 字面量**必须一致（`cep-ssp-declaration/v1`）——
+#    否则「合并后文档」的 schema 只反映**第一件** ⇒ 其余件的 schema 声明**静默失效**。
+if doc["schema"] != "cep-ssp-declaration/v1":
+    print(f"  \033[0;31m✗\033[0m 声明件 schema 字面量不符(期望 cep-ssp-declaration/v1): {sys.argv[1]} = {doc['schema']}")
+    sys.exit(1)
+PYSHAPE
+        done
+        if [ "$bad_schema" -eq 0 ]; then
+            ok "ssp.schema.json 覆盖一族声明件(std/ $n_std 件 · 每件形状合规)"
+        else bad "声明件形状不合"; fi
+    else bad "std/ 声明件数 = $n_std (期望 ≥1)"; fi
 
     echo "── 判据 5（D-2 / D-3 / A-9）数据面：anchor ⊆ 14 锚 · 原子性 · 无等价占比 ──"
-    if [ -f "$R/$DATA" ]; then
-        python3 - "$R/$DATA" "$R/$ALPHA" <<'PY' || return 1
-import json, re, sys
-data_path, alpha_path = sys.argv[1], sys.argv[2]
-d = json.load(open(data_path))
+    if [ -d "$R/$DATA_DIR" ]; then
+        python3 - "$R/$DATA_DIR" "$R/$DATA_USER_DIR" "$R/$ALPHA" <<'PY' || return 1
+import glob, json, os, re, sys
+data_dir, user_dir, alpha_path = sys.argv[1], sys.argv[2], sys.argv[3]
+files = sorted(glob.glob(os.path.join(data_dir, "*.json"))) + sorted(glob.glob(os.path.join(user_dir, "*.json")))
+if not files:
+    print(f"  \033[0;31m✗\033[0m 声明面无声明件: {data_dir}"); sys.exit(1)
 alpha = open(alpha_path).read()
 anchors = set(re.findall(r'\{CoreAnchor::\w+,\s*"([A-Za-z]+)"', alpha))
 if len(anchors) != 14:
     print(f"  \033[0;31m✗\033[0m 从 alpha 解析出锚数 = {len(anchors)} (期望 14)"); sys.exit(1)
 bad = 0
 total = noanchor = 0
-for s in d.get("ssps", []):
+for path in files:
+  d = json.load(open(path, encoding="utf-8"))
+  for s in d.get("ssps", []):
     for e in s.get("events", []):
         total += 1
         if "events" in e:
@@ -111,12 +142,12 @@ for s in d.get("ssps", []):
         elif a not in anchors:
             print(f"  \033[0;31m✗\033[0m event '{e.get('name')}' 的 anchor '{a}' 非 14 锚"); bad = 1
 if bad: sys.exit(1)
-print(f"  \033[0;32m✓\033[0m anchor ⊆ 14 锚 · 原子性 OK（events={total}）")
+print(f"  \033[0;32m✓\033[0m anchor ⊆ 14 锚 · 原子性 OK（{len(files)} 件 · events={total}）")
 if total and noanchor * 2 > total:
     print(f"  \033[0;31m✗\033[0m 「无等价」占比 {noanchor}/{total} > 半数 ⇒ 触发锚集复审（A-9）"); sys.exit(1)
 print(f"  \033[0;32m✓\033[0m 「无等价」占比 {noanchor}/{total} ≤ 半数")
 PY
-    else bad "缺 $DATA"; fi
+    else bad "缺声明面目录 $DATA_DIR"; fi
 
     echo "── 判据 6（A-12a）声明面不表达 belief / token / atomic / 瞬态态 ──"
     if [ -f "$R/$SCHEMA" ]; then

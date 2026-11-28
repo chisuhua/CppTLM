@@ -26,18 +26,15 @@
 #include <nlohmann/json.hpp>
 
 #include "tlm/cep/ssp_interpreter.hh"
+#include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 
 namespace {
 
 namespace ssp = tlm::cep::ssp;
 
 nlohmann::json load_ssps_doc() {
-    const std::string path = std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/ssps.json";
-    std::ifstream in(path);
-    REQUIRE(in.good());
-    nlohmann::json j;
-    in >> j;
-    return j;
+    // 目录形态 ⇒ 走**合并后**文档(loader API;⛔ 不再各自读单文件)
+    return cpptlm::cep::load_builtin_ssps_doc();
 }
 
 /// 13 必纳 metric（per `experimental/metrics.schema.json` 的 required 集）

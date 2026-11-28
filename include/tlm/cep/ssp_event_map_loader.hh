@@ -134,7 +134,7 @@ namespace tlm::cep::ssp {
 
     }  // namespace detail
 
-    /// 校验整份 `event_map` 文档（fail-closed）。`ssp_doc` = SSP 声明面（`ssps.json` 解析结果）。
+    /// 校验整份 `event_map` 文档（fail-closed）。`ssp_doc` = SSP 声明面（**合并后**文档）。
     inline SspEventMapCheck check_event_map(const nlohmann::json& ssp_doc,
                                             const nlohmann::json& event_map_doc) {
         // ── [SSPENG-01] 文档形态 ─────────────────────────────────────────

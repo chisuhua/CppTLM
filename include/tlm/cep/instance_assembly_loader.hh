@@ -29,19 +29,20 @@
 #include <nlohmann/json.hpp>
 
 #include "tlm/cep/channel_dependency_graph.hh"
+#include "tlm/cep/ssp_config_surface.hh"
 
 namespace tlm::cep {
 
 /// 平面层声明源缺省路径(相对仓库根;与 CLI 共用同一常量,避免两处各写一份)
 inline constexpr const char* kDefaultCollectivePlanesPath = "include/tlm/cep/collective_planes.json";
-/// SSP 声明面缺省路径(相对仓库根;同上,单一常量)
-inline constexpr const char* kDefaultSspsPath = "include/tlm/cep/ssps.json";
+// ⛔ SSP 声明面的缺省路径常量**已迁**至 `tlm::cep::ssp_surface::kDefaultSspsDir`
+//    (= `configs/cep/`,**目录**形态)—— 本仓**不保留第二份**缺省常量(⛔ 不留双真源)。
 
 /// 装配闸的输入三元组 + 加载诊断。
 struct InstanceAssemblyInputs {
     nlohmann::json instances_doc;  ///< 声明层(protocol_instances.json 或内联)
     nlohmann::json planes_doc;     ///< 平面层(collective_planes.json;不可读 ⇒ 空文档)
-    nlohmann::json ssps_doc;       ///< SSP 声明面(ssps.json;不可读 ⇒ 空文档)
+    nlohmann::json ssps_doc;       ///< SSP 声明面(**合并后**文档;缺省形态根不可读 ⇒ 空文档)
     bool source_error = false;     ///< 显式声明源写错(不可读 / 畸形 / 0 实例)⇒ 判红
     std::string source_error_detail;
     bool skip = false;             ///< 外部条件(默认声明源不可读)⇒ 不阻断
@@ -129,17 +130,37 @@ inline InstanceAssemblyInputs load_instance_assembly_inputs(const nlohmann::json
         in.planes_unavailable_detail = err + "(⛔ 只影响 [IAG-04]/[IAG-05],其余判据照判)";
     }
 
-    // ── SSP 声明面(不可读 ⇒ 空文档)──────────────────────────────────────────
-    //   ⚠️ 与平面层的处置**故意不同**:平面层不可读 ⇒ 04/05 自然不判(绑定可选项);
-    //     SSP 声明面不可读 ⇒ **用户自定义协议实例判红**(`[IAG-09]`)——
-    //     因为「`user:<ssp-id>` 已登记」是**引用闭环**的必需证据,缺证据 ⇒ fail-closed。
-    //     ⛔ 非用户自定义实例(既有 8 实例)**不受影响**(该维只对 `family == user-defined` 生效)。
+    // ── SSP 声明面(**四形态**:文件 / 目录 / 内联 / 缺省)────────────────────
+    //   口径(per change `cep-ssp-config-surface` · 台账 Entry #566):
+    //   · `config["cep"]["ssps"]` 是**字符串** ⇒ **显式**声明源(文件或**目录**)⇒
+    //     不可读 / 畸形 / 0 个 SSP ⇒ **source_error**(⇒ 作者写错了 ⇒ 判红);
+    //   · 是**对象** ⇒ 内联声明(⛔ 数组 ⇒ 红 `SSPCFG-03`);
+    //   · **缺失** ⇒ 落默认**目录** `configs/cep/`(⛔ 目录不可读 ⇒ **SKIP**,不阻断)。
+    //
+    //   ⚠️ **红因不失真**:显式形态失败 ⇒ `source_error`;缺省形态**根目录不可读** ⇒
+    //     `ssps_unavailable`(不阻断);缺省形态**可读却 0 个 SSP** ⇒ `source_error`。
+    //     ⛔ 二者**不得**共用同一归因(否则 `[IAG-09]` 会以「ssp not declared」误归因)。
     {
-        std::string ssps_err;
-        if (!detail::read_json_file(kDefaultSspsPath, in.ssps_doc, ssps_err)) {
-            in.ssps_unavailable = true;
-            in.ssps_unavailable_detail =
-                ssps_err + "(⛔ 只影响 [IAG-09];用户自定义协议实例 ⇒ fail-closed)";
+        tlm::cep::ssp_surface::Surface surf;
+        tlm::cep::ssp_surface::ResolveResult rr;
+        if (cep.contains("ssps")) {
+            rr = tlm::cep::ssp_surface::resolve_value(cep.at("ssps"), surf);
+        } else {
+            rr = tlm::cep::ssp_surface::resolve_dir(tlm::cep::ssp_surface::kDefaultSspsDir, surf);
+        }
+        if (!rr.ok) {
+            if (!cep.contains("ssps") && surf.root_missing) {
+                // 缺省形态 + 默认目录不可读 = **外部条件**(跨工作目录)⇒ 不阻断
+                in.ssps_unavailable = true;
+                in.ssps_unavailable_detail = "缺省 SSP 声明目录不可读(" + rr.error.detail +
+                                             ")(⛔ 只影响 [IAG-09];用户自定义协议实例 ⇒ fail-closed)";
+            } else {
+                in.source_error = true;
+                in.source_error_detail = "SSP 声明面 " + rr.error.code + ": " + rr.error.detail;
+                return in;
+            }
+        } else {
+            in.ssps_doc = surf.doc;
         }
     }
     return in;

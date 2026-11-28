@@ -1,7 +1,7 @@
 {
   "schema": "cep-ssp-topology-provenance/v1",
   "template": "configs/cep_templates/minimal_ssp_soc.template.json",
-  "ssp_file": "include/tlm/cep/ssps.json",
+  "ssp_file": "configs/cep/std/mesif_ssp.json",
   "ssp_id": "mesif_ssp",
   "instance_source": "include/tlm/cep/protocol_instances.json",
   "writes": {

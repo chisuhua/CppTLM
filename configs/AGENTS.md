@@ -70,6 +70,8 @@
 
 ## JSON 蓝图模板 (configs/templates/, P2 新增)
 
+⭐ `configs/cep/` 是 **SSP 声明面**（目录形态 · 见 `configs/cep/AGENTS.md`）：`configs/cep/std/` = 内置声明（**逐件**入 M1 冻结集）· `configs/cep/user/` = 用户自写（免授权）⇒ **一个 schema 覆盖一族声明件**（⛔ 不要求「一数据件 ↔ 一同名 schema」）。
+
 `configs/templates/` 目录存放可被 `cu_template` 引用的**蓝图 (blueprint)**：定义单一 CU/TPC/GPC 的标准子模块结构 + 内部连接，主配置通过 `cu_count` 字段控制蓝图复制数，避免在主 JSON 中重复 N 份相同子结构。
 
 **当前模板** (3 份):

@@ -1,0 +1,131 @@
+{
+  "schema": "cep-ssp-declaration/v1",
+  "ssps": [
+    {
+      "id": "tilelink_cap_ssp",
+      "states": [
+        "Nothing",
+        "Branch",
+        "Tip"
+      ],
+      "events": [
+        {
+          "name": "Cap",
+          "anchor": "Cap"
+        },
+        {
+          "name": "Grow",
+          "anchor": "Grow"
+        },
+        {
+          "name": "Prune",
+          "anchor": "Prune"
+        },
+        {
+          "name": "Report",
+          "anchor": "Report"
+        }
+      ],
+      "transition": [
+        [
+          {
+            "target_mask": 7
+          },
+          {
+            "target_mask": 6
+          },
+          {
+            "target_mask": 0
+          },
+          {
+            "target_mask": 1
+          }
+        ],
+        [
+          {
+            "target_mask": 7
+          },
+          {
+            "target_mask": 4
+          },
+          {
+            "target_mask": 1
+          },
+          {
+            "target_mask": 2
+          }
+        ],
+        [
+          {
+            "target_mask": 7
+          },
+          {
+            "target_mask": 0
+          },
+          {
+            "target_mask": 3
+          },
+          {
+            "target_mask": 4
+          }
+        ]
+      ],
+      "perm": [
+        "none",
+        "read",
+        "writeback"
+      ],
+      "basis_kind": [
+        [
+          "primary",
+          "primary",
+          "primary",
+          "primary"
+        ],
+        [
+          "primary",
+          "primary",
+          "primary",
+          "primary"
+        ],
+        [
+          "primary",
+          "primary",
+          "primary",
+          "primary"
+        ]
+      ],
+      "basis_pending": [
+        [
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false,
+          false
+        ]
+      ],
+      "basis_projection_kind": [
+        "primary",
+        "primary",
+        "primary"
+      ],
+      "basis_projection_pending": [
+        false,
+        false,
+        false
+      ]
+    }
+  ],
+  "_note": "SSP 声明面数据。⚠️ 'mesif_ssp' 是 `include/tlm/cep/mesif_state_spec.hh` 的 `kTable` 的**一次性手工转写**（转写时以 grep 辅助核对）⇒ 由 test_cep_ssp_declaration.cc 的 V-24-2 逐格 diff **持续守护**。⛔ 无 repeatable code→data 管线 ⇒ 不构成 ADR-CEP-24 决策 1.3 的「烘焙」。协议名只允许出现在本数据文件（第四类允许面 · ADR-CEP-07A SU 2026-11-26）。"
+}

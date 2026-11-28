@@ -12,7 +12,7 @@ CEP SHALL 提供**一个通用协议引擎**（非模板 `N=2` 外壳，实现 `
 
 #### Scenario: 引擎由 SSP 表驱动（判别力）
 
-- **WHEN** 用两份**只差一格**的 SSP 文档（内存内构造，⛔ 不改冻结的 `ssps.json`）驱动同一事件序列
+- **WHEN** 用两份**只差一格**的 SSP 文档（内存内构造，⛔ 不改冻结的 `configs/cep/std/`）驱动同一事件序列
 - **THEN** 目标态 SHALL **不同**
 - **AND** 同一文档两次解释的 `target_state` 与 `perm` SHALL **完全相同**
 

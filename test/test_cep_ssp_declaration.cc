@@ -1,6 +1,6 @@
 // test/test_cep_ssp_declaration.cc
 // CEP SSP 声明面（批 1）—— 判据本体：
-//   ★ V-24-2 killer：`ssps.json` 的 MESIF SSP **逐格**等于 `mesif_state_spec.hh` 的 `kTable`
+//   ★ V-24-2 killer：`configs/cep/std/` 的 MESIF SSP **逐格**等于 `mesif_state_spec.hh` 的 `kTable`
 //     （state/event 数 · transition 目标 · perm 投影 · 逐格 basis.kind / pending · 投影 basis）·
 //     **双向**（任一侧改一格 ⇒ 必红）
 //   + 14 核心锚封闭 / 逐字名 / flow 映射（部分映射的诚实边界）
@@ -18,6 +18,7 @@
 #include "tlm/cep/event_alphabet.hh"
 #include "tlm/cep/mesif_state_spec.hh"
 #include "tlm/cep/ssp_loader.hh"
+#include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 #include "tlm/cep/protocol_engine_base.hh"  // kCanonicalFlowNames（交叉核对用）
 
 namespace {
@@ -26,18 +27,14 @@ using tlm::cep::MesifStateSpec;
 namespace ssp = tlm::cep::ssp;
 
 nlohmann::json load_ssps_doc() {
-    const auto p = cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "ssps.json";
-    std::ifstream in(p);
-    REQUIRE(in.good());
-    nlohmann::json j;
-    in >> j;
-    return j;
+    // 目录形态 ⇒ 走**合并后**文档(loader API;⛔ 不再各自读单文件)
+    return cpptlm::cep::load_builtin_ssps_doc();
 }
 
 const nlohmann::json& mesif_ssp(const nlohmann::json& doc) {
     for (const auto& s : doc["ssps"])
         if (s.value("id", "") == "mesif_ssp") return s;
-    FAIL("ssps.json 缺 mesif_ssp");
+    FAIL("合并声明面缺 mesif_ssp");
     return doc["ssps"][0];
 }
 
@@ -75,7 +72,7 @@ const char* bk_name(MesifStateSpec::BasisKind k) {
 } // namespace
 
 // ══════════════════════════════════════════════════════════════════════════
-TEST_CASE("[cep][ssp] ssps.json 通过 loader 校验（A-2 的基线正控）",
+TEST_CASE("[cep][ssp] 合并声明面通过 loader 校验（A-2 的基线正控）",
           "[cep][ssp]") {
     const auto doc = load_ssps_doc();
     const auto r = ssp::check_ssp_document(doc);

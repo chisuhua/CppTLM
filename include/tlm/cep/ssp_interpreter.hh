@@ -16,7 +16,7 @@
 // ⚠️ **瞬态态零泄漏**（per `INV-CEP-05-IC1`）:本头**不产生**任何瞬态态 ——
 //   解释器只读**声明面**（稳定态）⇒ 协议私有状态只住插件内部。
 //
-// ⚠️ 本头**不**含协议名（通用层 · 铁律 2）；协议名只允许出现在**数据**（`ssps.json`）。
+// ⚠️ 本头**不**含协议名（通用层 · 铁律 2）；协议名只允许出现在**数据**（`configs/cep/{std,user}/`）。
 //
 // 作者: CppTLM Team / 日期: 2026-11-27
 #ifndef CPPTLM_TLM_CEP_SSP_INTERPRETER_HH
@@ -61,7 +61,7 @@ namespace tlm::cep::ssp {
     ///    本函数只做**解释期**防护(掩码位宽钳位 · 目标态存在性)⇒
     ///    **未经 loader 校验的声明不获得 loader 的 fail-closed 保证**。
     ///
-    /// @param doc        SSP 声明面文档（`ssps.json` 解析结果）
+    /// @param doc        SSP 声明面文档（**合并后**文档）
     /// @param ssp_id     要解释的 SSP id（须在 `doc["ssps"]` 中已登记）
     /// @param start_state 起始状态名（须在 `states` 中已声明）
     /// @param event_seq  事件名序列（须逐个在 `events` 中已声明）

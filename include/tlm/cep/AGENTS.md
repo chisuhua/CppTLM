@@ -36,13 +36,15 @@
 
 ### 声明源（JSON + 同 schema 锁）
 
-`fabric.json` / `collective_planes.json` / `perm_upgrades.json` / `protocol_instances.json` / `ssps.json` —— 每个都有同名 `.schema.json`。
+`fabric.json` / `collective_planes.json` / `perm_upgrades.json` / `protocol_instances.json` —— 每个都有同名 `.schema.json`。
+
+⭐ **SSP 声明面是「一族」而非「一件」**：`configs/cep/std/*.json`（内置 · **逐件**入 M1 冻结集）+ `configs/cep/user/`（用户自写 · **免授权**）—— ⛔ **一个 schema 覆盖一族声明件**（`ssp.schema.json` 同时覆盖 `configs/cep/std/` 与 `configs/cep/user/` 的每件）⇒ **不再要求**「一数据件 ↔ 一同名 schema」（per change `cep-ssp-config-surface` · 台账 Entry #566）。
 
 ## 本目录铁律
 
 1. **header-only**：新增实现一律 .hh；⛔ 不要在此加 .cc（构建显式列源，加了也不会被编译）。
 2. **协议中立**：通用层（集合通信 / 跟踪器 / 地址解析 / 依赖图）**不得**出现具体协议名；协议差异只允许出现在 `*_adapter.hh` / `*_state_spec.hh` / `*_protocol_engine.hh` 三类文件 + **SSP 声明面数据文件**（**第四类**，per `ADR-CEP-24` 决策 2.1 + `ADR-CEP-07A` SU 2026-11-26 的例外集扩展）里。
-3. **JSON 与 schema 成对**：新增声明源必须同批提交同名 `.schema.json`，否则装配闸抓不到。
+3. **JSON 与 schema 成对（按「族」判）**：新增**声明族**必须同批提交能覆盖该族**每件**的 `.schema.json`，否则装配闸抓不到；⛔ 但**不要求**「一数据件 ↔ 一同名 schema」（SSP 声明面即为一族：`configs/cep/{std,user}/*.json` 共用 `ssp.schema.json`）。
 4. **契约闸先跑**：改任何契约面（引擎接口 / 声明源 / schema）后必跑 `scripts/test/cep_*.sh`（数量以 `ls scripts/test/cep_*.sh | wc -l` 为准）。
 5. **章节锚点**：引用 CEP 章节前必查 `docs/adr/ADR-CEP-00A-real-source-anchor-map.md`，禁凭记忆写节号。
 6. **冻结面**：`docs/adr/ADR-CEP-*.md`、`docs/architecture/07-*.md`、`docs/architecture/cep/*.md`、`openspec/specs/cep-*` 均在 M1 冻结清单内 —— 改动走**五步授权链**（`docs/guide/cep-usage.md` §12.6），⛔ 不要直接改。

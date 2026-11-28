@@ -108,6 +108,9 @@ test/                   # Catch2 v3.7.0 测试套件 (370 个 test_*.cc, 全在�
 
 configs/                 # JSON 拓扑配置 (顶层 55 个 json, 递归 66 个)
   common/ param_rules/ templates/ test/    # 共享 + 规则 + 模板 + 测试配置
+  cep/                    # ★ SSP 声明面(目录形态;change `cep-ssp-config-surface`)
+    std/                  #   内置声明(逐件入 M1 冻结清单;mesif_ssp + tilelink_cap_ssp)
+    user/                 #   用户自写声明(免授权;不在冻结 glob)
   apu_soc_v1.json         # 顶层 SoC 配置 (CPU + GPU + Crossbar)
   apu_soc_full.json / apu_soc_phase7b.json  # 阶段性
   # ⚠️ apu_soc_phase7a.json / gpu_standalone.json / templates/gpu_soc/gpu_soc_gb203_v1.json

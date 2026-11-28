@@ -655,37 +655,12 @@ namespace cpptlm {
         //    本文件既有注释的 G-2 纪律(Entry #109)**同样适用**于新判定 ——
         //    ⛔ 禁在别处(尤其 `instance_assembly_gate.hh`)另抄一份。
 
-        /// 从 `ssps.json` 文本提取**已登记**的 `ssp.id` 集合
-        /// (per ADR-CEP-11 SU(2026-11-26)① 分支 ② —— 「已登记」的唯一真源;
-        ///  词表 ^[a-z][a-z0-9_]*$ 由 ssp_loader.hh 的 E2 保证)
-        /// ⚠️ 纯文本扫描(本文件不引入 nlohmann/json)· 限定在 `ssps` 数组段内
-        inline std::set<std::string>
-        parse_registered_ssp_ids(const std::string& ssps_json_text) {
-            std::set<std::string> out;
-            // 限定扫描窗口 = `"ssps"` 之后的全文(避免误取顶层/未来嵌套 id 字段)
-            const std::string arr_key = "\"ssps\"";
-            std::size_t start = ssps_json_text.find(arr_key);
-            if (start == std::string::npos)
-                return out;
-            start += arr_key.size();
-
-            const std::string key = "\"id\"";
-            std::size_t pos = start;
-            while ((pos = ssps_json_text.find(key, pos)) != std::string::npos) {
-                std::size_t colon = ssps_json_text.find(':', pos + key.size());
-                if (colon == std::string::npos)
-                    break;
-                std::size_t q1 = ssps_json_text.find('"', colon + 1);
-                if (q1 == std::string::npos)
-                    break;
-                std::size_t q2 = ssps_json_text.find('"', q1 + 1);
-                if (q2 == std::string::npos)
-                    break;
-                out.insert(ssps_json_text.substr(q1 + 1, q2 - q1 - 1));
-                pos = q2 + 1;
-            }
-            return out;
-        }
+        /// 「已登记 `ssp.id` 集合」⇒ **改调 loader API**
+        /// (change `cep-ssp-config-surface` · T1c ④:⛔ 纯文本扫描在**目录形态**下必然失效
+        ///  —— 它假设「单文档 + `"ssps"` 数组段」;目录形态下声明件是**多份**文档。
+        /// ⇒ 唯一实现 = `tlm::cep::ssp::registered_ssp_ids(doc)`(`ssp_loader.hh`),
+        ///    调用方用 `test/cep_ssp_surface.hh::registered_ssp_ids()` 取**合并后**文档的 id 集。
+        /// ⚠️ 本头**不引入** nlohmann/json(既有约束)⇒ 取集合的调用在 `cep_ssp_surface.hh` 里。
 
         /// 两分支谓词:`protocol_version` 是否**合法**
         /// (per ADR-CEP-11 SU(2026-11-26)① —— 决策 3 / `INV-CEP-11-IC1` 两分支化)
