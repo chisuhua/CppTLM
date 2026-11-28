@@ -155,7 +155,7 @@
 | # | change 名（提案） | 主题 | 占用 openspec slot | 前置 | 状态 |
 |:--:|---|---|:--:|---|---|
 | **SYN-2** | `cep-topology-synthesis` | **引擎 + 模板 + 生成器**（`--ssp-file <path>` 直收路径，**不**依赖 SYN-1） | ✅ 占 1 | 无 ⇒ **可立即立项** | ✅ **已归档**（2026-11-27 · Entry #565）|
-| **SYN-1** | `cep-ssp-config-surface` | `cep.ssps` **四形态**（文件 / **目录** / 内联 / 缺省）+ `configs/cep/{std,user}/` + 冻结边界 + **消费者零残留迁移**（⛔ 不用计数口径）| ✅ 占 1 | SYN-2（已归档 ✅）| 🟡 **立项中**（improvement 已落盘 · 2026-11-28 · Entry #566 · 待 `rdd-builder` P0 生成 proposal）|
+| **SYN-1** | `cep-ssp-config-surface` | `cep.ssps` **四形态**（文件 / **目录** / 内联 / 缺省）+ `configs/cep/{std,user}/` + 冻结边界 + **消费者零残留迁移**（⛔ 不用计数口径）| ✅ 占 1 | SYN-2（已归档 ✅）| ✅ **已归档**（2026-11-28 · Entry #566 立项 → #567 归档 + 验收 AC 23/23）|
 | **SYN-3** | `cep-ssp-e2e-demo` | E2E：生成 → **仿真器** → 4 件套 + 断言 + **user-defined 实例** + 3 条命令复现 | ✅ 占 1 | SYN-1 + SYN-2 | 📋 Planned |
 
 > **为何 SYN-2 在前**（metis 建议 · 采纳）：① SYN-2 无依赖（生成器可直收 `--ssp-file`）；② SYN-1 是**迁移既有判据**的高风险动作 ⇒ 放在生成器验证之后，若真触发 Kill，已交付的生成器不至于白费；③ `std/`+`user/` 的最终形态（单文件 / 索引 / 路径数组）应由**生成器实测需求反向决定**，⛔ 不先拍定再让生成器迁就。
@@ -232,6 +232,11 @@ SYN-2（引擎 + 模板 + 生成器）
 
 **AC**：必达-5 + 既有 SSP 判据（E1~E16 · V-24-2 · `[IAG-09]/[IAG-10]`）零回归 + **V-D1-1~6**。
 
+> ✅ **SYN-1 已归档（2026-11-28 · Entry #566 立项 → #567 归档 + 验收）** —— 交付「`cep.ssps` **四形态** + **10 条布局规则**（红因码 `SSPCFG-01..12`）+ **目录化冻结边界**（`configs/cep/std/` 逐件受 M1 保护 + **「该 glob 匹配数 > 0」断言**；`configs/cep/user/` 免授权）+ **消费者零残留迁移**」。
+> 验收 **AC 23/23 PASS**（`.rddf/reviews/cep-ssp-config-surface-verify.md`）· 五步链差集恰 9 项（新增 3 / 移出 1[已声明移出] / hash 变更 5）⇒ 冻结件 **102 → 104**。
+>
+> ⚠️ **四条边界（⛔ 不得读成「已完整可用」）**：① 「仓外根」≠「任意位置放行」（根内逃逸仍红）；② 「`std/` = 需授权」**只在** `configs/cep/std/` 成立（字面 glob）；③ **零语义**（不交付状态机 / perm 投影）· 不闭合仿真回环（= **SYN-3**）· 零时序（属 S2）；④ 缺省形态仍 **CWD 相对** ⇒ 非仓根下 `[IAG-09]` **不判**（与迁移前同构）。
+
 > 🟡 **SYN-1 已立项（2026-11-28 · Entry #566）** —— 立项产物 = `.rddf/improvements/cep-ssp-config-surface.md`（**7 段** gate 合规 + **「metis 结论」段 23 条逐条处置**）· 索引 + handoff（`proposals_ready` / `awaiting_builder` +1 · `recommended_route=complex`）⇒ ⛔ **proposal.md 由 `rdd-builder` P0 生成**（planner 不手写）。
 >
 > **用户裁决（3 项）**：① **允许显式仓外根**（containment 只在**给定根之内**生效 · 仓外文件不在冻结集）；② `ADR-CEP-24` V-24-14/15/17 走 **append-only `## Status Update` 重锚**（⛔ 决策正文不动 ⇒ **不需切 architect**）；③ 5 段设计批准。
@@ -292,7 +297,7 @@ SYN-2（引擎 + 模板 + 生成器）
 | 必达-2 | 生成**幂等**（必要不充分）+ **两条反向**（换 SSP 必变 · 缺槽/不存在引用 ⇒ 非零退出 + 红因签名） | ✅ AC-5（`G2`/`G4`/`G5~G7`）|
 | 必达-3 | **越权拒绝**：白名单外字段 ⇒ 红 | ✅ AC-4（`[GEN-04]` 模板预填生成器字段）+ `fillable` 双向相等（`G9a/b/c`）|
 | 必达-4 | 生成物过 `[IAG-01]~[IAG-10]` + `config_type_registration_check` | ✅ AC-6（装配闸 PASS · 类型注册闸 rc=0 · C6 14 项全绿）|
-| 必达-5 | `std/*.json` 逐件在集 · `user/` 不在 · 根零 `.json` · 同名按 `id` | 🟡 **立项中**（improvement 已落盘 · Entry #566）|
+| 必达-5 | `std/*.json` 逐件在集 · `user/` 不在 · 根零 `.json` · 同名按 `id` | ✅ **已达成**（AC 4/5/6/8/12/14/18/20 · 验收报告 §2 · Entry #567）|
 | 必达-6 | 一条命令：**仿真器**产 4 件套 + **`protocol_path_msgs` > 0**（⛔ 不用 flit 计数冒充 `total_transactions`）+ 洞命中 0 + 档位声明 | ⏳ 待 SYN-3 |
 | 必达-7 | E2E 产 **user-defined 实例**并经 `[IAG-09]/[IAG-10]` | ⏳ 待 SYN-3 |
 | 必达-8 | 模板 + 生成物 + **3 条命令** + 期望输出；从零可复现 | ⏳ 待 SYN-3 |

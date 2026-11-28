@@ -30299,3 +30299,51 @@ objective `obj-cep-ssp-driven-pipeline` §4.3 · Entry **#563**（objective 立�
 **⑧ C-1b 移出声明行**（`cep_freeze_check.sh` 的 `DECL_OUT_RE` = `^-\s*冻结面移出\s*`([^`]+)`\s*[:：]\s*(\S.*)$` ⇒ **必须行首短横线**；⛔ 表格行不生效 ⇒ fail-safe 拒绝写盘）：
 
 - 冻结面移出 `include/tlm/cep/ssps.json`:旧件退场 —— SSP 声明面迁至 `configs/cep/std/`（逐件入冻结 glob）+ `user/` 免授权；⛔ 不留双真源 ⇒ 物理删除
+### Entry #567 — 2026-11-29 [builder](**`cep-ssp-config-surface` 归档 + 五步链闭合 + 验收 AC 23/23** —— objective `obj-cep-ssp-driven-pipeline` 第二个 change 关闭)
+
+**① 主题**：change `cep-ssp-config-surface`（SYN-1）**实施 → 归档 → 验收** 全程闭合。交付「**SSP 声明面可配置**」：四形态定位 + 10 条布局规则 + 目录化冻结边界 + 消费者零残留迁移。
+
+**② 归档路径与语义**
+
+| 项 | 值 |
+|---|---|
+| 归档路径 | `openspec/changes/archive/2026-11-28-cep-ssp-config-surface/` |
+| 语义 | **✅ 已完成归档**（`openspec archive` · delta **7 Requirements 已合并**进新 main spec `openspec/specs/cep-ssp-config-surface/spec.md`）|
+| commit 区间 | `aae6cc03`（P2 实施 · 分支 `openspec/cep-ssp-config-surface`）→ `a057298f`（merge）→ `e0d0d82a`（ctest 注册修正）→ `3830217b`（归档件 + 新 main spec）→ `afde5d54`（清单重生成）→ `a8949f34`（计数/引用回填）→ `602c75cc`（J3 豁免补登记表）→ `8b90c4d7`（验收报告）→ `1d98fa53`（归档闸基线）|
+| 验收 | `.rddf/reviews/cep-ssp-config-surface-verify.md` · **AC 23/23 PASS** · verifier 轮次 **1** |
+| 分流说明 | `rdd-verifier` skill **未启用**（change **已归档** ⇒ 发现器只扫 `openspec/changes/<name>/` ⇒ **不命中**）⇒ **本地验收**；verdict cache = `.rddf/state/verifier/.ac-verdict-cep-ssp-config-surface.json`（23 AC · passed）|
+
+**③ 五步链实际差集（恰 9 项 · 全部在 Entry #566 的预期内）**
+
+| 类 | 件 |
+|---|---|
+| **新增 3** | `configs/cep/std/mesif_ssp.json` · `configs/cep/std/tilelink_cap_ssp.json` · `openspec/specs/cep-ssp-config-surface/spec.md` |
+| **移出 1** | `include/tlm/cep/ssps.json` —— **「已声明移出」**（Entry #566 的 C-1b 声明行 ⇒ 授权闸按声明放行）|
+| **hash 变更 5** | `docs/adr/ADR-CEP-24-…md`（**append-only SU 第七则**）+ 4 份冻结 spec（旧路径引用改写）|
+
+⇒ `artifact_count` **102 → 104** · `globs` **26 不变**（`include/tlm/cep/ssps.json` 一条换成 `configs/cep/std/*.json` 一条）· 无参复验 **rc=0**。
+
+**④ 本批的实质交付（一句话）**
+
+`cep.ssps` 从 **0 形态**（只有编译期常量）变为 **四形态**（文件 / **目录** / 内联 / 缺省），配 **10 条布局规则 + 固定红因码 `SSPCFG-01..12`**（⛔ 不复用已占满的 `E1`~`E16`）与**目录化冻结边界**（`configs/cep/std/` 逐件受 M1 保护 + **「该 glob 匹配数 > 0」断言**；`configs/cep/user/` 免授权）⇒ 「放一个 json」成为合法且**可判**的动作。
+
+**⑤ ⚠️ 四条必须随引用传播的边界（⛔ 不得读成「已完整可用」）**
+
+1. **「仓外根」≠「任意位置放行」**：containment 的基准 = **显式给出的那个根** ⇒ 根内逃逸（`..` / symlink）**仍红**；仓外文件**不在**冻结集（同 `user/`）。
+2. **「`std/` = 需授权」只在 `configs/cep/std/` 成立**：冻结 glob 是**字面** ⇒ 别处的 `std/` 不受冻结保护（用户裁决「允许显式仓外根」的必然代价，已登记）。
+3. **零语义**：⛔ 不交付状态机 / perm 投影（`ssp_interpreter` 职责）· ⛔ 不闭合仿真回环（= **SYN-3**）· ⛔ 零时序（属 S2）。
+4. `kDefaultSspsDir` 仍 **CWD 相对**（规则 4 的既有语义）⇒ 非仓根 CWD 下缺省形态**不阻断** ⇒ `[IAG-09]` 在该 CWD 下**不判**（与迁移前**同构**，⛔ 不是新引入）。
+
+**⑥ 计数面（须同步）**
+
+OpenSpec active **1 → 0**（KPI 活口径 8 处 1/3 → **0/3**）· 归档 change 目录 **180 → 181**（CEP **64 → 65**）· 全仓主 spec **144 → 145**（`cep-*` **53 → 54**）· 闸族 **58 → 59**（新增 `cep_ssp_layout_check.sh`）· CEP 测试 **86 → 87**（新增 `test_cep_ssp_layout.cc`）· 冻结件 **102 → 104**。
+
+**⑦ 过程登记（⛔ 不进 AGENTS.md）**
+
+⚠️ **归档先于验收**（本 change 的执行顺序）⇒ 验收期间 `archive_verify_check` 为红 ⇒ 报告落地后基线 **45 → 46**（由 **builder** 入库：`scripts/test/**` 不在 verifier 写集）。
+⚠️ **`openspec archive` 的新 capability `## Purpose` 占位符**坑**第二次出现**（SYN-2 同坑）⇒ 已在步 2 写实 ⇒ `cep_spec_strict_check` 绿。
+⚠️ **worktree 内 `[cep]` 有 7 例红**（`openspec/changes/archive/` 被 gitignore ⇒ 新 checkout 缺归档件）⇒ **worktree 环境差异，非回归**；合入 main 后 643 例全绿。
+
+**⑧ 关联**
+
+objective `obj-cep-ssp-driven-pipeline` §4.3 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项）· **#565**（SYN-2 归档）· **#566**（SYN-1 立项 + C-1b 授权 + 用户 2 项裁决）· `.rddf/reviews/cep-ssp-pipeline-rulings.md` §①（`SYN-D1` v2）· `.rddf/improvements/cep-ssp-config-surface.md`（23 条 AC + metis 1 轮 23 条处置）· `.rddf/reviews/cep-ssp-config-surface-verify.md` · `ADR-CEP-24` 决策 4 / SU 第五则 / **SU 第七则** · `ADR-CEP-12` 裁决① · `ADR-CEP-00` 决策 1
