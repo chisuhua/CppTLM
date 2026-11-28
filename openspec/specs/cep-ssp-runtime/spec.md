@@ -24,7 +24,7 @@ CEP SHALL 为用户自定义的 SSP 声明面提供 **functional-only 解释器*
 
 #### Scenario: 声明表 → 状态迁移 + perm 投影（零时序）
 
-- **WHEN** 解释器读 `include/tlm/cep/ssps.json` 的某条 SSP 并对其事件序列求值
+- **WHEN** 解释器读 SSP 声明面（**合并后**文档：`configs/cep/{std,user}/*.json`）的某条 SSP 并对其事件序列求值
 - **THEN** 每步 SHALL 产出该 SSP 声明的**目标状态**与**状态投影**（per `transition` 的 `basis` 语义）
 - **AND** 每步 SHALL 产出该步的 **perm 投影**（4 值锁 `none` / `read` / `unique` / `writeback` · `CEN-Ib11`）
 - **AND** ⛔ 解释器 SHALL **不**产出任何**时长 / 延迟 / hop 数**（⛔ 时序面属 S2 `ADR-CEP-25` · ⛔ 本档**不得**被表述为「协议语义已真实链路验证」）

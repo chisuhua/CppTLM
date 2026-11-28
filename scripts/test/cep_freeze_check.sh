@@ -74,7 +74,14 @@ FROZEN_GLOBS=(
   #   ⚠️ 两件**必须是逐条枚举**(⛔ 不加 `include/tlm/cep/*.json` 开放 glob —— 会把未裁决的件一并拖入)。
   #   ⚠️ 未覆盖项(见 SU 第五则 ③):`schema ↔ loader E1~E14` 一致性闸 · 实例面四个装配件的 membership。
   "include/tlm/cep/ssp.schema.json"
-  "include/tlm/cep/ssps.json"
+  # 2026-11-28(台账 **Entry #566**;per change `cep-ssp-config-surface`):SSP 声明面**迁到目录形态**
+  #   ⇒ 旧单件 `include/tlm/cep/ssps.json` **移出**冻结面(C-1b 声明行;⛔ 不留双真源 ⇒ 物理删除),
+  #   改为**逐件**冻结 `configs/cep/std/*.json`(⭐ **第四形态**:`cep.ssps` 指向目录 ⇒
+  #   扫 `<dir>/std/*.json` + `<dir>/user/*.json` 并合并;`user/` **免授权** ⇒ 不在此 glob)。
+  #   ⚠️ **必须非空**:该 glob 匹配数为 0 ⇒ **静默冻结 0 件** ⇒ 迁移后比现状**退化**
+  #     (现状单件承载 2 个内置 SSP)⇒ 由「该 glob 匹配数 > 0」断言守住(见 verify 段 FROZEN_GLOB_EMPTY)。
+  #   ⚠️ 逐字 glob(⛔ 不用 `configs/cep/**`)—— `user/` 必须**不在**冻结面。
+  "configs/cep/std/*.json"
   # 2026-11-27(台账 **Entry #562**;per `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md`):
   #   **实例面件 membership 逐件裁定** ⇒ ⚠️ **移出 2 件 / 新增 1 件**。
   #
@@ -748,14 +755,28 @@ for g in globs:
         if rel not in arts and rel not in _excl_paths:
             drift.append(rel)
 
-if missing or changed or drift:
+# ── **「该 glob 匹配数 > 0」断言**(显式白名单)──────────────────────────────
+#   动机(per change `cep-ssp-config-surface` · 台账 Entry #566):
+#   `configs/cep/std/*.json` 是 SSP **内置**声明面的冻结 glob ⇒ 它**必须**匹配 ≥1 件;
+#   否则「空匹配」会**静默冻结 0 件** ⇒ 迁移后比现状**退化**(现状单件承载 2 个内置 SSP)。
+#   ⚠️ **显式白名单**:仅此一条 glob 必须非空;⛔ **不做**「所有 glob 必须非空」
+#      —— 会误伤**条件性** glob(例如 `openspec/changes/archive/*cpptlm-cep-umbrella/...`)。
+MUST_NONEMPTY_GLOBS = ("configs/cep/std/*.json",)
+empty_glob = False
+for _g in MUST_NONEMPTY_GLOBS:
+    _n = len(glob.glob(os.path.join(root, _g), recursive=True))
+    if _n == 0:
+        print(f"  \033[0;31m✗\033[0m FROZEN_GLOB_EMPTY 冻结 glob 匹配数为 0(须非空): {_g}")
+        empty_glob = True
+
+if missing or changed or drift or empty_glob:
     for r in missing:
         print(f"  \033[0;31m✗\033[0m 冻结产物**缺失**: {r}")
     for r, w, g in changed:
         print(f"  \033[0;31m✗\033[0m 冻结产物**已被修改**: {r}  (期望 {w}…, 实得 {g}…)")
     for r in drift:
         print(f"  \033[0;31m✗\033[0m 新增未登记的冻结范围内产物: {r}")
-    print(f"  \033[0;31m✗\033[0m M1 冻结校验失败:{len(missing)} 缺失 / {len(changed)} 被改 / {len(drift)} 未登记")
+    print(f"  \033[0;31m✗\033[0m M1 冻结校验失败:{len(missing)} 缺失 / {len(changed)} 被改 / {len(drift)} 未登记 / 空glob {int(empty_glob)}")
     sys.exit(1)
 
 # ── 冻结范围 **exclusion-integrity**(反向校验,**2026-11-10 C-2′ / 台账 Entry #324**)──

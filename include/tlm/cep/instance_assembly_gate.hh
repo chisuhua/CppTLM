@@ -103,7 +103,7 @@ inline bool module_declared(const nlohmann::json& config, std::string_view name)
 /// @param instances_doc `protocol_instances.json` 解析结果
 /// @param planes_doc  `collective_planes.json` 解析结果
 /// @param required_plane_instances 显式要求 collective 绑定的实例
-/// @param ssps_doc    SSP 声明面(`ssps.json`)解析结果 —— ⚠️ **nullptr ⇒ SSP 绑定维不判**
+/// @param ssps_doc    SSP 声明面(**合并后**文档,目录形态 `configs/cep/{std,user}/`) —— ⚠️ **nullptr ⇒ SSP 绑定维不判**
 ///                     (既有调用方零行为变更;两臂经 `instance_assembly_loader.hh` 传入同一份)
 inline InstanceAssemblyReport run_instance_assembly_gate(
     const nlohmann::json& config, const nlohmann::json& instances_doc,
@@ -236,7 +236,7 @@ inline InstanceAssemblyReport run_instance_assembly_gate(
                     // ② `adapter` 必填(装配期三方解析的一环)
                     rep.errors.emplace_back("[IAG-09] ssp instance has no adapter: " + id);
                 } else if (!ssp::ssp_id_registered(*ssps_doc, ssp_id)) {
-                    // ③ `<ssp-id>` 必须在 SSP 声明面**已登记**(唯一真源 = `ssps.json`)
+                    // ③ `<ssp-id>` 必须在 SSP 声明面**已登记**(唯一真源 = `configs/cep/{std,user}/` 的合并文档)
                     rep.errors.emplace_back("[IAG-09] ssp not declared: " + ssp_id + " (" + id + ")");
                 }
             }

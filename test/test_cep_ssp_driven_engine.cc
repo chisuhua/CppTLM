@@ -8,7 +8,7 @@
 //   洞命中：违例计数 + 该地址状态**不变** + 序列继续（⛔ 不 panic ⛔ 不静默跳过）
 //   fail-closed：非法 SSP / 非法映射 ⇒ `ready()==false` + 固定 `error_code()`
 //
-// ⚠️ 引擎**不读文件**（既有纪律）⇒ 本测试全部用**内存内**声明（⛔ 不改冻结的 `ssps.json`）。
+// ⚠️ 引擎**不读文件**（既有纪律）⇒ 本测试全部用**内存内**声明（⛔ 不改冻结的 `configs/cep/std/`）。
 //
 // 作者：CppTLM Team / 日期：2026-11-27
 #include "catch_amalgamated.hpp"

@@ -62,6 +62,7 @@ test/                    # Catch2 v3.7.0（规模见 §KEY INVARIANTS；file GLO
   mock_modules.hh
 
 configs/                 # JSON 拓扑配置（共享/规则/模板/测试子目录见 REPO-MAP）
+  cep/                   # ⭐ SSP 声明面（目录形态：std/ 内置 + user/ 用户自写）
 examples/                # C++ example + Python demo + dgpu_soc_with_pcie_ip.json
 cpptlm/                  # Python 库（cli / topo / config / simulation / analysis）
 openspec/                # changes/（活提案）+ specs/（main spec）
@@ -446,7 +447,7 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 
 ## ARCHIVES & HISTORY
 
-子目录级 AGENTS.md 索引（19 份；⛔ 新增/删除须同步本清单 —— `agents_md_lint.py --all` 会与磁盘对账）:
+子目录级 AGENTS.md 索引（20 份；⛔ 新增/删除须同步本清单 —— `agents_md_lint.py --all` 会与磁盘对账）:
 - `include/AGENTS.md` — 头文件总览 + 注册宏体系表（`REGISTER_OBJECT` / `REGISTER_MODULE` / `REGISTER_CHSTREAM` / `REGISTER_ALL`）
 - `include/core/AGENTS.md` — 核心框架
 - `include/tlm/AGENTS.md` — TLM 2.0 模块（V2.1+ 新增）
@@ -462,6 +463,7 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 - `src/tlm/AGENTS.md` — TLM 模块实现
 - `test/AGENTS.md` — 测试套件
 - `configs/AGENTS.md` — JSON 拓扑配置 Schema
+- `configs/cep/AGENTS.md` — SSP 声明面（目录形态 · `std/` 内置 + `user/` 用户自写）
 - `cpptlm/AGENTS.md` — Python library for CppTLM
 - `cpptlm_config/AGENTS.md` — Python 配置验证与生成工具
 - `docs/research/AGENTS.md` — 框架级调研（CEP 一致性 / gem5 协议族 / cpptlm 融合）

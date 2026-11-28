@@ -159,6 +159,17 @@ set_tests_properties(cep_instance_assembly_gate PROPERTIES
 # 队列 #5:collective plane 契约判据的离线挂点 CLI(per delta capability
 # `cep-collective-plane-contract`)。与 test 侧**同一份**判据实现
 # (`include/tlm/cep/collective_plane_contract.hh`)⇒ 守卫与被守卫对象不漂移。
+# SSP 声明面**定位面**(`cep.ssps` 四形态 + 10 条布局规则)的离线挂点 CLI
+# (change `cep-ssp-config-surface` · 台账 Entry #566):判据实现 = `tlm::cep::ssp_surface`
+# (`include/tlm/cep/ssp_config_surface.hh`)⇒ 与消费面**同一份**实现(禁双实现)。
+# ⚠️ 契约闸 `scripts/test/cep_ssp_layout_check.sh` **只认红因码命中** ⇒ 必须有能吐码的 CLI。
+add_executable(cep_ssp_surface_gate cep_ssp_surface_gate.cc)
+target_link_libraries(cep_ssp_surface_gate PRIVATE cpptlm_core)
+target_include_directories(cep_ssp_surface_gate PRIVATE ${EXAMPLES_INCLUDE_DIRS})
+add_test(NAME cep_ssp_surface_gate COMMAND cep_ssp_surface_gate --help)
+set_tests_properties(cep_ssp_surface_gate PROPERTIES
+                     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 add_executable(cep_collective_plane_contract cep_collective_plane_contract.cc)
 target_link_libraries(cep_collective_plane_contract PRIVATE cpptlm_core)
 target_include_directories(cep_collective_plane_contract PRIVATE ${EXAMPLES_INCLUDE_DIRS})

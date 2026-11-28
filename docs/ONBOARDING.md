@@ -309,6 +309,7 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 | 文档守门 | `scripts/test/agents_md_lint.py` | AGENTS.md 自身守门：STRUCTURE 目录树逐条路径存在性 + 体量 ≤ 64 KiB + 单行 ≤ 1000 字符 |
 | CEP 守门 | `scripts/test/cep_docs_sync_check.sh` | CEP 契约面同步检查（24 份 ADR 锚点 + invariant 计数单一真源 + P 编号口径 + `CATEGORY_*` 分层纪律，10 组） |
 | CEP 守门 | `scripts/test/cep_doc_ref_check.sh` | 对外文档节号引用可达性 + 语义断言 + 负向断言 |
+| CEP 守门 | `scripts/test/cep_ssp_layout_check.sh` | SSP 声明面**定位面**闸（目录形态 `configs/cep/{std,user}/`）—— 10 条布局规则 × **红因签名断言**（`SSPCFG-01..12`）+ 零残留 grep + 空 glob 断言有牙 + 用户面不污染既有闸 + ≥2 条决定性变异（载体 CLI `build/bin/examples/cep_ssp_surface_gate`）|
 | CEP 守门 | `scripts/test/cep_freeze_check.sh` | M1 冻结面授权闸(成员数以清单为准) |
 | CEP 守门 | `scripts/test/cep_archforge_alignment_check.sh` | 跨仓（ArchForge）对齐锚点守门（33 锚点） |
 | CEP 守门 | `scripts/test/cep_decl_alignment_check.sh` + `cep_decl_reverse_verify.sh` | 协议实例声明 ↔ schema 双向映射 + 反向验证 |

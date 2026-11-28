@@ -37,18 +37,15 @@
 #include "tlm/cep/protocol_engine_base.hh"  // kCanonicalFlowNames（C1 的 10 流真源）
 #include "tlm/cep/ssp_interpreter.hh"
 #include "tlm/cep/ssp_loader.hh"
+#include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 
 namespace {
 
 namespace ssp = tlm::cep::ssp;
 
 nlohmann::json load_ssps_doc() {
-    const std::string path = std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/ssps.json";
-    std::ifstream in(path);
-    REQUIRE(in.good());
-    nlohmann::json j;
-    in >> j;
-    return j;
+    // 目录形态 ⇒ 走**合并后**文档(loader API;⛔ 不再各自读单文件)
+    return cpptlm::cep::load_builtin_ssps_doc();
 }
 
 std::string read_src(const std::string& rel) {
@@ -77,7 +74,7 @@ TEST_CASE("[cep][ssp][contract] C1 接口完备性 —— SSP 的非空 flow 全
                 REQUIRE(canonical.count(flow) == 1u);
                 ++checked;
             }
-            // ② 由 `anchor` **派生**的 flow（`ssps.json` 的事件全走这条路；
+            // ② 由 `anchor` **派生**的 flow（`configs/cep/std/` 的事件全走这条路；
             //    `Cap`/`Grow`/`Prune`/`Report` 的锚 flow 为空 ⇒ 不计入，见 C2）
             const std::string anchor = e.value("anchor", std::string{});
             if (anchor.empty()) continue;

@@ -580,3 +580,45 @@ CEP **不能**让用户自定义一致性协议 —— 不是「没有协议引�
 - ⛔ **不宣称**「决策 4 已完整落地」：**逐格 `basis.ref`** 仍不在 SSP 面（决策 2.3 的口径澄清已明示）⇒ 「用户协议的**逐格**来源登记」在 SSP 面**不存在**，本则只保证「**协议级**出处自述 + 三条机器判据」。
 
 **关联**：`.rddf/reviews/cep-refkind-userdefined-ruling.md` · `.rddf/reviews/cep-ssp-taxonomy-test-audit.md`（D-1 ~ D-7）· `.rddf/reviews/cep-instance-plane-freeze-membership-ruling.md` · `.rddf/reviews/cep-ssp-taxonomy-test-audit-oracle.md` · 台账 **Entry #562** · `ADR-CEP-12` SU 2026-11-26 决策 ① · `CP-Q-1a`（事件词表 · 私有事件事实）
+## Status Update（2026-11-28 · 第七则）—— **V-24-14 / V-24-15 / V-24-17 的锚点重锚**（SSP 声明面**迁到目录形态**）
+
+> **性质**：末尾追加 SU（append-only）。⛔ **§1 ~ §9 正文与前六则 SU 逐字未变**；⛔ **新增 invariant 数 = 0**；⛔ **不改决策 1~7 的任何结论**；⛔ **不改 §6 V-24-1 ~ V-24-13**。
+> **本则性质**：**指针迁移**（per change `cep-ssp-config-surface` · 台账 **Entry #566** · 用户裁决 2026-11-28「视作指针迁移 ⇒ 走 append-only SU，不重裁决策」）。
+> **上游**：architect 裁决 `SYN-D1`（v2 · `.rddf/reviews/cep-ssp-pipeline-rulings.md` §①）· objective `obj-cep-ssp-driven-pipeline` §4.3 · metis 1 轮（23 条处置见 `.rddf/improvements/cep-ssp-config-surface.md`「metis 结论」段）。
+
+### ① 为什么需要本则（**旧锚点已永久不可满足**）
+
+§6 ⑤ 的 **V-24-14 / V-24-15 / V-24-17** 三条**逐字**锚定「`include/tlm/cep/ssps.json` 是**两件逐字枚举**之一」：
+
+- V-24-14 —— `FROZEN_GLOBS` 含 `include/tlm/cep/ssp.schema.json` 与 `include/tlm/cep/ssps.json` **两条逐字枚举**；
+- V-24-15 —— manifest 的 `artifacts` 含 `include/tlm/cep/ssps.json` 一个 `"<path>": "<hex>"` 条目；
+- V-24-17 —— `FROZEN_GLOBS` 中 `include/tlm/cep/` 下**只有**逐条枚举（且共 **5** 条，均不含 glob 元字符）。
+
+⇒ SSP 声明面迁到**目录形态**（`cep.ssps` 指向目录 ⇒ 扫 `configs/cep/{std,user}/*.json` 并合并）后：
+**旧单件 `include/tlm/cep/ssps.json` 被物理删除**（⛔ 不留双真源），三条判据**逐字**不再可能满足 ⇒ 若不重锚，它们将**永久红** ⇒ 等价于把 ADR 的判据面废掉。
+
+### ② 重锚后的判据（**决策不变 · 只换载体**）
+
+| 原判据 | 重锚后 | 变更性质 |
+|---|---|---|
+| **V-24-14** | `FROZEN_GLOBS` 含 `include/tlm/cep/ssp.schema.json` **一条逐字枚举** + `configs/cep/std/*.json` **一条字面 glob**（⛔ 不用 `configs/cep/**` ⇒ `user/` **免授权**、不在冻结面） | 载体迁移（枚举 → 目录 glob）|
+| **V-24-15** | manifest 的 `artifacts` 含 `include/tlm/cep/ssp.schema.json` 与 `configs/cep/std/` 下**每一件**的 `"<path>": "<hex>"` 条目（⛔ `include/tlm/cep/ssps.json` **不再在册**） | 载体迁移 |
+| **V-24-16**（反向 / 判别力）| **不变**（任一冻结件被改一字节而未走 `--update` ⇒ 无参复验红）| ⛔ 未变 |
+| **V-24-17** | `FROZEN_GLOBS` 中 `include/tlm/cep/` 下**只有** `protocol_instance.schema.json` / `fabric.schema.json` / `fabric.json` / `ssp.schema.json` **四条逐条枚举**（⛔ 仍**无**开放 glob `include/tlm/cep/*.json`）；**另**新增 `configs/cep/std/*.json` 一条**字面 glob**（⛔ 非 `**`）⇒ 冻结面**总数 = 5 条**（`include/tlm/cep/` 下 4 + 目录 glob 1），**glob 元字符只出现在该目录 glob 一条** | 载体迁移（**「不引入开放 glob」的性质保持**）|
+
+⭐ **新增的「该 glob 必须非空」断言**（per `SYN-D1` v2 · 冻结边界）：`configs/cep/std/*.json` 的展开匹配数 **== 0** ⇒ 冻结闸报红（签名 `FROZEN_GLOB_EMPTY`）—— 否则「空匹配」会**静默冻结 0 件** ⇒ 迁移后比现状**退化**（现状单件承载 2 个内置 SSP）。⚠️ **显式白名单**：仅此一条 glob 必须非空；⛔ **不做**「所有 glob 必须非空」（会误伤条件性 glob）。
+
+### ③ 决策面（⛔ 一律未改）
+
+- ⛔ 决策 2 的「**独立面**」定性**未改** —— 声明面仍**独立于**实例声明面（`protocol_instances.json` 的 ArchForge 派生副本链**未动**）。
+- ⛔ 决策 2.2 的三项性质**未改**；决策 3.x / 4 / 6 / 7 **未改**。
+- ⛔ §8 F5 的五项**未改**（本则只换**冻结载体**）。
+- ⛔ 决策 4 的 `RefKind::UserDefined` 第 4 档与 `[IAG-10]` 第 ⑧ 维**未改**（`user/` 面的 `source: user_defined` 逐**条目**判定由本仓实现，⛔ 不改 ADR 口径）。
+
+### ④ 边界（⛔ 防误读）
+
+- ⛔ 本则**不宣称**「声明面唯一真源性质已受保护」—— 仍受 §8 ⑤ ④ 风险③ 的**代码侧指向**通道限制（冻结管文件不管代码侧指向）。
+- ⛔ 本则**不宣称**「`schema ↔ loader E1~E16` 一致性已有闸」—— 仍是 §8 ⑤ ① 的**未覆盖项**（本次**未新增**该闸）。
+- ⛔ 本则**不改** §6 V-24-1 ~ V-24-13（尤其 V-24-2 的**逐格对账**语义**未变** —— 对账对象由「旧单件里的 `mesif_ssp`」改为「`configs/cep/std/mesif_ssp.json` 里的 `mesif_ssp`」，**对账面本身逐字未变**）。
+
+**关联**：change `cep-ssp-config-surface`（`openspec/changes/cep-ssp-config-surface/`）· 台账 **Entry #566**（含 C-1b 移出声明行）· `.rddf/reviews/cep-ssp-pipeline-rulings.md` §①（`SYN-D1` v2）· `.rddf/improvements/cep-ssp-config-surface.md` · `ADR-CEP-12` SU 2026-11-26 决策 ① · `docs/adr/ADR-CEP-00-platform-charter-and-governance.md` 决策 1

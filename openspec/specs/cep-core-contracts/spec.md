@@ -337,7 +337,7 @@ CEP SHALL 以**锁定表**为规范版本的**唯一真源**,并要求每个协�
   (2026-10-22 per 台账 Entry #12 —— 增 `moesi_gpu` / `mesif`,二者均为 ArchForge 贡献且 `family` 落 `industrial`)
 - **AND** 每个协议实例的 `protocol_version` **必须**满足**两分支之一**:
   - **分支 ①** —— **在** `ADR-CEP-11 §3` 锁定表**内**
-  - **分支 ②** —— 匹配 `^user:([a-z][a-z0-9_]*)$` **且** 捕获组 `<ssp-id>` ∈ `include/tlm/cep/ssps.json` 的**已登记** `ssp.id`
+  - **分支 ②** —— 匹配 `^user:([a-z][a-z0-9_]*)$` **且** 捕获组 `<ssp-id>` ∈ SSP 声明面（**合并后**文档：`configs/cep/std/*.json` + `configs/cep/user/*.json`）的**已登记** `ssp.id`
 - **AND** 两分支皆不满足 ⇒ **装配期 fail**(不得静默降级)
 - **AND** ⚠️ **分支 ② 是「表外但合法」** —— ⛔ **不改** `INV-CEP-11-IC1` 的**立法意图**(仍禁「配置层错误静默降级」); ⛔ **不改** `INV-CEP-11-IC2`(§3 锁定表仍是规范版本的**唯一真源**,只允许**表外一种可机判形态**)
   > **来源**:`ADR-CEP-11` SU(2026-11-26)① 决策 3 / `INV-CEP-11-IC1` / 决策 5 三处两分支化(✅ 已 ratify · oracle 2 轮〔首审 `REJECT` → 复审 `APPROVE`〕· critic 1 轮 0 BLOCKER)· `ADR-CEP-24` 决策 3.2 的 Q3 · `CP-Q-1b` 裁决 §5(用户批准 R3)

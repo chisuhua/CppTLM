@@ -9,6 +9,7 @@
 #include "catch_amalgamated.hpp"
 
 #include "cep_adr_parser.hh"
+#include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 #include "tlm/cep/protocol_family.hh"
 
 #include <nlohmann/json.hpp>
@@ -580,8 +581,8 @@ TEST_CASE(
     REQUIRE(table.size() == 8u); // 锁表 8 行(数量变了 ⇒ 本 case 先红)
 
     // 分支 ② 的「已登记 ssp.id」集合(per ADR-CEP-11 SU(2026-11-26)①)
-    const std::set<std::string> ssp_ids = cpptlm::cep::parse_registered_ssp_ids(
-        read_file((repo_root() / "include" / "tlm" / "cep" / "ssps.json").string()));
+    const std::set<std::string> ssp_ids =
+        cpptlm::cep::registered_ssp_ids(cpptlm::cep::load_builtin_ssps_doc());
     REQUIRE(ssp_ids.count("mesif_ssp") == 1u);
 
     // ── 真实数据:逐实例判定 ──────────────────────────────────────────
@@ -963,8 +964,8 @@ TEST_CASE("[cep][schema] 两分支谓词必须接受 user:<已登记 ssp-id> 且
     const std::set<std::string> table = cpptlm::cep::parse_protocol_version_lock_table(lock);
     REQUIRE(table.size() == 8u);
 
-    const std::set<std::string> ssp_ids = cpptlm::cep::parse_registered_ssp_ids(
-        read_file((repo_root() / "include" / "tlm" / "cep" / "ssps.json").string()));
+    const std::set<std::string> ssp_ids =
+        cpptlm::cep::registered_ssp_ids(cpptlm::cep::load_builtin_ssps_doc());
     REQUIRE(ssp_ids.count("mesif_ssp") == 1u);
 
     // ── 分支 ①:锁表内 ⇒ 真 ─────────────────────────────────────────

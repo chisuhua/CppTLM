@@ -25,7 +25,7 @@ cd "$ROOT" || exit 2
 
 GEN="tools/ssp_gen_topology.py"
 TPL="configs/cep_templates/minimal_ssp_soc.template.json"
-SSPS="include/tlm/cep/ssps.json"
+SSPS="configs/cep/std/mesif_ssp.json"   # 目录形态:逐件内置声明(change `cep-ssp-config-surface`)
 INST="include/tlm/cep/protocol_instances.json"
 EXAMPLE="configs/cep_ssp_soc_minimal.json"
 CLI="${BUILD_DIR:-build}/bin/examples/cep_instance_assembly_gate"

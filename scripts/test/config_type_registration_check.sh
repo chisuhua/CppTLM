@@ -11,7 +11,8 @@
 #   ⛔ 不做源码解析、⛔ 不硬编码任何类型名 —— 否则会与实现漂移，并漏掉最难的两个案例
 #      （`TmuDispatchProcessorTLM` 有类但无基类 / `ArbiterTLM` 是模板基类）。
 #
-# 扫描域：`configs/**/*.json`（排除 `configs/param_rules/**`）
+# 扫描域：`configs/**/*.json`（排除 `configs/param_rules/**` 与 `configs/cep/user/**`
+#          —— 后者是**用户自写**的 SSP 声明面:写坏只红 `cep_ssp_layout_check.sh`,不红全仓）
 #   ⚠️ 类型集合是**构建相关**的（`HybridCacheWrapper` 仅 `BUILD_RTL` 注册）
 #      ⇒ 本闸必须**按构建运行**，⛔ 禁静态白名单。
 #
@@ -128,7 +129,13 @@ def collect(modules, src, out):
 
 files = []
 for root, _dirs, fs in os.walk("configs"):
-    if os.path.normpath(root).startswith(os.path.normpath("configs/param_rules")):
+    # 排除表(⛔ 目录前缀匹配,顺序无关):
+    #   · `configs/param_rules` —— 既有先例(规则件不是拓扑 config)
+    #   · `configs/cep/user`     —— **用户自写**的 SSP 声明面(change `cep-ssp-config-surface`
+    #     · 台账 Entry #566):用户写坏一个 json **不得红全仓 CI**
+    #       ⇒ 由 `scripts/test/cep_ssp_layout_check.sh` 的 J5 单独判(只红本能力的闸)
+    if any(os.path.normpath(root).startswith(os.path.normpath(ex))
+           for ex in ("configs/param_rules", "configs/cep/user")):
         continue
     for f in fs:
         if f.endswith(".json"):

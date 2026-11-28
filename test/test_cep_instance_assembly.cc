@@ -24,6 +24,7 @@
 
 #include "tlm/cep/channel_dependency_graph.hh"
 #include "tlm/cep/instance_assembly_gate.hh"
+#include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 
 using namespace tlm::cep;
 
@@ -38,7 +39,7 @@ namespace {
     }
 
     /// 合成一份 SSP 声明面：`acme_ssp` = **用户自定义**（`source: user_defined`）。
-    /// ⚠️ 为什么需要它：`ssps.json` 的两个 SSP（`mesif_ssp` / `tilelink_cap_ssp`）是
+    /// ⚠️ 为什么需要它：`configs/cep/std/` 的两个 SSP（`mesif_ssp` / `tilelink_cap_ssp`）是
     ///    **内置协议**的声明（无 `source` 字段）⇒ 用它们充当「用户自定义」的正控夹具
     ///    本身就是**伪装**（实例自称 user-defined 却绑定内置协议）⇒ 会被 `[IAG-10]` 判红。
     nlohmann::json user_ssps_doc() {
@@ -253,7 +254,7 @@ TEST_CASE("IAG-10: 实例 `family==user-defined` ⇔ SSP 的 `source==user_defin
     // ── 反控（本维的存在理由）：绑定**内置协议**（无 `source`）却自称 user-defined
     //    ⇒ 「未声明的用户协议」留口 ⇒ **必红** ────────────────────────────────
     {
-        const auto builtin_ssps = load_json("include/tlm/cep/ssps.json");
+        const auto builtin_ssps = cpptlm::cep::load_builtin_ssps_doc();
         auto [c, i] = make_inst("user:mesif_ssp");
         const auto rep = run_instance_assembly_gate(c, i, planes, {}, &builtin_ssps);
         INFO(rep.log);
@@ -271,7 +272,7 @@ TEST_CASE("IAG-10: 实例 `family==user-defined` ⇔ SSP 的 `source==user_defin
 
     // ── 回归：**内置**实例（family ≠ user-defined）⇒ 本维不触发 ──────────────
     {
-        const auto builtin_ssps = load_json("include/tlm/cep/ssps.json");
+        const auto builtin_ssps = cpptlm::cep::load_builtin_ssps_doc();
         const auto rep =
             run_instance_assembly_gate(cfg, instances, planes, {}, &builtin_ssps);
         INFO(rep.log);
@@ -285,7 +286,7 @@ TEST_CASE("IAG-09: 用户自定义协议的 SSP 绑定维 —— id + adapter + 
     const auto cfg = load_json(kConfigRel);
     const auto instances = load_json(kInstancesRel);
     const auto planes = load_json(kPlanesRel);
-    const auto ssps = load_json("include/tlm/cep/ssps.json");
+    const auto ssps = cpptlm::cep::load_builtin_ssps_doc();
 
     // ── 正控:三方齐备 ⇒ PASS ──────────────────────────────────────────────
     {
