@@ -107,6 +107,7 @@ VIRTUAL_PATHS=(
   "openspec/changes/cep-litmus-falsifier-compound-graph-rename/"  # 本 unit 的 change 目录**已归档**（2026-11-24；归档件不入库）⇒ Entry #540 ⑨ 关联行的 active 路径形态
   "ArchForge:docs/microarchitecture/pcie-endpoint.md"  # **跨仓 · 待建产物**(2026-11-19,per 台账 Entry #497 · ADR-DGPU-15 §D3):该文件是 ArchForge 侧「EP 键面契约」的**交付物**,由 backlog `cpptlm-ep-key-surface-reconciliation` 产出(待 planner 立项)⇒ 现阶段**本就不存在**;⚠️ 引用带 `ArchForge:` 前缀 ⇒ 走跨仓路径校验分支(对方仓在位时仍会判「文件不存在」⇒ 本条豁免)—— 契约落地后应**删除本条豁免**
   "include/core/param_rules.hh"  # **已删除**(2026-11-19,per 台账 Entry #492 —— change `cpptlm-module-param-migrate-batch2` 的 T4 退役 ParamRules 机制)⇒ 台账该 Entry 记录的是「删了什么」,引用的必然是已不存在的路径;⛔ 台账 append-only 不可回改 ⇒ 闸侧豁免（`ParamType` 已迁入 `include/core/param_parser.hh`）
+  "include/tlm/cep/ssps.json"  # **已迁出**(2026-11-28,change `cep-ssp-config-surface` · 台账 Entry #566):SSP 声明面改为**目录形态** `configs/cep/{std,user}/`,旧单件物理删除（⛔ 不留双真源）⇒ `ADR-CEP-11` 的 SU 行与台账历史 Entry 的引用**不可回改**（ADR/台账 append-only）⇒ 闸侧豁免（现行路径 = `configs/cep/std/`）
   "docs/roadmap/cep-interface-alignment"            # 跨仓:ArchForge 侧文档
   "docs/architecture/32-cep-based-coherence"        # 跨仓:ArchForge 侧文档
   "docs/adr/ADR-SOC-25"                             # 跨仓:ArchForge 侧 ADR
