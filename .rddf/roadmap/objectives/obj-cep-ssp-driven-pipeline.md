@@ -281,7 +281,7 @@ SYN-2（引擎 + 模板 + 生成器）
 >
 > **user-defined SSP 取 A 形态**：**3 态能力协议**（`none` / `read_cap` / `write_cap` × `Cap` / `Grow` / `Prune`，9 格全定义，`source: user_defined`）。⚠️ 不取 4 态：4 态 + 读写驱逐 ≈ MSI/MESIF 的改名件 ⇒ `source: user_defined` 变**伪声明**；且真实 4 态协议必有合法洞 ⇒ 「洞命中 = 0」从**全域性质**退化为**某条 trace 上成立**。
 >
-> **三条实测事实（立项前勘察，非估计）**：① 生成器写给**每个**骨架模块 `params.ssp_id` ⇒ 6 模块里 4 个是已准入类型 ⇒ `ParamValidationError` ⇒ `cpptlm_sim` **rc=1**（剥掉后 rc=0 / 300 cycles 正常）⇒ 本 change 的硬前置 T3.0；② `set_ssp_tables()` 全仓**无生产调用**（SSP 运行期零消费者）；③ `experimental/preregistration.json` 的 **H9 已存在且 13 项全 out_of_scope** ⇒ 本 change 冻结面**零变动**（无五步链）。
+> **三条实测事实（立项前勘察，非估计）**：① 生成器写给**每个**骨架模块 `params.ssp_id` ⇒ 6 模块里 4 个是已准入类型 ⇒ `ParamValidationError` ⇒ `cpptlm_sim` **rc=1**（剥掉后 rc=0 / 300 cycles 正常）⇒ 本 change 的硬前置 T3.0；② `set_ssp_tables()` 全仓**无生产调用**（SSP 运行期零消费者）；③ `experimental/preregistration.json` 的 **H9 已存在且 13 项全 out_of_scope** ⇒ **实现期**冻结面零变动；⚠️ 但**归档期**会 +1（新 main spec 命中 glob `openspec/specs/cep-*/spec.md`）⇒ **归档时必跑一次五步链**。
 
 ---
 
