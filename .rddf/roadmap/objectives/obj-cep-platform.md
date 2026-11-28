@@ -30309,7 +30309,7 @@ objective `obj-cep-ssp-driven-pipeline` §4.3 · Entry **#563**（objective 立�
 |---|---|
 | 归档路径 | `openspec/changes/archive/2026-11-28-cep-ssp-config-surface/` |
 | 语义 | **✅ 已完成归档**（`openspec archive` · delta **7 Requirements 已合并**进新 main spec `openspec/specs/cep-ssp-config-surface/spec.md`）|
-| commit 区间 | `aae6cc03`（P2 实施 · 分支 `openspec/cep-ssp-config-surface`（**分支名**，⛔ 非路径））→ `a057298f`（merge）→ `e0d0d82a`（ctest 注册修正）→ `3830217b`（归档件 + 新 main spec）→ `afde5d54`（清单重生成）→ `a8949f34`（计数/引用回填）→ `602c75cc`（J3 豁免补登记表）→ `8b90c4d7`（验收报告）→ `1d98fa53`（归档闸基线）|
+| commit 区间 | `aae6cc03`（P2 实施 · 分支 `openspec/<change>` = `cep-ssp-config-surface`）→ `a057298f`（merge）→ `e0d0d82a`（ctest 注册修正）→ `3830217b`（归档件 + 新 main spec）→ `afde5d54`（清单重生成）→ `a8949f34`（计数/引用回填）→ `602c75cc`（J3 豁免补登记表）→ `8b90c4d7`（验收报告）→ `1d98fa53`（归档闸基线）|
 | 验收 | `.rddf/reviews/cep-ssp-config-surface-verify.md` · **AC 23/23 PASS** · verifier 轮次 **1** |
 | 分流说明 | `rdd-verifier` skill **未启用**（change **已归档** ⇒ 发现器只扫 `openspec/changes/<name>/` ⇒ **不命中**）⇒ **本地验收**；verdict cache = `.rddf/state/verifier/.ac-verdict-cep-ssp-config-surface.json`（23 AC · passed）|
 
