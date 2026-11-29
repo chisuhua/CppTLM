@@ -1,0 +1,109 @@
+# CEP · SSP 驱动的生成 + 拓扑级 E2E（可抄走）
+
+> **一句话**：`bash scripts/cep/ssp_e2e_run.sh --run` ⇒ 从 **SSP 声明 + 模板**生成拓扑 → 洞检 →
+> **仿真器**跑 → 装配 **4 件套** → 断言；产物可复查（`--verify-committed`）可重放（`--reproduce`）。
+>
+> **change**：`cep-ssp-e2e-demo`（objective `obj-cep-ssp-driven-pipeline` §4.4 · 台账 Entry #568）
+> **边界**：**档 0** —— 只证「拓扑级通路活性（tick 数 + 协议路径消息计数）+ 声明面完整」；
+> ⛔ **不证**协议语义 / 时序 / 兼容性；SSP 在**运行期零消费者**（只在生成期起作用）。
+
+## 0. 三条命令（从零可复现）
+
+```bash
+# ① 构建（worktree 内首次较慢）
+./build.sh
+
+# ② 跑一次 E2E（生成可重放校验 → 洞检 → 仿真 → 4 件套 → 断言）
+bash scripts/cep/ssp_e2e_run.sh --run
+
+# ③ 从零重放，断言产物**字节相同**
+bash scripts/cep/ssp_e2e_run.sh --reproduce
+```
+
+**期望输出摘要**（②）：
+
+```
+  ✓ 生成可重放且入库件未漂移（configs/cep_ssp_e2e.json）
+  ✓ 洞检：全域逐格无洞（states × events 全定义）
+  ✓ E2E 断言通过: experimental/run-2026-11-29-ssp-e2e (含运行期两件)
+✓ --run 完成: experimental/run-2026-11-29-ssp-e2e（4 件套 + 断言全绿）
+```
+
+（③ 输出 `✓ --reproduce 通过（两件产物字节相同）`；复查用 `--verify-committed` ⇒ `✓ --verify-committed 通过（零写盘）`）
+
+**前置**：`h5py`（`trace.h5` 由脚本补，⛔ 不让 C++ 承担 HDF5）· `build/bin/cpptlm_sim` ·
+**必须从仓根运行**（产物路径与声明源都按 CWD 解析）。缺任一项 ⇒ 脚本给出**可执行修复命令**后非零退出。
+
+## 1. 涉及的文件
+
+| 角色 | 路径 | 说明 |
+|---|---|---|
+| **用户协议声明** | `configs/cep/user/mesh_cap_ssp.json` | 3 态能力协议（`none`/`read_cap`/`write_cap` × `Cap`/`Grow`/`Prune`），**9 格全定义**，`source: user_defined` |
+| **协议实例声明** | `configs/cep_instances/e2e.json` | `family: user-defined` + `protocol_version: user:mesh_cap_ssp` + `adapter: cohif_noc` |
+| **生成模板** | `configs/cep_templates/ssp_e2e_mesh.template.json` | 6 模块骨架（`tg`/`w`/`home`/`nic_a`/`nic_b`/`fabric`）+ 1 个协议槽 |
+| **生成物** | `configs/cep_ssp_e2e.json`(+`.provenance.json`) | ⛔ **不手改**；漂移由生成闸判红 |
+| **入口脚本** | `scripts/cep/ssp_e2e_run.sh` | 三模式 + 前置检查 + 4 件套装配 |
+| **断言集** | `scripts/test/cep_ssp_e2e_check.sh` | 4 件套 / 指标口径 / 档位 / 双向计数 |
+| **洞检 CLI** | `build/bin/examples/cep_ssp_hole_check` | 全域逐格；红因 `SSPE2E-01..03` |
+
+## 2. 换一份自己的协议（3 步）
+
+1. 在 `configs/cep/user/<my>.json` 写声明（`source: user_defined`；每个 event 挂 **14 核心锚**之一
+   ⇒ 免 `architect_approval`；`basis_*` 四张表按维度填满）；
+2. 在 `configs/cep_instances/e2e.json` 加一条实例（`family: user-defined` ·
+   `protocol_version: user:<my-ssp-id>` · `adapter` 非空）；
+3. 改模板的 `ssp_id` + `protocol_slots[*].instance`，重新生成：
+
+```bash
+python3 tools/ssp_gen_topology.py \
+  --template configs/cep_templates/ssp_e2e_mesh.template.json \
+  --ssp-file configs/cep/user/<my>.json \
+  --instance configs/cep_instances/e2e.json \
+  --out configs/cep_ssp_e2e.json
+bash scripts/cep/ssp_e2e_run.sh --run
+```
+
+## 3. 产物长什么样
+
+`experimental/run-2026-11-29-ssp-e2e/` 内 4 件：
+
+| 文件 | 产出者 | 入库 |
+|---|---|---|
+| `simulation_config.json` | **仿真器**（`cpptlm_sim --experiment-dir`） | ✅ |
+| `metrics.json` | **仿真器** | ✅ |
+| `trace.h5` | 脚本（`h5py` · `grain=run-summary`） | ⛔ `.gitignore` |
+| `report.html` | `tools/render_report.py` | ⛔ `.gitignore` |
+
+⚠️ 因此「入库的 4 件套」实际是 **2 件 + 运行期 2 件** ⇒ 引用时不得说「4 件套已入库」。
+
+`metrics.json` 的关键面（实测）：
+
+```json
+{
+  "total_cycles": 300,
+  "protocol_path_msgs": 14,
+  "observation_keys": { "protocol_path_msgs_by_direction": { "requests_consumed": 7, "net_completions_in": 7 } },
+  "_measured": ["total_cycles", "protocol_path_msgs"],
+  "total_transactions": "not-collected",
+  "transactions_per_cycle": "not-collected"
+}
+```
+
+## 4. ⛔ 表述纪律（引用本示例时必须一并带上）
+
+- ✅ 可说：「**SSP 驱动的生成** + 拓扑级 E2E 一条命令」「协议路径**双向**计数 > 0」
+  「声明面**全域**无洞」「4 件套齐备」
+- ⛔ 不得说：「协议语义已验证」「时序已建」「支持任意协议」「即插即用」
+  「本仓是拓扑设计真源」「生成了插件代码」「闭合了仿真回环」
+- ⛔ `total_transactions` / `transactions_per_cycle` 是 **`not-collected`**（本装置无该采集链路）
+  ⇒ ⛔ 不得用 `protocol_path_msgs`（**消息级**）冒充「完成事务总数」。
+- ⛔ `verification_scope` 里的「运行期无 SSP 消费」必须随引用重复 —— 否则读者会误以为
+  「跑了就证明协议对」。
+
+## 5. 相关
+
+`openspec/changes/archive/2026-11-28-cep-ssp-config-surface/`（声明面四形态）·
+`openspec/changes/archive/2026-11-27-cep-topology-synthesis/`（生成器）·
+`docs/adr/ADR-CEP-24-user-defined-ssp-declaration.md`（决策 4 / 6 / 6.1）·
+`docs/adr/ADR-CEP-20-topology-ic3-evidence-strength.md`（档位词真源）·
+`docs/guide/cep-usage.md`（CEP 工具总览）

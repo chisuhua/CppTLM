@@ -2,7 +2,7 @@
 
 **域**: C++ 头文件（C++17）
 **约定**: 所有 `.hh` 头文件在此，`src/` 仅放 `.cc` 实现
-**子域**: core(核心框架), tlm(V2.1+ 模块), framework(流适配器), bundles(消息定义), utils(工具), ext(插件), sc_core(SimC 兼容)
+**子域**: core(核心框架), tlm(V2.1+ 模块), framework(流适配器), bundles(消息定义), utils(工具), ext(插件), experiment(实验产物 sink), sc_core(SimC 兼容)
 
 ## 关键入口
 

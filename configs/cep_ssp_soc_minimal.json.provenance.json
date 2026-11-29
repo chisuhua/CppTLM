@@ -10,6 +10,11 @@
     "modules[*].params.ssp_id": "ssp",
     "protocol_slots[*].bridge_id": "template"
   },
+  "applied": true,
+  "targets": [
+    "ep0",
+    "ep1"
+  ],
   "passthrough": {
     "protocol_slots[*].instance": "instance（模板指定 + 生成器校验）"
   }

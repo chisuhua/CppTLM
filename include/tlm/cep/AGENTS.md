@@ -25,6 +25,7 @@
 | `ssp_loader.hh` | **SSP 声明面 loader**（fail-closed · 红因码 `E1`~`E14` · ⛔ 不承诺语义） |
 | `ssp_interpreter.hh` | **SSP functional-only 解释器**（状态迁移 + perm 投影 · ⛔ 零时序 · 洞命中 ⇒ 违例计数 + 不可判） |
 | `fence_effects.hh` | fence 一致性效果的**派生声明面**（G4 · 由标签 + barrier 推导） |
+| `e2e_metrics.hh` | **实验 metric collector**（注册到 `experiment/experiment_sink.hh`；档 0：13 必纳全 `not-collected` + `protocol_path_msgs` **双向**计数 + `H9` 偏离声明） |
 
 ### 协议适配（每协议一组：engine / adapter / state_spec）
 

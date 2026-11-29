@@ -54,7 +54,11 @@ std::string ssp_scope(const std::string& ssp_id, std::size_t steps) {
 
 }  // namespace
 
-TEST_CASE("SSP 档 0 实验产出 · 4 件套输入(仅 CEP_EXP_DIR 设置时)", "[cep][ssp][emit]") {
+// ⚠️ **harness-only**（change `cep-ssp-e2e-demo` · 台账 Entry #568）:
+//   ⛔ 本用例**不是**「必达-6 的仿真器产出」的证据 —— 它只跑解释器、13 项全 not-collected。
+//   真正的 E2E 证据由 `scripts/cep/ssp_e2e_run.sh --run`（**仿真器** + 4 件套）产出。
+//   保留本用例的价值 = 洞命中的**拒绝产出**语义（`CEP_SSP_HOLE=1` 反向 fixture）。
+TEST_CASE("harness-only · SSP 档 0 实验产出 · 4 件套输入(仅 CEP_EXP_DIR 设置时)", "[cep][ssp][emit]") {
     const char* dir = std::getenv("CEP_EXP_DIR");
     if (dir == nullptr || *dir == '\0') {
         SUCCEED("未设置 CEP_EXP_DIR ⇒ 不产出文件");

@@ -64,12 +64,16 @@ include/                 # 所有 .hh 头文件（src/ 仅放 .cc, 无混用）
                                         #   NVLink-Sharp / UALink-Inc / CoHIF / TileLink
       fabric.json / collective_planes.json / perm_upgrades.json / protocol_instances.json
       # ↑ 同名 .schema.json —— 协议实例 / 权限升级的机器可读 schema
+      ssp_config_surface.hh / ssp_driven_protocol_engine.hh / ssp_interpreter.hh / ssp_loader.hh
+      e2e_metrics.hh     # 实验 sink 的 CEP collector（档 0：13 必纳全 not-collected + 双向消息计数）
     lwc/               # LWC 总线 hub (header-only, 32-port cap)
       lwc_bus_hub.hh
   framework/           # StreamAdapter 转换层 (单/多/双端口 + 双向) + AXI4Mapper + protocol_bridge
   bundles/             # Bundle 定义: cache/noc/compute/pcie/dgpu/sm/coherence/cr/doorbell/msix + cpphdl_types
   abi/                 # 23 ABI C extern "C" 头冻结 (per ADR-088 §D5)
   ext/                 # TLM 扩展插件 (credit_stream/error_context/mem/transaction_context)
+  experiment/          # 实验产物 sink 的**通用面**(change `cep-ssp-e2e-demo`;main.cpp 零领域依赖)
+    experiment_sink.hh #   注册表 + run_all_sinks + 确定性落盘(metrics.json / simulation_config.json)
   metrics/             # histogram/stats/metrics_reporter/streaming_reporter
   rtl/                 # RTL 桥接头文件 (fragment_mapper, hybrid_cache_*)
   utils/               # config_utils/json_includer/var_resolver/wildcard/dynamic_loader/port_contract_asserts
@@ -110,7 +114,12 @@ configs/                 # JSON 拓扑配置 (顶层 55 个 json, 递归 66 个)
   common/ param_rules/ templates/ test/    # 共享 + 规则 + 模板 + 测试配置
   cep/                    # ★ SSP 声明面(目录形态;change `cep-ssp-config-surface`)
     std/                  #   内置声明(逐件入 M1 冻结清单;mesif_ssp + tilelink_cap_ssp)
-    user/                 #   用户自写声明(免授权;不在冻结 glob)
+    user/                 #   用户自写声明(免授权;不在冻结 glob) —— mesh_cap_ssp(3 态能力协议)
+  cep_instances/          # ★ 独立协议实例声明源(change `cep-ssp-e2e-demo`)
+    e2e.json              #   user-defined 实例(family/protocol_version/adapter 三方一致)
+  cep_templates/          # 生成模板(`*.template.json`;skeleton + protocol_slots + fillable)
+    ssp_e2e_mesh.template.json  # 6 模块骨架(6 模块 E2E;ssp_capable_modules 为空)
+  cep_ssp_soc_minimal.json / cep_ssp_e2e.json  # 生成物(+ .provenance.json;⛔ 不手改)
   apu_soc_v1.json         # 顶层 SoC 配置 (CPU + GPU + Crossbar)
   apu_soc_full.json / apu_soc_phase7b.json  # 阶段性
   # ⚠️ apu_soc_phase7a.json / gpu_standalone.json / templates/gpu_soc/gpu_soc_gb203_v1.json

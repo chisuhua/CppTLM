@@ -1,0 +1,33 @@
+{
+  "schema": "cep-ssp-declaration/v1",
+  "ssps": [
+    {
+      "id": "mesh_cap_ssp",
+      "source": "user_defined",
+      "states": ["none", "read_cap", "write_cap"],
+      "events": [
+        { "name": "Cap", "anchor": "Cap" },
+        { "name": "Grow", "anchor": "Grow" },
+        { "name": "Prune", "anchor": "Prune" }
+      ],
+      "transition": [
+        ["read_cap", "write_cap", "none"],
+        ["read_cap", "write_cap", "none"],
+        ["write_cap", "write_cap", "none"]
+      ],
+      "perm": ["none", "read", "unique"],
+      "basis_kind": [
+        ["structural", "structural", "structural"],
+        ["structural", "structural", "structural"],
+        ["structural", "structural", "structural"]
+      ],
+      "basis_pending": [
+        [false, false, false],
+        [false, false, false],
+        [false, false, false]
+      ],
+      "basis_projection_kind": ["structural", "structural", "structural"],
+      "basis_projection_pending": [false, false, false]
+    }
+  ]
+}

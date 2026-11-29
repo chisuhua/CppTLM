@@ -26,12 +26,17 @@
   [GEN-04] 模板**预填**了生成器的写字段（越权）
   [GEN-05] `fillable` 键集 ≠ 写操作集合（含空对象 / 非法来源）
   [GEN-06] `--check` 失败（输出或其 provenance 不存在 **或** 内容不一致）—— 本模式**零写盘**
+  [GEN-07] `ssp_capable_modules` 非法（非数组 / 元素非字符串 / 重名 / 不在骨架）
+  [GEN-08] 模板含**未知顶层键**（拼错即静默零写 ⇒ 拒绝）
 
 ## 写操作 vs 直通（⭐ 重要区分）
 
 - **生成器写（4 条）**：`modules[*].params.ssp_id` · `modules[*].params.event_map_ref`
   · `protocol_slots[*].bridge_id` · `cep.protocol_instances`
   ⇒ 这些**只能**由生成器写；模板出现它们 ⇒ 越权 `[GEN-04]`
+  ⚠️ 前两条的**作用域**由模板的 `ssp_capable_modules` 决定（缺省 = 空 = 一个模块都不写）：
+     6 模块骨架里的 `w`/`home` 是**桥挂载目标**且属已准入类型（写 `ssp_id` 必炸）
+     ⇒ 「桥挂载目标」与「SSP 参数写入目标」是两个维度，⛔ 不得混用。
 - **直通（1 条）**：`protocol_slots[*].instance` —— **模板指定** + 生成器**校验**其存在于实例声明源
   ⇒ 它是**输入**（不是生成器凭空造的字段），故**允许**出现在模板里
 
@@ -107,6 +112,47 @@ def _check_fillable(tmpl: dict):
             _fail("GEN-05", f"`fillable['{k}']` 的来源非法: {src!r}（应为 {WRITE_OPS[k]!r}）")
 
 
+ALLOWED_TOP_KEYS = {
+    "name", "description", "ssp_id", "skeleton", "protocol_slots", "fillable",
+    "ssp_capable_modules",
+}
+
+
+def _check_template_keys(tmpl: dict):
+    """模板顶层**严格白名单** ⇒ `[GEN-08]`。
+
+    ⚠️ 存在理由(2026-11-29 · change `cep-ssp-e2e-demo`):键名拼错(如
+       `ssp_capable_module`)会**静默零写** ⇒ 产物看起来正常、SSP 其实没落到任何模块上。
+       白名单让「拼错」变成可归因的红,而不是沉默。
+    """
+    unknown = sorted(set(tmpl) - ALLOWED_TOP_KEYS)
+    # `_note` 是仓内模板的说明键(非生成器消费面),按白名单外的约定允许
+    unknown = [k for k in unknown if k != "_note"]
+    if unknown:
+        _fail("GEN-08", "模板含未知顶层键: %s（拼错即静默零写 ⇒ 拒绝）" % unknown)
+
+
+def _ssp_targets(tmpl: dict, module_names: list) -> list:
+    """读取并校验 `ssp_capable_modules`(SSP 参数的写入目标) ⇒ `[GEN-07]`。
+
+    ⚠️ 与 `protocol_slots[*].modules` 是**两个维度**:后者是**桥挂载目标**
+       (如 6 模块骨架里的 `w`/`home`,两者都是已准入类型 ⇒ 写 `ssp_id` 必炸),
+       前者是**能吃 SSP 参数的模块**。混用即制造隐式耦合。
+    """
+    raw = tmpl.get("ssp_capable_modules", [])
+    if raw is None:
+        return []
+    if not isinstance(raw, list) or any(not isinstance(x, str) for x in raw):
+        _fail("GEN-07", "`ssp_capable_modules` 须为字符串数组，实得 %r" % (raw,))
+    dup = sorted({x for x in raw if raw.count(x) > 1})
+    if dup:
+        _fail("GEN-07", "`ssp_capable_modules` 含重名: %s" % dup)
+    missing = [x for x in raw if x not in module_names]
+    if missing:
+        _fail("GEN-07", "`ssp_capable_modules` 含骨架外模块: %s" % missing)
+    return list(raw)
+
+
 def _check_no_prefill(tmpl: dict):
     """模板 ⛔ 不得预填生成器的写字段 ⇒ `[GEN-04]`（`protocol_slots[*].instance` 是直通输入，**不**在此列）。"""
     mods = (tmpl.get("skeleton") or {}).get("modules") or []
@@ -137,6 +183,8 @@ def build(template_path: str, ssp_file: str, instance_path: str):
 
     _check_fillable(tmpl)
     _check_no_prefill(tmpl)
+    _check_template_keys(tmpl)
+    targets = _ssp_targets(tmpl, [m.get("name") for m in sk["modules"]])
 
     ssp_doc = _load_json(ssp_file, "SSP 声明面")
     ssp_ids = {s.get("id") for s in (ssp_doc.get("ssps") or []) if isinstance(s, dict)}
@@ -158,9 +206,10 @@ def build(template_path: str, ssp_file: str, instance_path: str):
     modules = []
     for m in sk["modules"]:
         m2 = json.loads(json.dumps(m))            # deep copy（保键序）
-        params = m2.setdefault("params", {})
-        params["ssp_id"] = ssp_id
-        params["event_map_ref"] = EVENT_MAP_REF
+        if m2.get("name") in targets:
+            params = m2.setdefault("params", {})
+            params["ssp_id"] = ssp_id
+            params["event_map_ref"] = EVENT_MAP_REF
         modules.append(m2)
 
     bridges = []
@@ -187,6 +236,10 @@ def build(template_path: str, ssp_file: str, instance_path: str):
         "ssp_id": ssp_id,
         "instance_source": _norm_rel(instance_path),
         "writes": writes,
+        # 「声明」↔「事实」拆分(change `cep-ssp-e2e-demo` · `[GEN-07]`):`writes` 恒为 4 条
+        # 可写字段的**声明**;`applied`/`targets` 才是本次**真的写了**什么 ⇒ 闸可断言关系式。
+        "applied": bool(targets),
+        "targets": targets,
         "passthrough": {"protocol_slots[*].instance": "instance（模板指定 + 生成器校验）"},
     }
     return out, prov

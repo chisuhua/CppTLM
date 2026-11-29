@@ -73,6 +73,8 @@ if(Python3_EXECUTABLE)
     # ⚠️ change `cep-topology-synthesis` SYN-2 · Entry #564：`cep_ssp_soc_minimal.json` 是
     #    `tools/ssp_gen_topology.py` 的**生成物** ⇒ 与手写 config 受同一 IAG 闸校验。
     #    ⚠️ 本 set() 块内 ⛔ 不得出现括号 —— C6 的解析是**非贪婪到第一个 ')'**。
+    #    ⚠️ change `cep-ssp-e2e-demo` · Entry #568：`cep_ssp_e2e.json` 同样是生成物
+    #    （模板 + user SSP + 独立实例源）⇒ 与手写 config 同受 IAG 闸校验。
     set(CPPTLM_CEP_VALIDATION_CONFIGS
         "${CMAKE_SOURCE_DIR}/configs/cep_chi_rnf_e2e_a.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_chi_rnf_e2e_b.json"
@@ -80,6 +82,7 @@ if(Python3_EXECUTABLE)
         "${CMAKE_SOURCE_DIR}/configs/cep_cohif_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_mesh_e2e.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_ssp_soc_minimal.json"
+        "${CMAKE_SOURCE_DIR}/configs/cep_ssp_e2e.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_mesif_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_moesi_gpu_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_tilelink_pe_minimal.json"

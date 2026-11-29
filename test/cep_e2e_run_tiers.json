@@ -4,10 +4,12 @@
   "run_tiers": {
     "cep-e2e-2026-11-09-a": 0,
     "cep-e2e-2026-11-09-b": 0,
-    "cep-full-green-2026-11-13": 0
+    "cep-full-green-2026-11-13": 0,
+    "cep-ssp-e2e-2026-11-29": 0
   },
   "declaration_required": [
-    "cep-full-green-2026-11-13"
+    "cep-full-green-2026-11-13",
+    "cep-ssp-e2e-2026-11-29"
   ],
   "grandfathered": {
     "cep-e2e-2026-11-09-a": "2026-11-09 入库,**早于** `ADR-CEP-20`(2026-11-13 签发);其 `evidence_scope` 记的是「可对账(…);⛔ 非 B4 证据;⛔ 非一致性安全断言(IC3=⚪ 不适用)」—— 该措辞**等价于**档 0 的定位(⛔ 非语义判据),但**未使用**档位词 ⇒ 台账 `test/cep_e2e_runs.jsonl` **append-only 不可回改** ⇒ 显式 grandfather,⛔ 不静默豁免。⚠️ 该豁免**仅**覆盖「档位词缺失」这一项,不覆盖其它判据。",

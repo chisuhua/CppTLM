@@ -18,11 +18,14 @@
 // Task 13: PipelineTLM/ScoreboardTLM/TensorCoreTLM + cudart 物理删除 (功能内化到 SM 子模块).
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
+#include <system_error>
 #include <cstring>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
+#include "experiment/experiment_sink.hh"
 #include "utils/json_includer.hh"
 #include "utils/topology_dumper.hh"
 
@@ -39,6 +42,8 @@ void print_usage(const char* prog) {
         << "  --cycles <N>             Number of simulation cycles (default: 10000)\n"
         << "  --f12b-ld                Enable F12b-LD MemoryBridge (PTX-EMU bridge)\n"
         << "  --debug-config           Enable verbose config parsing output\n"
+        << "  --experiment-dir <dir>   Write experiment artifacts (metrics.json +\n"
+        << "                           simulation_config.json) into <dir> after the run\n"
         << "  --list-types [--json]    Print the runtime type registry and exit\n"
         << "                           (--json: {\"count\":N,\"types\":[...]}；无 config 参数)\n"
         << "  --help, -h               Show this help message\n";
@@ -66,6 +71,7 @@ int main(int argc, char* argv[]) {
     bool list_types_json = false;
     uint64_t stream_interval = 10000;
     std::string stream_path = "output/stats_stream.jsonl";
+    std::string experiment_dir;
     uint64_t sim_cycles = 10000;
 
     for (int i = 1; i < argc; ++i) {
@@ -82,6 +88,8 @@ int main(int argc, char* argv[]) {
             stream_path = argv[++i];
         } else if (strcmp(argv[i], "--cycles") == 0 && i + 1 < argc) {
             sim_cycles = std::strtoull(argv[++i], nullptr, 10);
+        } else if (strcmp(argv[i], "--experiment-dir") == 0 && i + 1 < argc) {
+            experiment_dir = argv[++i];
         } else if (strcmp(argv[i], "--f12b-ld") == 0) {
             f12b_ld = true;
         } else if (strcmp(argv[i], "--list-types") == 0) {
@@ -200,6 +208,28 @@ int main(int argc, char* argv[]) {
     if (reporter) {
         reporter->stop();
         std::cout << "[INFO] Stats stream written to " << stream_path << "\n";
+    }
+
+    // ── 实验产物（change `cep-ssp-e2e-demo`）──────────────────────────────
+    //   ⚠️ 入口**零领域依赖**：只收集各 sink 的贡献并落盘；CEP 的 collector 由
+    //      `chstream_register.hh` 侧自注册（design §D-2）。
+    if (!experiment_dir.empty()) {
+        ExperimentContext ctx;
+        ctx.total_cycles = current_cycle;  // **实际推进**的周期数（⛔ 非入参复制）
+        // ⚠️ **相对化**：绝对路径会让产物**绑定某台机器** ⇒ 破坏「从零可复现」与字节幂等
+        //    （change `cep-ssp-e2e-demo` · design §D-8）⇒ 能相对 CWD 就相对。
+        {
+            std::error_code ec;
+            const auto rel = std::filesystem::relative(config_path, std::filesystem::current_path(), ec);
+            ctx.config_path = (!ec && !rel.empty() && rel.string().rfind("..", 0) != 0)
+                                 ? rel.string() : config_path;
+        }
+        ctx.instances = &factory.getAllInstances();
+        nlohmann::json metrics = nlohmann::json::object();
+        nlohmann::json sim_config = nlohmann::json::object();
+        run_all_sinks(ctx, metrics, sim_config);
+        write_experiment_dir(experiment_dir, metrics, sim_config);
+        std::cout << "[INFO] Experiment artifacts written to " << experiment_dir << "\n";
     }
 
     std::cout << "\n[INFO] Simulation finished.\n";

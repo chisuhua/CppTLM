@@ -1,0 +1,10 @@
+{
+  "instances": [
+    {
+      "id": "mesh_cap",
+      "family": "user-defined",
+      "protocol_version": "user:mesh_cap_ssp",
+      "adapter": "cohif_noc"
+    }
+  ]
+}

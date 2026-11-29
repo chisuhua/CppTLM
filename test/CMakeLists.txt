@@ -1091,6 +1091,17 @@ add_test(NAME cep_ssp_layout_check
 add_test(NAME cep_ssp_gen_topology
          COMMAND bash ${CMAKE_SOURCE_DIR}/test/test_cep_ssp_gen_topology.sh)
 
+# change `cep-ssp-e2e-demo`(SYN-3 · 台账 Entry #568):**SSP 声明的全域静态洞检**
+#   —— 正控(9 格全定义) + 反向 fixture(注入 null ⇒ 按签名 `SSPE2E-01`) + 两类参数/解析误用
+add_test(NAME cep_ssp_hole_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/test/test_cep_ssp_hole_check.sh)
+
+# change `cep-ssp-e2e-demo`(SYN-3):**E2E 证据的零写盘复查**
+#   —— 生成可重放且入库件未漂移 + 装配闸 PASS(⛔ SKIP 不算) + 4 类指标断言
+add_test(NAME cep_ssp_e2e_verify
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/cep/ssp_e2e_run.sh --verify-committed)
+set_tests_properties(cep_ssp_e2e_verify PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # ── 2026-11-13(per 台账 Entry #384 / change cpptlm-cep-b3b2-archive-form):**归档形态对账闸** ──
 # B3b-2 归档形态(MUST-FIX-3 六项)+ 回滚路径(MUST-FIX-4)的对账载体:形态定义齐备 +
 # 闸的锚解析未降级 + 重定向表 + 07 号 维护态指针闭合 + 撤回标记成对;配 2 条决定性变异。

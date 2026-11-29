@@ -1,0 +1,200 @@
+{
+  "_note": "**生成模板**（change `cep-ssp-e2e-demo` · design §D-6）。骨架 = 已验证可连通的 6 模块；`ssp_capable_modules` 为空 ⇒ 生成器**不写**任何模块的 `ssp_id`/`event_map_ref`（6 模块里 4 个是已准入类型，写它们必触发 unknown-parameter 失败）；SSP 的作用面 = `protocol_slots` 的桥绑定 + provenance。",
+  "name": "ssp_e2e_mesh",
+  "ssp_id": "mesh_cap_ssp",
+  "ssp_capable_modules": [],
+  "skeleton": {
+    "description": "SSP 驱动的拓扑级 E2E 最小骨架（TrafficGenTLM + StubCacheEndpointTLM + CohIfNICTLM×2 + CepMeshInterconnect + CohIfResponderTLM）",
+    "modules": [
+      {
+        "name": "tg",
+        "type": "TrafficGenTLM",
+        "params": {
+          "seed": 20261116
+        }
+      },
+      {
+        "name": "w",
+        "type": "StubCacheEndpointTLM"
+      },
+      {
+        "name": "home",
+        "type": "CohIfResponderTLM",
+        "params": {
+          "emit_completions": true
+        }
+      },
+      {
+        "name": "nic_a",
+        "type": "CohIfNICTLM",
+        "params": {
+          "node_id": 0,
+          "mesh_x": 2,
+          "mesh_y": 2,
+          "address_regions": [
+            {
+              "base": "0x1000",
+              "size": "0x1000",
+              "target_node": 3
+            }
+          ]
+        }
+      },
+      {
+        "name": "nic_b",
+        "type": "CohIfNICTLM",
+        "params": {
+          "node_id": 3,
+          "mesh_x": 2,
+          "mesh_y": 2,
+          "address_regions": [
+            {
+              "base": "0x1000",
+              "size": "0x1000",
+              "target_node": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "fabric",
+        "type": "CepMeshInterconnect",
+        "params": {
+          "template": "configs/interconnect/cep_mesh_2x2.json"
+        },
+        "outputs": [
+          {
+            "internal": "r00.req_out[4]",
+            "external": "node0_req_out"
+          },
+          {
+            "internal": "r00.resp_out[4]",
+            "external": "node0_resp_out"
+          },
+          {
+            "internal": "r11.req_out[4]",
+            "external": "node3_req_out"
+          },
+          {
+            "internal": "r11.resp_out[4]",
+            "external": "node3_resp_out"
+          }
+        ],
+        "inputs": [
+          {
+            "internal": "r00.req_in[4]",
+            "external": "node0_req_in"
+          },
+          {
+            "internal": "r00.resp_in[4]",
+            "external": "node0_resp_in"
+          },
+          {
+            "internal": "r11.req_in[4]",
+            "external": "node3_req_in"
+          },
+          {
+            "internal": "r11.resp_in[4]",
+            "external": "node3_resp_in"
+          }
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "src": "tg",
+        "dst": "w.0",
+        "latency": 0,
+        "bandwidth": 100
+      },
+      {
+        "src": "w.1",
+        "dst": "nic_a.0",
+        "latency": 0,
+        "bandwidth": 100
+      },
+      {
+        "src": "nic_a.0",
+        "dst": "w.1",
+        "latency": 0,
+        "bandwidth": 100
+      },
+      {
+        "src": "nic_b.0",
+        "dst": "home.0",
+        "latency": 0,
+        "bandwidth": 100
+      },
+      {
+        "src": "home.0",
+        "dst": "nic_b.0",
+        "latency": 0,
+        "bandwidth": 100
+      },
+      {
+        "src": "nic_a.1",
+        "dst": "fabric.node0_req_in",
+        "latency": 1,
+        "bandwidth": 100
+      },
+      {
+        "src": "fabric.node0_resp_out",
+        "dst": "nic_a.1",
+        "latency": 1,
+        "bandwidth": 100
+      },
+      {
+        "src": "fabric.node0_req_out",
+        "dst": "nic_a.1",
+        "latency": 1,
+        "bandwidth": 100
+      },
+      {
+        "src": "nic_a.1",
+        "dst": "fabric.node0_resp_in",
+        "latency": 1,
+        "bandwidth": 100
+      },
+      {
+        "src": "nic_b.1",
+        "dst": "fabric.node3_req_in",
+        "latency": 1,
+        "bandwidth": 100
+      },
+      {
+        "src": "fabric.node3_resp_out",
+        "dst": "nic_b.1",
+        "latency": 1,
+        "bandwidth": 100
+      },
+      {
+        "src": "fabric.node3_req_out",
+        "dst": "nic_b.1",
+        "latency": 1,
+        "bandwidth": 100
+      },
+      {
+        "src": "nic_b.1",
+        "dst": "fabric.node3_resp_in",
+        "latency": 1,
+        "bandwidth": 100
+      }
+    ]
+  },
+  "protocol_slots": [
+    {
+      "bridge": "cohif_noc",
+      "instance": "mesh_cap",
+      "modules": [
+        "w",
+        "home"
+      ]
+    }
+  ],
+  "fillable": {
+    "modules[*].params.ssp_id": "ssp",
+    "modules[*].params.event_map_ref": "ssp",
+    "protocol_slots[*].bridge_id": "template",
+    "cep.protocol_instances": "instance"
+  }
+}
