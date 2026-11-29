@@ -30478,3 +30478,41 @@ objective `obj-cep-ssp-driven-pipeline` §4.4 + §4.0 + §6 必达-6/7/8 · Entr
 | §6.8 自查 `grep -L -E "已归档|已实施|已落地|已拆分|已作废|已登记·backlog" .rddf/improvements/cep-*.md` | **2 份** | **0 份** |
 
 **④ 边界（⛔ 不越读）**：① 本次**零代码 / 零冻结面**改动（`.rddf/improvements/**` 不在 `FROZEN_GLOBS` ⇒ **不触五步链**）⇒ `cep_freeze_check.sh` 无参 rc=0（105 产物不变）；② **⛔ 不清理**上面那 4 份范围外遗留（G-21 已登记为「下一轮候选」）—— 只记录不趁机清理；③ 状态行里的「归档路径 / Entry / AC」全部**实测可回查**，无一处按印象填写。
+
+### Entry #571 — 2026-11-30 [architect](**`ADR-CEP-24` SU 第八则** —— 裁「L2 ⇏ L3」+ `SYN-D2` 效力范围登记 · 五步链 hash 变更 1)
+
+**① 主题**：objective `obj-cep-ssp-driven-pipeline` 三个 change 归档后，`SspDrivenProtocolEngine` 仍是**零生产接线**的通道（`set_ssp_tables()` 生产调用方 = 0 · `ssp_event_maps.json` 的 `maps: {}` ⇒ `ready() == false`）。复核发现两件事：① `ADR-CEP-24` 的**子项 1.2**（「要的是**可执行**语义面」）可被援引为「运行期消费（L3）已被架构要求」；② 既有 architect 裁决 **`SYN-D2`**（三段分工 + `event_map` 落点）**只落在 `.rddf/reviews/`**，不是真源。
+
+**② 本则裁了什么（一件）+ 登记了什么（两组）**
+
+| 类 | 内容 |
+|---|---|
+| **决策** | 三落点按两正交轴定义（L1 生成期洞检 · L2 机制可运行 · L3 生产接线）⇒ **L3 ⟹ L2** 但 **L2 ⇏ L3** ⇒ 子项 1.2 的「可执行」由 **L1 + L2** 即已满足，⛔ **不蕴含 L3** |
+| **登记** | `SYN-D2` 的三段分工 + `event_map` 落点，**效力范围 = objective 面（E2E 最小骨架内）**，⛔ 不升格为 ADR 级边界 |
+| **登记（未裁）** | **F6** L3 的作用域 + 若采纳 L3 则需回答的护栏问题（⛔ 问题清单，非要求清单）· **F7** 决策 6.2 对无手写孪生件 SSP 的收敛判据**不可满足** · **F1 追加** `J-1` / `J-5` 对本引擎路径覆盖空缺（`J-5` 覆盖 **5 / 7** 个引擎类型：未覆盖本引擎 + `CohifProtocolEngine`，后者为**既有**缺口）|
+
+**③ 审查链（4 次调用 · 均在预算内）**
+
+| 轮 | 审查者 | 判定 | 处置 |
+|---|---|---|---|
+| 1 | oracle **咨询** | 无判定行（4 节） | 推翻初判「完全未裁」—— `SYN-D2` 已裁受限形态；指出 `1.2` 可被援引的张力 + 5 处护栏缺口 + 6.2 对 user-defined 不可满足 |
+| 2 | oracle **审稿** | **`BLOCK`**（BLOCKER-1 + SF-1~9） | 取 route (ii)：② 显式限定「效力范围 = objective、⛔ 不升格」+ 补 `event_map` 落点 + **删掉**作用域选项菜单（原 ⑤，与「边界已在 E2E」自相矛盾）⇒ 收敛为 1 决策 + 2 组登记 |
+| 3 | oracle **复审** | **`APPROVE` —— 闭合并可进** | 4 处文本修正（报告先落盘 / 引句补 `file:line` / 「互斥」→「正交」/ L3 判据两半对应）|
+| 4 | **critic**（`arch` 档） | **`APPROVE_WITH_CONDITIONS`** · `mergeable: yes` · `scope_exceeded: false` · **0 BLOCKER** | 4 条 SHOULD_FIX / NIT **全部处置**；其中 **SHOULD_FIX-1 按必修处理**（① 原标题「三落点互不蕴含」是**假命题** —— 由定义 L3 ⟹ L2 ⇒ 改为「L3 ⟹ L2 · L2 ⇏ L3 · L1 独立」：⛔ 不留自相矛盾段落进不可变真源）|
+
+审稿报告：`.rddf/reviews/cep-ssp-runtime-consumption-ruling.md`（含判据来源 / 意图检查点 / 四轮处置 / 遗留归属 / 未取证项）。
+
+**④ 五步链（冻结面：`docs/adr/ADR-CEP-*.md` 命中 `FROZEN_GLOBS`）**
+
+| 类 | 件 |
+|---|---|
+| **hash 变更 1** | `docs/adr/ADR-CEP-24-user-defined-ssp-declaration.md`（**纯 append**：`git diff` 删除行 = 0 ⇒ §1~§9 与 V-24-1~17、§8 F1~F5 一字未动）|
+| 新增 / 移出 | **0 / 0** ⇒ `artifact_count` 仍 **105** · `globs` **26 不变** |
+
+**⑤ 边界（⛔ 不得越读）**
+
+① 本则**不裁 L3 的作用域**（F6）⇒ ⛔ 不得据此认为「运行期消费已获准」；② ⛔ **不改决策 6.2**（F7）⇒ 6.2 的判据文本逐字未动；③ ⛔ 不宣称任何 L3 实现已存在（生产调用方仍 = 0）；④ **档位不变** —— 本则不构成 `ADR-CEP-20` 决策 6 的升档依据；⑤ 本则**无机器判据**（判别力上限 = 措辞 + 评审，沿 `V-18-1` 同源性质），⛔ 不宣称已机器化。
+
+**⑥ 与实际改动面**：`docs/adr/ADR-CEP-24-*.md`（+1 SU）· `.rddf/reviews/cep-ssp-runtime-consumption-ruling.md`（新增）· 本 Entry ⇒ **零代码 / 零 spec / 零闸脚本改动** · `artifact_count` 不变。
+
+**⑦ 关联**：objective `obj-cep-ssp-driven-pipeline`（用户裁决 ③ = L3 当前未被采纳的实证 · 三 change 全部归档 · 档 0）· `SYN-D2`（`.rddf/reviews/cep-ssp-pipeline-rulings.md`）· `ADR-CEP-20` 决策 6 · `ADR-CEP-06`（F6 ② 的 owner，由 `ADR-CEP-24:101` 推导）· `ADR-CEP-25`（F1 追加面的归属）· Entry **#569**（三 change 归档收口）· Entry **#570**（improvement 状态行回填）。
