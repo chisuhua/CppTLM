@@ -622,3 +622,52 @@ CEP **不能**让用户自定义一致性协议 —— 不是「没有协议引�
 - ⛔ 本则**不改** §6 V-24-1 ~ V-24-13（尤其 V-24-2 的**逐格对账**语义**未变** —— 对账对象由「旧单件里的 `mesif_ssp`」改为「`configs/cep/std/mesif_ssp.json` 里的 `mesif_ssp`」，**对账面本身逐字未变**）。
 
 **关联**：change `cep-ssp-config-surface`（`openspec/changes/cep-ssp-config-surface/`）· 台账 **Entry #566**（含 C-1b 移出声明行）· `.rddf/reviews/cep-ssp-pipeline-rulings.md` §①（`SYN-D1` v2）· `.rddf/improvements/cep-ssp-config-surface.md` · `ADR-CEP-12` SU 2026-11-26 决策 ① · `docs/adr/ADR-CEP-00-platform-charter-and-governance.md` 决策 1
+
+## Status Update（2026-11-30 · 第八则）—— **L2 不蕴含 L3**（生产接线）⇒ 「可执行」由 L1 + L2 即已满足；+ `SYN-D2` 的**效力范围**登记
+
+> **性质**：末尾追加 SU（append-only）。⛔ 不改 §1~§9 与前七则 · ⛔ 不改 §6 的 V-24-1 ~ V-24-17 · ⛔ 新增 invariant 编号 = **0**。本则只做**一件**事（裁 L3 的判权），并**登记**两类上游事实（② 与 ③ 均为登记，⛔ 非新决策）。
+> **触发**：objective `obj-cep-ssp-driven-pipeline` 三个 change 归档后复核发现 —— `SspDrivenProtocolEngine` 仍**零生产接线**（`set_ssp_tables()` 的生产调用方 = 0 · `ssp_event_maps.json` 的 `maps: {}` ⇒ 实测 `ready() == false`），而**子项 1.2**（「要的是**可执行**语义面」）可被援引为「运行期消费已被要求」。
+> **审查**：`.rddf/reviews/cep-ssp-runtime-consumption-ruling.md`。
+
+### ① 决策：L3 **蕴含** L2、但 L2 **不**蕴含 L3 ⇒ 「可执行」由 L1 + L2 即已满足
+
+三落点按**两条正交轴**定义（轴 A = 「机制是否可运行」· 轴 B = 「生产配置是否接线」）：
+
+| # | 落点 | 判据（可判定） | 现状 |
+|---|---|---|---|
+| **L1** | **生成期**静态洞检（与 A / B 两轴**无关**：不涉及运行期机制） | 对声明面跑 `ssp_interpreter` ⇒ 全格洞检 | ✅ 已实现（`cep-ssp-e2e-demo`） |
+| **L2** | **机制可运行**（轴 A 正 · 轴 B **未要求**） | 注入 `set_ssp_tables(ssp_doc, event_map, ssp_id)` 后 `ready() == true` **且** dispatch 发生 | ✅ 已实现且被测试覆盖（`ssp_driven_protocol_engine.hh` · `test/test_cep_ssp_driven_engine.cc`） |
+| **L3** | **生产接线**（轴 A 正 **且** 轴 B 正：仿真期该实例的行为真源 = 注入的数据面） | **`set_ssp_tables()` 的生产调用方 ≠ 0** **且** 仿真中该实例经数据面驱动 | ⚠️ **无**（生产调用方 = 0 ⇒ 判据第二半「仿真中该实例经数据面驱动」**不可满足**） |
+
+**蕴含关系（逐条，⛔ 不混用「互斥」与「正交」）**：
+- **L3 ⟹ L2** —— L3 是 L2 的**加强**（在「机制可运行」之外**额外**要求生产接线）。⚠️ 二者**不是**互斥关系；
+- **L2 ⇏ L3** —— 机制可运行（测试注入即可成立）不要求任何生产接线；
+- **L1 与 L2 / L3 相互独立** —— 生成期洞检不涉及运行期机制。
+
+**裁定**：子项 1.2 的「可执行语义面」由 **L1 + L2** 满足（「**执行**该数据面的稳定态语义」在注入 + dispatch 面成立；子项 6.1 的前提措辞亦为「**从声明面升级到执行面后**」）⇒ **⛔ L2 ⇏ L3，「可执行」不蕴含 L3**。
+⇒ 以此为由推进 L3 的路径**不成立**；L3 的作用域**另行裁决**（见 ③ 的 F6）。
+⚠️ 本裁定的**判别力上限 = 措辞 + 评审**（无机器载体 ⇒ 沿 `V-18-1` 的同源性质，⛔ 不宣称已机器化）。
+
+### ② 登记（⛔ 非新决策）：`SYN-D2` 的三段分工 + `event_map` 落点，其**效力范围 = objective**
+
+`SYN-D2`（`.rddf/reviews/cep-ssp-pipeline-rulings.md`）已裁：**状态迁移面** = ✅ SSP 数据驱动 · **入站事件映射** = ⚠️ 声明驱动但**必须显式**（`event_map`，⛔ 不可由锚表推导）· **出站响应策略** = ❌ 协议中立固定策略；`event_map` 的落点 = **独立 born-unfrozen 声明源 `include/tlm/cep/ssp_event_maps.json`**（⛔ 不落 `protocol_instances.json` · ⛔ 不落模板的 `protocol_slots`）。
+
+**该裁定的效力范围 = `obj-cep-ssp-driven-pipeline` 的 objective 面（E2E 最小骨架内）** —— 其范围限定句逐字在 `.rddf/reviews/cep-ssp-pipeline-rulings.md:125`（「**本 objective** 的『通用引擎』= 在 E2E 最小骨架内可用」）；objective 正文 `.rddf/roadmap/objectives/obj-cep-ssp-driven-pipeline.md:41` 是其改写句（「本 objective 的实际形态是『一个通用引擎 + SSP 数据驱动』」），⛔ 两处不可互相顶替引用。
+⇒ **本则只登记该事实**（使 ADR 面可检索到「该裁定存在、住在哪个文件、范围多大」），⛔ **不把它升格为 ADR 级边界**（升格须另走 ADR 修订；本则不做，也⛔ 不得被读作已升格）。
+
+### ③ 本则**不裁**的三项（§8 外追加项 · 登记性质 · ⛔ 本则不对其表态）
+
+⚠️ 编号 **F6 / F7** 是**本则自用的未决项标签**，⛔ **未写入 §8 的 F 表**（§8 正文现为 F1~F5，⛔ 正文不改）⇒ 若将来立项，须按 SU 第五则 ③ 的既定纪律走 **§8 F 表追加**，⛔ 不得以本则的编号视为已入表。
+
+- **F6 · L3 的作用域与其护栏（两项均未裁）** —— ① **作用域未裁**：是否扩到 user-defined 生产路径 / 既有 6 协议。② **若采纳 L3 则需回答的候选问题**（⛔ 以下是**问题清单**，不是要求清单）：三条静默路径（未注入 / 整条 flow 未声明 / 空事件序列）是否须与洞命中**可区分** · 违例码族是否须区分「载荷越界 / 形态错误 / 洞命中」且归口明确 · `可判性 × 档位` 是否须为两正交轴。问题底稿见审稿报告。
+- **F7 · 决策 6.2 对**无手写孪生件**的 SSP 的收敛判据不可满足（登记）** —— 6.2 要求「逐格相等」，而 SU 第五则 **①（事实底稿 #5，`:417`）** 已实测 **V-24-2 的覆盖 = 2 个内置 SSP**（`mesif_ssp` ↔ `kTable` · `tilelink_cap_ssp` ↔ `kTransitions`），**第三个及以后的 SSP 无手写孪生件 ⇒ 无对照面** ⇒ 该判据对本 ADR 服务的 user-defined 类**永不成立**（除拿解释器与自身比 = 循环）。⛔ 本则**不改 6.2**（改即重锚判据，须单独裁）；仅登记为未决项。
+- **F1 的追加面（登记，不计新编号）** —— `hop_timing_capabilities.hh` 对本引擎路径的覆盖空缺：**J-1** 绑 `protocol_instances.json` 的 `id` 集，而本引擎是 **`params` 选型、不在实例表** ⇒ 覆盖不到；**J-5** 的编译期否定断言（`test/test_cep_hop_timing_capabilities.cc:57-75`）只覆盖 **5 / 7** 个 `*_protocol_engine.hh` 类型 ⇒ 未覆盖 **2 个**：本引擎 **与 `CohifProtocolEngine`**（后者为**既有**缺口，⛔ 不属本则范围，仅如实并列）。（J-4 按 `*_protocol_engine.hh` 文件名匹配，**能**覆盖 ⇒ 不在此列。）⇒ 归入 **§8 F1（`ADR-CEP-25`）** 的起草必答面。
+
+### ④ 边界
+
+- ⛔ 不改决策 1~7 的结论；⛔ 不改 §6 的 V-24-1 ~ V-24-17；⛔ 新增 invariant 编号 = 0；⛔ 不扩实例面 14 属性；⛔ 不改 §8 的 F1~F5；
+- ⛔ **不裁 L3 作用域**（F6）；⛔ **不改 6.2**（F7）；⛔ 不宣称任何 L3 实现已存在；
+- ⚠️ **决策 6 交付终点（「能被装配、能被实验」）与 L3 的关系，本则不断言** —— 「装配 + 实验」是否等同 L3、当前是否已达，以 F6 的裁决与各 change 的验收为准；⛔ 不得据本则 ① 反推「L3 已被要求」，也⛔ 不得据决策 6 反推「L3 已被满足」；
+- ⛔ **档位不变** —— 本则不构成 `ADR-CEP-20` 决策 6 的升档依据（**档 2 的载体**是协议级引擎，但档 2 的**证据**仍需「不变量观测面」，另裁）。
+
+**关联**：`SYN-D2`（`.rddf/reviews/cep-ssp-pipeline-rulings.md`）· `ADR-CEP-20` 决策 6（档位阶梯 + 跨档聚合禁令）· `ADR-CEP-06`（F6 ② 的 owner ADR —— 该归属**由本文 `:101`「由实验侧违例闸承担（`ADR-CEP-06`）」推导**，⛔ 非本则新裁；挂 SU 的触发随 F6 立项）· §8 **F1**（③ 第三项归入）· objective `obj-cep-ssp-driven-pipeline`（用户裁决 ③「SSP 走生成期驱动 + 生成期洞检，⛔ **不在运行期接 `set_ssp_tables`**」= L3 当前未被采纳的实证）· `.rddf/reviews/cep-ssp-runtime-consumption-ruling.md`。
