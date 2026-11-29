@@ -319,3 +319,9 @@ namespace cpptlm {
 // GpuCluster) 依赖关系: modules.hh 必须在 modules_cluster.hh 之前被 include (提供 REGISTER_MODULE
 // 宏) 此处 include 在 REGISTER_ALL 之后, 避免 REGISTER_CHSTREAM 注册的 inline 函数依赖未实例化模块
 #include "modules_cluster.hh"
+
+// ── 实验 sink 的**域侧注册点**（change `cep-ssp-e2e-demo` · design §D-2）─────────
+//   `src/main.cpp` include 本头 ⇒ 该 TU 的静态初始化会注册 CEP 的 metric collector。
+//   ⚠️ 入口（main.cpp）**零** `tlm/cep/**` 依赖：它只认 `experiment/experiment_sink.hh`。
+//   ⚠️ `register_experiment_sink` 按名幂等 ⇒ 多 TU include 也只会留下一个 sink。
+#include "tlm/cep/e2e_metrics.hh"

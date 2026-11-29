@@ -312,12 +312,25 @@ TEST_CASE("[cep][ssp] 协议级 source 字段：值域恰 user_defined（E15）+
         REQUIRE(chk.code == "E15");
     }
 
-    // ⑤ 零回归：`configs/cep/std/` 的 2 个内置 SSP **均无** `source`（⛔ 不改数据）⇒ 整体仍合法
+    // ⑤ 零回归（⚠️ 口径修正 · change `cep-ssp-e2e-demo`）：
+    //   `configs/cep/std/` 的**内置**声明**均无** `source`（⛔ 不改数据）；
+    //   `configs/cep/user/` 的**用户**声明**必须**带 `source: user_defined`（SYN-1 规则 7）
+    //   ⇒ 「合并文档里全部无 source」不再是全局不变量（旧断言会把合法的用户声明误判成违约）。
     const auto real = load_ssps_doc();
     REQUIRE(ssp::check_ssp_document(real).ok);
+    std::size_t n_builtin = 0;
+    std::size_t n_user = 0;
     for (const auto& s : real["ssps"]) {
-        REQUIRE_FALSE(s.contains("source"));
+        if (s.contains("source")) {
+            // 用户自定义声明 ⇒ 值域恰 `user_defined`（E15 已兜底，这里再钉一次）
+            REQUIRE(s.value("source", std::string{}) == "user_defined");
+            ++n_user;
+        } else {
+            ++n_builtin;
+        }
     }
+    REQUIRE(n_builtin >= 2u);  // std/ 的 2 个内置声明仍在（⛔ 未被用户声明挤掉）
+    INFO("n_builtin=" << n_builtin << " n_user=" << n_user);
 }
 
 // ══════════════════════════════════════════════════════════════════════════

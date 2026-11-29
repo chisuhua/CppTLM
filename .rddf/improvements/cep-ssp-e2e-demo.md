@@ -94,7 +94,7 @@ roadmap_ref:
 - [ ] **装配冒烟（G12b）**：`cpptlm_sim <生成物> --cycles 0` **rc=0**（无「未知参数」失败面）—— 这条取代「在 Python 里维护已准入类型表」
 - [ ] **入库生成物未漂移**：`configs/cep_ssp_e2e.json` + `.provenance.json` 用 `--check` 判绿且**零写盘**（G13 式，纳入生成闸）
 - [ ] **仿真器产 2 件**：`cpptlm_sim <topo> --cycles N --experiment-dir <dir>` 落 `simulation_config.json` + `metrics.json`，**Catch2 零参与**（可机判：证据目录里不含测试二进制痕迹；产出者由 main.cpp 路径决定）
-- [ ] **13 必纳全 `not-collected` + per-metric 原因**；`_measured` **恰** = `["total_cycles", "protocol_path_msgs"]`（⛔ 不得含其它键）
+- [ ] **13 必纳中 12 项 `not-collected` + 逐项原因**（`total_cycles` 是**实测支**：tick 数，⛔ 不得进 `_not_collected`）；`_measured` **恰** = `["total_cycles", "protocol_path_msgs"]`（⛔ 不得含其它键）
 - [ ] **`protocol_path_msgs` 双向可判**：顶层附加键 = `requests_consumed + net_completions_in`（**消息级**，⛔ 非 `total_transactions`）；且 **两个方向各自 > 0** 都断言（防 `emit_completions:false` 下加总仍绿）；分向值落 `observation_keys.protocol_path_msgs_by_direction`
 - [ ] **`total_transactions` / `transactions_per_cycle` 为 `not-collected`**（⛔ 不得写裸 0；`ADR-CEP-06` SU#1 §②）
 - [ ] **档位声明 4 字段**：`simulation_mode: functional` · `verification_mode: sampled` · `verification_scope` 含「tick 数，**非**模型测得延迟」「零时序」「⛔ 不承诺语义」「运行期无 SSP 消费」· `hypothesis_id: H9`

@@ -1,0 +1,42 @@
+{
+  "_measured": [
+    "total_cycles",
+    "protocol_path_msgs"
+  ],
+  "_not_collected": {
+    "avg_latency_cycles": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "coherence_stalls": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "collective_stalls": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "deadlock_violations": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "directory_misses": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "max_latency_cycles": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "memory_violations": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "p50_latency_cycles": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "p95_latency_cycles": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "p99_latency_cycles": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "total_transactions": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）",
+    "transactions_per_cycle": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）"
+  },
+  "avg_latency_cycles": "not-collected",
+  "coherence_stalls": "not-collected",
+  "collective_stalls": "not-collected",
+  "deadlock_violations": "not-collected",
+  "directory_misses": "not-collected",
+  "max_latency_cycles": "not-collected",
+  "memory_violations": "not-collected",
+  "observation_keys": {
+    "protocol_path_msgs_by_direction": {
+      "net_completions_in": 7,
+      "requests_consumed": 7
+    }
+  },
+  "p50_latency_cycles": "not-collected",
+  "p95_latency_cycles": "not-collected",
+  "p99_latency_cycles": "not-collected",
+  "protocol_path_msgs": 14,
+  "total_cycles": 300,
+  "total_transactions": "not-collected",
+  "transactions_per_cycle": "not-collected",
+  "verification_mode": "sampled",
+  "verification_scope": "SSP 驱动的生成 + 拓扑级 E2E（档 0）· 300 ticks（tick 数，⛔ 非模型测得延迟）· 零时序 · SSP 仅生成期生效（**运行期无 SSP 消费**）· ⛔ 不承诺语义（活性 / 无死锁 / 一致性 / 兼容性）"
+}

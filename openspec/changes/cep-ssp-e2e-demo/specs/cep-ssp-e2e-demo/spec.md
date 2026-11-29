@@ -53,8 +53,8 @@ CEP SHALL 提供**一条命令**的端到端示例：从 SSP 声明 + 模板生�
 #### Scenario: 未测量项不写成裸 0
 
 - **WHEN** 读取 `metrics.json`
-- **THEN** 13 必纳 metric SHALL 全为 `"not-collected"`
-- **AND** `_not_collected` SHALL 为每一项给出原因
+- **THEN** 13 必纳 metric 中除 `total_cycles`（**实测** = tick 数）外 SHALL 全为 `"not-collected"`
+- **AND** `_not_collected` SHALL 为那 12 项各给出原因，且 SHALL NOT 含 `total_cycles`
 - **AND** `_measured` SHALL 恰含 `total_cycles` 与 `protocol_path_msgs`
 
 ### Requirement: cep-ssp-e2e-protocol-path-count

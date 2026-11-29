@@ -171,10 +171,13 @@ if [[ "$TOPOLOGY" -eq 1 ]]; then
 fi
 
 if [[ "$SSP" -eq 1 ]]; then
-    echo "── ssp ─────────────────────────────────────────────"
+    echo "── ssp (harness-only) ──────────────────────────────"
     # ⚠️ 与 topology 段同形态:产物直接落 `$OUT`(顶层)⇒ 目录里只留 4 件套
     mkdir -p "$OUT"
     rm -f "$OUT/simulation_config.json" "$OUT/trace.h5" "$OUT/metrics.json" "$OUT/report.html"
+    # ⚠️ **harness-only**（change `cep-ssp-e2e-demo` · 台账 Entry #568）:
+    #   本分支产出的 4 件套**不是**「仿真器产出」的证据（产出者是 Catch2 用例）。
+    #   E2E 证据请用 `scripts/cep/ssp_e2e_run.sh --run`（仿真器 + 4 件套 + 断言）。
     # ⚠️ SSP 档 0 装置(批 2 `cep-ssp-batch2` · ⑩):⛔ **零时序** ⇒ 13 必纳 metric 全不采
     CEP_EXP_DIR="$OUT" CEP_EXP_ID="ssp" "$BIN" "[cep][ssp][emit]" -r compact >/dev/null
     if [[ ! -f "$OUT/metrics.json" ]]; then

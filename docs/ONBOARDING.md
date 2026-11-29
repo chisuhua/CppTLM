@@ -310,6 +310,9 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 | CEP 守门 | `scripts/test/cep_docs_sync_check.sh` | CEP 契约面同步检查（24 份 ADR 锚点 + invariant 计数单一真源 + P 编号口径 + `CATEGORY_*` 分层纪律，10 组） |
 | CEP 守门 | `scripts/test/cep_doc_ref_check.sh` | 对外文档节号引用可达性 + 语义断言 + 负向断言 |
 | CEP 守门 | `scripts/test/cep_ssp_layout_check.sh` | SSP 声明面**定位面**闸（目录形态 `configs/cep/{std,user}/`）—— 10 条布局规则 × **红因签名断言**（`SSPCFG-01..12`）+ 零残留 grep + 空 glob 断言有牙 + 用户面不污染既有闸 + ≥2 条决定性变异（载体 CLI `build/bin/examples/cep_ssp_surface_gate`）|
+| CEP E2E 入口 | `scripts/cep/ssp_e2e_run.sh` | SSP 驱动的生成 + 拓扑级 E2E 三模式：`--run`（生成可重放校验 → 洞检 → **仿真器** → 4 件套 → 断言）/ `--verify-committed`（零写盘复查）/ `--reproduce`（scratch 重跑 + 字节比对）；档 0（⛔ 不证协议语义 / 时序）|
+| CEP E2E 断言 | `scripts/test/cep_ssp_e2e_check.sh` | 证据目录断言集：4 件套 / 13 必纳 `not-collected` + 原因 / `_measured` 恰两项 / `protocol_path_msgs` **双向各自 > 0** / 档位 4 字段 + H9 偏离声明 |
+| CEP 洞检 | `test/test_cep_ssp_hole_check.sh` | SSP 声明的**全域静态洞检**：`states × events` 逐格解释 ⇒ 正控无洞 + 反向 fixture 按签名 `SSPE2E-01` 红（载体 CLI `build/bin/examples/cep_ssp_hole_check`）|
 | CEP 守门 | `scripts/test/cep_freeze_check.sh` | M1 冻结面授权闸(成员数以清单为准) |
 | CEP 守门 | `scripts/test/cep_archforge_alignment_check.sh` | 跨仓（ArchForge）对齐锚点守门（33 锚点） |
 | CEP 守门 | `scripts/test/cep_decl_alignment_check.sh` + `cep_decl_reverse_verify.sh` | 协议实例声明 ↔ schema 双向映射 + 反向验证 |

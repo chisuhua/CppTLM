@@ -97,18 +97,30 @@ TEST_CASE("[cep][ssp][contract] C2 折叠映射 —— Cap/Grow/Prune/Report 的
     // 这四个是**本地权限转移**语义 ⇒ ⛔ 不对应任何 canonical 流(诚实边界的部分映射)
     const std::set<std::string> local_perm_moves{"Cap", "Grow", "Prune", "Report"};
 
+    // ⚠️ **按 SSP 计数**（口径修正 · change `cep-ssp-e2e-demo`）:
+    //   「全局总数 == 4」曾是无意的全局不变量 —— 一旦 `configs/cep/user/` 出现**第二份**
+    //   含局部权限转移事件的声明（如 `mesh_cap_ssp` 的 Cap/Grow/Prune），全局计数就会变
+    //   ⇒ 该断言会把「新增一份合法用户声明」误判成违约。
+    //   ⇒ 改为：**每个**声明里的局部权限转移事件都不得带 `flow`（逐条判定），
+    //      且**逐个声明**记录其计数；`tilelink_cap_ssp` 自身必须恰有 4 个（非 vacuous 见证）。
     std::size_t matched = 0;
+    std::size_t tilelink_matched = 0;
     for (const auto& s : doc["ssps"]) {
+        const std::string id = s.value("id", std::string{});
+        std::size_t own = 0;
         for (const auto& e : s["events"]) {
             const std::string anchor = e.value("anchor", std::string{});
             if (local_perm_moves.count(anchor) == 0) continue;
-            INFO("ssp=" << s.value("id", "") << " anchor=" << anchor);
+            INFO("ssp=" << id << " anchor=" << anchor);
             REQUIRE(e.value("flow", std::string{}).empty());
             ++matched;
+            ++own;
         }
+        if (id == "tilelink_cap_ssp") tilelink_matched = own;
     }
     // ⚠️ `tilelink_cap_ssp` 恰有这 4 个事件 ⇒ 必被覆盖(非 vacuous)
-    REQUIRE(matched == 4u);
+    REQUIRE(tilelink_matched == 4u);
+    REQUIRE(matched >= tilelink_matched);
 }
 
 TEST_CASE("[cep][ssp][contract] C3 权限状态值域 —— SSP perm ⊆ 4 值锁且不含禁词表",

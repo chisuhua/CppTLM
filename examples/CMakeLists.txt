@@ -171,6 +171,17 @@ add_test(NAME cep_ssp_surface_gate COMMAND cep_ssp_surface_gate configs/cep)
 set_tests_properties(cep_ssp_surface_gate PROPERTIES
                      WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# SSP 声明的**全域静态洞检** CLI(change `cep-ssp-e2e-demo` · design §D-4):
+#   对 `states × events` 每一格独立解释一次 ⇒ 「洞 = 0」是**声明面**性质(与 trace 无关)。
+#   红因码 `SSPE2E-01`(洞) / `SSPE2E-02`(不可解析) / `SSPE2E-03`(参数误用)。
+# ⚠️ ctest = **正控冒烟**:对仓内 user 声明跑一次(期望 rc=0)。
+add_executable(cep_ssp_hole_check cep_ssp_hole_check.cc)
+target_link_libraries(cep_ssp_hole_check PRIVATE cpptlm_core)
+target_include_directories(cep_ssp_hole_check PRIVATE ${EXAMPLES_INCLUDE_DIRS})
+add_test(NAME cep_ssp_hole_check
+         COMMAND cep_ssp_hole_check configs/cep/user/mesh_cap_ssp.json mesh_cap_ssp)
+set_tests_properties(cep_ssp_hole_check PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 add_executable(cep_collective_plane_contract cep_collective_plane_contract.cc)
 target_link_libraries(cep_collective_plane_contract PRIVATE cpptlm_core)
 target_include_directories(cep_collective_plane_contract PRIVATE ${EXAMPLES_INCLUDE_DIRS})
