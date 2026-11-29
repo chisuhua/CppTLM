@@ -8,7 +8,7 @@ type: feature
 依赖: ADR-CEP-24, ADR-CEP-20, ADR-CEP-06, ADR-CEP-12, ADR-CEP-00, cep-topology-synthesis, cep-ssp-config-surface
 来源: objective `obj-cep-ssp-driven-pipeline` §4.4（SYN-3）· 用户 3 项裁决（2026-11-29）· metis 1 轮（15 条处置见文末「metis 结论」段）
 生成时间: 2026-11-29
-状态: "🟡 待立项（2026-11-29 · 用户批准 5 段设计 + user SSP 取 A 形态「3 态能力协议」· metis 1 轮 15 条逐条处置 · 硬前置 = `cep-topology-synthesis` + `cep-ssp-config-surface` 均已归档）"
+状态: "✅ **已归档**（2026-11-29 · change `cep-ssp-e2e-demo` → `openspec/changes/archive/2026-11-29-cep-ssp-e2e-demo/` · 台账 Entry #568（立项）→ #569（归档 + 五步链 + critic 收口）· 验收 `.rddf/reviews/cep-ssp-e2e-demo-verify.md` AC **23/23** · 实施单元 = objective `obj-cep-ssp-driven-pipeline` 的 **SYN-3**（SSP 驱动的生成 + 拓扑级 E2E 一条命令 · 证据档位 = 档 0）· 状态行 2026-11-30 回填）"
 roadmap_ref:
   project_id: Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台
   phase: phase-10

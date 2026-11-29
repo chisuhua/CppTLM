@@ -8,7 +8,7 @@ type: feature
 依赖: ADR-CEP-24, ADR-CEP-12, ADR-CEP-06, ADR-CEP-00, cep-topology-synthesis
 来源: objective `obj-cep-ssp-driven-pipeline` §4.3（SYN-1）· architect 裁决 `SYN-D1`（v2）· `.rddf/reviews/cep-ssp-pipeline-rulings.md` §①
 生成时间: 2026-11-28
-状态: "🟡 待立项（2026-11-28 · 用户批准 5 段设计 · metis 1 轮 23 条处置见文末「metis 结论」段 · 硬前置 = `cep-topology-synthesis` 已归档）"
+状态: "✅ **已归档**（2026-11-28 · change `cep-ssp-config-surface` → `openspec/changes/archive/2026-11-28-cep-ssp-config-surface/` · 台账 Entry #566（立项）→ #567（归档 + 五步链闭合 + 验收 AC 23/23）· 验收 `.rddf/reviews/cep-ssp-config-surface-verify.md` · 实施单元 = objective `obj-cep-ssp-driven-pipeline` 的 **SYN-1**（`cep.ssps` 四形态 + 目录化冻结边界 + 消费者零残留迁移）· 状态行 2026-11-30 回填）"
 roadmap_ref:
   project_id: Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台
   phase: phase-10

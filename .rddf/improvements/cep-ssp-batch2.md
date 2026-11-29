@@ -8,7 +8,7 @@ type: feature
 依赖: ADR-CEP-24, ADR-CEP-06, ADR-CEP-14, ADR-CEP-05, ADR-CEP-20, cep-ssp-cp-q1b-landing
 来源: 批 1 的 cep-ssp-declaration.md:57（⑦⑧⑨⑩）+ ADR-CEP-24 决策 6 · CP-Q-1b 的 open item
 生成时间: 2026-11-26
-状态: 🟢 **已批准·待立项**(2026-11-26 · 用户批准 5 段设计 · ⚠️ **硬前置 = cep-ssp-cp-q1b-landing** ·
+状态: "✅ **已归档**（2026-11-27 · change `cep-ssp-batch2` → `openspec/changes/archive/2026-11-27-cep-ssp-batch2/` · 台账 Entry #558（P2 实施 + 4 处冻结面五步链）+ #559（AC-7 补齐 + 技术误判纠正）· 验收 `.rddf/reviews/cep-ssp-batch2-verify.md` AC **8/8** · 实施单元 = 登记册 `obj-cep-custom-protocol.md` §6 必达-1 的 `CP-I-2` 批 ②（⑦ 解释器 + ⑧ 装配 + ⑨ 掩码格 + ⑩ 档 0 实验 4 件套）· ⚠️ 台账**未单列**归档 Entry（归档事实由归档目录 + 验收报告自证，⛔ 不臆造 Entry 号）· 状态行 2026-11-30 回填）"
   ⑦ 解释器取 functional-only)
 roadmap_ref:
   project_id: Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台

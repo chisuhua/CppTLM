@@ -30453,3 +30453,28 @@ objective `obj-cep-ssp-driven-pipeline` §4.4 + §4.0 + §6 必达-6/7/8 · Entr
 - **影响**：该 worktree **目录已不存在** ⇒ 租约的「防两会话写同一 worktree」语义已无对象；**残留风险** = 将来另一会话在**同名**路径新建 worktree 时被误判「他人持有」。因 worktree 路径按 change 名唯一 ⇒ 概率低。
 - **⛔ 本次不做**：租约文件的**唯一写入口**是 `lib/role-lease.ts`（单锁 + 读-改-写 + 原子写），**无 CLI 释放入口**（`role-switch.sh` 只能按**当前** workRoot 操作，删除后的 worktree 已无法定位）；唯一现成命令 `--reset-claims` 会**清空全部会话**的 claims（含另一会话仍在用的）⇒ 代价大于收益。⇒ **不手改**（绕过锁 = 违规），登记在此交用户裁决。
 - **恢复路径（用户侧，二选一）**：① `bash ~/.config/opencode/scripts/role-switch.sh --reset-claims`（清空全部 claims，ledger 留痕；各会话下次写入自动重占）—— ⛔ 会影响另一会话的 `cep-protocol-engine-capability-declaration` worktree 租约；② 等 TTL 到期自动失效。
+
+### Entry #570 — 2026-11-30 [builder](**improvement 状态行回填 4 份 SSP 单元** —— SYN-1/SYN-2/SYN-3 归档后的状态面归零 · ⛔ 零代码/零冻结面)
+
+**① 背景**：SYN-1 / SYN-2 / SYN-3（+ `cep-ssp-batch2` / `cep-ssp-cp-q1b-landing`）的 change **均已归档**，但 4 份 improvement 的 `状态:` 行仍写「🟡 待立项 / 🟢 已批准·待立项」⇒ `rddf status` 报 **8 条 stale status**（其中 4 条由本轮 SYN-1/2/3 归档新引入）。
+
+**② 处置（机械回填 · token 口径 = G-21 裁决的 `已归档`）**
+
+| 单元 | 归档路径 | 台账 Entry | 验收 |
+|---|---|---|---|
+| `cep-ssp-batch2` | `2026-11-27-cep-ssp-batch2/` | #558 + #559 | `cep-ssp-batch2-verify.md` AC 8/8 |
+| `cep-ssp-cp-q1b-landing` | `2026-11-27-cep-ssp-cp-q1b-landing/` | #556 | `cep-ssp-cp-q1b-landing-verify.md` AC 7/7 |
+| `cep-ssp-config-surface` | `2026-11-28-cep-ssp-config-surface/` | #566 → #567 | `cep-ssp-config-surface-verify.md` AC 23/23 |
+| `cep-ssp-e2e-demo` | `2026-11-29-cep-ssp-e2e-demo/` | #568 → #569 | `cep-ssp-e2e-demo-verify.md` AC 23/23 |
+
+⚠️ `cep-ssp-batch2` 的**归档**在台账里**没有独立 Entry**（归档事实由归档目录 + 验收报告自证）⇒ 状态行**如实**写 Entry #558/#559 并标注「未单列归档 Entry」，⛔ 不臆造编号（沿 G-5 / W4-c 先例）。
+
+**③ 实测（改前 → 改后）**
+
+| 口径 | 改前 | 改后 |
+|---|---|---|
+| `rddf status` 的 stale status 行 | **8** | **4**（剩 4 份 = G-21 已登记的**范围外非 CEP 域**历史遗留：`cpptlm-cep-mesh-e2e-carrier` / `cpptlm-module-param-read-declares` / `cpptlm-spec-purpose-batch3` / `cpptlm-spec-scenario-level-fix`）|
+| `rddf status` 的 `Total pending` | 4 | **4**（不变 —— pending 视图本来就准确；本次清的是**状态行**不是待办）|
+| §6.8 自查 `grep -L -E "已归档|已实施|已落地|已拆分|已作废|已登记·backlog" .rddf/improvements/cep-*.md` | **2 份** | **0 份** |
+
+**④ 边界（⛔ 不越读）**：① 本次**零代码 / 零冻结面**改动（`.rddf/improvements/**` 不在 `FROZEN_GLOBS` ⇒ **不触五步链**）⇒ `cep_freeze_check.sh` 无参 rc=0（105 产物不变）；② **⛔ 不清理**上面那 4 份范围外遗留（G-21 已登记为「下一轮候选」）—— 只记录不趁机清理；③ 状态行里的「归档路径 / Entry / AC」全部**实测可回查**，无一处按印象填写。
