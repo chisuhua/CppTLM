@@ -141,12 +141,15 @@
 | 项 | 结果 |
 |---|---|
 | `[cep]` Catch2 | **648 cases / 14236 assertions 全绿** |
+| `ctest --test-dir build -j4` | **217 / 217 全绿**（含 `cep_ssp_hole_check` · `cep_ssp_e2e_verify` · `cep_freeze_check` · `cep_freeze_reverse_verify`） |
 | `test/test_cep_ssp_gen_topology.sh` | **23 / 23**（G1~G19） |
 | `test/test_cep_ssp_hole_check.sh` | **4 / 4** |
-| `scripts/test/cep_*.sh` 全量 | 见 §附：脚本族复跑 |
-| `cep_freeze_check.sh`（无参） | rc=0（105 产物 / 26 glob） |
+| `scripts/test/cep_*.sh` 全量 | **60 / 60 通过**（逐个 `bash scripts/test/cep_*.sh`，0 失败） |
+| `cep_freeze_check.sh`（无参） | rc=0（105 产物 / 26 glob · `✓ provenance 自检通过` 绑定 commit `4833f05f8e58`） |
+| `cep_registry_baseline_check.py` | rc=0（5/5 文档取值 == 实测） |
 | `agents_md_lint.py --all --strict` | rc=0 |
-| `openspec validate --strict`（specs） | `cep-ssp-e2e-demo` valid；CEP 55 份全绿 |
+| `openspec validate --specs --strict` | `cep-ssp-e2e-demo` valid；CEP 55 份 spec 全绿（红仍 55，全为非 CEP） |
+| `openspec validate --changes --strict` | `No items found to validate`（0 active change） |
 | `openspec list` | **0 active** |
 
 > 实施期修掉的两处**真缺陷**（已并入本 change，非新增债务）：① `e2e_metrics.hh` 曾 include `instance_assembly_loader.hh` ⇒ 与 `adapter_contracts_loader.hh` 的 `detail::read_json_file` 同命名空间重定义（`test_cep_moesi_gpu_engine.cc` 编译失败），改内联 3 形态读法；② `user:` 前缀判定改用唯一实现 `ssp::user_protocol_version_target()`（否则触发 `test_cep_schema.cc` 的「生产层至多一处 `user:`」判据）。
@@ -161,7 +164,7 @@
 
 | 检查面 | 结论 |
 |---|---|
-| TODO / 半截实现 | 本 change 新增文件中 `grep -rn "TODO\|FIXME\|XXX"` 无命中 |
+| TODO / 半截实现 | 本 change 新增/改动文件 `grep -nE "TODO\|FIXME\|XXX\|HACK"` 命中 **0**（`scripts/cep/ssp_e2e_run.sh` 的 2 处命中是 `mktemp -d …XXXXXX` 模板，⛔ 非待办标记） |
 | 注释掉的代码 | 无（`e2e_metrics.hh` / `experiment_sink.hh` / `main.cpp` / `tools/ssp_gen_topology.py` 均无注释块残留） |
 | 临时调试日志 | 无（无 `printf` / `std::cerr` 调试输出；sink 的错误走 `error_code`） |
 | 被 skip 的测试 | 无新增 `[.]` / `[!mayfail]`；`.disabled` 文件 0 |
@@ -171,7 +174,12 @@
 
 ## 附：脚本族复跑（AC-23 明细）
 
-`scripts/test/cep_*.sh` 全量与 ctest 的完整结果见下方 §复跑日志（收尾时逐条执行）。
+- `scripts/test/cep_*.sh`：**60 / 60 通过**（逐个执行，`timeout 900`，0 失败 · 0 超时）。
+- `ctest --test-dir build -j4`：**217 / 217 通过**（`Total Test time (real) = 349.88 sec`），含本 change 新登记的
+  `cep_ssp_hole_check`（test/ 版）与 `cep_ssp_e2e_verify`。
+- `test/test_cep_ssp_gen_topology.sh`：**23 / 23**；`test/test_cep_ssp_hole_check.sh`：**4 / 4**。
+- 归档闸 `scripts/test/archive_verify_check.sh`：`✅ 扫面 47 份 · 基线 47 · git 跟踪 46`（git 跟踪数在本次
+  force-add commit 落地后与扫面一致）⇒ rc=0。
 
 ## 已用轮次
 
