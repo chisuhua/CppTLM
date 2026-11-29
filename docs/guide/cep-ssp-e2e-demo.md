@@ -46,22 +46,34 @@ bash scripts/cep/ssp_e2e_run.sh --reproduce
 | **断言集** | `scripts/test/cep_ssp_e2e_check.sh` | 4 件套 / 指标口径 / 档位 / 双向计数 |
 | **洞检 CLI** | `build/bin/examples/cep_ssp_hole_check` | 全域逐格；红因 `SSPE2E-01..03` |
 
-## 2. 换一份自己的协议（3 步）
+## 2. 换一份自己的协议（4 步 · **各自建文件**）
 
-1. 在 `configs/cep/user/<my>.json` 写声明（`source: user_defined`；每个 event 挂 **14 核心锚**之一
+> ⚠️ **⛔ 不要改共享件**：`configs/cep_instances/e2e.json` 与 `configs/cep_templates/ssp_e2e_mesh.template.json`
+> 是**入库证据链**的一环（`configs/cep_ssp_e2e.json` → 台账行的 `topology_config_sha256`）。照抄时**新建**自己的
+> 三份文件、生成物也落到**自有路径**，否则 ctest `cep_ssp_e2e_verify` 与 append-only 台账会一起变红。
+
+1. **声明**：`configs/cep/user/<my>.json`（`source: user_defined`；每个 event 挂 **14 核心锚**之一
    ⇒ 免 `architect_approval`；`basis_*` 四张表按维度填满）；
-2. 在 `configs/cep_instances/e2e.json` 加一条实例（`family: user-defined` ·
+2. **实例**：`configs/cep_instances/<my>.json`（`family: user-defined` ·
    `protocol_version: user:<my-ssp-id>` · `adapter` 非空）；
-3. 改模板的 `ssp_id` + `protocol_slots[*].instance`，重新生成：
+3. **模板**：`configs/cep_templates/<my>.template.json`（骨架可复用 `ssp_e2e_mesh` 的 6 模块；
+   `protocol_slots[*].instance` 指你第 2 步的实例；`ssp_capable_modules` 留空 —— 6 模块里没有吃
+   `ssp_id` 的模块，写它们会触发 unknown-parameter）；
+4. **生成 + 跑**（产物落**自有**路径）：
 
 ```bash
 python3 tools/ssp_gen_topology.py \
-  --template configs/cep_templates/ssp_e2e_mesh.template.json \
+  --template configs/cep_templates/<my>.template.json \
   --ssp-file configs/cep/user/<my>.json \
-  --instance configs/cep_instances/e2e.json \
-  --out configs/cep_ssp_e2e.json
-bash scripts/cep/ssp_e2e_run.sh --run
+  --instance configs/cep_instances/<my>.json \
+  --out configs/<my>_topo.json
+
+build/bin/cpptlm_sim configs/<my>_topo.json --cycles 300 --experiment-dir /tmp/opencode/<my>-run
+bash scripts/test/cep_ssp_e2e_check.sh /tmp/opencode/<my>-run --runtime
 ```
+
+> ⚠️ **两个「实例」面不是同一面**：`include/tlm/cep/protocol_instances.json` 是 **ArchForge 的逐字段派生副本**
+> （冻结 / 对齐闸保护，⛔ 别手改）；`configs/cep_instances/*.json` 是本仓的**独立声明源**（用户自定义实例落这里）。
 
 ## 3. 产物长什么样
 

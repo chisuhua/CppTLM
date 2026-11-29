@@ -18,6 +18,7 @@
     "transactions_per_cycle": "档 0 只覆盖「拓扑级通路活性（tick 数 + 协议路径消息计数）」⇒ 本装置无该 metric 的采集链路（⛔ 禁写裸 0 冒充实测）"
   },
   "avg_latency_cycles": "not-collected",
+  "cep_e2e_device": "present",
   "coherence_stalls": "not-collected",
   "collective_stalls": "not-collected",
   "deadlock_violations": "not-collected",

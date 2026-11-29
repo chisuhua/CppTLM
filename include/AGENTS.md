@@ -26,6 +26,7 @@
 | `REGISTER_CHSTREAM` | `include/chstream_register.hh` | `ChStreamModuleBase`（如 `CacheTLM`/`CrossbarTLM`/`MemoryTLM`） | `getObjectRegistry()` + `ChStreamAdapterFactory` | **Always ON**（推荐） |
 | `REGISTER_ALL` | `include/chstream_register.hh` | 复合宏 | `REGISTER_OBJECT; REGISTER_CHSTREAM` + 末尾 `modules_cluster.hh`（触发 9 个 SimModule 集中注册） | **Always ON** |
 | `modules_cluster.hh` | `include/modules_cluster.hh` | 集中注册 | `REGISTER_MODULE(CpuCluster/ComputeCluster/TpcCluster/GpcCluster/GpuCluster/CacheCluster/MemoryCluster/GpuNoC/ApuSoC)` 全 9 个 SimModule 派生类 | **Always ON**（P2-T2.4 引入, P5 扩展至 9） |
+| `register_experiment_sink` | `experiment/experiment_sink.hh` + 域侧自注册（`chstream_register.hh` 末尾 include） | **实验产物贡献者**（不是模块类型） | `experiment_sink_registry()`（`inline` 函数内 static，跨 TU 唯一） | **Always ON**（change `cep-ssp-e2e-demo`）|
 | `PcieEndpointIP` | `include/tlm/pcie/pcie_endpoint_ip.hh` | `SimModule`（Phase 2 从 `REGISTER_CHSTREAM` 迁移, per openspec/changes/2026-09-15-cpptlm-pcie-endpoint-ip-simmodule-refactor） | `getModuleRegistry()` | **Always ON**（`REGISTER_MODULE(PcieEndpointIP)` 集中于 modules_cluster.hh） |
 
 ### 设计意图
@@ -42,6 +43,21 @@
 4. **ChStreamModuleBase 必须用 `REGISTER_OBJECT`**：因 `ChStreamModuleBase` 继承 `SimObject`（非 `SimModule`），其 StreamAdapter 通过 `ChStreamAdapterFactory` 单独注册，两者解耦但同一对象通过 `REGISTER_CHSTREAM` 复合宏一次性完成。
 5. **P2-T2.4 起 `REGISTER_MODULE` 参数化**：v2.2 时 `REGISTER_MODULE` 是无参宏（硬编码 `CpuCluster`）；P2-T2.4 (2026-06-19) 改为 `#define REGISTER_MODULE(T) ModuleFactory::registerModule<T>(#T), true`（expression 形式, 末尾带 `, true` 允许全局作用域变量初始化）。9 个 SimModule 派生类（`CpuCluster` + `ComputeCluster` + `TpcCluster` + `GpcCluster` + `GpuCluster` + `CacheCluster` + `MemoryCluster` + `GpuNoC` + `ApuSoC`）集中在 `include/modules_cluster.hh` 注册，通过 `chstream_register.hh` 末尾的 `#include "modules_cluster.hh"` 自动触发。
 6. **全局作用域 hack**：`REGISTER_MODULE` 宏体返回 `, true`（逗号表达式），允许 `const bool _reg_x = (REGISTER_MODULE(X), true);` 在全局作用域作为变量初始化器使用——因为 C++ 全局作用域禁止 expression statement。
+
+### 实验 sink 的注册范式（change `cep-ssp-e2e-demo`）
+
+`register_experiment_sink(name, fn)` 与上表三套「类型 → 构造」注册表**职责不同**：它登记的是
+**实验产物贡献者**（`void(const ExperimentContext&, json& metrics, json& sim_config)`）。
+
+- **注册表**：`experiment_sink_registry()`（header-only · `inline` 函数内 static ⇒ 跨 TU 唯一）；
+- **语义**：**按名幂等覆盖** · 按**注册序**调用 · ⛔ 无 `unregister`（进程内一次装配）；
+- **自注册写法**：`inline const bool kXxxRegistered = (register_experiment_sink("xxx", &fn), true);`
+  —— 与 `REGISTER_MODULE` 的「全局作用域 hack（`, true`）」同源；
+- **静态初始化顺序**：域侧自注册点在 `include/chstream_register.hh` 末尾 ⇒ 与 `src/main.cpp` 同 TU；
+  `run_all_sinks()` 只在 `main()` 内调用 ⇒ 顺序安全。
+
+⚠️ **适用性由 sink 自己判**（例：CEP 的 collector 只在存在 `StubCacheEndpointTLM` + `CohIfResponderTLM`
+这对端点时才写档位 / 预登记 / 实测键；否则只写 `cep_e2e_device: "absent"`）—— ⛔ 入口不得替 sink 假定设备。
 
 ### 使用顺序
 
