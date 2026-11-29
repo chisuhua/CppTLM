@@ -1,5 +1,5 @@
 {
-  "artifact_count": 104,
+  "artifact_count": 105,
   "artifacts": {
     "configs/cep/std/mesif_ssp.json": "5e3b9a459b4f9fe354eee389bd667362a2420744025e7e62725b3d26a2cebc22",
     "configs/cep/std/tilelink_cap_ssp.json": "0fc315a96d07c18af107ba15e0f608634665da10c2666e96a7ae36ff7e6a15ef",
@@ -91,6 +91,7 @@
     "openspec/specs/cep-sparse-snoop-filter/spec.md": "21a44b7210f2f6eef33b3bdeddcb30455ecdf06ed52b3a0c3df09723e314d525",
     "openspec/specs/cep-ssp-config-surface/spec.md": "559b2569f62b0d1f4676d72a2363b2a0321be6b136e787d77d858e5305ce67a2",
     "openspec/specs/cep-ssp-declaration/spec.md": "9964b2ab8786daaab5fa5f4093fdb8a9126e612b0362cdc52237f7ca61fda033",
+    "openspec/specs/cep-ssp-e2e-demo/spec.md": "f5d46f5990784179f82b158ce5e5b8f57724bb60aa37fd16d39ce6ebab3a8a1d",
     "openspec/specs/cep-ssp-runtime/spec.md": "682ab7850608432bffe70a0d7d6449f8107038e4673c3dad72de9c62fa99d1e9",
     "openspec/specs/cep-stub-cache-chstream-surface/spec.md": "45b2797f335c6868a9c797a49ee91266f95fa20e41051cf8a9f99455a47bcee9",
     "openspec/specs/cep-stub-cache-core/spec.md": "46d034381a07e4e171dd1029382043a354e2bc3cc42fd95dfac617d579096046",
@@ -106,10 +107,10 @@
     "tools/render_report.py": "10399fed7a991e0b40f7ba84bb49cd27447af00baf9ccf45f372fdb455515850",
     "tools/run_sweep.py": "e085081f0313de7a747b0062257f2b4a23cc7cbdc76fccd8e61f4993e12c3114"
   },
-  "authorized_by": "Entry #566",
+  "authorized_by": "Entry #569",
   "exclusions": [],
-  "frozen_at": "2026-11-28",
-  "frozen_at_commit": "3830217b2dff4e99b8f5075e1b703b0e9e66a802",
+  "frozen_at": "2026-11-30",
+  "frozen_at_commit": "4833f05f8e580cdab1f543de82259b5f1a287e6a",
   "globs": [
     "docs/adr/ADR-CEP-*.md",
     "docs/architecture/07-coherence-exploration-platform.md",
