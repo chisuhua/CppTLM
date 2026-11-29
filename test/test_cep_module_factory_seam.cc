@@ -239,23 +239,31 @@ TEST_CASE("[cep][module-factory-seam] 冻结面守门:基线 ref 必须存在且
 
 TEST_CASE("[cep][module-factory-seam] 冻结面守门机制自证:能检出真实改动",
           "[cep][module-factory-seam]") {
-    // 防「恒绿」:取 HEAD~1 中被改动的任一文件,用**同一 git 调用**验证能检出。
-    // 若守门实现退化成「恒返回未改动」,此用例必红。
+    // 防「恒绿」:取最近一个**真的有 diff** 的 commit 中被改动的任一文件,用**同一 git 调用**
+    // 验证能检出。若守门实现退化成「恒返回未改动」,此用例必红。
     //
     // ⚠️ 用**两个 ref 之间**的对比(而非 vs 工作树):工作树可能也改过该文件,
     //    「相对 HEAD 未改动」这个前提并不成立。
-    const std::string changed = run_git("show --name-only --format= HEAD~1");
+    // ⚠️ **不能直接用 `HEAD~1`**:merge commit 的 `show --name-only` 输出为**空**
+    //    (默认不显示合并 diff)⇒ `--no-ff` 合并之后 `HEAD~1` 即 merge commit ⇒
+    //    本自证用例**假红**(2026-11-29 实测: SYN-3 两次 `--no-ff` 合并后触发)。
+    //    ⇒ 取 HEAD 之前最近的**非 merge** commit `A`,用它 `A^ → A` 的对比作判据。
+    std::string a = run_git("log --no-merges -1 --format=%H HEAD~1");
+    while (!a.empty() && (a.back() == '\n' || a.back() == '\r')) a.pop_back();
+    INFO("最近的**非 merge** commit: " << a);
+    REQUIRE_FALSE(a.empty());
+    const std::string changed = run_git("show --name-only --format= " + a);
     std::size_t pos = changed.find('\n');
     REQUIRE(pos != std::string::npos);
     const std::string file = changed.substr(0, pos);
-    INFO("HEAD~1 改动的文件: " << file);
+    INFO("非 merge commit " << a << " 改动的文件: " << file);
     REQUIRE_FALSE(file.empty());
-    // 该文件在 HEAD~2 → HEAD~1 之间**必然**被改动 → 必须检出
-    REQUIRE(modified_between(file, "HEAD~2", "HEAD~1"));
+    // 该文件在 A^ → A 之间**必然**被改动 → 必须检出
+    REQUIRE(modified_between(file, a + "^", a));
     // 同一 ref 对比 → 必然**未**改动 → 证明不是「恒 true」
-    REQUIRE_FALSE(modified_between(file, "HEAD~1", "HEAD~1"));
+    REQUIRE_FALSE(modified_between(file, a, a));
     // 不存在的路径 → 必然未改动
-    REQUIRE_FALSE(modified_between("__cep_nonexistent_path_xyz__", "HEAD~2", "HEAD~1"));
+    REQUIRE_FALSE(modified_between("__cep_nonexistent_path_xyz__", a + "^", a));
 }
 
 // INV-CARRIER: INV-CEP-15-IC2
