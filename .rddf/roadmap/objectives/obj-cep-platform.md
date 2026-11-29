@@ -30390,3 +30390,55 @@ objective `obj-cep-ssp-driven-pipeline` §4.3 · Entry **#563**（objective 立�
 **⑦ 关联**
 
 objective `obj-cep-ssp-driven-pipeline` §4.4 + §4.0 队列 + §6 必达-6/7/8 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项）· **#565**（SYN-2 归档）· **#566**（SYN-1 立项）· **#567**（SYN-1 归档 + 验收）· `ADR-CEP-24` 决策 4 / 6 / 6.1 · `ADR-CEP-20` 决策 6 · `ADR-CEP-06` IC1 + SU#1 §② · `ADR-CEP-12` 裁决①
+
+### Entry #569 — 2026-11-29 [builder](**`cep-ssp-e2e-demo` 归档 + 五步链 + critic 收口** —— objective `obj-cep-ssp-driven-pipeline` 第三个 change 关闭)
+
+**① 主题**：change `cep-ssp-e2e-demo`（SYN-3）**实施 → critic 评审 → 归档**。交付「**SSP 驱动的生成 + 拓扑级 E2E 一条命令**」：生成可重放校验 → 声明面全域洞检 → **仿真器** → 4 件套 → 断言，并留 `--verify-committed`（零写盘）/ `--reproduce`（字节比对）。
+
+**② 归档**
+
+| 项 | 值 |
+|---|---|
+| 归档路径 | `openspec/changes/archive/2026-11-29-cep-ssp-e2e-demo/` |
+| 语义 | **✅ 已完成归档**（`openspec archive` · delta **6 Requirements 已合并**进新 main spec `openspec/specs/cep-ssp-e2e-demo/spec.md`，Purpose **已写实** —— 该占位符坑**第三次**出现）|
+| commit 区间 | `1acac6a3`（P2 实施 39 文件）→ `cfcf6782`（merge）→ `feb14f00`（critic 1 BLOCKER + 8 SHOULD_FIX 收口）→ `9d6ae3ce`（merge）→ 本条（归档 + Purpose + 生成器 `targets` 反查）|
+| 规模 | 43 文件（新增 16 · 冻结面 **+1**）|
+
+**③ critic 评审（build 档 · 1 轮）**：`REJECT`（1 BLOCKER + 8 SHOULD_FIX + 3 NITS）⇒ **全部收口**。
+- **BLOCKER（假陈述）**：`src/main.cpp --experiment-dir` 是**协议无关**入口，而 CEP collector 曾对**任何**拓扑写 `hypothesis_id: H9` + 档 0 scope + `simulation_mode: functional` ⇒ `cpptlm_sim configs/cep_chi_rnf_e2e_a.json --experiment-dir …` 会产出一份**对该 run 是假**的档位声明（`render_report.py` 只查字段存在性 ⇒ 一路绿）。
+  ⇒ 修法：`ExperimentContext` 增 `config` 指针（入口只传、不解释）；collector 增**适用性谓词**（驱动端 `StubCacheEndpointTLM` + 应答端 `CohIfResponderTLM` 在场 **且** `cep.bridges[*].protocol_instance` 指向 user-defined 实例）；不满足 ⇒ **只**写 `cep_e2e_device: "absent"`，13 必纳 / `_measured` / 档位 / `H9` / 偏离声明**一概不写**；`simulation_mode` 改**从 run 派生**。回归 `SINK-5`（`cep_chi_rnf_e2e_a.json` 两端在场但无 user-defined 绑定 ⇒ 必判 `absent`）。
+- **8 条 SHOULD_FIX**：guide §2 改「各自建文件」（⛔ 勿覆盖入库件）· 删掉与 `test/` 重名的 ctest · `gen_and_compare` 改用 `--check`（覆盖拓扑 + provenance）· 台账行 `config_file` 悬空 → `topology_config_file` + `topology_config_sha256` · `C2` 改**按 id 精确判** · `⑤` 改**按 id 身份判** · `proposal` 的 `[GEN-07]` 与 `design` 对齐 · 实例源路径统一为 `configs/cep_instances/e2e.json`（理由入 design §D-6：根级 `configs/cep_*.json` 会被 C6 当拓扑跑装配闸）+ `include/AGENTS.md` 补 experiment sink 注册范式。
+- **3 条 NITS**：`--run` 先跑 scratch（目标为入库证据且结果不同 ⇒ 拒绝覆盖）· `emit_trace` 补 `observation_keys` 镜像 · `write_experiment_dir` 改 `error_code`（只读目录不再是 `std::terminate`）· SINK-1 用独有键断言。
+- **顺带修掉的真缺陷**：`e2e_metrics.hh` 曾 include `instance_assembly_loader.hh` ⇒ 其 `detail::read_json_file` 与 `adapter_contracts_loader.hh` **同命名空间重定义**（`test_cep_moesi_gpu_engine.cc` 编译失败）⇒ 改内联 3 形态读法；`user:` 判定改用唯一实现 `ssp::user_protocol_version_target()`（否则触发 `test_cep_schema.cc` 的「生产层至多一处 `user:`」判据）。
+
+**④ 五步链（冻结面 +1）**
+
+| 类 | 件 |
+|---|---|
+| **新增 1** | `openspec/specs/cep-ssp-e2e-demo/spec.md`（命中 glob `openspec/specs/cep-*/spec.md`）|
+| 移出 | 0 |
+| hash 变更 | 0（本 change 实现期未碰任何冻结件）|
+
+⇒ `artifact_count` 104 → **105** · `globs` **26 不变** · 无参复验 **rc=0**。
+
+**⑤ 更正 Entry #568 的一处表述（append-only ⇒ 不改 #568）**：#568 的「③ …⇒ 本 change 冻结面**零变动**（无五步链）」**不准确** —— 当时只看了「实现期不碰冻结件」，漏了**归档合并出的新 main spec 命中 `openspec/specs/cep-*/spec.md`**。**以本条 ④ 为准**：实现期零变动 + 归档期 +1 ⇒ 归档时必须跑五步链。
+
+**⑥ 边界（⛔ 不得读成「协议语义已验证」）**
+
+① **档 0**：只证「拓扑级通路活性（tick 数 + 协议路径**双向**消息计数）+ 声明面完整」；⛔ 不证语义 / 时序 / 兼容性；② `protocol_path_msgs` 单位 = **消息**（闭环 ≈ 2 × 完成事务数）⇒ ⛔ 不得与 `total_transactions` 互换；③ **运行期无 SSP 消费者**（SSP 只在生成期起作用）⇒ `verification_scope` 逐字携带该限定语；④ `.gitignore` 只放开 `experimental/run-*/{metrics.json,simulation_config.json}` ⇒ 入库的 4 件套实际是 **2 件 + 运行期 2 件**。
+
+**⑦ 计数面（须同步）**
+
+OpenSpec active **1 → 0**（KPI 活口径仍 **0/3**，无需回填）· 归档 change 目录 **181 → 182**（CEP **65 → 66**）· 全仓主 spec **145 → 146**（`cep-*` **54 → 55**）· 闸族 `scripts/test/cep_*.sh` **59 → 60** · CEP 测试 `test_cep_*.cc` **87 → 88** · 冻结件 **104 → 105**。
+
+**⑧ 关联**
+
+objective `obj-cep-ssp-driven-pipeline` §4.4 + §4.0 + §6 必达-6/7/8 · Entry **#563**（objective 立项）· **#564**（裁决回填 + SYN-2 立项）· **#565**（SYN-2 归档）· **#566**（SYN-1 立项）· **#567**（SYN-1 归档 + 验收）· **#568**（SYN-3 立项）· `.rddf/improvements/cep-ssp-e2e-demo.md`（23 AC + metis 15 条处置）· `docs/guide/cep-ssp-e2e-demo.md` · `ADR-CEP-24` 决策 4/6/6.1 · `ADR-CEP-20` 决策 6 · `ADR-CEP-06` IC1 + SU#1 §② + SU#3 · `ADR-CEP-12` 裁决①
+
+**⑨ 收尾补记（2026-11-30 · 归档后收口）**
+
+① **计数面已回填**：登记册 §0.1（`.rddf/roadmap/objectives/obj-cep-platform-remaining.md`）**全行复测**（2026-11-29）⇒ 主 spec **146**（`cep-*` **55**）· 闸族 **60**（+14 py = 74）· CEP 测试 **88** · 归档 change **182**（CEP **66**）· `validate --specs --strict` 总数 **146**（passed **91**，红仍 **55**）· 「顺序机关载体表」**140 不变** ⇒ 基线闸 `cep_registry_baseline_check.py` **5/5 全绿**（台账 Entry #569）。
+② **归档验收报告落盘**：`.rddf/reviews/cep-ssp-e2e-demo-verify.md`（**23 AC 逐条 + 工具证据**，含 AC-19 的 1 处**已登记偏离**：`add_executable` 在 `examples/`、`add_test` 在 `test/`，避免跨目录同名 ctest）⇒ 归档闸 `archive_verify_check.sh` 扫面 **47** 份全绿 ⇒ 基线文件 `scripts/test/archive_verify_baseline.txt` **46 → 47** + 新归档目录 **force-add**（⛔ 否则 CI fresh clone 扫不到 ⇒ 闸空转绿）。
+③ **`.gitignore` 新增 `.rddf/wt/`**：P2 worktree 目录落在仓内 ⇒ 未忽略时污染 `git status`，且其内副本的 `AGENTS.md` 会被 `docs_sync_check.sh` 扫成**失效路径假红**（2026-11-29 实测 35 项假红全部来自 worktree 副本，非本仓真源）⇒ SYN-3 收尾时 worktree 已合并 ⇒ 已清理（`git worktree remove`）并加忽略规则防复发。
+④ **1 处测试脆弱性已修**（`test/test_cep_module_factory_seam.cc` 的「冻结面守门机制自证」用例）：原取 `git show --format= HEAD~1` ⇒ merge commit 的 `show` 输出为**空** ⇒ `--no-ff` 合并后**假红**（实测：SYN-3 两次合并后 `HEAD~1` 即 merge commit）⇒ 改为取最近**非 merge** commit `A` 用 `A^ → A` 对比，**判据强度不变**（仍要求真实 diff）⇒ `[cep]` **648 cases / 14236 assertions 全绿**。
+⑤ **五步链提交纪律**：台账（本条 = 授权记录）与**冻结清单**（`docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json`）**分两次 commit**（⛔ 不合并）⇒ 且 `--update` 在**产物 commit 之后**重跑，使清单的 provenance 绑定到实际含该产物的 commit。

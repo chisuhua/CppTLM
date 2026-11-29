@@ -80,6 +80,13 @@ openspec/changes/archive/
 .worktrees/
 lib/
 
+# rdd-builder P2 worktree 目录（per .rddf/plans/<change>.md 的 worktree 模式）
+#   · 工作区落在仓内 `.rddf/wt/<change>` ⇒ 未忽略时会污染 `git status`，
+#     且其内副本的 `AGENTS.md` 会被 `docs_sync_check.sh` 扫成失效路径假红
+#     （2026-11-29 实测：35 项假红全部来自 worktree 副本，非本仓真源）。
+#   · worktree 是**本地工作区**，不入库；登记信息由 `.rddf/state/**` 承载。
+.rddf/wt/
+
 # PTX-EMU integration build dirs (per scripts/build/build_ptx_emu.sh)
 #   build-on/  = CPPTLM_WITH_PTX_EMU=ON  (PTX-EMU submodule linked)
 #   build-off/ = CPPTLM_WITH_PTX_EMU=OFF (default; PTX-EMU not built)

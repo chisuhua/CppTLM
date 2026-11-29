@@ -229,6 +229,10 @@ def build(template_path: str, ssp_file: str, instance_path: str):
         "cep": {"protocol_instances": _norm_rel(instance_path), "bridges": bridges},
     }
 
+    # ⚠️ 「声明」↔「事实」拆分(change `cep-ssp-e2e-demo` · critic SHOULD_FIX):
+    #   `writes` 恒为 4 条可写字段的**声明**;`applied`/`targets` 必须**从产物反查**
+    #   (⛔ 不得回抄模板声明 —— 回抄会让 G11 的关系式变成同义反复,写面出错时永不红)。
+    written_targets = [m["name"] for m in modules if "ssp_id" in (m.get("params") or {})]
     prov = {
         "schema": PROVENANCE_SCHEMA,
         "template": _norm_rel(template_path),
@@ -236,10 +240,8 @@ def build(template_path: str, ssp_file: str, instance_path: str):
         "ssp_id": ssp_id,
         "instance_source": _norm_rel(instance_path),
         "writes": writes,
-        # 「声明」↔「事实」拆分(change `cep-ssp-e2e-demo` · `[GEN-07]`):`writes` 恒为 4 条
-        # 可写字段的**声明**;`applied`/`targets` 才是本次**真的写了**什么 ⇒ 闸可断言关系式。
-        "applied": bool(targets),
-        "targets": targets,
+        "applied": bool(written_targets),
+        "targets": written_targets,
         "passthrough": {"protocol_slots[*].instance": "instance（模板指定 + 生成器校验）"},
     }
     return out, prov

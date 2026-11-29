@@ -13,19 +13,20 @@
 
 ## §0 · 实测基线
 
-### §0.1 当前（**2026-11-23 复测** · per §6 的 v5 计划 · ⛔ **不锚定 HEAD**（HEAD 随每次 commit 过时 ⇒ 自造漂移面）⇒ 各行**取值 == 当场重跑**（基线闸 `scripts/test/cep_registry_baseline_check.py` 逐项比对 ⇒ 单改一侧即红））
-> ✅ **部分行刷新（2026-11-26 · G-21）**：仅「顺序机关载体表」一行随载体表 +3 行刷新（**137 → 140** 数据行 · `G-*` **18 → 21**）⇒ 其余各行**维持 2026-11-23 复测值**（⛔ 未重测不得改写）· 台账 Entry #555。
+### §0.1 当前（**2026-11-29 复测** · per §6 的 v5 计划 · ⛔ **不锚定 HEAD**（HEAD 随每次 commit 过时 ⇒ 自造漂移面）⇒ 各行**取值 == 当场重跑**（基线闸 `scripts/test/cep_registry_baseline_check.py` 逐项比对 ⇒ 单改一侧即红））
+> ✅ **全行复测（2026-11-29 · SYN-3 归档 `cep-ssp-e2e-demo`）**：本表**每一行**均于 2026-11-29 当场重跑（`openspec validate --specs --strict` · `ls` 枚举 · `archive_verify_check.sh` · `rddf_stage_gate.sh`）⇒ 变化仅来自 SYN-3 的归档与新增件：主 spec **145 → 146**（`cep-*` **54 → 55**）· 闸族 **59 → 60**（`cep_*.sh`）· CEP 测试 **87 → 88** · 归档 change **181 → 182**（CEP **65 → 66**）· `validate --specs --strict` 总数 **138 → 146**（passed **83 → 91**，红仍 **55**）· 「顺序机关载体表」**140 数据行不变**（SYN-3 未新增载体行）。· 台账 Entry #569。
+> ℹ️ **上一版的部分行刷新说明（2026-11-26 · G-21）**：当时仅「顺序机关载体表」一行刷新（**137 → 140** 数据行 · `G-*` **18 → 21**）· 台账 Entry #555 ⇒ 其取值已被本次全行复测**包含**。
 
 | 项 | 实测 | 命令 |
 |---|---|---|
-| 全仓主 spec | **145** 份（`cep-*` **54** + 非 `cep-*` **91**） | `ls openspec/specs/ \| wc -l` |
-| `openspec validate --specs --strict` | **55 红 / 138**（83 passed）；**55 份中 `cep-` 前缀 = 0** ⇒ **CEP 47 份 spec 全绿** | `openspec validate --specs --strict` |
+| 全仓主 spec | **146** 份（`cep-*` **55** + 非 `cep-*` **91**） | `ls openspec/specs/ \| wc -l` |
+| `openspec validate --specs --strict` | **55 红 / 146**（91 passed）；**55 份中 `cep-` 前缀 = 0** ⇒ **CEP 55 份 spec 全绿** | `openspec validate --specs --strict` |
 | ├ 非 CEP Purpose 占位 | **45** | 同上（WARNING 类去重） |
 | └ 非 CEP Requirement 正文 >500 | **26**（与 Purpose 重叠 16） | 同上（按红 spec 去重计数） |
-| 闸族 | **59** 个 `cep_*.sh` **+ 14** 个 `cep_*.py` = **73** | `ls scripts/test/cep_*.sh \| wc -l` · `ls scripts/test/cep_*.py \| wc -l` |
-| CEP 测试 | **87** 个 `test_cep_*.cc` | `ls test/test_cep_*.cc \| wc -l` |
-| OpenSpec | active **0** · 归档 **change 目录数** **181**（CEP **65**）· KPI **0/3** | `ls openspec/changes/ \| grep -v archive \| wc -l` |
-| CEP 归档 change 缺独立验收报告 | **0** —— I-10 落地后的现行口径 = 机关闸 `scripts/test/archive_verify_check.sh` 实测「**扫面 35 份 · 基线 35 · git 跟踪 35**」，三检 + provenance 一致性全绿（⛔ 旧「31」「40」等**逐份对账口径已作废**，现行口径**以闸为准**，⛔ 不得再用份数做判据 —— 份数会随每次归档漂移） | `bash scripts/test/archive_verify_check.sh` |
+| 闸族 | **60** 个 `cep_*.sh` **+ 14** 个 `cep_*.py` = **74** | `ls scripts/test/cep_*.sh \| wc -l` · `ls scripts/test/cep_*.py \| wc -l` |
+| CEP 测试 | **88** 个 `test_cep_*.cc` | `ls test/test_cep_*.cc \| wc -l` |
+| OpenSpec | active **0** · 归档 **change 目录数** **182**（CEP **66**）· KPI **0/3** | `ls openspec/changes/ \| grep -v archive \| wc -l` |
+| CEP 归档 change 缺独立验收报告 | **0** —— I-10 落地后的现行口径 = 机关闸 `scripts/test/archive_verify_check.sh` 实测「**扫面 47 份 · 基线 47 · git 跟踪 47**」，三检 + provenance 一致性全绿（⛔ 旧「31」「40」等**逐份对账口径已作废**，现行口径**以闸为准**，⛔ 不得再用份数做判据 —— 份数会随每次归档漂移） | `bash scripts/test/archive_verify_check.sh` |
 | KPI 活口径同步面 | **7 处** —— 权威清单 = 既有闸 `scripts/test/rddf_stage_gate.sh` 的 `LIVE_FILES`；P-5 实测输出 = 「✓ P-5 **0 处**活口径全部同步（**锚定 7 处**，逐处取值 == 实测）」⇒ 取值全部 == `0/3` | `bash scripts/test/rddf_stage_gate.sh` |
 | 顺序机关载体表 | `scripts/test/rddf_ac_carrier.tsv` = **140** 个数据行（**58** 个 `I-*`（44 原始 + 14 W1-b 第二载体）**全 `done`** + **43** 个 `W-*` 行（W1 / W2 / W3 / W4 的实施 + 验收证据）+ **21** 个 `G-*` 行（`G-15` 3 行 · `G-16` 4 行 · `G-17` 2 行 · `G-18` 2 行 · `G-19` 2 行 · `G-20` 2 行 · `G-21` 3 行 · `G-3` / `G-7` / `G-13` 各 1 行验收证据）· **18** 个旧框架治理 `AC-01~AC-09` 行 `pending`） |
 
