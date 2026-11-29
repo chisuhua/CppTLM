@@ -30442,3 +30442,14 @@ objective `obj-cep-ssp-driven-pipeline` §4.4 + §4.0 + §6 必达-6/7/8 · Entr
 ③ **`.gitignore` 新增 `.rddf/wt/`**：P2 worktree 目录落在仓内 ⇒ 未忽略时污染 `git status`，且其内副本的 `AGENTS.md` 会被 `docs_sync_check.sh` 扫成**失效路径假红**（2026-11-29 实测 35 项假红全部来自 worktree 副本，非本仓真源）⇒ SYN-3 收尾时 worktree 已合并 ⇒ 已清理（`git worktree remove`）并加忽略规则防复发。
 ④ **1 处测试脆弱性已修**（`test/test_cep_module_factory_seam.cc` 的「冻结面守门机制自证」用例）：原取 `git show --format= HEAD~1` ⇒ merge commit 的 `show` 输出为**空** ⇒ `--no-ff` 合并后**假红**（实测：SYN-3 两次合并后 `HEAD~1` 即 merge commit）⇒ 改为取最近**非 merge** commit `A` 用 `A^ → A` 对比，**判据强度不变**（仍要求真实 diff）⇒ `[cep]` **648 cases / 14236 assertions 全绿**。
 ⑤ **五步链提交纪律**：台账（本条 = 授权记录）与**冻结清单**（`docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json`）**分两次 commit**（⛔ 不合并）⇒ 且 `--update` 在**产物 commit 之后**重跑，使清单的 provenance 绑定到实际含该产物的 commit。
+
+**⑩ 一处已登记的遗留（本次不做 · 交用户裁决）**
+
+`.rddf/state/role-claims.json` 里有 **2 条指向已删除 worktree 的 `active` 租约**：
+`…/.rddf/wt/cep-ssp-e2e-demo|builder`（本会话持有，SYN-3 的 P2 worktree，已 `git worktree remove`）与
+`…/.rddf/wt/cep-protocol-engine-capability-declaration|{builder,verifier}`（**另一会话** `ses_df87f55e…` 持有，
+其 worktree 早已删除）。
+
+- **影响**：该 worktree **目录已不存在** ⇒ 租约的「防两会话写同一 worktree」语义已无对象；**残留风险** = 将来另一会话在**同名**路径新建 worktree 时被误判「他人持有」。因 worktree 路径按 change 名唯一 ⇒ 概率低。
+- **⛔ 本次不做**：租约文件的**唯一写入口**是 `lib/role-lease.ts`（单锁 + 读-改-写 + 原子写），**无 CLI 释放入口**（`role-switch.sh` 只能按**当前** workRoot 操作，删除后的 worktree 已无法定位）；唯一现成命令 `--reset-claims` 会**清空全部会话**的 claims（含另一会话仍在用的）⇒ 代价大于收益。⇒ **不手改**（绕过锁 = 违规），登记在此交用户裁决。
+- **恢复路径（用户侧，二选一）**：① `bash ~/.config/opencode/scripts/role-switch.sh --reset-claims`（清空全部 claims，ledger 留痕；各会话下次写入自动重占）—— ⛔ 会影响另一会话的 `cep-protocol-engine-capability-declaration` worktree 租约；② 等 TTL 到期自动失效。
