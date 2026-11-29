@@ -19,11 +19,19 @@
 #define CPPT_LM_CEP_E2E_METRICS_HH
 
 #include <cstdint>
+#include <fstream>
 #include <string>
 
 #include <nlohmann/json.hpp>
 
 #include "experiment/experiment_sink.hh"
+#include "tlm/cep/ssp_loader.hh"  // user_protocol_version_target（唯一实现）
+
+// ⚠️ **为什么不 include `instance_assembly_loader.hh`**：它的 `tlm::cep::detail::read_json_file`
+//   与 `adapter_contracts_loader.hh` 的同名 helper 在**同一命名空间**里重定义（两者都是
+//   header-only）⇒ 任何同时 include 两者的 TU 都编译失败（`test/test_cep_moesi_gpu_engine.cc`
+//   即为一例）。本文件只需要「读实例声明源的 3 形态」这一小步，故在下面内联实现，
+//   规则与 loader 逐条对齐（字符串路径 / 内联对象 / 内联数组）；⛔ 不复制装配判定。
 #include "tlm/cep/cohif_responder.hh"
 #include "tlm/cep/stub_cache_endpoint.hh"
 
@@ -49,22 +57,94 @@ inline std::string e2e_verification_scope(std::uint64_t ticks) {
            "⛔ 不承诺语义（活性 / 无死锁 / 一致性 / 兼容性）";
 }
 
+namespace detail {
+
+/// 读 `cep.protocol_instances` 的**三形态**（与 `instance_assembly_loader.hh` 逐条对齐）：
+/// 字符串 ⇒ 显式声明源路径；对象/数组 ⇒ 内联；缺失/不可读 ⇒ 空文档（⇒ 谓词不成立）。
+inline nlohmann::json read_instances_doc(const nlohmann::json& cep) {
+    nlohmann::json out = nlohmann::json::object();
+    if (!cep.contains("protocol_instances")) return out;
+    const auto& pi = cep.at("protocol_instances");
+    if (pi.is_object() || pi.is_array()) return pi;  // 内联
+    if (!pi.is_string()) return out;
+    std::ifstream in(pi.get<std::string>());
+    if (!in) return out;
+    try {
+        in >> out;
+    } catch (const std::exception&) {
+        return nlohmann::json::object();
+    }
+    return out;
+}
+
+}  // namespace detail
+
 /// CEP sink：按**类型**聚合协议路径消息计数（⛔ 不按模块名猜）。
+///
+/// ⚠️ **适用性谓词**（change `cep-ssp-e2e-demo` · critic BLOCKER-1）：
+///   本 sink 的档位 / 预登记绑定 / 实测键**只对「本装置」成立**（驱动端 `StubCacheEndpointTLM`
+///   + 应答端 `CohIfResponderTLM` 同时在场的拓扑）。若拓扑里没有这对端点（如
+///   `configs/cep_chi_rnf_e2e_a.json`），**无条件**写 `hypothesis_id: H9` / 档 0 scope
+///   ⇒ 那是对该 run 的**假陈述**，且 `render_report.py` 只查存在性 ⇒ 假陈述一路绿。
+///   ⇒ 不满足谓词时**只**写一个 `cep_e2e_device: "absent"` 标记，其余键一概不写。
 inline void contribute_e2e_metrics(const ExperimentContext& ctx, nlohmann::json& metrics,
                                    nlohmann::json& sim_config) {
     std::uint64_t requests_consumed = 0;
     std::uint64_t completions_in = 0;
+    bool has_driver = false;   ///< StubCacheEndpointTLM（驱动端）
+    bool has_responder = false; ///< CohIfResponderTLM（应答端）
     if (ctx.instances != nullptr) {
         for (const auto& entry : *ctx.instances) {
             SimObject* obj = entry.second.get();
             if (obj == nullptr) continue;
             if (auto* resp = dynamic_cast<::tlm::cep::CohIfResponderTLM*>(obj)) {
+                has_responder = true;
                 requests_consumed += resp->counters().requests_consumed;
             }
             if (auto* stub = dynamic_cast<::tlm::cep::StubCacheEndpointTLM*>(obj)) {
+                has_driver = true;
                 completions_in += stub->counters().net_completions_in;
             }
         }
+    }
+    // ③ 本次 run 是否**绑定 user-defined 协议实例**（= 「SSP 驱动的 E2E」的定义）。
+    //    ⚠️ 仅「两端在场」不够：仓内 `configs/cep_chi_rnf_e2e_a.json` 也同时含
+    //    `StubCacheEndpointTLM` + `CohIfResponderTLM` ⇒ 只判两端会把**普通 E2E run**
+    //    也贴上「SSP 档 0」标签（critic BLOCKER-1 的原始场景）。
+    bool user_defined_bound = false;
+    if (ctx.config != nullptr && ctx.config->is_object() && ctx.config->contains("cep")) {
+        const auto& cep = ctx.config->at("cep");
+        if (cep.is_object() && cep.contains("bridges") && cep.at("bridges").is_array()) {
+            const nlohmann::json instances_doc = detail::read_instances_doc(cep);
+            for (const auto& b : cep.at("bridges")) {
+                if (!b.is_object() || !b.contains("protocol_instance")) continue;
+                if (!b.at("protocol_instance").is_string()) continue;
+                const std::string pid = b.at("protocol_instance").get<std::string>();
+                const auto arr = instances_doc.value("instances", nlohmann::json::array());
+                for (const auto& decl : arr) {
+                    if (!decl.is_object() || decl.value("id", std::string{}) != pid) continue;
+                    const std::string fam = decl.value("family", std::string{});
+                    const std::string ver = decl.value("protocol_version", std::string{});
+                    // ⚠️ 复用**唯一实现**（`ssp_loader.hh::user_protocol_version_target`）：
+                    //    ⛔ 不在此复制 `"user:"` 前缀判定（`test_cep_schema.cc` 的
+                    //    「生产层至多一处 user: 判定」判据会把它判红 ⇒ 单一真源纪律）。
+                    if (fam == "user-defined" && !::tlm::cep::ssp::user_protocol_version_target(ver).empty())
+                        user_defined_bound = true;
+                }
+            }
+        }
+    }
+
+    if (!(has_driver && has_responder && user_defined_bound)) {
+        // ⛔ 不写 13 必纳 / `_measured` / 档位 / `hypothesis_id` / 偏离声明
+        //    —— 那些都是「本装置（SSP 驱动的 E2E）」的属性，对别的拓扑写它们就是假陈述。
+        metrics["cep_e2e_device"] = "absent";
+        metrics["_note"] =
+            "本次 run 不满足「SSP 驱动的 E2E」谓词（需 StubCacheEndpointTLM + CohIfResponderTLM 在场"
+            " 且 `cep.bridges[*].protocol_instance` 指向 user-defined 实例）"
+            "⇒ 本 sink 不产任何档位声明 / 预登记绑定 / 实测键";
+        sim_config["cep_e2e_device"] = "absent";
+        return;
     }
 
     // 13 必纳里 **12 项**未采集 + 逐项原因；`total_cycles` 是**实测项**（tick 数）
@@ -87,7 +167,10 @@ inline void contribute_e2e_metrics(const ExperimentContext& ctx, nlohmann::json&
     metrics["verification_mode"] = "sampled";
     metrics["verification_scope"] = e2e_verification_scope(ctx.total_cycles);
 
-    sim_config["simulation_mode"] = "functional";  // ⛔ 不是 timing（零时序）
+    metrics["cep_e2e_device"] = "present";
+    sim_config["cep_e2e_device"] = "present";
+    // ⚠️ 模式**从 run 派生**（`ExperimentContext::simulation_mode`），⛔ 不硬编码
+    sim_config["simulation_mode"] = ctx.simulation_mode.empty() ? "functional" : ctx.simulation_mode;
     sim_config["verification_mode"] = "sampled";
     sim_config["verification_scope"] = metrics["verification_scope"];
     sim_config["hypothesis_id"] = "H9";  // SSP 档 0 实验的预登记行（13 项全 out_of_scope）

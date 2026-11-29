@@ -53,6 +53,10 @@ REQ13 = ["total_cycles", "total_transactions", "transactions_per_cycle", "avg_la
          "coherence_stalls", "collective_stalls", "directory_misses", "deadlock_violations",
          "memory_violations"]
 
+# A0 设备在场（缺席 ⇒ 本证据不是「本装置」的证据 ⇒ 不可判 ⇒ 红）
+if m.get("cep_e2e_device") != "present":
+    bad.append(f"A0 metrics.json 缺 cep_e2e_device=present（实得 {m.get('cep_e2e_device')!r}）")
+
 # A2（`total_cycles` 是**实测项** ⇒ 不属 not-collected 那一支）
 for k in REQ13:
     if k == "total_cycles":

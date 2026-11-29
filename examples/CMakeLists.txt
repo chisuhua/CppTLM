@@ -178,9 +178,11 @@ set_tests_properties(cep_ssp_surface_gate PROPERTIES
 add_executable(cep_ssp_hole_check cep_ssp_hole_check.cc)
 target_link_libraries(cep_ssp_hole_check PRIVATE cpptlm_core)
 target_include_directories(cep_ssp_hole_check PRIVATE ${EXAMPLES_INCLUDE_DIRS})
-add_test(NAME cep_ssp_hole_check
-         COMMAND cep_ssp_hole_check configs/cep/user/mesh_cap_ssp.json mesh_cap_ssp)
-set_tests_properties(cep_ssp_hole_check PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# ⚠️ **不在此登记 ctest**（change `cep-ssp-e2e-demo`）：
+#   `test/CMakeLists.txt` 已把同名 ctest `cep_ssp_hole_check` 登记为
+#   `test/test_cep_ssp_hole_check.sh`（正控 + 反向 fixture + 两类误用，覆盖本 CLI 的全部判据）。
+#   ⛔ 跨目录同名 ctest 会让 `ctest -N` / `ctest -R` 出现两条同名项（按名聚合的计数失真），
+#   且新版 CMake 对重复 test 名可能直接 FATAL ⇒ 只保留 test/ 那条。
 
 add_executable(cep_collective_plane_contract cep_collective_plane_contract.cc)
 target_link_libraries(cep_collective_plane_contract PRIVATE cpptlm_core)

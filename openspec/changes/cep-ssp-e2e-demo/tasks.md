@@ -70,7 +70,7 @@
 
 **Files:**
 - Create: `configs/cep/user/mesh_cap_ssp.json`
-- Create: `configs/cep_e2e_instances.json`
+- Create: `configs/cep_instances/e2e.json`
 - Create: `configs/cep_templates/ssp_e2e_mesh.template.json`
 - Create: `configs/cep_ssp_e2e.json` + `.provenance.json`（生成器产出）
 - Modify: `scripts/CMakeLists.txt`（C6 清单）

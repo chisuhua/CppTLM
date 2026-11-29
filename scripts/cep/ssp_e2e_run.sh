@@ -67,17 +67,15 @@ preflight() {
         echo "✗ [SSPE2E-03] 缺 h5py（trace.h5 由脚本补）⇒ pip install h5py" >&2; exit 2; }
 }
 
-# 生成到 scratch 并与入库件比对 ⇒ **既证明可生成、又证明入库件未漂移**（且不写仓）
+# 生成器自带的 `--check`：**零写盘** + 同时覆盖拓扑与 `.provenance.json` 两件，
+# 并顺带证明「可生成」（critic SHOULD_FIX：只 cmp 拓扑会漏 provenance 漂移）。
 gen_and_compare() {
-    local tmp; tmp="$(mktemp -d "${TMPDIR:-/tmp/opencode}/ssp-e2e-gen.XXXXXX")"
-    python3 "$GEN" --template "$TPL" --ssp-file "$SSP" --instance "$INST" \
-        --out "$tmp/topo.json" >/dev/null
-    if ! cmp -s "$tmp/topo.json" "$TOPO"; then
-        echo "✗ [SSPE2E-02] 生成结果与入库 $TOPO 不一致 ⇒ 重新生成并提交" >&2
-        rm -rf "$tmp"; exit 1
+    if ! python3 "$GEN" --template "$TPL" --ssp-file "$SSP" --instance "$INST" \
+            --out "$TOPO" --check >/dev/null; then
+        echo "✗ [SSPE2E-02] 入库生成物与模板/SSP/实例源不一致（含 provenance）⇒ 重新生成并提交" >&2
+        exit 1
     fi
-    rm -rf "$tmp"
-    echo "  ✓ 生成可重放且入库件未漂移（$TOPO）"
+    echo "  ✓ 生成可重放且入库件未漂移（拓扑 + provenance）"
 }
 
 hole_check() {
@@ -99,6 +97,18 @@ with h5py.File(f"{d}/trace.h5", "w") as f:
     for k, v in m.items():
         if isinstance(v, (int, float)) and not isinstance(v, bool):
             g.create_dataset(k, data=v)
+    # 观测键镜像（与 `scripts/test/cep_experiment_run.sh::emit_trace` 同形态）：
+    #   分向消息计数是「双向成立」判据的机器锚 ⇒ 必须随 4 件套落 trace.h5。
+    obs = m.get("observation_keys") or {}
+    if obs:
+        og = g.create_group("observation_keys")
+        for k, v in obs.items():
+            if isinstance(v, dict):
+                sub = og.create_group(k)
+                for kk, vv in v.items():
+                    if isinstance(vv, (int, float)) and not isinstance(vv, bool):
+                        sub.create_dataset(kk, data=vv)
+        og.attrs["note"] = "附加观测键（B4 命名空间）；grain=run-summary"
     g.attrs["grain"] = "run-summary"
 PY
 }
@@ -118,11 +128,22 @@ case "$MODE" in
   run)
     gen_and_compare
     hole_check
+    # ⚠️ 先跑 **scratch**：目标目录若装着**入库证据**（被 git 跟踪），而本次结果不同
+    #    ⇒ ⛔ 拒绝覆盖（append-only 台账的 `metrics_sha256` 会失配，且入库件已被改）。
+    scratch="$(mktemp -d "${TMPDIR:-/tmp/opencode}/ssp-e2e-run.XXXXXX")"
+    trap 'rm -rf "$scratch"' EXIT
+    "$SIM" "$TOPO" --cycles "$CYCLES" --experiment-dir "$scratch" >/dev/null
+    emit_trace "$scratch"
+    python3 tools/render_report.py "$scratch" >/dev/null
+    if [[ -f "$OUT/metrics.json" ]] && ! cmp -s "$scratch/metrics.json" "$OUT/metrics.json" \
+       && git ls-files --error-unmatch "$OUT/metrics.json" >/dev/null 2>&1; then
+        echo "✗ [SSPE2E-04] $OUT 是**入库证据**，而本次结果不同（--cycles / 拓扑变了？）" >&2
+        echo "   ⇒ 拒绝覆盖（台账 metrics_sha256 会失配）；如需新证据请用 --out <新目录>" >&2
+        exit 1
+    fi
     mkdir -p "$OUT"
-    rm -f "$OUT"/metrics.json "$OUT"/simulation_config.json "$OUT"/trace.h5 "$OUT"/report.html
-    "$SIM" "$TOPO" --cycles "$CYCLES" --experiment-dir "$OUT" >/dev/null
-    emit_trace "$OUT"
-    python3 tools/render_report.py "$OUT" >/dev/null
+    cp "$scratch"/metrics.json "$scratch"/simulation_config.json \
+       "$scratch"/trace.h5 "$scratch"/report.html "$OUT"/
     bash "$CHECK" "$OUT" --runtime
     echo "✓ --run 完成: $OUT（4 件套 + 断言全绿）"
     ;;

@@ -225,10 +225,18 @@ int main(int argc, char* argv[]) {
                                  ? rel.string() : config_path;
         }
         ctx.instances = &factory.getAllInstances();
+        ctx.config = &config;  // 入口只传指针：⛔ 不解释 sink 的领域字段
+        // 仿真模式**从 config 派生**（⛔ 不由 sink 硬编码）：缺省 `functional`
+        if (config.contains("simulation_mode") && config["simulation_mode"].is_string())
+            ctx.simulation_mode = config["simulation_mode"].get<std::string>();
         nlohmann::json metrics = nlohmann::json::object();
         nlohmann::json sim_config = nlohmann::json::object();
         run_all_sinks(ctx, metrics, sim_config);
-        write_experiment_dir(experiment_dir, metrics, sim_config);
+        std::string write_err;
+        if (!write_experiment_dir(experiment_dir, metrics, sim_config, &write_err)) {
+            std::cerr << "[ERROR] experiment artifacts: " << write_err << "\n";
+            return 1;
+        }
         std::cout << "[INFO] Experiment artifacts written to " << experiment_dir << "\n";
     }
 

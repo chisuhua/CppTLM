@@ -93,7 +93,7 @@ declared_cells = states × events ; checked_cells = 实际解释的格数 ; hole
 | 资产 | 内容 | 为什么 |
 |---|---|---|
 | `configs/cep/user/mesh_cap_ssp.json` | `id: mesh_cap_ssp` · `source: user_defined` · states `none/read_cap/write_cap` · events `Cap/Grow/Prune`（**14 锚**，无 `architect_approval` 负担）· 9 格**全定义** · `perm = [none, read, unique]` · `basis_kind` 全 `structural` · `basis_pending` 全 `false` | `Cap/Grow/Prune` 是**权限转移**语义（`event_alphabet.hh:16,49-52`，无 canonical flow）⇒ 不是任何已知缓存协议的改名件 ⇒ `source: user_defined`（定义 = 用户自创、**无外部来源**）成立 |
-| `configs/cep_e2e_instances.json` | `{"instances":[{id: mesh_cap, family: "user-defined", protocol_version: "user:mesh_cap_ssp", adapter: "cohif_noc"}]}` | `[IAG-09]` 要求三方一致；`[IAG-10]` 要求该 SSP 自述 `source: user_defined`。⛔ 不动 ArchForge 派生的 `protocol_instances.json` |
+| `configs/cep_instances/e2e.json` | `{"instances":[{id: mesh_cap, family: "user-defined", protocol_version: "user:mesh_cap_ssp", adapter: "cohif_noc"}]}` | `[IAG-09]` 要求三方一致；`[IAG-10]` 要求该 SSP 自述 `source: user_defined`。⛔ 不动 ArchForge 派生的 `protocol_instances.json`。⚠️ **为什么落子目录而不是 `configs/cep_e2e_instances.json`**：C6 对账闸把**根级 `configs/cep_*.json` 全量**当作「拓扑 config 清单」逐条跑装配闸 ⇒ 实例声明源放在根级会被它当成拓扑去校验（必红）；子目录既避开该口径，又与 `configs/cep/{std,user}/` 的目录形态同构 |
 | `configs/cep_templates/ssp_e2e_mesh.template.json` | 6 模块骨架（`tg` / `w` / `home` / `nic_a` / `nic_b` / `fabric`）+ 1 slot `{bridge: cohif_noc, instance: mesh_cap, modules: [w, home]}` · `ssp_capable_modules: []`（骨架里**没有**吃 `ssp_id` 的模块）| 桥挂载目标只能是覆写了 `attach_protocol_bridge` 的模块（`StubCacheEndpointTLM` / `CohIfResponderTLM`）；`w` / `home` 两者都满足 |
 | `configs/cep_ssp_e2e.json` + `.provenance.json` | 生成物（入库）| 供 `--verify-committed` 与 C6 对账；`provenance` 的 `ssp_file` 指 `configs/cep/user/mesh_cap_ssp.json` |
 
