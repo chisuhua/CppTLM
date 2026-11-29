@@ -30516,3 +30516,36 @@ objective `obj-cep-ssp-driven-pipeline` §4.4 + §4.0 + §6 必达-6/7/8 · Entr
 **⑥ 与实际改动面**：`docs/adr/ADR-CEP-24-*.md`（+1 SU）· `.rddf/reviews/cep-ssp-runtime-consumption-ruling.md`（新增）· 本 Entry ⇒ **零代码 / 零 spec / 零闸脚本改动** · `artifact_count` 不变。
 
 **⑦ 关联**：objective `obj-cep-ssp-driven-pipeline`（用户裁决 ③ = L3 当前未被采纳的实证 · 三 change 全部归档 · 档 0）· `SYN-D2`（`.rddf/reviews/cep-ssp-pipeline-rulings.md`）· `ADR-CEP-20` 决策 6 · `ADR-CEP-06`（F6 ② 的 owner，由 `ADR-CEP-24:101` 推导）· `ADR-CEP-25`（F1 追加面的归属）· Entry **#569**（三 change 归档收口）· Entry **#570**（improvement 状态行回填）。
+
+### Entry #572 — 2026-11-30 [builder](**F6 作用域用户裁决 = (b)** —— SSP 运行期消费扩到 user-defined 生产路径 · 实施**未**启动 · 三项前置未完成)
+
+**① 裁决内容（用户，2026-11-30）**：`ADR-CEP-24` SU 第八则 ③ 的 **F6 ① 作用域** = **(b) 扩到 user-defined 生产路径**
+—— 把 `SYN-D2` 的受限形态（状态迁移面 SSP 驱动 / 入站映射须显式 `event_map` / 出站协议中立固定策略）**真的接上生产**：
+引擎由注入的 `ssp_doc + event_map` 驱动，`event_map` 从锚表读、经装配方注入。⛔ 不扩到既有 6 协议（(c)）；⛔ 不删手写面（(e)）。
+
+**② 同时裁决「暂不推送」**：`a9e90d1a`（台账 Entry #571）/ `414faa8e`（ADR SU 八则 + 审稿报告）/ `8ee70645`（冻结清单）
+**留在本地**，等后续一起推。⇒ 台账记在案，⛔ 不视为已同步远端。
+
+**③ 落点**：objective `obj-cep-ssp-driven-pipeline` **新增 §4.5**（下一跳 SYN-4 候选）—— 含「前置事实（实测）· 架构边界
+（L1/L2/L3 + L2 ⇏ L3）· 本裁决 · 触发的三件事 · 边界（⛔ 不自动升档 / 实施硬门）」。
+
+**④ ⛔ 本裁决**只定作用域**，三件前置**均未完成** ⇒ 实施**不得**启动**：
+
+| # | 事项 | 归属 | 状态 |
+|---|---|---|---|
+| 1 | **F6 ②** 的三条护栏问题落为**准入条件**（无静默路径 / 违例码族 + 归口 / `可判性 × 档位` 正交）| architect（ADR-CEP-24 后续 SU + oracle→critic）| ⬜ 未启动 |
+| 2 | 「实验判定面须给出『不可判』取值」的 **owner SU**（`ADR-CEP-06`，由 `ADR-CEP-24:101` 推导）| architect（五步链）| ⬜ 未启动 |
+| 3 | `event_map` 逐条转写（MESIF `E-3`/`E-4` 类 glue 不可推导）+ 「哪个模块类型接受 `ssp_id` / `event_map_ref`」形态选择 | planner 立项 → builder 实施 | ⬜ 未启动 |
+
+**⑤ 边界（⛔ 不得越读）**
+
+① `ADR-CEP-24` 的 **决策 6.2 未改**（**F7** 仍挂：6.2 的「逐格相等」对**无手写孪生件**的 SSP 永不成立）；
+② **档位不变** —— L3 落地也**不自动**升档（档 2 的证据仍需「不变量观测面」，另裁）；③ ⛔ 不宣称「引擎开箱可用」；
+④ ⛔ **不得**再以「子项 1.2 要求可执行」为由推进 L3（该路已由 SU 第八则 ① 封闭）；⑤ 实施**硬门** = ④ 的 1 / 2 **均落地**。
+
+**⑥ 本轮改动面（零代码 / 零冻结面）**：`obj-cep-ssp-driven-pipeline.md`（+ §4.5）+ 本 Entry ⇒ 冻结件 **105 不变**、
+`globs` **26 不变**（⛔ 不触五步链）· ADR 未改（⛔ 不产生新 hash 变更）。
+
+**⑦ 关联**：`ADR-CEP-24` SU 第八则（`.rddf/reviews/cep-ssp-runtime-consumption-ruling.md` · Entry **#571**）·
+`SYN-D2`（`.rddf/reviews/cep-ssp-pipeline-rulings.md`）· `ADR-CEP-06`（F6 ② owner）· `ADR-CEP-20` 决策 6（档位）·
+objective §4.4（SYN-3 归档 · 档 0）· Entry **#569** / **#570**。
