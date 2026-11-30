@@ -64,3 +64,4 @@
 | [cep-ssp-batch2](improvements/cep-ssp-batch2.md) | P1 | 批 1 的 `cep-ssp-declaration.md:57`（⑦⑧⑨⑩）+ `ADR-CEP-24` 决策 6 | 2026-11-26 |
 | [cep-ssp-config-surface](improvements/cep-ssp-config-surface.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.3（SYN-1）· architect 裁决 `SYN-D1`（v2）· metis 1 轮 | 2026-11-28 |
 | [cep-ssp-e2e-demo](improvements/cep-ssp-e2e-demo.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.4（SYN-3）· 用户 3 项裁决（2026-11-29）· metis 1 轮 15 条 | 2026-11-29 |
+| [cep-ssp-l3-wiring](improvements/cep-ssp-l3-wiring.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4 · 前置 3）· 用户 2 项裁决（2026-11-30：F6 作用域 (b) + 形态 = `SspDrivenProtocolEngine` 自身）· metis 1 轮 16 条（⇒ **拆 S1/S2**：本单元 = S1 机制侧 · **零冻结面**；S2 = `cep-ssp-l3-judgeability` 待立项）| 2026-11-30 |

@@ -2,16 +2,19 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-11-28T17:50:59.107123+00:00",
+  "planner_complete_at": "2026-11-30T08:40:00.000000+00:00",
   "current_sprint": "sprint-2026-11",
   "proposals_ready": [
-    "cep-ssp-e2e-demo"
+    "cep-ssp-l3-wiring"
   ],
   "proposals_approved_count": 1,
   "features_active": [],
   "awaiting_builder": [
-    "add-cep-ssp-e2e-demo"
+    "add-cep-ssp-l3-wiring"
   ],
   "recommended_route": "complex",
-  "active_objectives": []
+  "active_objectives": [
+    "obj-cep-ssp-driven-pipeline"
+  ],
+  "note": "2026-11-30：SYN-4（SYN-4 = SSP 运行期消费 L3）立项 —— improvement `cep-ssp-l3-wiring` 已落盘（7 段 + metis 1 轮 16 条逐条处置）。经 metis 建议**拆 S1/S2**：S1 = 本单元（准入 + param 声明 + 装配方注入 + 出口计数 + 载体 + 一条命令 · **零冻结面变更**）· S2 = `cep-ssp-l3-judgeability`（产物层 `judgeability` 三载体 + 冻结面五步链 + spec 增量 + 文档 · **待 S1 归档后立项**）。⚠️ 前置事实：objective §4.5 ⑤ 的**硬门已解除**（Entry #575 + #573 两项架构裁决均落地）；⚠️ 边界：S1 收口时 **⛔ 不得宣称「L3 已达成」**（per `ADR-CEP-24` SU#9 三条准入条件，V-24-19 的产物面部分在 S2）· **⛔ 不升档**（档 0）· ⛔ 不解决 F7 与 `SYN-D2b`（均 architect 待裁）。⛔ 原 `proposals_ready` / `awaiting_builder` 中的 `cep-ssp-e2e-demo` 已随其归档（Entry #569）而失效 ⇒ 本次替换。"
 }

@@ -30648,3 +30648,51 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 
 **⑦ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5 ④⑤（硬门 = ④ 的 1/2）· `ADR-CEP-24` SU 第八则（F6 ② 的问题清单 · L1/L2/L3 判据）· `ADR-CEP-06` SU#13（判定面「不可判」取值 · `:1152` 委派）· `ADR-CEP-20` 决策 6（档位阶梯 + 声明义务）· Entry **#571**（SU 八则）/ **#572**（F6 ① 裁决）/ **#573**（`ADR-CEP-06` SU#13）/ **#574**（推送事实登记）。
 
+### Entry #576 — 2026-11-30 [planner](**SYN-4 立项（S1）** —— `cep-ssp-l3-wiring` improvement（7 段 + metis 1 轮 16 条处置）· SSP 运行期消费 L3 的**机制侧**最小闭环 · **零冻结面变更**)
+
+**① 主题**：objective `obj-cep-ssp-driven-pipeline` §4.5 的**下一跳 SYN-4**（SSP 运行期消费 L3）立项。⛔ 前置硬门**已解除**（④ 的 1 = Entry **#575**「`ADR-CEP-24` SU#9 三条准入条件」· 2 = Entry **#573**「`ADR-CEP-06` SU#13 判定面『不可判』取值」）⇒ 本 Entry 落 §4.5 ④ **item 3**（`event_map` 逐条转写 + 「哪个模块类型接受 `ssp_id` / `event_map_ref`」的形态选择）。
+
+**② 用户 2 项裁决（2026-11-30 · 本轮）**
+
+| # | 裁决 | 落点 |
+|---|---|---|
+| 1 | **形态 = `SspDrivenProtocolEngine` 自身**接受 `params.ssp_id` / `params.event_map_ref`（⛔ 不新建模块类型 · ⛔ 不让 `StubCacheEndpointTLM` 内嵌引擎）| improvement T4.0 / T4.1 · 与既有 6 引擎同型（`include/chstream_register.hh:127-169`）⇒ **零新模块类型** |
+| 2 | **F6 ① 作用域 = (b) 扩到 user-defined 生产路径**（承 Entry **#572**，本轮只确认形态不重裁作用域）| improvement T4.1 的**注入触发条件** = 桥实例 user-defined **且** `protocol_version == user:<ssp-id>` **且** 引擎 `params.ssp_id` 一致 |
+
+**③ 本仓实测（2026-11-30 勘察 · 13 条 · 摘 6 条）**
+
+① `configs/cep_ssp_soc_minimal.json` **已是 L3 形态**（2 × `SspDrivenProtocolEngine` + `params.ssp_id` + `params.event_map_ref`），但 `cpptlm_sim configs/cep_ssp_soc_minimal.json --cycles 5` **rc=0** ⇒ ⛔ 不是因为接线对，而是**参数被静默忽略** ② `SspDrivenProtocolEngine` **不在** `include/core/param_admission.hh` 准入表 ⇒ `include/core/sim_object.hh:521-522` 提前 return ⇒ 未知键检查**整体不生效** ③ `set_ssp_tables()` 全仓**生产调用方 = 0** ④ `include/tlm/cep/ssp_event_maps.json` 的 `maps: {}` ⇒ 注入必 `SSPENG-01` ⑤ `ssps_doc` 是 `src/core/module_factory.cc:218-246` 的**块内局部变量** ⇒ 桥绑定步（`:1047-1142`）**拿不到**；且 `DeclaredInstance`（`include/tlm/cep/channel_dependency_graph.hh:229-245`）**不解析** `protocol_version` ⑥ `cep_e2e` sink 谓词（`include/tlm/cep/e2e_metrics.hh:138`）= `has_driver && has_responder && user_defined_bound` ⇒ 载体若只列 2 个引擎 ⇒ sink 走 `absent` ⇒ 产物层判定面永不产出
+
+**④ 处置（metis 1 轮 · planner 固定审查者 · 16 条逐条处置）**
+
+| metis 条 | 处置 | 落点 |
+|---|---|---|
+| P0 ×5（注入点事实基础不成立 / 触发条件应按桥实例而非 `params` 非空 / 准入连带面未写成 AC / 载体必须满足 sink 谓词 / `internal_errors_` 族计数与 `ADR-CEP-24` AC-2「⛔ 不得为不可达分支配族计数」冲突且反向 fixture 不可构造）| **全采纳** | T4.1（`ssps_doc` 提升函数作用域 + `DeclaredInstance` 补 `protocol_version` · **schema 零变更**）· T4.3（**不设**该族计数 ⇒ 改静态断言 + 诊断字段）· T4.4（载体改 **3 模块**：`w` + 引擎 + `home`，照 `configs/cep_chi_rnf_e2e_b.json` 同型）|
+| P1 ×6（`judgeability` 口径 / 判别力 AC / 五步链不可判 / event_map 落点 / 打包过重 / 文档面膨胀）| **全采纳** | **拆 S1/S2**（S1 = 本单元 · **零冻结面**；S2 = `cep-ssp-l3-judgeability` · 待 S1 归档后立项）· event_map 落**新免授权目录 `configs/cep_event_maps/user/`** ⇒ `include/tlm/cep/ssp_event_maps.json` **零改动** ⇒ `ADR-CEP-07A` 例外集口径**不破** · 判别力拆「单元级 + 端到端级（scratch 目录形态 · 零写盘）」· 文档改**扩** `docs/guide/cep-ssp-e2e-demo.md` 一节（⛔ 不新建 guide）|
+| P2 ×5（路径解析基准 / 路径边界 / 多引擎状态独立 / `judged` ≠ 通过 / V-24-20）| **全采纳**（`judgeability` 聚合口径随产物面归 S2）| AC「路径解析基准写死」+ AC「路径边界 fail-closed」+ AC「多引擎状态独立」+ 禁词表补「L3 已闭环 / L3 已达成」+ V-24-20 登记为人工评审项 |
+
+**⑤ 审查链**
+
+| 轮 | 审查者 | 判定 | 处置 |
+|---|---|---|---|
+| 1 | **metis**（planner 固定审查者）| 6 节材料（隐藏意图 / 歧义 / AI slop 风险 / 缺失的 AC / 边界情况 / 建议修改 16 条）| **16 条全落**（4 条 P0 · 6 条 P1 · 5 条 P2）⇒ 落 improvement 文末「metis 结论」段 |
+
+⚠️ metis 输出是**材料**不是判据；判定行落在 improvement 的「## Acceptance」（19 条可判 AC）。
+
+**⑥ 五步链（冻结面）**
+
+| 类 | 件 |
+|---|---|
+| hash 变更 | **0** |
+| 新增 / 移出 | **0 / 0** ⇒ `artifact_count` 仍 **105** · `globs` **26** 不变 |
+
+⚠️ **本 change 零冻结面变更**（S1 定位）⇒ **不触五步链**；⛔ `include/tlm/cep/protocol_instance.schema.json` 虽在冻结面 ⇒ 本 change 对它**零变更**（只改 C++ 结构与解析）。
+
+**⑦ 边界（⛔ 不得越读）**
+
+① ⛔ **S1 收口时不得宣称「L3 已达成」** —— per `ADR-CEP-24` SU#9 的三条准入条件，**V-24-19 的产物面部分在 S2**（`judgeability` 三载体 + 冻结面五步链）⇒ L3「达成」需 S1 + S2 均完成 ② ⛔ **不升档**（档 0；per `ADR-CEP-20` 决策 6，L3 落地不自动升档）③ ⛔ **不解决 F7**（`ADR-CEP-24` 决策 6.2 对无手写孪生件的 SSP 不可满足）④ ⛔ **不预判 `SYN-D2b`**（architect 待裁）⑤ ⛔ **不扩既有 6 协议**（F6 ① = (b)）· ⛔ **不删手写面** ⑥ ⛔ **零时序**（属 S2 · `ADR-CEP-25` · 待起草）⑦ ⛔ 载体**不改** SYN-2 / SYN-3 的入库交付物（`configs/cep_ssp_soc_minimal.json` / `configs/cep_ssp_e2e.json`）⇒ 新增**第三份**最小载体（3 模块）⇒ ⛔ 不造第四族拓扑
+
+**⑧ 本轮改动面（零代码 / 零 spec / 零闸脚本 / 零冻结面）**：`.rddf/improvements/cep-ssp-l3-wiring.md`（新增 · 7 段 + metis 结论段 16 条）· `.rddf/improvement-suggestions.md`（索引 +1 行）· `.rddf/state/.planner-handoff.json`（`proposals_ready` / `awaiting_builder` 重定向 + `active_objectives` +`obj-cep-ssp-driven-pipeline`；⛔ 原 `cep-ssp-e2e-demo` 随其归档失效而移除）· 本 Entry ⇒ 冻结件 **0**、`artifact_count` **105** 不变、`globs` **26** 不变。
+
+**⑨ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（下一跳 SYN-4 · ④ item 3 · ⑤ 硬门已解除）· `ADR-CEP-24` SU 第八则（L1/L2/L3 · L3 ⟹ L2 · L2 ⇏ L3）· `ADR-CEP-24` SU#9（V-24-18/19/20 三条准入条件）· `ADR-CEP-06` SU#13（run 级 `judgeability`）· `ADR-CEP-07A` SU 2026-11-26（协议名例外集 ①②③）· `ADR-CEP-12` §11（实例级权威分区）· `ADR-CEP-20` 决策 6（档位）· Entry **#571** / **#572** / **#573** / **#575**。
+
