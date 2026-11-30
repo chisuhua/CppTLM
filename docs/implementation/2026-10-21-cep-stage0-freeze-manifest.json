@@ -10,7 +10,7 @@
     "docs/adr/ADR-CEP-03-fabric-collective-plane-internals.md": "80f5c4dc1b8919655dd9f4e4de5271f09ff0d26ac1a8869cf5e8ba8f84f449a9",
     "docs/adr/ADR-CEP-04-sharer-tracker-abstraction-redesign.md": "4e58581c8ff9b21cb46a07f95fe99aecf4368b1fe7fc4f79e75bf9d5535453e3",
     "docs/adr/ADR-CEP-05-stub-cache-core-interface.md": "42b3673d62e60351c3138079587b9e10f4780bc1bdaede1803f4f23dd650f2a8",
-    "docs/adr/ADR-CEP-06-experiment-protocol.md": "49a2f31a36af1f8cf168343f8ad6695d7302f88190d48c00a648bfceee302c98",
+    "docs/adr/ADR-CEP-06-experiment-protocol.md": "ed2da0dd5ae7ae0298d3db763e582dc67964826294b3e9590933ecdaa51d05c0",
     "docs/adr/ADR-CEP-07-simulation-and-integration-semantics.md": "b249ca318298dce2268dd1886f21347f358f105602f8f7ba03cf25cfddcb4aa3",
     "docs/adr/ADR-CEP-07A-06bis-artifact-disposition.md": "57316c5625c85240c7f2a132b006295718b895b586e47d8e2bbadeecde8664c9",
     "docs/adr/ADR-CEP-08-ordering-point-portability.md": "53266fc901a451b7b53033b865534ed7521f5c1db56d0bce2d682617e1b88045",
@@ -107,10 +107,10 @@
     "tools/render_report.py": "10399fed7a991e0b40f7ba84bb49cd27447af00baf9ccf45f372fdb455515850",
     "tools/run_sweep.py": "e085081f0313de7a747b0062257f2b4a23cc7cbdc76fccd8e61f4993e12c3114"
   },
-  "authorized_by": "Entry #571",
+  "authorized_by": "Entry #573",
   "exclusions": [],
   "frozen_at": "2026-11-30",
-  "frozen_at_commit": "414faa8ea7ea604598ed7fc5fe42bff72d18613b",
+  "frozen_at_commit": "86fe8e31e508001c7c92f597aaafeb1d72b9495e",
   "globs": [
     "docs/adr/ADR-CEP-*.md",
     "docs/architecture/07-coherence-exploration-platform.md",
