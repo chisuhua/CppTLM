@@ -30549,3 +30549,39 @@ objective `obj-cep-ssp-driven-pipeline` §4.4 + §4.0 + §6 必达-6/7/8 · Entr
 **⑦ 关联**：`ADR-CEP-24` SU 第八则（`.rddf/reviews/cep-ssp-runtime-consumption-ruling.md` · Entry **#571**）·
 `SYN-D2`（`.rddf/reviews/cep-ssp-pipeline-rulings.md`）· `ADR-CEP-06`（F6 ② owner）· `ADR-CEP-20` 决策 6（档位）·
 objective §4.4（SYN-3 归档 · 档 0）· Entry **#569** / **#570**。
+
+### Entry #573 — 2026-11-30 [architect](**`ADR-CEP-06` SU#13** —— 判定面「语义不可判」取值 · 五步链 hash 变更 1)
+
+**① 主题**：objective `obj-cep-ssp-driven-pipeline` §4.5 ④ item 2（「实验判定面须给出『不可判』取值」的 owner SU）。判定面只有「未采集」（`not-collected`）一种「不能下结论」；运行期 SSP 洞命中（语义不可判）不计入违例类 ⇒ 两违例类实测 0 时会渲染「✓ 通过」。本则补 run 级 `judgeability`（`judged` | `undecidable`），并把三处判据输出面（`render_report` / `run_sweep` / `ab_compare`）与主 spec 同批对齐。
+
+**② 本则裁了什么 / 登记了什么**
+
+| 类 | 内容 |
+|---|---|
+| **决策** | ① 两个「不能下结论」原因必须可区分（`not-collected` ⇒ 补采集链路；`undecidable` ⇒ 改 SSP/引擎）；② run 级 `judgeability` 值域恰两值、进 `properties` 不进 `required`；③ 三态只加一条触发条件（`undecidable` ⇒ ⚪），优先级 `violation > not-applicable > pass`；④ 旧产物不追溯**仅限无 SSP 判别子**，含判别子必写（不分产出时点） |
+| **登记（已接受缺口）** | 台账 7 字段集受冻结、无 reason 字段 ⇒ `undecidable` 与 `not-collected` 在**台账层仍同形**；非 SSP 产出方无机器判别子；V-24-11 只闭「实验判定面」半支 |
+| **不做** | `可判性 × 档位` 正交准入 / 违例码族 / 三条静默路径 → `ADR-CEP-24` F6②；L3 作用域 → objective §4.5 |
+
+**③ 审查链（4 次调用 · 预算内）**
+
+| 轮 | 审查者 | 判定 | 处置 |
+|---|---|---|---|
+| 1 | oracle 审稿 | **REJECT**（10 findings，方向认可） | 三载体 / 主 spec / `judged` 语义 / 判别子必写 / 持久面 / V-24-11 / 复合态 / 档位措辞 / 空等价 / 引用 全改 |
+| 2 | oracle 复审（只验闭合） | **REJECT**（仅 2 残余） | B1 原因标识范围收窄；B2 `ssp_violations` 等式限定「洞命中」；按最小修法逐字落定，未开第 3 轮（预算 1+1） |
+| 3 | critic（`arch` 档） | **REJECT**（1 BLOCKER + 2 SF + 2 NIT） | BLOCKER：旧产物豁免 vs SSP 判别子必写 → 豁免限定为「无判别子」；SF1 台账层同形登记为已接受缺口；SF2 归因 id 改 pending |
+| 4 | critic 复审 | **APPROVE** · `mergeable: yes` · `scope_exceeded: false` | BLOCKER closed，无新 BLOCKER |
+
+审稿报告：`.rddf/reviews/cep-06-verdict-undecidable-ruling.md`。
+
+**④ 五步链（冻结面：`docs/adr/ADR-CEP-*.md` 命中 `FROZEN_GLOBS`）**
+
+| 类 | 件 |
+|---|---|
+| **hash 变更 1** | `docs/adr/ADR-CEP-06-experiment-protocol.md`（**纯 append**：`+100 / -0`；§1~§9 与前十二则逐字未动） |
+| 新增 / 移出 | **0 / 0** ⇒ `artifact_count` 仍 **105** · `globs` **26 不变** |
+
+**⑤ 边界（⛔ 不得越读）**：本则**不裁** L3 作用域 / `可判性 × 档位` 正交准入 / 违例码族 / 三条静默路径；⛔ 不改 `ADR-CEP-20` 决策 6；⛔ 不改决策 1~5 与顶层 Verification；⛔ 不宣称 V-24-11 全闭；⛔ 不解除 objective §4.5 ④ 实施硬门（F6② 仍未启动）。
+
+**⑥ 改动面**：`docs/adr/ADR-CEP-06-experiment-protocol.md`（+1 SU）· `.rddf/reviews/cep-06-verdict-undecidable-ruling.md`（新增）· 本 Entry ⇒ **零代码 / 零 spec / 零闸脚本改动**（主 spec / schema / tools / fixture 的改动属**后续实施批**，不是本 SU 的交付）。
+
+**⑦ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5 ④ item 2 · `ADR-CEP-24` SU 第八则（`.rddf/reviews/cep-ssp-runtime-consumption-ruling.md`）· `ADR-CEP-24:101` / `:140` / `:226` · `ADR-CEP-20` 决策 6 · Entry **#571** / **#572**。
