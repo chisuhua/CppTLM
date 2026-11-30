@@ -65,3 +65,4 @@
 | [cep-ssp-config-surface](improvements/cep-ssp-config-surface.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.3（SYN-1）· architect 裁决 `SYN-D1`（v2）· metis 1 轮 | 2026-11-28 |
 | [cep-ssp-e2e-demo](improvements/cep-ssp-e2e-demo.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.4（SYN-3）· 用户 3 项裁决（2026-11-29）· metis 1 轮 15 条 | 2026-11-29 |
 | [cep-ssp-l3-wiring](improvements/cep-ssp-l3-wiring.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4 · 前置 3）· 用户 2 项裁决（2026-11-30：F6 作用域 (b) + 形态 = `SspDrivenProtocolEngine` 自身）· metis 1 轮 16 条（⇒ **拆 S1/S2**：本单元 = S1 机制侧 · **零冻结面**；S2 = `cep-ssp-l3-judgeability` 待立项）| 2026-11-30 |
+| [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4 的 **S2**）· S1 已归档（Entry #577）· 架构裁决 Entry #573（`ADR-CEP-06` SU#13 判定面）+ #575（`ADR-CEP-24` SU#9 V-24-19 ③ 产出侧）· metis 1 轮（**有 6 件冻结面 ⇒ 两条五步链**；含 F4 形态活缺陷同批修 + S1 遗留台账 orphan 闭合）| 2026-11-30 |

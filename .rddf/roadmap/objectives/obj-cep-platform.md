@@ -30732,3 +30732,43 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **⑧ 本轮改动面**：`openspec/changes/archive/2026-11-30-cep-ssp-l3-wiring/`（移动）· `openspec/specs/cep-ssp-runtime/spec.md`（+2 requirements）· `include/tlm/cep/ssp_driven_protocol_engine.hh` · `include/core/param_admission.hh` · `include/tlm/cep/channel_dependency_graph.hh` · `src/core/module_factory.cc` · `include/tlm/cep/e2e_metrics.hh` 外 11 件 + 7 新件 · 冻结件 **1**（hash 变更 1）· `artifact_count` **105** 不变 · `globs` **26** 不变。
 
 **⑨ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#576**（立项）· `ADR-CEP-24` SU 第八则 / SU#9 · `ADR-CEP-06` SU#13 · `ADR-CEP-07A` SU 2026-11-26 · `ADR-CEP-20` 决策 6 · `.rddf/reviews/` 无独立审稿（本 change 未触发 critic —— 零公开 API / 零序列化格式变更；验收由 verifier 逐条取证）。
+
+### Entry #578 — 2026-12-01 [planner](**SYN-4 S2 立项** —— `cep-ssp-l3-judgeability`（判定面三载体 · **7 件冻结面**）· metis 1 轮 24 条（**推翻初稿 5 条**）· 预登记实施期/归档期两条 `--update` 范围)
+
+**① 主题**：objective `obj-cep-ssp-driven-pipeline` §4.5 的 SYN-4 **S2**（产物层判定面上抛）立项。S1 = `cep-ssp-l3-wiring` 已归档（Entry **#577**）⇒ 引擎侧四类出口 + 洞命中唯一族已就位；S2 交付「**判据能从产物层读出来**」。立项产物 = `.rddf/improvements/cep-ssp-l3-judgeability.md`（9 段 · 10 个任务 · **27 条可机判 AC** · 设计决策 D-1~D-6）。
+
+**② 用户给定范围（本轮）**：`judgeability` 三载体 = `include/tlm/cep/e2e_metrics.hh` + `experimental/metrics.schema.json` + `tools/{render_report,run_sweep,ab_compare}.py` 三态；+ `openspec/specs/cep-ssp-runtime` 增量；+ 五步链。
+
+**③ 契约来源（两条已签发 ADR，⛔ 不可改）**
+
+| 依据 | 要求 |
+|---|---|
+| `ADR-CEP-06` **SU#13**（Entry **#573**） | run 级 `judgeability` ∈ {`judged`,`undecidable`}（恰两值）；进 `properties` ⛔ 不进 `required`；含 SSP 判别子（`ssp_id`/`ssp_violations`/`ssp_judgeable`）⇒ **必写**（缺失/越界 ⇒ 判红，⛔ 回落 pass）；旧产物豁免**仅限无判别子**；`ssp_judgeable==false ⇒ undecidable`（单向，⛔ 不得用 `true` 反推 `judged`）；三态加 `undecidable` ⇒ ⚪ 且原因须**可机判**；⛔ 不进 `_not_collected` |
+| `ADR-CEP-24` **SU#9**（Entry **#575**） | **V-24-18**：未注入 / 空事件序列 ⇒ **不计** undecidable；整条 flow 未声明 ⇒ **计** undecidable 且 ⛔ 不得判红。**V-24-19** ②：洞命中 ⇒ `undecidable`（**搬运**解释器既有 `judgeable` 比特）；③ **产出侧**四键（`e2e_metrics.hh` 当前**未写任一**）|
+
+**④ 起草期核出的 3 条实质发现（非文档问题）**
+
+| # | 发现 | 处置 |
+|---|---|---|
+| 1 | ⭐ `scripts/test/cep_e2e_reconcile_check.sh` **当前 rc=1**：`experimental/run-2026-11-30-ssp-l3/metrics.json` 已入库但台账无条目（**S1 遗留 orphan**）| S2 必须重生成该证据（sink 输出变化）⇒ 同批补 `test/cep_e2e_runs.jsonl` 条目 + `test/cep_e2e_run_tiers.json` 档 0 登记 ⇒ 闸重新绿 |
+| 2 | ⭐ `tools/run_sweep.py:79-81` 与 `tools/ab_compare.py:68-70` 仍 `if dv=="not-collected": return problems` ⇒ `dv=not-collected ∧ mv=5` **漏报**（F4 形态活缺陷）；两份各有 `if not _na:` 跳过；`ab_compare.py:278` **无条件**打印「✓ … 一致性闸门通过」| `SU#13` §①2 明文要求与 `judgeability` **同批修** ⇒ 写成 AC-10（三处短路除净）|
+| 3 | ⭐ `scripts/cep/ssp_l3_run.sh`（`:12` / `:106-107` / `:114` / `:188`）与 `include/tlm/cep/e2e_metrics.hh`（`:15` / `:56`）与 `docs/guide/cep-ssp-e2e-demo.md`（`:143` / `:159`）在 S1 之后含**假陈述**（「运行期无 SSP 消费」「⛔ 不得写 judgeability」）| 写成 T5.8 的 7 处清扫清单（⚠️ `test/test_cep_experiment_sink.cc` 与 `scripts/test/cep_ssp_e2e_check.sh:94` **明确不改** —— 它们断言的是**无引擎** fixture，scope 条件化后仍绿）|
+
+**⑤ 冻结面 = 7 件（⚠️ 比立项初判 6 件多 1 件 · metis 歧义 #6）**
+
+| 件 | 时机 |
+|---|---|
+| `experimental/metrics.schema.json` + `tools/render_report.py` + `tools/run_sweep.py` + `tools/ab_compare.py` | **实施期**（commit #1）|
+| `openspec/specs/cep-ssp-runtime/spec.md`（ADDED）+ `openspec/specs/cep-core-contracts/spec.md`（IC3 场景 MODIFIED）+ **`openspec/specs/cep-ssp-e2e-demo/spec.md`**（`verification_scope` SHALL 条件化 MODIFIED）| **归档期**（commit #2）|
+
+⚠️ **第 7 件的由来**：`cep-ssp-e2e-demo/spec.md:29` 的 SHALL 要求 `verification_scope`「明示『运行期无 SSP 消费者』」—— 对**有引擎**的 run 与本 change 的新事实**直接互斥** ⇒ 必须同批条件化（⛔ 不可留待日后，`ADR-CEP-06:342` 的漂移纪律）。
+
+**⑥ 五步链（授权范围预登记 · ⛔ 本 Entry 不授权实施）**：依据「`--update` 只需一个存在的 Entry id，且**修改**冻结件不需要逐路径声明行（只有移出/排除才需要）」⇒ **1 个授权 Entry** 覆盖 7 件修改；但 **`--update` 必须跑 2 次**（① 实施期产物 commit 之后 ⇒ 冻结闸在 verifier 验证时能绿；② 归档期 spec 合并 commit 之后 ⇒ spec 入集），两次清单**各自单独** commit、各跑一次无参复验（⛔ 台账与清单不得合并提交）。另加 **spec↔实现一致性闸**（tools 支持 `undecidable` ⇔ 三个 main spec 含对应分支）把「同批」做成可机判。
+
+**⑦ metis 1 轮（24 条逐条处置，**5 条推翻初稿**）**：#1 写键条件从「sink 谓词」改为「participating engine 非空（`ready()` ∧ `ssp_id ∈ user:<id>`）」· #2 `verification_scope` **条件化**（⛔ 不得全局改写，否则零字节漂移与无引擎声明同时破）· #6 两条完整五步链 ⇒ **1 Entry + 2 次 `--update`** + 新增一致性闸 · #7 `ssp_id` 多值 ⇒ **不写该键**（⛔ 不用逗号串）· #8 `ssp_exit_classes` 从「新契约」**降级为诊断字段**（⛔ metric / ⛔ required / ⛔ `_not_collected`）+ `ssp_internal_error` 登记「本次不做」。另 #3 要求**先实测** 11-30 的四出口计数（映射件只声明 `request`/`writeback` ⇒ 大概率 `flow_undeclared>0` ⇒ 默认入库形态就是 `undecidable`）⇒ 写成 T5.0 前置勘察 + 决策树。
+
+**⑧ 边界（⛔ 不得越读）**：① ⛔ **不宣称「L3 已达成」** —— `ADR-CEP-24` SU#9 的 V-24-20 ②③ 是**文档层人工评审**项（无机器闸）⇒ 本 change 只闭合 V-24-18/19 的**机器面** ② ⛔ 不升档 ③ ⛔ 不改 F7 / `SYN-D2b` ④ ⛔ 零时序 ⑤ ⛔ 不扩既有 6 协议 ⑥ `tools/recommend.py` 不读 `judgeability`（非 ADR 点名面）⇒ 登记 backlog。
+
+**⑨ 顺带修复（诚实记录）**：Entry **#577** 那轮「S1 状态回填」在 `obj-cep-ssp-driven-pipeline.md` §4.5 ④ 表里**误删**了 item 3 行（commit message 写「→ S1 已归档」但 diff 是整行删除）⇒ 本 Entry 恢复该行并补 S1/S2 两段状态。
+
+**⑩ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#576**（S1 立项）/ **#577**（S1 归档）· `ADR-CEP-06` SU#13 · `ADR-CEP-24` SU#9 · metis 1 轮（处置见 improvement 的「metis 结论」段）。
