@@ -38,7 +38,7 @@ MODE=""
 OUT="$EVIDENCE"
 CYCLES=300
 case "${1:-}" in
-    --run|--verify-committed|--reproduce) MODE="${1#--}"; shift ;;
+    --run|--verify-committed|--reproduce|--delta-ssp) MODE="${1#--}"; shift ;;
     *) sed -n '2,20p' "$0"; exit 2 ;;
 esac
 while [[ $# -gt 0 ]]; do
@@ -181,5 +181,84 @@ case "$MODE" in
     done
     assert_l3 ""
     echo "✓ --reproduce 通过（两件产物字节相同）"
+    ;;
+
+  # ── AC-13：端到端判别力（改 SSP 一格 ⇒ 端到端行为随之变化）────────────────
+  #
+  # ⚠️ 产物层**没有** SSP 状态可观测量（那正是 S2 `judgeability` 要补的面）⇒
+  #    本模式用**两个可判形态**证明「SSP 是被端到端读取的，不是缓存/陈旧副本」：
+  #      ① 合法改一格 ⇒ 注入仍成立（仿真 rc=0）⇒ 说明**新的**声明被读到并接受；
+  #      ② 改到非法（事件名与映射件对不上）⇒ **装配期红** ⇒ 说明**同一个**声明
+  #         确实走到了注入点（⛔ 不是被静默忽略）。
+  #    语义层面的终态差异由 `[cep][ssp][l3]` 的「判别力：两份 SSP 仅一格不同」用例断言。
+  delta-ssp)
+    base="$(mktemp -d "${TMPDIR:-/tmp/opencode}/ssp-l3-delta.XXXXXX")"
+    trap 'rm -rf "$base"' EXIT
+    # `cep.ssps` 指向目录 ⇒ 声明面必须含非空的 `std/`（SSPCFG-01）⇒ 一并拷入
+    python3 - "$base" <<'PY'
+import json, os, shutil, sys
+base = sys.argv[1]
+root = os.path.join(base, "cep_delta")
+os.makedirs(os.path.join(root, "std"), exist_ok=True)
+os.makedirs(os.path.join(root, "user"), exist_ok=True)
+for f in os.listdir("configs/cep/std"):
+    if f.endswith(".json"):
+        shutil.copy(os.path.join("configs/cep/std", f), os.path.join(root, "std", f))
+src = json.load(open("configs/cep/user/mesh_cap_ssp.json", encoding="utf-8"))
+# ⓵ 合法改一格：transition[0][0] `read_cap` → `write_cap`（语义确实不同）
+ok = json.loads(json.dumps(src))
+assert ok["ssps"][0]["transition"][0][0] == "read_cap"
+ok["ssps"][0]["transition"][0][0] = "write_cap"
+os.makedirs(os.path.join(base, "ok"), exist_ok=True)
+json.dump(ok, open(os.path.join(base, "ok", "mesh_cap_ssp.json"), "w", encoding="utf-8"),
+          ensure_ascii=False, indent=2)
+# ⓶ 非法改：事件名改掉 ⇒ 映射件仍引用旧名 ⇒ 注入必 `SSPENG-03` ⇒ 装配期红
+bad = json.loads(json.dumps(src))
+bad["ssps"][0]["events"][0]["name"] = "CapX"
+os.makedirs(os.path.join(base, "bad"), exist_ok=True)
+json.dump(bad, open(os.path.join(base, "bad", "mesh_cap_ssp.json"), "w", encoding="utf-8"),
+          ensure_ascii=False, indent=2)
+PY
+
+    # 两套 scratch 声明面：只把被改的那份放进 `user/`，其余（std/）共享同一份拷贝
+    for case in ok bad; do
+        rm -rf "$base/$case/cep_delta"
+        cp -a "$base/cep_delta" "$base/$case/cep_delta" 2>/dev/null || true
+        cp "$base/$case/mesh_cap_ssp.json" "$base/$case/cep_delta/user/mesh_cap_ssp.json"
+        # 生成 scratch 拓扑，再补 `cep.ssps` 指向 scratch 声明面（生成器的 fillable 不含该键）
+        python3 "$GEN" --template "$TPL" --ssp-file "$base/$case/mesh_cap_ssp.json" \
+            --instance "$INST" --out "$base/$case/topo.json" >/dev/null
+        python3 - "$base/$case" <<'PY'
+import json, sys
+d = sys.argv[1]
+t = json.load(open(f"{d}/topo.json", encoding="utf-8"))
+t.setdefault("cep", {})["ssps"] = f"{d}/cep_delta"
+json.dump(t, open(f"{d}/topo.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+PY
+    done
+
+    # ⓵ 合法改一格 ⇒ 注入成立（仿真 rc=0）
+    if "$SIM" "$base/ok/topo.json" --cycles "$CYCLES" --experiment-dir "$base/ok/exp" >/dev/null 2>&1; then
+        echo "  ✓ 判别力①：改一格（合法）⇒ 注入仍成立（新的声明被端到端读到并接受）"
+    else
+        echo "✗ [SSPL3-05] 判别力①失败：合法改一格后装配/仿真变红（说明声明未被正确读取）" >&2
+        exit 1
+    fi
+
+    # ⓶ 改到非法 ⇒ 装配期红（证明同一份声明确实走到注入点）
+    bad_out="$("$SIM" "$base/bad/topo.json" --cycles 1 --experiment-dir "$base/bad/exp" 2>&1 || true)"
+    if printf '%s' "$bad_out" | grep -q 'SSPENG-03'; then
+        echo "  ✓ 判别力②：改到非法 ⇒ 装配期红且命中固定红因签名 SSPENG-03"
+    else
+        echo "✗ [SSPL3-05] 判别力②失败：非法 SSP 未按 SSPENG-03 判红（声明可能被静默忽略）" >&2
+        printf '%s\n' "$bad_out" | tail -5 >&2
+        exit 1
+    fi
+
+    # 终态差异（语义层）由 `[cep][ssp][l3]` 的「判别力：两份 SSP 仅一格不同」用例断言
+    "$BIN" "[cep][ssp][l3]" >/dev/null 2>&1 || {
+        echo "✗ [SSPL3-01] [cep][ssp][l3] 用例有红（含判别力终态断言）" >&2; exit 1; }
+    echo "  ✓ 判别力③：终态差异由单元级用例断言（仅一格不同 ⇒ state_of 必变）"
+    echo "✓ --delta-ssp 通过（端到端判别力成立 · 全程 scratch · 零写盘）"
     ;;
 esac

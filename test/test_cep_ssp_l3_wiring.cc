@@ -125,6 +125,51 @@ TEST_CASE("[cep][ssp][l3] 出口计数：未声明 flow 与洞命中**不混计*
     REQUIRE(eng.state_of(0x1000) != before);   // none → read_cap
 }
 
+TEST_CASE("[cep][ssp][l3] 多引擎状态独立（共享同一 ssp_id 互不影响）", "[cep][ssp][l3]") {
+    json ssp_doc, ev_doc;
+    REQUIRE(read_json("configs/cep/user/mesh_cap_ssp.json", ssp_doc));
+    REQUIRE(read_json(kUserEventMap, ev_doc));
+
+    // 两个**独立实例**共享同一 ssp_id ⇒ `state_` 是实例成员 ⇒ 互不影响。
+    tlm::cep::SspDrivenProtocolEngine a("a", nullptr), b("b", nullptr);
+    REQUIRE(a.set_ssp_tables(ssp_doc, ev_doc, kUserSspId));
+    REQUIRE(b.set_ssp_tables(ssp_doc, ev_doc, kUserSspId));
+
+    const std::string a_before = a.state_of(0x2000);
+    const std::string b_before = b.state_of(0x2000);
+    REQUIRE(a_before == b_before);      // 同为初始态
+
+    a.on_request(0x2000, tlm::cep::Perm::READ, 1);   // 只推进 a
+    REQUIRE(a.state_of(0x2000) != a_before);
+    REQUIRE(b.state_of(0x2000) == b_before);         // b 不受影响
+}
+
+TEST_CASE("[cep][ssp][l3] 判别力：两份 SSP 仅一格不同 ⇒ state_of 必变", "[cep][ssp][l3]") {
+    json doc_a, ev_doc;
+    REQUIRE(read_json("configs/cep/user/mesh_cap_ssp.json", doc_a));
+    REQUIRE(read_json(kUserEventMap, ev_doc));
+
+    json doc_b = doc_a;
+    // 只改一格：`transition[0][0]`（state=none × event=Cap）由 `read_cap` 改为 `write_cap`
+    REQUIRE(doc_a["ssps"][0]["transition"][0][0] == "read_cap");
+    doc_b["ssps"][0]["transition"][0][0] = "write_cap";
+
+    tlm::cep::SspDrivenProtocolEngine a("a", nullptr), b("b", nullptr);
+    REQUIRE(a.set_ssp_tables(doc_a, ev_doc, kUserSspId));
+    REQUIRE(b.set_ssp_tables(doc_b, ev_doc, kUserSspId));
+    a.on_request(0x3000, tlm::cep::Perm::READ, 1);
+    b.on_request(0x3000, tlm::cep::Perm::READ, 1);
+    REQUIRE(a.state_of(0x3000) == "read_cap");
+    REQUIRE(b.state_of(0x3000) == "write_cap");
+    REQUIRE(a.state_of(0x3000) != b.state_of(0x3000));
+
+    // 同文档两次 ⇒ 相同（确定性）
+    tlm::cep::SspDrivenProtocolEngine a2("a2", nullptr);
+    REQUIRE(a2.set_ssp_tables(doc_a, ev_doc, kUserSspId));
+    a2.on_request(0x3000, tlm::cep::Perm::READ, 1);
+    REQUIRE(a2.state_of(0x3000) == a.state_of(0x3000));
+}
+
 TEST_CASE("[cep][ssp][l3] 注入 fail-closed：event_map 缺该 ssp_id ⇒ 装配红", "[cep][ssp][l3]") {
     // 出厂映射源（`include/tlm/cep/ssp_event_maps.json`）的 `maps` 为空 ⇒ 无 `mesh_cap_ssp`
     // ⇒ `set_ssp_tables` 必报 `SSPENG-01` ⇒ 装配失败（⛔ 不再静默）。
