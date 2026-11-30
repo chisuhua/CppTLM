@@ -30585,3 +30585,22 @@ objective §4.4（SYN-3 归档 · 档 0）· Entry **#569** / **#570**。
 **⑥ 改动面**：`docs/adr/ADR-CEP-06-experiment-protocol.md`（+1 SU）· `.rddf/reviews/cep-06-verdict-undecidable-ruling.md`（新增）· 本 Entry ⇒ **零代码 / 零 spec / 零闸脚本改动**（主 spec / schema / tools / fixture 的改动属**后续实施批**，不是本 SU 的交付）。
 
 **⑦ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5 ④ item 2 · `ADR-CEP-24` SU 第八则（`.rddf/reviews/cep-ssp-runtime-consumption-ruling.md`）· `ADR-CEP-24:101` / `:140` / `:226` · `ADR-CEP-20` 决策 6 · Entry **#571** / **#572**。
+
+### Entry #574 — 2026-11-30 [builder](**推送事实登记** —— `origin/main` 于 11:24:18 被**外部**推送至 `0b938a9a` · 归因未确证 · 剩余 2 个 commit 待用户裁决)
+
+**① 事实**：`origin/main` 的 reflog 记 `0b938a9a refs/remotes/origin/main@{2026-11-30 11:24:18 +0800}: update by push`
+⇒ 远端从 `477deea2` 推进到 `0b938a9a`，携带 **7 个 commit**（Entry **#571** 三件 + Entry **#572** 一件 + 本轮 Entry **#573** 三件）。
+
+**② 归因（未确证，如实登记）**：本会话**未**执行 `git push` —— `opencode.jsonc` 的 `git push *` = `ask`，本会话既未调用、也未获批准 ⇒ 推送来自**本会话之外**。
+最可能 = 同 `work_root` 的并发 opencode 会话（`.rddf/state/role-claims.json` 中 `general` claim 属 `ses_de80d7eb1ffevwsEhjIPZb8MnL`），其次为人工 / IDE；git 元数据只记 `update by push` ⇒ **无法进一步确证**。
+⚠️ 本仓**无** git hook 会 push（`.git/hooks` 仅 `pre-commit` = `code-review-graph`）；9 个 automation 中**无**含 push 的动作 ⇒ 均已排除。
+
+**③ 影响面（历史正确性未受损）**：`git diff --name-only 477deea2..origin/main` = **7 个文件**，全部为 ADR / 审稿报告 / 台账 / 冻结清单
+⇒ ⛔ 无运行时状态（`.rddf/state/**`）误入、⛔ 无游离文件、⛔ 无 force push（远端为快进）⇒ 远端历史 = 本地预期历史。
+
+**④ 与既有裁决的关系**：Entry **#572** ② 登记的「4 个 commit 留在本地、等后续一起推」**已被外部推送事实上推翻**（append-only ⇒ ⛔ 不改 #572，**以本条为准**）；台账中「留在本地」的表述**已过期**。
+
+**⑤ 剩余未推**：本地 `main` 仍领先 `origin/main` **2 个 commit** —— `bc5d88dd`（objective §4.5 ④ item 2 状态回填）+ 本 Entry ⇒ ⛔ `git push` 需用户确认，**本会话不推**。
+
+**⑥ 交用户裁决**：① 确认推送来源会话（尤其并发 `general` 会话是否仍在同仓活动）；② 决定剩余 2 个 commit 是否推送；③ 若需长期拦截未经批准的推送，可考虑收敛并发会话的 `general` claim —— ⛔ **本会话不做**（属机制面，且需用户裁决）。
+
