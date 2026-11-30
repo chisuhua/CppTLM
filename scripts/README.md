@@ -19,7 +19,7 @@
 | `topology/` | `topology_validator.py`, `topology_generator.py`, `analyzer.py`, `path_tracer.py`, `credit_flow.py` | 拓扑生成/分析/验证 |
 | `stats/` | `stats_annotator.py`, `stats_watcher.py`, `layout_manager.py`, `derive_expr.py` | 性能统计与可视化 |
 | `docs/` | `gen_adr_index.py` | **文档索引机械生成器** —— `docs/adr/README.md` 的「议题 / 状态 / 份数」三列(`--write` / `--check` / `--json`;判据面 = 该文件 §7 抽取契约;配 `test/docs_adr_index_check.sh` 三合一闸 + 4 变异)。⛔ 区间外内容手写不动 |
-| `cep/` | `scripts/cep/generate_doc_index.py`, `scripts/cep/parity/`（gem5 对拍探针）, `scripts/cep/ssp_e2e_run.sh`（SSP 驱动的生成 + 拓扑级 E2E 入口） | CEP 工具：架构文档**文末索引生成器**（`07 号` 的索引 A/B，2026-11-12 落仓 per 台账 Entry #342）+ 对拍基准探针 + **E2E 三模式入口**（`--run` / `--verify-committed` / `--reproduce`，change `cep-ssp-e2e-demo`） |
+| `cep/` | `scripts/cep/generate_doc_index.py`, `scripts/cep/parity/`（gem5 对拍探针）, `scripts/cep/ssp_e2e_run.sh`（SSP 驱动的生成 + 拓扑级 E2E 入口）, `scripts/cep/ssp_l3_run.sh`（SSP 运行期消费 L3 入口） | CEP 工具：架构文档**文末索引生成器**（`07 号` 的索引 A/B，2026-11-12 落仓 per 台账 Entry #342）+ 对拍基准探针 + **E2E 三模式入口**（`--run` / `--verify-committed` / `--reproduce`，change `cep-ssp-e2e-demo`） |
 
 ## CEP 契约守门脚本（`scripts/test/cep_*.sh`）
 

@@ -120,6 +120,8 @@ configs/                 # JSON 拓扑配置 (顶层 55 个 json, 递归 66 个)
   cep_templates/          # 生成模板(`*.template.json`;skeleton + protocol_slots + fillable)
     ssp_e2e_mesh.template.json  # 6 模块骨架(6 模块 E2E;ssp_capable_modules 为空)
   cep_ssp_soc_minimal.json / cep_ssp_e2e.json  # 生成物(+ .provenance.json;⛔ 不手改)
+  cep_ssp_l3_minimal.json              # L3 最小载体生成物(+ .provenance.json;change `cep-ssp-l3-wiring`)
+  cep_event_maps/user/mesh_cap_ssp.events.json  # user-defined SSP 的事件映射(免授权区)
   apu_soc_v1.json         # 顶层 SoC 配置 (CPU + GPU + Crossbar)
   apu_soc_full.json / apu_soc_phase7b.json  # 阶段性
   # ⚠️ apu_soc_phase7a.json / gpu_standalone.json / templates/gpu_soc/gpu_soc_gb203_v1.json

@@ -1,0 +1,12 @@
+{
+  "cep_e2e_device": "present",
+  "hypothesis_id": "H9",
+  "preregistration_deviation": {
+    "key": "total_cycles",
+    "reason": "H9 的 out_of_scope 含该键，而本 run **实测**它 ⇒ ⛔ 不得据此宣称 H9 的预注册结论"
+  },
+  "simulation_mode": "functional",
+  "topology_config": "configs/cep_ssp_l3_minimal.json",
+  "verification_mode": "sampled",
+  "verification_scope": "SSP 驱动的生成 + 拓扑级 E2E（档 0）· 300 ticks（tick 数，⛔ 非模型测得延迟）· 零时序 · SSP 仅生成期生效（**运行期无 SSP 消费**）· ⛔ 不承诺语义（活性 / 无死锁 / 一致性 / 兼容性）"
+}

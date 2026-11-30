@@ -1,0 +1,20 @@
+{
+  "schema": "cep-ssp-topology-provenance/v1",
+  "template": "configs/cep_templates/ssp_l3_minimal.template.json",
+  "ssp_file": "configs/cep/user/mesh_cap_ssp.json",
+  "ssp_id": "mesh_cap_ssp",
+  "instance_source": "configs/cep_instances/e2e.json",
+  "writes": {
+    "cep.protocol_instances": "instance",
+    "modules[*].params.event_map_ref": "ssp",
+    "modules[*].params.ssp_id": "ssp",
+    "protocol_slots[*].bridge_id": "template"
+  },
+  "applied": true,
+  "targets": [
+    "ssp0"
+  ],
+  "passthrough": {
+    "protocol_slots[*].instance": "instance（模板指定 + 生成器校验）"
+  }
+}

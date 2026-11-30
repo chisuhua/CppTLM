@@ -48,7 +48,7 @@
 - Modify: `include/core/param_admission.hh`（准入表加一行）
 - Test: `test/test_cep_ssp_l3_wiring.cc`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `test/test_cep_ssp_l3_wiring.cc` 新建（Catch2 v3 头为 `<catch2/catch_test_macros.hpp>`）：
 
@@ -74,12 +74,12 @@ TEST_CASE("[cep][ssp][l3] 准入表登记 ⇒ 未知键装配期失败", "[cep][
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][l3]" -s`
 Expected: **编译失败**（`ssp_id()` / `event_map_ref()` 不存在）或断言失败（`is_param_admitted` 返回 false）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `include/tlm/cep/ssp_driven_protocol_engine.hh` —— 在 `public:` 区加：
 
@@ -109,14 +109,14 @@ Expected: **编译失败**（`ssp_id()` / `event_map_ref()` 不存在）或断�
         "SspDrivenProtocolEngine",
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][l3]" -s`
 Expected: **PASS**（2 cases）。
 
 ⚠️ 准入后该类型**无 `params` 也必须加载一次**（`src/core/module_factory.cc:455-462`）⇒ `ssp_id` 变必填 ⇒ 若有 config 未写该键 ⇒ 装配期红 ⇒ 由 Task 6 的「零回归守护」用例覆盖。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。
 
@@ -128,7 +128,7 @@ Expected: **PASS**（2 cases）。
 - Modify: `include/tlm/cep/channel_dependency_graph.hh:229-245`（结构体）+ `:278-285`（解析函数）
 - Test: `test/test_cep_ssp_l3_wiring.cc`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```cpp
 #include "tlm/cep/channel_dependency_graph.hh"
@@ -145,12 +145,12 @@ TEST_CASE("[cep][ssp][l3] DeclaredInstance 解析 protocol_version", "[cep][ssp]
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][l3]" -s`
 Expected: **编译失败**（`DeclaredInstance` 无 `protocol_version` 成员）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `include/tlm/cep/channel_dependency_graph.hh` —— 结构体 `DeclaredInstance` 内加一行（放在 `family` 之后）：
 
@@ -167,12 +167,12 @@ Expected: **编译失败**（`DeclaredInstance` 无 `protocol_version` 成员）
     d.protocol_version = detail::json_string_or(j, "protocol_version");
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][l3]" -s`
 Expected: **PASS**（3 cases）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -182,7 +182,7 @@ Expected: **PASS**（3 cases）。
 - Modify: `include/tlm/cep/ssp_driven_protocol_engine.hh`（`dispatch()` · `on_address_resolve()` · 成员与访问器）
 - Test: `test/test_cep_ssp_driven_engine.cc`（既有 · 追加用例）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `test/test_cep_ssp_driven_engine.cc` 追加（复用文件内既有的 `synth_ssp()` / `synth_map()` 辅助函数）：
 
@@ -228,12 +228,12 @@ TEST_CASE("[cep][ssp][engine] 无据一致性断言 ⇒ coherent 不得无条件
 
 ⚠️ `AddressResolveResult` 与 `SnoopType` 的实际命名空间/枚举名以 `include/tlm/cep/protocol_engine_base.hh` 与 `include/tlm/cep/stub_cache_core.hh` 为准（实现时先读该两处对齐）。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][engine]" -s`
 Expected: **编译失败**（`mark_not_injected` / `not_injected` / `out_of_scope` / `flow_undeclared` / `empty_sequence` 不存在）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `include/tlm/cep/ssp_driven_protocol_engine.hh`：
 
@@ -278,12 +278,12 @@ Expected: **编译失败**（`mark_not_injected` / `not_injected` / `out_of_scop
             out.coherent = false;   // ⛔ 无声明依据 ⇒ 不得无条件为 true（ADR-CEP-24 SU#9 AC-1 ④）
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][engine]" -s`
 Expected: **PASS**（含既有 5 个用例 ⇒ 零回归）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -293,7 +293,7 @@ Expected: **PASS**（含既有 5 个用例 ⇒ 零回归）。
 - Modify: `src/core/module_factory.cc`（Step 0.26 `:218-246` · Step 7.5 `:979-980` / `:1047-1142`）
 - Test: `test/test_cep_ssp_l3_wiring.cc`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 新增装配级用例（**不**依赖仿真器，直接调 `ModuleFactory::instantiateAll`）：
 
@@ -317,12 +317,12 @@ TEST_CASE("[cep][ssp][l3] 注入 fail-closed：event_map 缺该 ssp_id ⇒ 装�
 
 ⚠️ 「按固定红因签名」断言：装配失败信息走 stderr ⇒ 用 `REQUIRE_FALSE` + 后续人工/脚本按签名 grep（⛔ 不断言 rc≠0）。若 `ModuleFactory` 无静默入口可直接断言 stderr，则改用捕获 stderr 的断言。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][l3]" -s`
 Expected: **FAIL**（当前 `instantiateAll` 返回 **true** —— 参数被静默忽略 ⇒ 假绿面，正是本 case 要暴露的）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `src/core/module_factory.cc`：
 
@@ -407,14 +407,14 @@ Expected: **FAIL**（当前 `instantiateAll` 返回 **true** —— 参数被静
 
 其中 `cep_user_ssp_ids` 在桥遍历时由各 user-defined 桥的 `ssp_id` 汇集。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][l3]" -s`
 Expected: **PASS**（注入 fail-closed 用例由红转绿）。
 
 ⚠️ `bridge_failed` 触发 ⇒ `instantiateAll` 返回 false ⇒ **零副作用**（与既有 IAG 早退路径同性质）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -426,7 +426,7 @@ Expected: **PASS**（注入 fail-closed 用例由红转绿）。
 - Create: `configs/cep_ssp_l3_minimal.json` + `configs/cep_ssp_l3_minimal.json.provenance.json`（生成物）
 - Test: `test/test_cep_ssp_gen_topology.sh`（既有 · 扩 G 判据）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `test/test_cep_ssp_gen_topology.sh` 追加一条 G 判据：
 
@@ -439,12 +439,12 @@ grep -q '"ssp_id": "mesh_cap_ssp"' "$G18_OUT" || { echo "✗ G18 缺 params.ssp_
 grep -q '"protocol_version": "user:mesh_cap_ssp"' "configs/cep_instances/e2e.json" || { echo "✗ G18 实例非 user-defined"; exit 1; }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bash test/test_cep_ssp_gen_topology.sh`
 Expected: **FAIL**（G18：缺生成物）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 ① `configs/cep_event_maps/user/mesh_cap_ssp.events.json`：
 
@@ -545,14 +545,14 @@ python3 tools/ssp_gen_topology.py \
 
 ⇒ 产物含 `modules[*].params.ssp_id = "mesh_cap_ssp"` · `params.event_map_ref = "configs/cep_event_maps/user/mesh_cap_ssp.events.json"` · `cep.protocol_instances = "configs/cep_instances/e2e.json"` · `cep.bridges[0].modules = ["w","ssp0","home"]`。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bash test/test_cep_ssp_gen_topology.sh`
 Expected: **PASS**（G1~G18 全绿）。
 
 ⚠️ 生成器**幂等**：同输入两次 ⇒ 字节相同 ⇒ 由既有 G 判据覆盖。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -562,7 +562,7 @@ Expected: **PASS**（G1~G18 全绿）。
 - Test: `test/test_cep_ssp_l3_wiring.cc`（追加）
 - Test: `test/test_cep_ssp_driven_engine.cc`（追加判别力用例）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 判别力（单元级，落 `test/test_cep_ssp_driven_engine.cc`）：
 
@@ -593,23 +593,23 @@ TEST_CASE("[cep][ssp][l3] 零回归：repo-derived SSP 引擎不被注入（不�
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp][l3]" -s`
 Expected: 判别力用例 **FAIL**（若 `transition` 的索引/语义与 `synth_ssp()` 不符 ⇒ 先读 `test/test_cep_ssp_driven_engine.cc` 的 `synth_ssp()` 实际结构再对齐索引）；零回归守护用例在 Task 4 未生效前 **PASS**（尚未注入）⇒ Task 4 生效后仍须 **PASS**（守护有效）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 本任务**不新增实现** —— 判据已在 Task 3/4 落地；本任务只补齐测试与（若失败）修正索引/语义对齐。
 
 ⚠️ 若 `synth_ssp()` 的 `transition` 是 `[state][event]` 二维数组 ⇒ 改一格即 `doc_b["ssps"][0]["transition"][0][0]`；若形态不同 ⇒ 按 `include/tlm/cep/ssp_interpreter.hh:135`（`transition[cur][ei]`）对齐。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build.sh && ./build/bin/cpptlm_tests "[cep][ssp]" -s`
 Expected: **PASS**（`[cep][ssp]` 全绿 ⇒ 含既有 `[cep][ssp][engine]` / `[cep][ssp][interp]` / `[cep][ssp][emit]` 等）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -619,7 +619,7 @@ Expected: **PASS**（`[cep][ssp]` 全绿 ⇒ 含既有 `[cep][ssp][engine]` / `[
 - Create: `scripts/cep/ssp_l3_run.sh`
 - Modify: `scripts/test/cep_ssp_runtime_check.sh`（新增 A-7）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 在 `scripts/test/cep_ssp_runtime_check.sh` 新增 A-7（形态照既有 A-1~A-6）：
 
@@ -643,12 +643,12 @@ else
 fi
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `bash scripts/test/cep_ssp_runtime_check.sh`
 Expected: **FAIL**（A-7 缺载体 / 用例未编译进来）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `scripts/cep/ssp_l3_run.sh` —— 三模式（照 `scripts/cep/ssp_e2e_run.sh` 的形态）：
 
@@ -673,12 +673,12 @@ set -euo pipefail
 
 ⚠️ 实现时**先读** `scripts/cep/ssp_e2e_run.sh` 全文再改（⛔ 不凭记忆写脚本）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bash scripts/test/cep_ssp_runtime_check.sh && bash scripts/cep/ssp_l3_run.sh --run`
 Expected: **PASS**（A-7 绿 + 一条命令跑完全链）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -692,7 +692,7 @@ Expected: **PASS**（A-7 绿 + 一条命令跑完全链）。
 - Modify: `docs/guide/cep-ssp-e2e-demo.md`（扩一节「L3 生产接线」）
 - Test: `scripts/test/docs_sync_check.sh` · `scripts/test/agents_md_lint.py` · `scripts/test/cep_freeze_check.sh`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Run: `bash scripts/test/docs_sync_check.sh --strict && python3 scripts/test/agents_md_lint.py --all && bash scripts/test/cep_freeze_check.sh`
 Expected: 当前 **可能已绿**（文档尚未提及新文件）⇒ 本步的判据是**新增路径引用后仍绿** ⇒ Step 3 后重跑。
@@ -703,12 +703,12 @@ Expected: 当前 **可能已绿**（文档尚未提及新文件）⇒ 本步的�
 git diff --name-only | grep -E '^(docs/adr/ADR-CEP-|docs/architecture/07-|docs/architecture/cep/|include/tlm/cep/(protocol_instance|fabric|ssp)\.schema\.json|include/tlm/cep/fabric\.json|include/tlm/cep/sources\.json|configs/cep/std/|experimental/(metrics\.schema|preregistration)\.json|tools/(render_report|run_sweep|ab_compare)\.py|openspec/specs/cep-)' && { echo "✗ 本 change 触碰冻结面 ⇒ 须拆到 S2"; exit 1; } || echo "✓ 零冻结面"
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: 上面的零冻结面自证脚本
 Expected: **PASS**（当前零冻结面）—— 本步是**约束**，非失败驱动。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 按各文档既有格式补登记（⛔ 不新建 guide 文件；⛔ 不改 `docs/architecture/07-*.md` ⇒ 冻结面）：
 
@@ -718,14 +718,14 @@ Expected: **PASS**（当前零冻结面）—— 本步是**约束**，非失败
 - `docs/REPO-MAP.md`：增 4 个新文件（映射件 / 模板 / 生成物 / 脚本）
 - `docs/guide/cep-ssp-e2e-demo.md`：扩一节「L3 生产接线（`cep-ssp-l3-wiring`）」——含 3 条命令 + 期望输出 + 边界声明（⛔ 禁词：协议语义已验证 / 时序已建 / 即插即用 / 引擎开箱可用 / L3 已达成）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `bash scripts/test/docs_sync_check.sh --strict && python3 scripts/test/agents_md_lint.py --all && bash scripts/test/cep_freeze_check.sh && ./build/bin/cpptlm_tests "[cep]" -s && ctest --test-dir build --output-on-failure -j4`
 Expected: 全绿（docs_sync rc=0 · agents_md_lint rc=0 · freeze rc=0（105 产物不变）· `[cep]` 全绿 · ctest 全绿）。
 
 ⚠️ `ctest` 全量耗时长 ⇒ 若超时，先跑 `ctest -R cep` 子集，再补全量。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。
 

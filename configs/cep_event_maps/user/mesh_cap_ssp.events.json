@@ -1,0 +1,18 @@
+{
+  "schema": "cep-ssp-event-maps/v1",
+  "_note": "user-defined 协议 `mesh_cap_ssp` 的「回调 → SSP 事件」映射（change `cep-ssp-l3-wiring` · 免授权区）。⚠️ 本件是**用户声明**（⛔ 非手写引擎 dispatch 的转写 —— user 协议无手写孪生件）；⛔ 本件**不**承载 repo-derived 协议的条目（那些落 `include/tlm/cep/ssp_event_maps.json`）。⛔ 未声明的 flow（`completion` / `snoop` / `snoop_resp`）⇒ 运行期计 `flow_undeclared`（⛔ 不判红）。键集必须恰为载荷域全组合（⛔ 无通配符 / 默认分支）。",
+  "maps": {
+    "mesh_cap_ssp": {
+      "request": {
+        "none": [],
+        "read": ["Cap"],
+        "unique": ["Grow"],
+        "writeback": []
+      },
+      "writeback": {
+        "dirty0": [],
+        "dirty1": ["Prune"]
+      }
+    }
+  }
+}

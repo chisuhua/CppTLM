@@ -74,6 +74,9 @@
 #include "tlm/cep/instance_assembly_loader.hh"
 #include "tlm/cep/ordering_point_checker.hh"
 #include "tlm/cep/protocol_family.hh"
+// change `cep-ssp-l3-wiring`（SYN-4 S1）: SSP 生产接线需要引擎类型 + 声明面路径判定。
+#include "tlm/cep/ssp_driven_protocol_engine.hh"
+#include "tlm/cep/ssp_loader.hh"
 #include "tlm/router_tlm.hh"
 #include "utils/config_utils.hh"
 #include "utils/json_includer.hh"
@@ -215,9 +218,15 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //
     // ⚠️ **失败语义**:FAIL ⇒ 装配失败(`return false`)⇒ 此时**模块尚未创建**(Step 1 未到)
     //    ⇒ **零副作用**(⛔ 不新增回滚机制,与既有 `bridge_failed` 早退路径同性质)。
+    // ⚠️ IAG 执行臂的 `iag_inputs` 是下面 `if` 块的**局部变量** ⇒ 到 Step 7.5
+    //    （桥绑定步）已失效 ⇒ 把合并后的 SSP 声明面提升到**函数作用域**，
+    //    供生产接线注入使用（⛔ 零二次读盘、⛔ 零双实现）。
+    json cep_ssps_doc;
     if (final_config.is_object() && final_config.contains("cep")) {
         const tlm::cep::InstanceAssemblyInputs iag_inputs =
             tlm::cep::load_instance_assembly_inputs(final_config);
+        // 供 Step 7.5 的 SSP 生产接线（L3 · per change `cep-ssp-l3-wiring`）。
+        cep_ssps_doc = iag_inputs.ssps_doc;
         if (iag_inputs.skip) {
             // 外部条件(缺省声明源在当前工作目录不可读)⇒ SKIP,不阻断装配。
             DPRINTF(MODULE, "[CEP IAG] SKIP — %s\n", iag_inputs.skip_reason.c_str());
@@ -981,6 +990,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
                 auto& registry = get_bridges();
                 std::vector<std::pair<std::uint16_t, std::string>> used_bridge_ids;
+                // SSP 生产接线（L3 · per change `cep-ssp-l3-wiring`）的收集面：
+                //   · `cep_user_ssp_ids` = 本 config 内 user-defined 桥声明的 ssp_id 集合
+                //   · `injected_ssp_engines` = 已完成注入的引擎（收尾 post-pass 用）
+                std::set<std::string> cep_user_ssp_ids;
+                std::set<tlm::cep::SspDrivenProtocolEngine*> injected_ssp_engines;
 
                 for (const auto& b : bsec) {
                     if (!b.is_object()) {
@@ -1044,6 +1058,10 @@ bool ModuleFactory::instantiateAll(const json& config) {
                     }
 
                     // ── `protocol_id` ← 实例声明的 `family` 编号(per CC-05 ④)──
+                    // ⚠️ `bridge_ssp_id` 非空 ⇔ 本桥绑定的是 **user-defined SSP 实例**
+                    //    （`protocol_version` 形态 `user:<ssp-id>`）⇒ 驱动 Step 7.5 的
+                    //    SSP 生产接线（per change `cep-ssp-l3-wiring` · ADR-CEP-24 SU#9）。
+                    std::string bridge_ssp_id;
                     if (b.contains("protocol_instance")) {
                         const std::string pid = b["protocol_instance"].is_string()
                                                     ? b["protocol_instance"].get<std::string>()
@@ -1072,6 +1090,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             continue;
                         }
                         expected_protocol_id = tlm::cep::protocol_family_id(fam);
+                        // ⛔ 复用**唯一实现** `ssp::user_protocol_version_target`
+                        //    （`include/tlm/cep/ssp_loader.hh`）—— `test_cep_schema.cc`
+                        //    有「生产层至多一处 `user:` 判定」判据 ⇒ 禁复制前缀判定。
+                        bridge_ssp_id =
+                            tlm::cep::ssp::user_protocol_version_target(inst->protocol_version);
+                        if (!bridge_ssp_id.empty()) cep_user_ssp_ids.insert(bridge_ssp_id);
                         // 桥自带了 `protocol_id_` 且与族编号不符 ⇒ 判据函数会报红;
                         // 未自带 ⇒ 由装配期按族编号填入(避免人肉填错)。
                         if (bridge->protocol_id() == 0)
@@ -1139,6 +1163,51 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             bridge_failed = true;
                             break;
                         }
+                        // ── SSP 生产接线（L3 · per `ADR-CEP-24` SU#9）──────────────
+                        //   ⛔ 触发条件 = **桥实例的 `protocol_version` 形态**
+                        //      （⛔ 不是「`params.ssp_id` 非空」—— 否则 repo-derived
+                        //      SSP（`mesif_ssp` 等）会被注入，并因映射件里没有它的条目
+                        //      而 `SSPENG-01` 由绿转红）。
+                        //   ⛔ 引擎不读文件 ⇒ 读取与注入都是装配方的职责。
+                        if (auto* ssp_eng =
+                                dynamic_cast<tlm::cep::SspDrivenProtocolEngine*>(ch_mod)) {
+                            if (bridge_ssp_id.empty()) {
+                                // 非 user-defined 桥 ⇒ 本 change 作用域外
+                                // ⇒ 不注入（由收尾 post-pass 统一记 `out_of_scope`）。
+                            } else if (ssp_eng->ssp_id() != bridge_ssp_id) {
+                                std::fprintf(stderr,
+                                             "[ModuleFactory] [SSP-L3] ssp_id mismatch: "
+                                             "engine=%s bridge=%s (module=%s)\n",
+                                             ssp_eng->ssp_id().c_str(), bridge_ssp_id.c_str(),
+                                             mname.c_str());
+                                bridge_failed = true;
+                                break;
+                            } else {
+                                json ev_doc;
+                                std::string ev_err;
+                                if (!tlm::cep::detail::read_json_file(
+                                        ssp_eng->event_map_ref(), ev_doc, ev_err)) {
+                                    std::fprintf(stderr,
+                                                 "[ModuleFactory] [SSP-L3] event_map 不可读: %s "
+                                                 "(module=%s)\n",
+                                                 ev_err.c_str(), mname.c_str());
+                                    bridge_failed = true;
+                                    break;
+                                }
+                                std::string inj_err;
+                                if (!ssp_eng->set_ssp_tables(cep_ssps_doc, ev_doc, bridge_ssp_id,
+                                                             &inj_err)) {
+                                    std::fprintf(stderr,
+                                                 "[ModuleFactory] [SSP-L3] 注入失败: %s (%s) "
+                                                 "(module=%s)\n",
+                                                 ssp_eng->error_code().c_str(), inj_err.c_str(),
+                                                 mname.c_str());
+                                    bridge_failed = true;
+                                    break;
+                                }
+                                injected_ssp_engines.insert(ssp_eng);
+                            }
+                        }
                         injected = true;
                     }
                     if (!injected)
@@ -1150,6 +1219,28 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             bname.c_str(),
                             static_cast<unsigned>(protocol_bridges_.back()->bridge_id()),
                             static_cast<unsigned>(protocol_bridges_.back()->protocol_id()));
+                }
+
+                // ── SSP 出口归类（V-24-18 ①/④ · 收尾 post-pass）─────────────────
+                //   出口的**作用域判定**只能在这里做：引擎不知道桥实例的
+                //   `protocol_version` 形态 ⇒ 「未注入（接线错误）」与「不在作用域」
+                //   必须由持有实例声明的装配方区分（per `design.md` D-2.5/D-2.6）。
+                for (const auto& [iname, iobj] : object_instances) {
+                    auto* eng = dynamic_cast<tlm::cep::SspDrivenProtocolEngine*>(iobj.get());
+                    if (eng == nullptr) continue;
+                    if (injected_ssp_engines.count(eng) != 0) continue;
+                    if (cep_user_ssp_ids.count(eng->ssp_id()) != 0) {
+                        // ① 声明了 user-defined SSP 却**未**被注入 ⇒ 接线错误 ⇒ 判红
+                        eng->mark_not_injected();
+                        std::fprintf(stderr,
+                                     "[ModuleFactory] [SSP-L3] 引擎 `%s` 声明了 user-defined SSP "
+                                     "`%s` 但未被任何 user-defined 桥注入\n",
+                                     iname.c_str(), eng->ssp_id().c_str());
+                        bridge_failed = true;
+                    } else {
+                        // ④ 不在 L3 作用域（非 user-defined）⇒ ⛔ 不判红 · ⛔ 但不静默
+                        eng->mark_out_of_scope();
+                    }
                 }
             }
         }
