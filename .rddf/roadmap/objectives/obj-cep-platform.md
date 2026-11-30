@@ -30603,4 +30603,48 @@ objective §4.4（SYN-3 归档 · 档 0）· Entry **#569** / **#570**。
 **⑤ 剩余未推**：本地 `main` 仍领先 `origin/main` **2 个 commit** —— `bc5d88dd`（objective §4.5 ④ item 2 状态回填）+ 本 Entry ⇒ ⛔ `git push` 需用户确认，**本会话不推**。
 
 **⑥ 交用户裁决**：① 确认推送来源会话（尤其并发 `general` 会话是否仍在同仓活动）；② 决定剩余 2 个 commit 是否推送；③ 若需长期拦截未经批准的推送，可考虑收敛并发会话的 `general` claim —— ⛔ **本会话不做**（属机制面，且需用户裁决）。
+### Entry #575 — 2026-11-30 [architect](**`ADR-CEP-24` SU#9** —— F6② 三条护栏 ⇒ **L3 生产接线的三条准入条件** · 五步链 hash 变更 1 · **硬门解除**)
+
+**① 主题**：objective `obj-cep-ssp-driven-pipeline` §4.5 ④ **item 1**（「F6 ② 的三条护栏问题 → 须落为**准入条件**」）。
+F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 ① 作用域 = **(b)**（Entry **#572**）⇒ ② 成为必答项；
+另 `ADR-CEP-06` SU#13 `:1152` 把「三条静默路径**是否也计 `undecidable`**、是否必须计数」**明文委派**给 F6② ⇒ 本则连同该委派半支一并作答。
+
+**② 本则裁了什么（三条准入条件）+ 登记了什么**
+
+| 类 | 内容 |
+|---|---|
+| **AC-1 · 无静默路径 · 无无据断言** | 运行期**四类出口**逐类定性 + 处置各异：`:229` 未注入 = **接线错误**（不计违例族 · 不计 `undecidable`）· `:231` 整条 flow 未声明 = **声明面事实**（**可达** · 计 `undecidable` · ⛔ **不得判红**）· `:245` 空事件序列 = **合法 no-op**（不计违例族 · 不计 `undecidable`）· `:167` `out.coherent = true` = **无据一致性断言**（**全仓孤例**：9 处 override 中 8 处为 `false`；计 `undecidable`；⛔ 不得无条件为真）|
+| **AC-2 · 违例码族 + 归口** | 运行期**唯一可达族 = 洞命中**（`:235` / `:250` 在引擎路径下**静态不可达** ⇒ 归「内部不一致」分支，命中即判红；⛔ 不得为其配族计数）；**唯一归口 = 声明面**；洞命中必须上抛判定面（**搬运**解释器既有 `judgeable` 比特，⛔ 非新造信号）|
+| **AC-3 · `可判性 × 档位`** | **两条正交轴**：`undecidable` ⇒ 任何档位下**无一致性结论**；`undecidable` **不是降档**；⛔ 不得因 `undecidable` 而免除**已存在的**档位声明义务（⛔ 不扩权到 `ADR-CEP-20` 决策 6(i)）|
+| **登记（已答 / 已接受 / 已知）** | ① **F6 两项均已答**（F6 ① = 用户裁决 (b) · Entry #572；F6 ② = 本则）② **硬门解除**：objective §4.5 ⑤ 的硬门 = ④ 的 item 1 / 2 ⇒ 本则闭合 item 1、Entry **#573** 已闭合 item 2 ⇒ **两项架构裁决至此均落地** ③ **F7 仍挂**（决策 6.2 对无手写孪生件的 SSP 不可满足）④ **已接受的缺口**：引擎侧地址近似诱发的洞命中归「引擎近似」类（不进声明面族）· `completion_addr()` 无地址近似 · 「一致性依据」声明形态（⛔ 不新造 schema 维度）· tier 字段载体（归 `ADR-CEP-20` backlog，未立项）|
+
+**③ 审查链（3 次调用 · 预算内）**
+
+| 轮 | 审查者 | 判定 | 处置 |
+|---|---|---|---|
+| 1 | oracle 审稿 | **REJECT**（3 BLOCKER + 7 SHOULD_FIX + 4 NIT）| BLOCKER：`:231`「不可达」定性错（loader 只校验**已声明**的 flow ⇒ **可达**）· 漏答 `ADR-CEP-06:1152` 委派（⇒ AC-1 增设「`undecidable` 归属」列）· 硬门表述错（item 3 不是门）|
+| 2 | oracle 复审（只验闭合） | **APPROVE** | 追加 4 处行级修整（删「或由声明面显式给出依据」· 类名更正 `NullProtocolEngine<N>` · V-24-18 ④ 改静态判据 · V-24-19 ① 措辞）⇒ 全部落定 |
+| 3 | critic（`arch` 档） | **APPROVE_WITH_CONDITIONS** · `mergeable: yes` · `scope_exceeded: false` · **0 BLOCKER** | 8 SHOULD_FIX + 5 NIT **全部处置**（其中 SF-1 补「引擎近似」排除、SF-2 补引 loader E6、SF-4 把「全仓 6 处」更正为 **9 处**、SF-5 锚 `:144`→`:143`、SF-7 补**后果/代价章**）|
+
+审稿报告：`.rddf/reviews/cep-24-l3-admission-conditions-ruling.md`。
+
+**④ 五步链（冻结面：`docs/adr/ADR-CEP-*.md` 命中 `FROZEN_GLOBS`）**
+
+| 类 | 件 |
+|---|---|
+| **hash 变更 1** | `docs/adr/ADR-CEP-24-user-defined-ssp-declaration.md`（**纯 append**：`+93 / -0`；§1~§9 与前八则逐字未动；SU 段数 8 → 9）|
+| 新增 / 移出 | **0 / 0** ⇒ `artifact_count` 仍 **105** · `globs` **26 不变** |
+
+**⑤ 边界（⛔ 不得越读）**
+
+① ⛔ **不宣称任何 L3 实现已存在**（`set_ssp_tables()` 生产调用方仍 = **0** · `ssp_event_maps.json` 的 `maps: {}`）；
+② ⛔ **不宣称三条准入条件已具备**（V-24-18~20 全部**待落地**：引擎未暴露上抛 · 生产 sink 未写 `judgeability` · schema 无该键 · 三态未读取）；
+③ ⛔ 三条静默出口的运行期命中**未实跑**（结论为**静态核对**）⇒ 实施批的 fixture 须实跑取证；
+④ ⛔ **不改** 6.2（F7 仍挂）· `ADR-CEP-20` 决策 6 · `ADR-CEP-06` SU#13 · §8 F 表 · 决策 1~7；
+⑤ ⛔ **不写** §8 的 F 表（F6/F7 是第八则自用标签；§8 F 表 = 未决议题表，已闭合项不是 F 表条目）；
+⑥ ⛔ **不预判** planner 立项的形态与排期（item 3 = `event_map` 逐条转写 + 模块类型形态）。
+
+**⑥ 本轮改动面（零代码 / 零 spec / 零闸脚本）**：`docs/adr/ADR-CEP-24-user-defined-ssp-declaration.md`（+1 SU）· `.rddf/reviews/cep-24-l3-admission-conditions-ruling.md`（新增）· objective `obj-cep-ssp-driven-pipeline.md`（item 1 状态回填）· 本 Entry ⇒ 冻结件 **1**（hash 变更 1）、`artifact_count` **105** 不变、`globs` **26** 不变。
+
+**⑦ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5 ④⑤（硬门 = ④ 的 1/2）· `ADR-CEP-24` SU 第八则（F6 ② 的问题清单 · L1/L2/L3 判据）· `ADR-CEP-06` SU#13（判定面「不可判」取值 · `:1152` 委派）· `ADR-CEP-20` 决策 6（档位阶梯 + 声明义务）· Entry **#571**（SU 八则）/ **#572**（F6 ① 裁决）/ **#573**（`ADR-CEP-06` SU#13）/ **#574**（推送事实登记）。
 
