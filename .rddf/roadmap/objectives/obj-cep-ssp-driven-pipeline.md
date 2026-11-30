@@ -325,7 +325,7 @@ SYN-2（引擎 + 模板 + 生成器）
 |---|---|---|---|
 | 1 | **F6 ② 的三条护栏问题** → 须落为**准入条件**（无静默路径 / 违例码族 + 归口 / `可判性 × 档位` 正交）| **architect**（须一次 ADR-CEP-24 后续 SU + oracle→critic）| ✅ **已落**（`ADR-CEP-24` SU#9 · 台账 Entry **#575** · 产物 commit 见该 Entry） |
 | 2 | 「实验判定面须给出『不可判』取值」的 **owner SU**（`ADR-CEP-06`，由 `ADR-CEP-24:101` 推导）| **architect**（对 `ADR-CEP-06` 追加 SU + 五步链）| ✅ **已落**（`ADR-CEP-06` SU#13 · 台账 Entry **#573** · 产物 commit `86fe8e31`） |
-| 3 | `event_map` 的**逐条转写**（MESIF `E-3`/`E-4` 类 glue 不可推导）；以及「**哪个模块类型**接受 `ssp_id` / `event_map_ref`」的形态选择 | **planner 立项后由 builder 实施**（⛔ 不得在架构裁决前自创）| 🟡 **已立项**（2026-11-30 · 台账 Entry **#576**）—— 形态由用户裁决为 **`SspDrivenProtocolEngine` 自身**（与既有 6 引擎同型 · 零新模块类型）· 立项产物 = `.rddf/improvements/cep-ssp-l3-wiring.md`（7 段 + metis 1 轮 16 条处置）⇒ **拆 S1 / S2**（metis 建议）：**S1** = 机制侧最小闭环（准入 + param 声明 + 装配方注入 + 出口计数 + 载体 + 一条命令 · **零冻结面**）· **S2** = `cep-ssp-l3-judgeability`（产物层 `judgeability` 三载体 + 冻结面五步链 + spec 增量 · **待 S1 归档后立项**）|
+
 
 **⑤ 边界（⛔ 不得越读）**
 

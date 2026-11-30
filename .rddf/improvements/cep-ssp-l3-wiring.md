@@ -8,7 +8,7 @@ type: feature
 依赖: ADR-CEP-24, ADR-CEP-12, ADR-CEP-07A, cep-ssp-e2e-demo, cep-ssp-config-surface
 来源: objective obj-cep-ssp-driven-pipeline 4.5 (SYN-4) + 用户裁决 2026-11-30 (F6 作用域 (b) + 形态选择) + metis 1 轮 (16 条处置见文末 metis 结论段)
 生成时间: 2026-11-30
-状态: "🟡 待立项（2026-11-30 planner 起草 · metis 1 轮已处置 · 待 rdd-builder P0 生成 proposal.md）"
+状态: "✅ **已归档**（2026-11-30 · change `cep-ssp-l3-wiring` → `openspec/changes/archive/2026-11-30-cep-ssp-l3-wiring/` · 台账 Entry #576（立项）→ #577（归档 + 五步链 hash 变更 1）· verifier 19/19 AC pass）"
 roadmap_ref:
   project_id: Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台
   phase: phase-10
