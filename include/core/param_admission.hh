@@ -99,6 +99,13 @@ inline std::set<std::string, std::less<>>& param_admission_table() {
         //    `RouterTLM` 落态③「合法值唯一 `XY`」，本类只是把它透传给内部 router）。
         //    T2 批次**未**准入（当时的窗口期约束），T3 承载该动作。
         "GpuNoC",
+        // ── change `cep-ssp-l3-wiring`（SYN-4 S1 · 台账 Entry #576）──────────
+        //   `SspDrivenProtocolEngine`：`ssp_id` / `event_map_ref` 两个**必填**键
+        //   （`on_config_loaded` 用 `load_param` 无默认值声明）⇒ 准入后：
+        //     · 未知键 ⇒ 装配期 `ParamValidationError`（⛔ 不再静默）
+        //     · 无 `params` 也加载一次 ⇒ `ssp_id` 必填**真值**唯一（`:455-462`）
+        //   ⇒ 消除「参数被静默忽略而配置仍为绿」的假绿面。
+        "SspDrivenProtocolEngine",
     };
     return table;
 }

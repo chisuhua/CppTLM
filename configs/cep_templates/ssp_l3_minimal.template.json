@@ -1,0 +1,30 @@
+{
+  "_note": "**L3 最小载体模板**（change `cep-ssp-l3-wiring` · SYN-4 S1）。四模块 = `tg`(TrafficGenTLM) + `w`(StubCacheEndpointTLM) + `ssp0`(SspDrivenProtocolEngine) + `home`(CohIfResponderTLM) ⇒ 满足 `cep_e2e` sink 谓词（`include/tlm/cep/e2e_metrics.hh:138` 的 `has_driver && has_responder && user_defined_bound`）且**有真实流量**（`tg → w.0`，照 `configs/cep_ssp_e2e.json` 的同一写法）。形态照 `configs/cep_chi_rnf_e2e_b.json`（引擎进桥 `modules` + 一条观测腿）。⚠️ `skeleton.modules[*].params` 是**生成器填充位**（⛔ 模板不得预填 `ssp_id` / `event_map_ref`，per `[GEN-04]`）。",
+  "name": "ssp_l3_minimal",
+  "ssp_id": "mesh_cap_ssp",
+  "ssp_capable_modules": ["ssp0"],
+  "skeleton": {
+    "description": "SSP 运行期消费（L3）的最小载体：流量源 + 驱动端 + 协议引擎 + 应答端",
+    "modules": [
+      { "name": "tg", "type": "TrafficGenTLM", "params": { "seed": 20261130 } },
+      { "name": "w", "type": "StubCacheEndpointTLM" },
+      { "name": "ssp0", "type": "SspDrivenProtocolEngine", "params": {} },
+      { "name": "home", "type": "CohIfResponderTLM", "params": { "emit_completions": true } }
+    ],
+    "connections": [
+      { "src": "tg", "dst": "w.0", "latency": 0, "bandwidth": 100 },
+      { "src": "w.1", "dst": "home.0", "latency": 3, "bandwidth": 100 },
+      { "src": "home.0", "dst": "w.1", "latency": 3, "bandwidth": 100 },
+      { "src": "ssp0.0", "dst": "home.1", "latency": 0, "bandwidth": 100 }
+    ]
+  },
+  "protocol_slots": [
+    { "bridge": "cohif_noc", "instance": "mesh_cap", "modules": ["w", "ssp0", "home"] }
+  ],
+  "fillable": {
+    "modules[*].params.ssp_id": "ssp",
+    "modules[*].params.event_map_ref": "ssp",
+    "protocol_slots[*].bridge_id": "template",
+    "cep.protocol_instances": "instance"
+  }
+}

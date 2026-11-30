@@ -39,6 +39,8 @@
 
 `fabric.json` / `collective_planes.json` / `perm_upgrades.json` / `protocol_instances.json` —— 每个都有同名 `.schema.json`。
 
+⚠️ **`ssp_event_maps.json` 只承载 repo-derived 条目**（其 `maps` 当前为空）；**user-defined 协议的事件映射落免授权区 `configs/cep_event_maps/user/<ssp-id>.events.json`**（change `cep-ssp-l3-wiring`）—— 后者**不属**本目录，故 ⛔ 不会把用户输入变成仓库权威，也 ⛔ 不触发铁律 2 的协议名允许面变更。
+
 ⭐ **SSP 声明面是「一族」而非「一件」**：`configs/cep/std/*.json`（内置 · **逐件**入 M1 冻结集）+ `configs/cep/user/`（用户自写 · **免授权**）—— ⛔ **一个 schema 覆盖一族声明件**（`ssp.schema.json` 同时覆盖 `configs/cep/std/` 与 `configs/cep/user/` 的每件）⇒ **不再要求**「一数据件 ↔ 一同名 schema」（per change `cep-ssp-config-surface` · 台账 Entry #566）。
 
 ## 本目录铁律

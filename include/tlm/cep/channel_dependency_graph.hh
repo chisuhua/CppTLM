@@ -233,6 +233,11 @@ struct DeclaredInstance {
     /// `include/tlm/cep/protocol_family.hh`)。装配期用它推导 per-bridge 的
     /// `protocol_id_`(per CC-05 ④)。空串 = 声明里没写 `family`。
     std::string family;
+    /// 规范版本（per `ADR-CEP-11` §3 锁定表；user-defined 形态为 `user:<ssp-id>`）。
+    /// 装配期据此判定「本实例是否绑定用户自定义 SSP」（per change `cep-ssp-l3-wiring`）。
+    /// ⚠️ schema 侧**零变更** —— `include/tlm/cep/protocol_instance.schema.json`
+    ///    已把 `protocol_version` 列为 `required`。
+    std::string protocol_version;
     std::string sharer_impl;   // FullMapDirectory / … / 不参与
     std::string completeness;  // EXACT / CONSERVATIVE(PARTIAL 仅合成声明可造)
     /// 决策 2 的广播兜底声明 —— **不是**冻结 schema 的字段(合法声明恒为 false);
@@ -282,6 +287,8 @@ inline DeclaredInstance parse_declared_instance(const nlohmann::json& j) {
     d.id = detail::json_string_or(j, "id");
     d.status = detail::json_string_or(j, "status");
     d.family = detail::json_string_or(j, "family");
+    // per change `cep-ssp-l3-wiring`：装配期据此判定 user-defined 实例的 `user:<ssp-id>`。
+    d.protocol_version = detail::json_string_or(j, "protocol_version");
     d.broadcast_fallback = j.value("broadcast_fallback", false);
 
     if (j.contains("vc_binding") && j["vc_binding"].is_object()) {

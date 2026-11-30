@@ -72,6 +72,8 @@
 
 ⭐ `configs/cep/` 是 **SSP 声明面**（目录形态 · 见 `configs/cep/AGENTS.md`）：`configs/cep/std/` = 内置声明（**逐件**入 M1 冻结集）· `configs/cep/user/` = 用户自写（免授权）⇒ **一个 schema 覆盖一族声明件**（⛔ 不要求「一数据件 ↔ 一同名 schema」）。
 
+⭐ `configs/cep_event_maps/user/` 是 **user-defined SSP 的事件映射（免授权区）**：`<ssp-id>.events.json`（schema `cep-ssp-event-maps/v1`）· 由 `params.event_map_ref` 按路径消费 · ⛔ **不被** `configs/cep/` 的 SSP 声明面解析器扫描（它只扫 `cep.ssps` 指向的根）⇒ 可安全放非声明件。
+
 `configs/templates/` 目录存放可被 `cu_template` 引用的**蓝图 (blueprint)**：定义单一 CU/TPC/GPC 的标准子模块结构 + 内部连接，主配置通过 `cu_count` 字段控制蓝图复制数，避免在主 JSON 中重复 N 份相同子结构。
 
 **当前模板** (3 份):

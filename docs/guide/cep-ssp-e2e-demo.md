@@ -119,3 +119,43 @@ bash scripts/test/cep_ssp_e2e_check.sh /tmp/opencode/<my>-run --runtime
 `docs/adr/ADR-CEP-24-user-defined-ssp-declaration.md`（决策 4 / 6 / 6.1）·
 `docs/adr/ADR-CEP-20-topology-ic3-evidence-strength.md`（档位词真源）·
 `docs/guide/cep-usage.md`（CEP 工具总览）
+
+## 6. L3 生产接线（`cep-ssp-l3-wiring` · SYN-4 的 S1）
+
+> 承接 §4 的边界：本指南 §0~§5 描述的 E2E 里 **SSP 只在生成期起作用**（运行期零消费者）。
+> §6 起补上**运行期消费**的机制侧 —— ⛔ 但仍不改变「档 0」与「不承诺语义」。
+
+**三条命令**（须在**仓根**运行）：
+
+```bash
+./build.sh                                              # ① 构建
+bash scripts/cep/ssp_l3_run.sh --run                    # ② 生成 → 洞检 → 仿真器 → 4 件套 → 断言
+bash scripts/cep/ssp_l3_run.sh --reproduce              # ③ scratch 重跑 + 字节比对
+```
+
+**期望输出摘要**（`--run`）：
+
+```
+  ✓ 生成可重放且入库件未漂移（拓扑 + provenance）
+  ✓ 洞检：全域逐格无洞（states × events 全定义）
+  ✓ 注入成立 + 四类出口逐类可分 + repo-derived 零回归
+  ✓ 装配闸 PASS（mounted=mesh_cap）
+  ✓ 4 件套 + 档位字段 + protocol_path_msgs > 0（⛔ 无 judgeability ⇒ S2 面）
+  ✓ render_report --check
+✓ --run 完成: experimental/run-2026-11-30-ssp-l3（4 件套 + 断言全绿）
+```
+
+**接线怎么成立**：引擎 `params.ssp_id` / `params.event_map_ref` 由装配方在**桥绑定步**消费 ——
+仅当**桥实例的 `protocol_version`** 形态为 `user:<ssp-id>` 时注入（⛔ 不是「`params.ssp_id` 非空」），
+且引擎的 `ssp_id` 必须与该 `<ssp-id>` 一致 ⇒ 不一致 **fail-closed 装配期红**。
+user 事件映射落 `configs/cep_event_maps/user/<ssp-id>.events.json`（免授权区）。
+
+**四类出口**（引擎侧，两两不重合）：`not_injected`（接线错误 · 判红）/ `flow_undeclared`
+（声明面事实 · 计不可判）/ `empty_sequence`（合法 no-op）/ `out_of_scope`（不在 L3 作用域 · 不红但可观测）。
+
+**边界（⛔ 引用本节必须一并带上）**
+
+- ⛔ **不宣称「L3 已达成」** —— per `ADR-CEP-24` SU#9 的三条准入条件，**V-24-19 的产物面部分仍未落**
+  （`judgeability` 三载体 + 冻结面五步链 属 **S2** `cep-ssp-l3-judgeability`）。
+- ⛔ **不升档**（仍档 0）· ⛔ 不证协议语义 / 时序 / 兼容性。
+- ⛔ 本装置只覆盖 **user-defined** SSP（`F6 作用域 = (b)`）⇒ 既有 6 协议与 repo-derived SSP **零行为变更**。

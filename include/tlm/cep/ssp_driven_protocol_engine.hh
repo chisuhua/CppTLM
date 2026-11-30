@@ -50,6 +50,11 @@ namespace tlm::cep {
         using Base = ProtocolEngineBase<2>;
         using Bundle = bundles::CohIfBundle;
 
+        /// 类型名 —— 参数准入表（`cpptlm::is_param_admitted`）的判定依据。
+        /// ⚠️ 不覆写 ⇒ 基类默认返回 `"SimObject"` ⇒ 准入表**查不到本类型**
+        ///    ⇒ 未知键检查整体不生效（「参数被静默忽略」的根因之一）。
+        std::string get_module_type() const override { return "SspDrivenProtocolEngine"; }
+
         SspDrivenProtocolEngine(const std::string& n, EventQueue* eq) : Base(n, eq) {
             nonactive_calls_.fill(0);
             active_calls_.fill(0);
@@ -103,9 +108,26 @@ namespace tlm::cep {
             return true;
         }
 
+        // ── 参数声明（读取即声明 · `ADR-X.17` D-1）───────────────────────
+        //
+        // ⚠️ 两个键**必填**（无默认值）⇒ 缺键 ⇒ 装配期 `ParamValidationError`。
+        //    这是「消除静默零效」的机制面：改动前本类**不调** `load_param` ⇒ 键未登记
+        //    ⇒ 再加上本类不在 `include/core/param_admission.hh` 的准入表内 ⇒
+        //    `SimObject::enforce_param_contract()` 提前 return ⇒ 写了等于没写。
+        //
+        // ⚠️ **调用顺序要求**：装配方必须**先** `set_config()`（读参，会覆盖 `ssp_id_`）
+        //    **后** `set_ssp_tables()`（注入）—— 颠倒会让注入的 ssp_id 被配置值覆盖。
+        void on_config_loaded() override {
+            load_param("ssp_id", ssp_id_);
+            load_param("event_map_ref", event_map_ref_);
+        }
+
         bool ready() const { return ready_; }
         const std::string& error_code() const { return error_code_; }
         const std::string& ssp_id() const { return ssp_id_; }
+        /// `params.event_map_ref` —— 事件映射文件的**路径**（⛔ 本类不读文件：
+        /// 读取与注入都是装配方的职责）。
+        const std::string& event_map_ref() const { return event_map_ref_; }
 
         /// 某地址的当前状态（未触达过 ⇒ 该 SSP 的 `states[0]`）
         std::string state_of(std::uint64_t addr) const {
@@ -115,6 +137,25 @@ namespace tlm::cep {
 
         /// 洞命中累计（⛔ 不 panic · ⛔ 不静默跳过）
         std::uint64_t violations() const { return violations_; }
+
+        // ── 出口计数（V-24-18 引擎侧 · 四类两两不重合）────────────────────
+        //
+        // ⚠️ **作用域判定不在本类**：引擎不知道桥实例的 `protocol_version` 形态 ⇒
+        //    「未注入」与「不在 L3 作用域」由**装配方**用下面两个显式标记入口写入
+        //    （per `design.md` D-2.5）。
+        std::uint64_t not_injected() const { return not_injected_; }
+        std::uint64_t flow_undeclared() const { return flow_undeclared_; }
+        std::uint64_t empty_sequence() const { return empty_sequence_; }
+        std::uint64_t out_of_scope() const { return out_of_scope_; }
+
+        /// 装配方标记：引擎声明了 user-defined SSP 却**未**被注入 ⇒ 接线错误。
+        void mark_not_injected() { ++not_injected_; }
+        /// 装配方标记：引擎的 SSP **不在**本 config 的 user-defined 桥集合内
+        /// ⇒ 不在 L3 作用域（⛔ 不判红 · ⛔ 但不静默）。
+        void mark_out_of_scope() { ++out_of_scope_; }
+
+        /// 内部不一致诊断位（⛔ **不是**族计数 · 静态不可达分支专用）。
+        bool internal_error() const { return internal_error_; }
 
         /// 5 条**非**激活流各自的调用计数（判据：调用后状态不变）
         const std::array<std::uint64_t, 5>& nonactive_calls() const { return nonactive_calls_; }
@@ -164,7 +205,10 @@ namespace tlm::cep {
             // 立即解析：写回基类 `AddressResolveResult`（⛔ 不改任何地址的 SSP 状态）
             (void)pa;
             out.home_node = node_id;
-            out.coherent = true;
+            // ⛔ **不得**无条件写 `true` —— 「无据一致性断言」是
+            //    `ADR-CEP-24` SU#9 的 AC-1 第 ④ 类；当前 SSP 声明面**不承载**
+            //    「本地址是否一致」的依据 ⇒ 只能写 `false`（⛔ 不无据断言）。
+            out.coherent = false;
         }
         void on_barrier(std::uint64_t /*domain*/, std::uint64_t /*txn_id*/) override {
             ++nonactive_calls_[3];
@@ -228,11 +272,18 @@ namespace tlm::cep {
         void dispatch(std::uint64_t addr, const std::string& flow, const std::string& key) {
             if (!ready_) return;
             const auto& flows = event_map_doc_["maps"][ssp_id_];
-            if (!flows.contains(flow)) return;   // 该 flow 未声明 ⇒ 不产生事件（⛔ 不报错）
+            if (!flows.contains(flow)) {
+                // 整条 flow **未声明** = 声明面事实（**可达** · ⛔ 不判红：合法声明会误红）
+                // per V-24-18 ② ⇒ 计 `flow_undeclared`，其 run 级可判性归 S2。
+                ++flow_undeclared_;
+                return;
+            }
             const auto& cell = flows[flow];
             if (!cell.contains(key)) {
-                // 注入期已保证键集完备 ⇒ 走到这里说明**载荷越界** ⇒ 记一次违例
-                ++violations_;
+                // ⚠️ **静态不可达**（注入期 `check_event_map` 强制键集 == 载荷域全组合
+                //    ⇒ 键必在域内）· per `ADR-CEP-24` AC-2 ⇒ 归「内部不一致」
+                //    ⇒ ⛔ **不得**配族计数（更⛔ 不得记进洞命中族 `violations_`）。
+                internal_error_ = true;
                 return;
             }
             std::vector<std::string> seq;
@@ -242,12 +293,18 @@ namespace tlm::cep {
             } else if (v.is_array()) {
                 for (const auto& x : v) seq.push_back(x.get<std::string>());
             }
-            if (seq.empty()) return;   // 空数组 = 不产生事件
+            if (seq.empty()) {
+                // 空数组 = **不产生事件** = 合法 no-op（⛔ 不判红 · ⛔ 不计 `undecidable`）
+                ++empty_sequence_;
+                return;
+            }
 
             const std::string cur = state_of(addr);
             const auto r = ssp::interpret_ssp(ssp_doc_, ssp_id_, cur, seq);
             if (!r.ok) {
-                ++violations_;
+                // ⚠️ **静态不可达**（事件名不在声明面 ⇒ 注入期已由 `SSPENG-03` 拒）
+                //    ⇒ 同 `:235`：内部不一致，⛔ 不配族计数。
+                internal_error_ = true;
                 return;
             }
             violations_ += static_cast<std::uint64_t>(r.violation_count);
@@ -262,11 +319,20 @@ namespace tlm::cep {
         nlohmann::json ssp_doc_;
         nlohmann::json event_map_doc_;
         std::string ssp_id_;
+        std::string event_map_ref_;   ///< `params.event_map_ref`（路径 · ⛔ 本类不读文件）
         std::string init_state_;
         std::string error_code_;
         bool ready_ = false;
         std::map<std::uint64_t, std::string> state_;
-        std::uint64_t violations_ = 0;
+        std::uint64_t violations_ = 0;   ///< **洞命中族（唯一）** —— 来自解释器 `violation_count`
+        /// 出口计数（V-24-18 引擎侧 · 四类两两不重合；①/④ 由装配方标记）
+        std::uint64_t not_injected_ = 0;
+        std::uint64_t flow_undeclared_ = 0;
+        std::uint64_t empty_sequence_ = 0;
+        std::uint64_t out_of_scope_ = 0;
+        /// **内部不一致诊断位**（⛔ **不是**族计数 —— per `ADR-CEP-24` AC-2：
+        /// 静态不可达分支不得配族计数；此位只供断言 / 排障）。
+        bool internal_error_ = false;
         std::array<std::uint64_t, 5> nonactive_calls_{};
         std::array<std::uint64_t, 5> active_calls_{};
     };

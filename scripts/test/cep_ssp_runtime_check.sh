@@ -133,6 +133,24 @@ if [[ "$SELFTEST" -eq 1 ]]; then
 fi
 
 echo
+echo "── A-7:L3 生产接线(注入成立 + repo-derived 零回归)──────────────"
+if [ -f "configs/cep_ssp_l3_minimal.json" ]; then
+    if "$BIN" "[cep][ssp][l3]" >/dev/null 2>&1; then
+        ok "A-7 L3 生产接线用例全绿(注入成立 / 四类出口 / 跨一致性 / 零回归)"
+    else
+        bad "A-7 L3 生产接线用例有红"
+    fi
+    # 零回归守护:`mesif_ssp` 非 `user:` 形态 ⇒ 注入作用域外 ⇒ 该 config 必须仍绿
+    if ./build/bin/cpptlm_sim configs/cep_ssp_soc_minimal.json --cycles 5 >/dev/null 2>&1; then
+        ok "A-7b 零回归:configs/cep_ssp_soc_minimal.json 仍绿(作用域限定生效)"
+    else
+        bad "A-7b 零回归:configs/cep_ssp_soc_minimal.json 变红"
+    fi
+else
+    bad "A-7 缺 L3 载体 configs/cep_ssp_l3_minimal.json"
+fi
+
+echo
 if [[ $FAIL -eq 0 ]]; then
     echo -e "${GREEN}✓ SSP 运行时闸通过(${PASS} 项)${NC}"
     exit 0
