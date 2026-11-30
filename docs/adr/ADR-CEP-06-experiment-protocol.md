@@ -1111,3 +1111,103 @@ per `ADR-CEP-01 §6.2` 代价 3「分类错误 = 静默死锁」,这是 H4 假�
 - [x] 冻结面五步授权已执行:台账 **Entry #397** 先落 → **commit 本段 + `07 号` 新 SU + `ADR-CEP-19` 新 SU + `07 号` 索引重生成** → `cep_freeze_check.sh --update --authorized-by "Entry #394"` → **清单单独 commit** → 无参复验 provenance 通过
 
 **关联**:台账 **Entry #396**(A4 真跑 + 7 字段)· **#397**(A6 授权 + 落盘清单)· **#394**(立项 + 五步链授权号)· **#304**(本则订正对象)· **#295**(retention 丙)· **#228**(B4 达成)· `ADR-CEP-19` 新 SU + ASM-8 ① · `07 号` 新 SU · `configs/cep_chi_rnf_e2e_a.json` · `test/cep_e2e_runs.jsonl`
+
+## Status Update（2026-11-30，per 台账 Entry #573）—— 判定面新增「**语义不可判**」为**独立原因**（⛔ 不加第 4 态）
+
+> **性质**：末尾追加（append-only）。⛔ 不改 §1~§9 与前十二则 · ⛔ 不改顶层 `## Verification` 的 `V-06-1`~`V-06-7`（签发前置件，签发后不改）· ⛔ 新增 invariant 编号 = **0** —— 本则机器判据的**归因 id 待建立**（沿顶层 `V-06-6`/`V-06-7` 的 `pending_invariant_ids` 先例；⛔ 硬套 `INV-CEP-06-IC4` —— 本则是 run 级键，不是 per-metric 的 `not-collected`）。
+> **触发**：`ADR-CEP-24` SU 第八则 ③ 的 **F6 ②** 把「实验判定面须给出『不可判』取值」的 owner 指向本 ADR（推导依据 = `ADR-CEP-24:101`「由实验侧违例闸承担（`ADR-CEP-06`）」）。
+> **审查**：`.rddf/reviews/cep-06-verdict-undecidable-ruling.md`（oracle → critic 的处置与遗留归属）。
+
+### ① 问题：判定面缺「语义不可判」，且既有三态修复**未覆盖全部判据输出面**
+
+**1.1 可判性信号在引擎层被丢弃。** `SspInterpretation` 已有 `judgeable`（`include/tlm/cep/ssp_interpreter.hh:53`，洞命中 ⇒ `false`），但 `SspDrivenProtocolEngine::dispatch()` 只读 `r.ok` / `r.violation_count` / `r.steps`，**从不读 `judgeable`**，也不暴露 `judgeable()`（`include/tlm/cep/ssp_driven_protocol_engine.hh:248-259`）。⇒ 运行期洞命中**保持原态并继续**，只累加引擎内 `violations()`，不写实验的 `deadlock_violations` / `memory_violations`。若两个违例类实测为 0，判定面会给 **✓ 通过** —— 对一次语义上无法判定的实验作出肯定的一致性安全断言（与 SU#1 §④ / SU#3 §① 禁止的形态**同型**）。
+
+**1.2 「判定面」不是单载体，三份实现里两份仍短路（**既有**缺陷，非本则引入）。**
+- 三态只在 `tools/render_report.py:90-104`（`violation_class()`）；
+- `tools/run_sweep.py:79-81` 与 `tools/ab_compare.py:68-70` 仍保留 `if dv == "not-collected": return problems` 的**提前返回**（SU#3 勘误 §③ 宣称的「两处同源修复」实际只修了 `render_report`）；
+- `tools/ab_compare.py:272-278` 在 `_na` 为真时**跳过** `consistency_violations()`，随后**无条件**打印「✓ … 一致性闸门通过」（`:278`）；`tools/run_sweep.py:254-256` 有同型 `if not _na: skip` 短路（⚠️ 它**不**打印「通过」，只**漏报**另一类的实测违例）。
+
+⇒ **本则只改 `render_report.py` 就不算闭合**：`judgeability == "undecidable"` 在 A/B 与 sweep 的 check 路径上仍会被读成「通过」。这两份的短路同时是 **F4 形态的既有活缺陷**（`dv="not-collected" ∧ mv=5` 会漏报）⇒ 须与 `judgeability` 同批修，否则同一代码路径出现「新值被忽略 + 旧洞未补」。
+
+**1.3 主 spec 的 IC3 场景只枚举一条「不适用」路径。** `openspec/specs/cep-core-contracts/spec.md:126-132` 只写「违例类 `not-collected` ⇒ 不适用」，无 `judgeability` 分支；该 spec 在 `FROZEN_GLOBS` 内（`cep-*/spec.md`）⇒ 与本则的新契约**直接互斥**，⛔ **不可留待日后**（沿用本 ADR `:342` 的「两件冻结面互斥后再修需两次授权且漂移期无限」纪律）。
+
+### ② 决策：两个「不能下结论」的原因**必须可区分**，结论同为 ⚪ 不适用
+
+| 原因 | 触发 | 修复路径 |
+|---|---|---|
+| **`not-collected`**（既有 · 决策 4） | 该违例类**未采集**（本平台无采集链路） | **补采集链路**（或补预登记 out-of-scope） |
+| **`undecidable`**（本则新增） | **语义不可判** —— 观测落在**模型未定义**的行为空间（如命中 SSP 洞） | **改 SSP / 引擎** |
+
+⚠️ **为什么不合并成一个「不能下结论」**：二者**结论相同、修复路径相反** —— 把「洞」记成 `not-collected` ⇒ 会被当成「缺采集链路」去补，而真正要改的是**声明面或引擎**；把「缺链路」记成 `undecidable` ⇒ 会去改 SSP，而洞根本不存在。⇒ 合并会让**修错东西**，且无法从数据层回推（与 `INV-CEP-06-IC4` 的病同源）。
+
+### ③ 载体：run 级 `judgeability`（`metrics.json` 顶层）
+
+- **语义（严格的必要条件）**：本 run 的观测是否**全部落在模型已定义的行为空间内**（无未定义转移 / 无模型空洞）。⚠️ `judged` ⇏「可下结论」—— `not-collected`、空事件序列、证据档位、B4 读取约束都能**独立**阻断；⛔ 不得把 `judged` 读成「一致性安全已证」。
+- **值域恰两值**：`"judged"` | `"undecidable"`（值名沿用既有 `ssp_judgeable` 口径：`judged` = 已判，⛔ ≠ 可下结论）。⛔ **不是三值** —— `not-collected` 仍由**决策 4 的逐 metric 值**推导，⛔ **不在**本键重复声明（否则出现**第二真源**）。
+- ⛔ **不得省略**（**新产出方**）：`judged` 须**显式写**。⛔ 用「缺键」表示 `judged` —— 否则「忘了判」与「判了没问题」在数据层同形（同 `INV-CEP-06-IC4` 的纪律）。
+- **须进 `experimental/metrics.schema.json` 的 `properties`**（值域锁定）；⛔ **不进** `required` —— 既有 run 产物（h2/h3/h4/h6 等）不得被**追溯**判为非法。
+- **旧产物的读法**（⛔ 不追溯，操作规则）：**无任何 SSP 判别子**的既有产物若缺该键，判定面**不施加本则的新规则**（按产出时契约读取）⇒ ⛔ 读成 `judged`，也⛔ 读成 `undecidable`。⚠️ **含 SSP 判别子的产物不享受该豁免**（不论产出时点）—— 见下一条；现有 `test/test_cep_ssp_experiment_emit.cc:127-130` 的产物须在实施批补写该键。
+- **「新产出方必写」须机器可判（⛔ 靠产出方自证）**：产物含任一 **SSP 判别子**（`ssp_id` / `ssp_violations` / `ssp_judgeable`）⇒ `judgeability` **必须存在**且 ∈ {`judged`,`undecidable`}；缺失或越界 ⇒ **判红**，⛔ 回落 `pass`。载体 = `tools/render_report.py` 的 `preregistration_problems()` 同型检查（`:161-220` 已有「必须显式声明」先例）。⚠️ 非 SSP 产出方目前**无机器判别子**（登记为缺口，⛔ 本则伪称已覆盖）。
+- **与既有 `ssp_judgeable` 的关系（⛔ 不是第二真源，也⛔ 不是空等价）**：二者**独立定义** + **单向**交叉校验 —— `ssp_judgeable == false ⇒ judgeability == "undecidable"`；⛔ **不得**用 `ssp_judgeable == true` 反推 `judged`（当前 SSP 装置在 `judgeable == false` 时**拒绝产出**，`test/test_cep_ssp_experiment_emit.cc:98-104` ⇒ 已产出产物的 `ssp_judgeable` 恒 `true`）。⚠️ **当前没有任何产出方能产出 `undecidable`**（L3 仿真器尚未接线）⇒ 首个产出方 = L3 接线后的仿真器。
+- **与 `ssp_violations` 的一致性（**仅**当 `undecidable` 的原因为洞命中时）**：SSP 产物中，**当 `undecidable` 的原因为洞命中时**，`ssp_violations > 0` ∧ `ssp_judgeable != true`；其余原因（三条静默路径：未注入 / 整条 flow 未声明 / 空事件序列）**本则 ⛔ 不施加该等式** —— 是否也计 `undecidable`、是否必须计数 ⇒ 归 `ADR-CEP-24` F6 ②。
+- **为什么是 run 级键、不是给违例类加第三个 token**：① 洞命中不是某一违例类的属性 —— 它使**两个类**的结论都失效；② 加 token 会扩散到 `metric_type_problems()` 等**三份复制粘贴**的读路径；③ run 级键把「可判性」与「采集状态」分成**两个正交维度**（与 `ADR-CEP-24` F6 ② 列出的「可判性 × 档位」问题**同向**，⛔ 本则不裁该正交规则的准入形态）。
+
+### ④ 三态推导：**只加一条触发条件**，⛔ 不加第 4 态
+
+| 判定态（`violation_class()`） | 既有触发 | 本则新增触发 |
+|---|---|---|
+| **`violation`**（❌ 一致性违例） | 任一违例类实测 > 0 或非法 | **不变** —— 仍**压过** `undecidable`（实测数是具体发现，⛔ 不得被掩盖 —— F4 教训） |
+| **`not-applicable`**（⚪ 不适用） | 任一违例类 == `not-collected` | **或** `judgeability == "undecidable"` |
+| **`pass`**（✓ 通过） | 两类均实测 0 | **不变**（`undecidable` 时 ⛔ 不得进入本态） |
+
+**优先级**：`violation` > `not-applicable` > `pass`（逐字沿用 SU#3 勘误 §③；本则只扩 `not-applicable` 的触发条件）。
+
+⚠️ **原因标识（按成立的原因携带）**：
+- **可机判**：⚪ 态须承载**成立的原因**（`undecidable` / `not-collected`），且能被 fixture 断言（HTML 属性或等价机器可读字段；⛔ 仅自然语言文案 —— 否则 §② 的「可区分」在报告层不成立）；
+- **⚪ 并列**：两者**同时成立**时须**并列标注两个原因**（⛔ 只写一个）；
+- **❌ 的边界**：❌ **仅当** `judgeability == "undecidable"` 或任一违例类 == `not-collected` 时携带对应标识（**纯实测违例不带原因**，无可成立的原因可填）；`undecidable ∧ mv=5` 仍报 ❌ 与实测数，但模型不完整时「该数代表协议违例」未获支持 ⇒ ⛔ 不得据此作协议违例归因。
+- **持久面（可区分）**：`test/cep_e2e_runs.jsonl` 的 `ic3_reason` 须承载 `undecidable`（或 `not-collected`）。⚠️ **已接受的缺口**：本 ADR `:894-906` 的台账 7 字段集**受冻结且无 reason 字段** ⇒ `undecidable` 与 `not-collected` 在**台账层仍同形**（⛔ 不改字段集；由台账 Entry 散文携带原因，⛔ 不得据此声称台账层已可区分）。
+
+### ⑤ 与档位的关系（⛔ 不改 `ADR-CEP-20` 决策 6）
+
+本则只钉**单向蕴含**：`undecidable` ⇒ 该 run 的**一致性结论不存在**（⛔ 任何档位都不能把 `undecidable` 读成 `pass`，也⛔ 不能因档位高而忽略洞命中）。本则**不回答** `ADR-CEP-24` F6 ② 的「可判性 × 档位是否须为两正交轴」，也⛔ 不构成 `ADR-CEP-20` 决策 6 的升档依据；若 F6 ② 后续裁定与此处不同，**以 F6 ② 为准并须显式登记取代本段**。
+
+### ⑥ ⛔ 禁止（五条，逐条可判）
+
+1. ⛔ 用**违例类的值**（写 `0` / `-1` / 省略 / 写 `not-collected`）**表达**「洞命中」—— 洞由 `judgeability` 承载；违例类只表达**采集状态与实测值**；
+2. ⛔ 用 `"not-collected"` **顶替** `"undecidable"`（或反之）；
+3. ⛔ `judgeability == "undecidable"` 时渲染**任何**含「通过」字样的 badge / check 行（含 `ab_compare` 的无条件「通过」句；`run_sweep` / `ab_compare` 的 `if not _na: skip` 短路同样须除）；
+4. ⛔ 用 `judgeability == "undecidable"` **压掉实测违例**（优先级见 §④）；
+5. ⛔ 把 `judgeability` 塞进 `_not_collected`（会触发 `metric_type_problems()` 的反向检查而误红，`tools/render_report.py:134-137`）。
+
+### ⑦ 不在本则（逐条指明归属）
+
+- **`可判性 × 档位` 的正交准入形态**、**运行时违例码族**（载荷越界 / 形态错误 / 洞命中 的编码与归口）、**三条静默路径是否须与洞命中可区分** —— 均归 `ADR-CEP-24` **F6 ②**；
+- **L3（生产接线）作用域** —— objective `obj-cep-ssp-driven-pipeline` §4.5（用户裁决 = (b)）；
+- ⛔ **不宣称 `ADR-CEP-24` 的 V-24-11 已闭合**：本则只闭合其「**实验判定面**」半支（`judgeability`）；「**违例计数载体**」半支中，**洞命中的计数一致性**已由 §③ 钉住（`ssp_violations > 0`），但**三条静默路径是否计数 / 是否计入 `ssp_violations`** 仍待落地，归 F6 ②；
+- ⛔ **不解除** objective §4.5 ④ 的实施硬门（item 1 = F6 ② 三条护栏仍 ⬜ 未启动）。
+
+### ⑧ Verification（可勾选验收判据 —— 前瞻方法；⛔ 不改顶层 `## Verification` 表）
+
+> 沿 SU#3 的既有做法（该则 §⑤ 亦在 SU 内给判据 + fixture，⛔ 不新造 `V-` 编号）：本则的机器载体 = **扩展既有 fixture + 三处判据输出面同批对齐**，**归因 id 待建立**（沿顶层 `V-06-6`/`V-06-7` 的 `pending_invariant_ids` 先例；⛔ 硬套 `IC4` —— 本则是 run 级键，不是 per-metric 的 `not-collected`）。
+> ⚠️ 以下载体中，`experimental/metrics.schema.json` / `tools/render_report.py` / `tools/run_sweep.py` / `tools/ab_compare.py` / `openspec/specs/cep-core-contracts/spec.md` **均在冻结面** ⇒ 落地走五步链（§12.6）；`scripts/test/cep_ic3_report_states_check.sh` **不在**冻结面（可自由改）。
+
+- [ ] **`undecidable` 不得被读成「通过」（三处判据输出面全覆盖）**：`judgeability == "undecidable"` ∧ 两违例类均实测 0 ⇒ `render_report` 报 ⚪、`run_sweep` / `ab_compare` 的 check 路径**均不判绿、不打印**「通过」，且原因标识含 `undecidable`；`ab_compare` / `run_sweep` 且⛔ **不得漏报另一类实测违例**（`dv=not-collected ∧ mv=5` 形态）—— *fixture F5*
+- [ ] **与 `not-collected` 可区分**：两者同时成立 ⇒ 两个原因**都出现**；单独成立 ⇒ 只出现对应原因 —— *fixture F6*
+- [ ] **不得压掉实测违例**：`undecidable ∧ memory_violations == 5` ⇒ ❌ 违例 + 实测数 + `undecidable` 标识；⛔ 不作协议违例归因 —— *fixture F7*
+- [ ] **判别子绑定「必写」可机判**：产物含 `ssp_id` / `ssp_violations` / `ssp_judgeable` 任一而缺 `judgeability` ⇒ **判红**（⛔ 回落 `pass`）—— *fixture F8*
+- [ ] **单向交叉校验**：`ssp_judgeable == false` ⇒ `judgeability == "undecidable"`；⛔ 用 `true` 反推 `judged` —— *fixture F9*
+- [ ] **SSP 洞命中的计数一致性**：SSP 产物中**因洞命中**导致的 `undecidable` ⇒ `ssp_violations > 0 ∧ ssp_judgeable != true`（其余原因不计此等式）—— *fixture F10*
+- [ ] **旧产物不追溯（**仅无 SSP 判别子**）**：缺 `judgeability` 且**无** SSP 判别子的既有产物按产出时契约读取（⛔ 因缺键判非法）；**含 SSP 判别子而缺键 ⇒ 判红**（旧 SSP 产物也须补写，⛔ 豁免）—— *fixture F11（正例 + 反例）*
+- [ ] **归因 id 待建立须登记**：新增判据的 `pending_invariant_ids` 条目须写入 `test/cep_adr_structural_deferrals.json`（沿 `V-06-6`/`V-06-7` 先例；⛔ 新造平行 id 体系、⛔ 硬套 `IC4`）
+- [ ] **主 spec 同批对齐**：`openspec/specs/cep-core-contracts/spec.md` 的 IC3 场景增补「`judgeability == "undecidable"` ⇒ 不适用」分支（冻结面，同一五步链）—— *反向 fixture：删该分支 ⇒ 必红*
+- [ ] **持久面可区分**：`test/cep_e2e_runs.jsonl` 的 `ic3_reason` 在 `undecidable` run 上含该标识 —— *fixture / 对账闸*
+- [ ] ⚠️ **实施注意**：现有 fixture 正则 `<div class="(bad|ok|warn)">`（`scripts/test/cep_ic3_report_states_check.sh:78`）须同批放宽为 `<div class="(bad|ok|warn)"[^>]*>`（保留捕获组；新 badge 会带原因属性），否则 F1~F4 将以 `NO_BADGE` 错因变红。
+
+### ⑨ 边界
+
+- ⛔ 不改决策 1~5；⛔ 不改顶层 `## Verification` 的 `V-06-1`~`V-06-7`；⛔ 不新增 invariant id；⛔ 不新增第 4 态；⛔ 不改既有 run 产物（`judgeability` **不进** `required`）；
+- ⛔ 不裁 L3 作用域；⛔ 不改 `ADR-CEP-20` 决策 6；⛔ 不解除 objective §4.5 ④ 的实施硬门；
+- ⛔ 不宣称「洞命中已被机器全覆盖」—— 本则只钉「判定面必须有这个值、不得被读成通过、三处判据输出面一致」；洞的**检测面**（三条静默路径 / 违例码族）与「违例计数载体」半支属 F6 ②。
+
+**关联**：`ADR-CEP-24` SU 第八则（`.rddf/reviews/cep-ssp-runtime-consumption-ruling.md`）· `ADR-CEP-24:101` / `:140`（决策 6.1）/ `:226`（V-24-11）· 本文 **SU#1 §④** / **SU#3 §① §③** / **决策 4** / **`V-06-3`（`INV-CEP-06-IC4` —— 仅作同源病参照，⛔ 非本则归因 id）** / **§② 台账 7 字段集（`:894-906`）** · `ADR-CEP-20` 决策 6（档位，⛔ 不改）· objective `obj-cep-ssp-driven-pipeline` §4.5 ④ · `test/test_cep_ssp_experiment_emit.cc` · `include/tlm/cep/ssp_interpreter.hh:53` · `include/tlm/cep/ssp_driven_protocol_engine.hh:248-259` · `scripts/test/cep_ic3_report_states_check.sh` · `.rddf/reviews/cep-06-verdict-undecidable-ruling.md`。
