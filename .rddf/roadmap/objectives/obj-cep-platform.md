@@ -30696,3 +30696,39 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 
 **⑨ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（下一跳 SYN-4 · ④ item 3 · ⑤ 硬门已解除）· `ADR-CEP-24` SU 第八则（L1/L2/L3 · L3 ⟹ L2 · L2 ⇏ L3）· `ADR-CEP-24` SU#9（V-24-18/19/20 三条准入条件）· `ADR-CEP-06` SU#13（run 级 `judgeability`）· `ADR-CEP-07A` SU 2026-11-26（协议名例外集 ①②③）· `ADR-CEP-12` §11（实例级权威分区）· `ADR-CEP-20` 决策 6（档位）· Entry **#571** / **#572** / **#573** / **#575**。
 
+
+### Entry #577 — 2026-11-30 [builder](**`cep-ssp-l3-wiring` 归档 + 五步链授权** —— SYN-4 S1（SSP 运行期消费 L3 生产接线）· 归档期冻结面 hash 变更 **1**)
+
+**① 主题**：objective `obj-cep-ssp-driven-pipeline` §4.5 的 SYN-4 **S1 机制侧**落地并归档（立项 = Entry **#576** · 实施分支 `openspec/cep-ssp-l3-wiring` · 实现 commit `4a8939bf`）。
+
+**② 交付（8 个 task · 与 improvement 的 Acceptance 逐条对应）**：引擎 param 声明（读取即声明 · **必填**）· 准入表登记 · `DeclaredInstance.protocol_version` · 装配方注入点（桥绑定步 + 跨一致性 + 收尾 post-class 归类）· 四类出口计数 · user 事件映射（免授权区）· L3 最小载体（四模块）· 一条命令 `scripts/cep/ssp_l3_run.sh`（四模式）· 文档同步。
+
+**③ 实施期发现的 3 个实质缺陷（均已修）**
+
+| # | 缺陷 | 修法 |
+|---|---|---|
+| 1 | ⭐ **「静默零效」的根因比立项时判定的更早**：`SspDrivenProtocolEngine` **未覆写 `get_module_type()`** ⇒ 基类返回 `"SimObject"` ⇒ `is_param_admitted()` 查不到本类型 ⇒ 未知键检查**整体不生效**（只加准入表条目**不够**）| 覆写 `get_module_type()` + 准入表登记 |
+| 2 | 载体首版**缺流量源**（三模块）⇒ `protocol_path_msgs = 0` | 补 `tg`（四模块） |
+| 3 | 生成器 `EVENT_MAP_REF` 是**全局常量** ⇒ 直接改会让 SYN-2 入库产物漂移 | 改「按 SSP 派生 + 回退」且**判定 CWD 无关**（保 `--check` 字节幂等） |
+
+**④ verifier（AC 逐条取证）发现的 3 处「判据未落地」**：AC-11（多引擎状态独立）· AC-12（判别力单元级 —— plan 引用了不存在的 `synth_ssp()`）· AC-13（判别力端到端）⇒ 均已补断言 / 补 `--delta-ssp` 模式（commit `e595be0e`）。最终 **19/19 AC pass**，verdict cache = `.rddf/state/verifier/.ac-verdict-cep-ssp-l3-wiring.json`（`codebase_commit` = `e595be0e`）。
+
+**⑤ 五步链（冻结面：`openspec/specs/cep-*/spec.md` 命中 `FROZEN_GLOBS`）**
+
+| 步 | 内容 |
+|---|---|
+| 1 | 本 Entry（授权声明） |
+| 2 | 产物 commit（归档移动 + `openspec/specs/cep-ssp-runtime/spec.md` 合并 `+2 requirements / +2 scenarios`） |
+| 3 | `bash scripts/test/cep_freeze_check.sh --update --authorized-by "Entry #577"` |
+| 4 | 冻结清单**单独** commit（hash 变更 1） |
+| 5 | 无参复验 `rc=0` |
+
+⚠️ **实施期零冻结面**（`git status` ∩ `FROZEN_GLOBS` = ∅，可机判）—— 冻结面变更**只发生在归档期**（delta 合并进 main spec），与 design `D-8` 的预登记一致。
+
+**⑥ 边界（⛔ 不得越读）**：① ⛔ **不宣称「L3 已达成」** —— `ADR-CEP-24` SU#9 的三条准入条件里 **V-24-19 的产物面部分仍未落**（`judgeability` 三载体 + `experimental/metrics.schema.json` + `tools/render_report.py`/`run_sweep.py`/`ab_compare.py` 三态 = **S2** `cep-ssp-l3-judgeability`）② ⛔ **不升档**（仍档 0）③ ⛔ 不解决 **F7** ④ ⛔ 不预判 **`SYN-D2b`** ⑤ ⛔ **零时序** ⑥ ⛔ 不扩既有 6 协议（F6 ① = (b)）· ⛔ 不删手写面。
+
+**⑦ 登记（不在本 change 范围 · 交后续 change）**：本仓 `worktree` 执行模式有**两处环境坑**（均已在 `[cep]` 全绿前定位排除，与代码无关）—— ① `.gitignore:64` 忽略 `openspec/changes/archive/` ⇒ 新建 worktree 缺 101 个已归档 change ⇒ 3 个扫归档 spec 的测试假红 6 条 ② `agents_md_lint` 走文件系统 ⇒ 扫到 `.rddf/wt/<name>/AGENTS.md` 副本 ⇒ 35 条 `docs_sync` 假红（P3 清理 worktree 后归零）。⚠️ 另登记一条实施纪律：`build/bin/cpptlm_sim` 与 `cpptlm_tests` 是**独立 target** ⇒ 只编 `--target cpptlm_tests` 会让仿真器保持**旧二进制**（`--delta-ssp` 首跑因此假绿）⇒ 必须先跑全量 `cmake --build build`（AGENTS.md「4 件套验证」第 2 条同源）。
+
+**⑧ 本轮改动面**：`openspec/changes/archive/2026-11-30-cep-ssp-l3-wiring/`（移动）· `openspec/specs/cep-ssp-runtime/spec.md`（+2 requirements）· `include/tlm/cep/ssp_driven_protocol_engine.hh` · `include/core/param_admission.hh` · `include/tlm/cep/channel_dependency_graph.hh` · `src/core/module_factory.cc` · `include/tlm/cep/e2e_metrics.hh` 外 11 件 + 7 新件 · 冻结件 **1**（hash 变更 1）· `artifact_count` **105** 不变 · `globs` **26** 不变。
+
+**⑨ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#576**（立项）· `ADR-CEP-24` SU 第八则 / SU#9 · `ADR-CEP-06` SU#13 · `ADR-CEP-07A` SU 2026-11-26 · `ADR-CEP-20` 决策 6 · `.rddf/reviews/` 无独立审稿（本 change 未触发 critic —— 零公开 API / 零序列化格式变更；验收由 verifier 逐条取证）。
