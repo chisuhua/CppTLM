@@ -617,3 +617,10 @@ Memory (TLM，重组)
 ---
 
 **下一步**: 请老板确认上述设计细节
+
+---
+
+## Status Update
+
+- **2026-12-01 · 与 `ADR-X.20` 的口径对齐（无正文变更）**：`ADR-X.20` 收紧「通过 Extension 关联分片」为**单元内账本 + 边界显式转换**（原因：ChStream 出向不携带 `TransactionContextExt`、入向秒回收 Packet —— `include/framework/stream_adapter.hh:136-162`、`include/core/chstream_port.hh:67-73`）。本 ADR §3 的**标识设计**（`parent_id` / `fragment_id` / `fragment_total` + 谓词）**仍然有效**；§4 的 `FragmentBuffer` 实现**不再复活**（与 `ADR-X.19` 一致）。
+- **2026-12-01 · 机械重组的复议**：`ADR-X.20` 的 `TxnBoundary` 恢复的是**框架层机械拆分/重组能力**（按字节/地址边界，链路属性），**不是**复活 `TLMModule::processWithFragmentation` / `fragment_buffers_`。本 ADR Q5「分片重组位置 = 目的模块」的语义不变。

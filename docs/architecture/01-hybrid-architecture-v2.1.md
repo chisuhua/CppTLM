@@ -513,6 +513,10 @@ public:
 | `serialize_bundle`/`deserialize_bundle` | `include/bundles/bundle_serialization.hh` | ✅ 已实现 | 仿真内 `memcpy` 序列化 |
 | `ModuleFactory::instantiateAll` (chstream 扩展) | `src/core/module_factory.cc` | ❌ 未实现 | Phase 1 计划扩展 |
 
+### 4.3.2 演进方向（规划中）
+
+🟡 模块基类将从「`ChStreamModuleBase` 叶子 + `SimModule` 容器」双轨，收敛为 `TlmUnit : SimModule` 的「**Packet 外部边界 + Bundle 内部实现**」单元。决策源 = `ADR-X.20`（Draft），详细架构 = [`15-tlm-unit-architecture.md`](./15-tlm-unit-architecture.md)。本节描述的是**当前实现**，不代表演进后的形态。
+
 ### 4.5 Transaction/Debug 架构（完整对齐）
 
 | 组件 | 文档要求 | 实际代码 | 对齐状态 |

@@ -25,8 +25,8 @@
 ┌─────────────────────────────────────────────────────────────┐
 │  应用层：用户业务模块                                         │
 │  ┌─────────────────┐  ┌─────────────────┐                   │
-│  │  TLMModule      │  │  RTLModule      │                   │
-│  │  (智能处理)     │  │  (简单透传)     │                   │
+│  │  ChStreamModule │  │  RTLModule      │                   │
+│  │  Base (TLM 模块)│  │  (简单透传)     │                   │
 │  └─────────────────┘  └─────────────────┘                   │
 ├─────────────────────────────────────────────────────────────┤
 │  框架层：统一追踪                                            │
@@ -188,100 +188,37 @@ public:
 
 ### 4.1 模块类型分类
 
-| 类型 | 行为 | 示例 | 重写方法 |
+| 类型 | 行为 | 示例 | 当前载体 |
 |------|------|------|---------|
-| **透传型** | 透传交易，不修改 ID | Crossbar | `onTransactionHop()` |
-| **转换型** | 创建子交易，关联父交易 | Cache | `createSubTransaction()` |
-| **终止型** | 终止交易，发送响应 | Memory | `onTransactionEnd()` |
+| **透传型** | 透传交易，不修改 ID | CrossbarTLM | ChStream 端口透传 Bundle |
+| **转换型** | 创建子交易，关联父交易 | （Legacy V2 `CacheV2`；**当前无生产实例**） | 框架层契约 `create_sub_transaction()`（`include/core/packet.hh`）—— **当前无生产宿主**（ChStream 路径走 Bundle，无 `Packet`），仅作契约 + 测试锚点 |
+| **终止型** | 终止交易，发送响应 | MemoryTLM | ChStream 端口构建响应 |
 
-### 4.2 TLM 模块基类
+### 4.2 TLM 模块基类与子事务
+
+> **2026-12-01 更新**：Legacy V2 的 `TLMModule` 基类已移除（见 `ADR-X.19`）。当前 TLM 模块统一派生 `ChStreamModuleBase : SimObject`；其唯一的框架层交易能力 —— 子事务 TID 分配 —— 以自由函数形式保留在 `include/core/packet.hh`。
 
 ```cpp
-// include/core/tlm_module.hh
-#ifndef TLM_MODULE_HH
-#define TLM_MODULE_HH
+// include/core/packet.hh
+// C++17 inline 变量：跨 TU 唯一实例，起始 20000 避开用户 TID 空间
+inline std::atomic<uint64_t> g_sub_tid{20000};
 
-#include "sim_object.hh"
-#include "../ext/transaction_context_ext.hh"
-#include <map>
-
-// 交易处理结果
-enum class TransactionAction {
-    PASSTHROUGH,   // 透传
-    TRANSFORM,     // 转换（创建子交易）
-    TERMINATE,     // 终止
-    BLOCK          // 阻塞
-};
-
-// 交易上下文信息
-struct TransactionInfo {
-    uint64_t transaction_id;
-    uint64_t parent_id;
-    uint8_t  fragment_id;
-    uint8_t  fragment_total;
-    TransactionAction action;
-};
-
-// 分片重组缓冲
-struct FragmentBuffer {
-    uint64_t parent_id;
-    uint8_t fragment_total;
-    std::map<uint8_t, Packet*> fragments;
-    uint64_t first_arrival_time;
-    
-    bool is_complete() const { return fragments.size() == fragment_total; }
-    bool has_fragment(uint8_t id) const { return fragments.count(id) > 0; }
-};
-
-// TLM 模块基类
-class TLMModule : public SimObject {
-protected:
-    std::map<uint64_t, FragmentBuffer> fragment_buffers_;
-    bool enable_fragment_reassembly_ = false;
-    
-public:
-    TLMModule(const std::string& n, EventQueue* eq) : SimObject(n, eq) {}
-    
-    // ========== 交易处理接口（可选重写） ==========
-    virtual TransactionInfo onTransactionStart(Packet* pkt) {
-        return {pkt->get_transaction_id(), 0, 0, 1, TransactionAction::PASSTHROUGH};
+/// 创建子事务并登记父子关联；返回的子 TID 全局唯一
+inline uint64_t create_sub_transaction(Packet* parent_pkt, Packet* child_pkt) {
+    uint64_t tid = g_sub_tid.fetch_add(1);                  // 先取号，再判空
+    if (!parent_pkt || !child_pkt) return tid;
+    child_pkt->set_transaction_id(tid);                     // 级联写 ext 与 stream_id
+    if (auto* ext = get_transaction_context(child_pkt->payload)) {
+        ext->parent_id = parent_pkt->get_transaction_id();   // 命中只改 parent_id
+    } else {
+        create_transaction_context(child_pkt->payload, tid,
+                                   parent_pkt->get_transaction_id(), 0, 1);
     }
-    
-    virtual TransactionInfo onTransactionHop(Packet* pkt) {
-        return {pkt->get_transaction_id(), 0, 0, 1, TransactionAction::PASSTHROUGH};
-    }
-    
-    virtual TransactionInfo onTransactionEnd(Packet* pkt) {
-        return {pkt->get_transaction_id(), 0, 0, 1, TransactionAction::TERMINATE};
-    }
-    
-    virtual uint64_t createSubTransaction(Packet* parent, Packet* child) {
-        return parent->get_transaction_id();  // 默认不创建
-    }
-    
-    // ========== 分片处理接口 ==========
-    virtual void onFragmentReceived(Packet* pkt) {
-        if (!enable_fragment_reassembly_ || !pkt->is_fragmented()) {
-            handlePacket(pkt);
-            return;
-        }
-        
-        // 缓冲重组逻辑
-        uint64_t group_key = pkt->get_group_key();
-        // ... 缓冲和重组
-    }
-    
-    virtual void onFragmentGroupComplete(FragmentBuffer& buffer) {
-        for (auto& [id, pkt] : buffer.fragments) {
-            handlePacket(pkt);
-        }
-    }
-    
-    virtual void handlePacket(Packet* pkt) = 0;
-};
-
-#endif // TLM_MODULE_HH
+    return tid;
+}
 ```
+
+`TransactionInfo` / `TransactionAction`（`include/core/sim_object.hh`）保留为交易动作分类的契约类型（`TransactionInfo` 当前无使用者，登记为已知孤儿 API）。
 
 ---
 
@@ -408,19 +345,19 @@ req->set_transaction_id(tid);
 // 发送请求
 cpu_port->sendReq(req);
 
-// 2. Crossbar 透传
-// CrossbarV2::handleUpstreamRequest() 调用 onTransactionHop()
+// 2. Crossbar 透传（ChStream 端口原样转发 Bundle，不修改 tid）
 // 框架层记录：record_hop(tid, "crossbar", 1, "hopped")
 
 // 3. Memory 终止
-// MemoryV2::handleDownstreamRequest() 调用 onTransactionEnd()
-// 创建响应，透传 tid
+// MemoryTLM 构建响应时透传 tid
 // 框架层记录：complete_transaction(tid)
 ```
 
 ---
 
 ### 6.2 场景 2：Cache Miss 创建子交易
+
+> ⚠️ **当前无生产宿主**：现行 `CacheTLM : ChStreamModuleBase` 走 Bundle 路径（链路里没有 `Packet`）。以下示例演示**框架层契约** `create_sub_transaction()` 的用法，调用方目前只有测试锚点（Fix1/Fix3）。
 
 ```cpp
 // 1. CPU 发送请求
@@ -433,13 +370,8 @@ parent_req->set_transaction_id(parent_tid);
 Packet* child_req = PacketPool::get().acquire();
 child_req->payload = parent_req->payload;
 
-CacheV2* cache = ...;
-uint64_t child_tid = cache->createSubTransaction(parent_req, child_req);
-
-// 设置子交易 Extension
-if (TransactionContextExt* ext = get_transaction_context(child_req->payload)) {
-    ext->parent_id = parent_tid;
-}
+// 自由函数：分配全局唯一子 TID + 登记 parent_id 关联
+uint64_t child_tid = create_sub_transaction(parent_req, child_req);
 
 // 3. 框架层链接父子交易
 TransactionTracker::instance().link_transactions(parent_tid, child_tid);
@@ -479,14 +411,24 @@ for (int i = 0; i < NUM_FRAGMENTS; i++) {
 // 框架层：record_hop(fragment_tid, "crossbar", 1, "fragment_hopped")
 // 同时记录父交易：record_hop(100, "crossbar", 1, "parent_fragment_hopped")
 
-// 3. Memory 重组所有分片
-// MemoryTLMV2::onFragmentReceived() 缓冲每个分片
-// 当 4 个分片全部到达后，调用 onFragmentGroupComplete()
-// 重组后执行内存操作，发送响应
-
-// 4. 框架层完成父交易
-TransactionTracker::instance().complete_transaction(100);
+// 3. 分片标识（parent_id / fragment_id / fragment_total）：
+//    （Packet 路径）由 TransactionContextExt 携带；（ChStream 生产路径）由 Bundle 字段承载；
+//    FragmentMapper 只做 Packet↔Beat 转写；TLM 侧无事务分片重组
+// 4. 框架层追踪（TransactionTracker）目前仅有骨架、未接入生产链路
 ```
+
+> **分片元数据的真实通路（2026-12-01 补充 · 与 `TLMModule` 无关）**
+>
+> TLM 侧**没有事务分片（`parent_id` / `fragment_id` 语义）重组器**。生产链路分三层：
+> 1. **标识字段由 Bundle 承载**（跨 ChStream 链路）：`CacheReqBundle` / `CacheRespBundle` 的 `parent_id` / `fragment_id` / `fragment_total`（`include/bundles/cache_bundles_tlm.hh:40-42, 87-89`），响应侧另有显式 `first` / `last`。⚠️ **字段就位但无「>1 值」产出方**：四参分片构造器（`:54-57`）全仓零调用；`HybridCacheWrapper` 的写入是**转发回读值**，生产路径恒 `fragment_total=1`。
+> 2. **`FragmentMapper` 只做格式转写**（`Packet` + `TransactionContextExt` ↔ RTL Beat），**不含聚合状态**：`include/rtl/fragment_mapper.hh` 的 `serialize_req()` / `serialize_beat_at()` / `write_resp()` 全部 `static`、类内零数据成员。
+> 3. **唯一调用方 = `HybridCacheWrapper`**（`src/rtl/hybrid_cache_wrapper.cc:60-94, 124-133`），走**单拍**路径（`serialize_beat_at(pending_tx_, 0)`）；⚠️ 仅 `BUILD_RTL=ON` 编译（**默认 OFF**，`CMakeLists.txt`），且当前无 config 装配。
+>
+> ⚠️ **另一层语义不要混淆**：NoC flit 级 packet 重组在 `NICTLM::reassemble`（`src/tlm/nic_tlm.cc:151-205`，默认构建的 mesh 拓扑在用），以 flit 聚合，**不读** `fragment_*` 字段。
+>
+> ⚠️ **框架层追踪目前是骨架**：`TransactionTracker`（`include/framework/transaction_tracker.hh`）在 `src/` **零调用**（仅测试/示例），`record_hop()` 不读 `enable_fine_grained_`，`ADR-X.8` §6 的 `fragment_hop_log` 草图未实现。
+>
+> ⇒ **标识与透传语义有效；事务分片的多拍聚合在本仓无统一实现**。权威字段仍在 `TransactionContextExt`（`include/ext/transaction_context_ext.hh:22-26, 54-58`）。
 
 ---
 
@@ -575,7 +517,7 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 | 特性 | 传统方案 | 本方案 |
 |------|---------|--------|
 | **模块复杂度** | 所有模块处理交易 | TLM 智能，RTL 简单 |
-| **分片支持** | 无/手动 | 自动重组，parent_id 关联 |
+| **分片支持** | 无/手动 | `parent_id` / `fragment_id` **标识**（Bundle 字段承载、`FragmentMapper` 转写）+ 框架层追踪**骨架**（`src/` 未接线）；TLM 侧**无事务分片重组实现**，`NICTLM` 的 flit 重组属另一层语义 |
 | **追踪粒度** | 固定 | 粗/细可配置 |
 | **向后兼容** | - | ✅ 复用现有 Packet/Extension |
 | **性能开销** | 高 | 低（可选启用） |
@@ -591,6 +533,19 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 | ADR-X.7 交易处理 | `../adr/ADR-X.7-transaction-handling.md` |
 | ADR-X.8 分片处理 | `../adr/ADR-X.8-fragment-handling.md` |
 | 示例代码 | `../architecture/examples/` |
+
+---
+
+## 10. 演进方向：TlmUnit 事务层内核（规划中）
+
+> 🟡 本节描述**目标形态**，不代表当前实现。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（Draft）；详细架构 = `15-tlm-unit-architecture.md`。
+
+当前实现有两个边界事实会限制交易语义：
+
+- **ChStream 边界双向丢事务元数据**：出向 `OutputStreamAdapter::send` 新建 Packet、只序列化 Bundle，不携带 `TransactionContextExt`（`include/framework/stream_adapter.hh:136-162`）；入向 `ChStreamTargetPort::recvReq` 处理完立即回收 Packet（`include/core/chstream_port.hh:67-73`）。
+- **时间层无确定性基础**：`EventQueue` 只按 `fire_time` 排序且不回收 `Event`（`include/core/event_queue.hh:37-57`）；`DGpuBoard` 与 `main.cpp` 各持一个 `EventQueue`。
+
+规划中的 `TlmUnit` 以「**Packet 外部边界 + Bundle 内部实现 + 单元内事务账本 + 分层时序**」解决上述限制（详见 `15-tlm-unit-architecture.md`）。
 
 ---
 
