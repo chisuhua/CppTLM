@@ -66,3 +66,23 @@
 | [cep-ssp-e2e-demo](improvements/cep-ssp-e2e-demo.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.4（SYN-3）· 用户 3 项裁决（2026-11-29）· metis 1 轮 15 条 | 2026-11-29 |
 | [cep-ssp-l3-wiring](improvements/cep-ssp-l3-wiring.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4 · 前置 3）· 用户 2 项裁决（2026-11-30：F6 作用域 (b) + 形态 = `SspDrivenProtocolEngine` 自身）· metis 1 轮 16 条（⇒ **拆 S1/S2**：本单元 = S1 机制侧 · **零冻结面**；S2 = `cep-ssp-l3-judgeability` 待立项）| 2026-11-30 |
 | [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4 的 **S2**）· S1 已归档（Entry #577）· 架构裁决 Entry #573（`ADR-CEP-06` SU#13 判定面）+ #575（`ADR-CEP-24` SU#9 V-24-19 ③ 产出侧）· metis 1 轮（**有 6 件冻结面 ⇒ 两条五步链**；含 F4 形态活缺陷同批修 + S1 遗留台账 orphan 闭合）| 2026-11-30 |
+
+## 2026-12-01 · TLMModule Legacy 清理（1 份）
+
+> **来源**：用户计划 `.rddf/plans/20261201-tlm-module-legacy-cleanup.md` + 决策源 `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`（Proposed · oracle 1 轮 + critic 1 轮，0 BLOCKER）。
+> **性质**：`🟢 已起草` · 框架层清理（`include/core`）· 与 BlueModule change 独立、串行、零技术耦合。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-module-legacy-cleanup](improvements/cpptlm-tlm-module-legacy-cleanup.md) | P1 | 用户计划 + `ADR-X.19`（Proposed） | 2026-12-01 |
+
+## 2026-12-02 · TlmUnit 事务层内核 Phase 1（1 份）
+
+> **来源**：决策源 `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（Proposed · oracle 咨询 1 + 评审 1 REJECT→修订→闭合 APPROVE + critic 1 REJECT→修订→复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER）· 取代 BlueModule 计划（`ADR-X.18` 未签发）。
+> **性质**：🟢 已起草 · 框架层事务边界（`include/core` + `include/ext`）· **范围 = ADR-X.20 Phase 1（PoC）** = 容器统一 + Packet-only 边界。
+> ⚠️ **范围纪律**：ADR 的 V-4~V-13（账本聚合 / 拆分重组 / `TxnBoundary` / 时间层 tiebreak / 冻结放开 / 容器迁移）**全部后置**为独立 change —— 逐条归属见 improvement 的「范围 · Out of Scope」。
+> ⚠️ **metis 1 轮 18 条逐条处置**：其中 P0×6 指出初稿**多处判据恒真/恒绿/不可达**（`git diff` 无基线 ⇒ 提交后恒绿；「两个 TU 同名注册返回同一 id」在静态库下恒真；「ChStream 叶子不带 `TxnIdExt`」不是可制造状态）⇒ 已全部核实并修订（判据口径：存在性只作辅助 + git diff 必钉基线 + 禁恒真判据）。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-kernel](improvements/cpptlm-tlm-unit-kernel.md) | P1 | `ADR-X.20`（Proposed）· 取代 BlueModule 计划 · metis 1 轮 18 条 | 2026-12-02 |

@@ -5,16 +5,20 @@
   "planner_complete_at": "2026-12-01T00:05:00.000000+00:00",
   "current_sprint": "sprint-2026-11",
   "proposals_ready": [
-    "cep-ssp-l3-judgeability"
+    "cep-ssp-l3-judgeability",
+    "cpptlm-tlm-module-legacy-cleanup",
+    "cpptlm-tlm-unit-kernel"
   ],
   "proposals_approved_count": 1,
   "features_active": [],
   "awaiting_builder": [
-    "add-cep-ssp-l3-judgeability"
+    "add-cep-ssp-l3-judgeability",
+    "add-cpptlm-tlm-module-legacy-cleanup",
+    "add-cpptlm-tlm-unit-kernel"
   ],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-cep-ssp-driven-pipeline"
   ],
-  "note": "2026-12-01：SYN-4 **S2**（产物层判定面上抛）立项 —— improvement `cep-ssp-l3-judgeability` 已落盘（9 个任务 + 22 条可机判 AC + metis 1 轮处置）。前置 = S1 `cep-ssp-l3-wiring` 已归档（Entry #577）。⚠️ 与 S1 的关键差别：**本 change 有 6 件冻结面**（`experimental/metrics.schema.json` + `tools/{render_report,run_sweep,ab_compare}.py` = 实施期；`openspec/specs/cep-{ssp-runtime,core-contracts}/spec.md` = 归档期）⇒ **两条五步链**（Entry #578 预登记范围）。⚠️ 起草时核出 3 条实质发现：① `scripts/test/cep_e2e_reconcile_check.sh` **当前 rc=1**（S1 把 `experimental/run-2026-11-30-ssp-l3/metrics.json` 入库却没记台账 ⇒ orphan）⇒ 本 change 重生成该证据时同批补台账 + 档位登记；② `run_sweep.py:79-81` / `ab_compare.py:68-70` 仍有 `if dv==\"not-collected\": return problems` 提前返回（`dv=not-collected ∧ mv=5` 漏报）+ `if not _na:` 跳过 + `ab_compare:278` 无条件「通过」句 ⇒ SU#13 §①2 要求与 `judgeability` **同批修**；③ `scripts/cep/ssp_l3_run.sh` 的 `assert_l3` 与 `e2e_metrics.hh::e2e_verification_scope()` 在 S1 之后是**假陈述**（「运行期无 SSP 消费」「⛔ 不得写 judgeability」）⇒ 必须翻转/改写。⚠️ 边界：⛔ 不宣称「L3 已达成」（V-24-20 ②③ 文档层人工评审未完成）· ⛔ 不升档 · ⛔ 不改 F7 / `SYN-D2b` · ⛔ 零时序。⛔ 原 `proposals_ready` / `awaiting_builder` 中的 `cep-ssp-l3-wiring` 已随其归档（Entry #577）而失效 ⇒ 本次替换。"
+  "note": "2026-12-01：SYN-4 **S2**（产物层判定面上抛）立项 —— improvement `cep-ssp-l3-judgeability` 已落盘（9 个任务 + 22 条可机判 AC + metis 1 轮处置）。前置 = S1 `cep-ssp-l3-wiring` 已归档（Entry #577）。⚠️ 与 S1 的关键差别：**本 change 有 6 件冻结面**（`experimental/metrics.schema.json` + `tools/{render_report,run_sweep,ab_compare}.py` = 实施期；`openspec/specs/cep-{ssp-runtime,core-contracts}/spec.md` = 归档期）⇒ **两条五步链**（Entry #578 预登记范围）。⚠️ 起草时核出 3 条实质发现：① `scripts/test/cep_e2e_reconcile_check.sh` **当前 rc=1**（S1 把 `experimental/run-2026-11-30-ssp-l3/metrics.json` 入库却没记台账 ⇒ orphan）⇒ 本 change 重生成该证据时同批补台账 + 档位登记；② `run_sweep.py:79-81` / `ab_compare.py:68-70` 仍有 `if dv==\"not-collected\": return problems` 提前返回（`dv=not-collected ∧ mv=5` 漏报）+ `if not _na:` 跳过 + `ab_compare:278` 无条件「通过」句 ⇒ SU#13 §①2 要求与 `judgeability` **同批修**；③ `scripts/cep/ssp_l3_run.sh` 的 `assert_l3` 与 `e2e_metrics.hh::e2e_verification_scope()` 在 S1 之后是**假陈述**（「运行期无 SSP 消费」「⛔ 不得写 judgeability」）⇒ 必须翻转/改写。⚠️ 边界：⛔ 不宣称「L3 已达成」（V-24-20 ②③ 文档层人工评审未完成）· ⛔ 不升档 · ⛔ 不改 F7 / `SYN-D2b` · ⛔ 零时序。⛔ 原 `proposals_ready` / `awaiting_builder` 中的 `cep-ssp-l3-wiring` 已随其归档（Entry #577）而失效 ⇒ 本次替换。⚠️ 2026-12-01 追加：`cpptlm-tlm-module-legacy-cleanup`（TLMModule Legacy 清理）improvement 已落盘 + metis 1 轮 13 条处置；决策源 = `ADR-X.19`（Proposed，oracle 1 轮 + critic 1 轮，0 BLOCKER）；与 `cep-ssp-l3-judgeability` 并列等待 rdd-builder P0。⚠️ 原始计划样例漏 `child_pkt->set_transaction_id(tid)` 且命名空间与 ADR D2 冲突 ⇒ 实施以 ADR 为准。 ⚠️ 2026-12-02 追加：`cpptlm-tlm-unit-kernel`（TlmUnit 事务层内核 **Phase 1 / PoC**）improvement 已落盘（18 条可机判 AC · metis 1 轮 18 条逐条处置）；决策源 = `ADR-X.20`（Proposed，oracle 咨询 1 + 评审 1 REJECT→修订→闭合 APPROVE + critic 1 REJECT→修订→复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER）；**取代** BlueModule 计划（`ADR-X.18` 未签发）。⚠️ **范围 = ADR Phase 1**（容器统一 + Packet-only 边界）—— ADR 的 V-4~V-13（账本聚合 / 拆分重组 / `TxnBoundary` / 时间层 tiebreak / 冻结放开 / 容器迁移）**全部后置**为独立 change，逐条归属见 improvement 的 Out of Scope。⚠️ **ADR 载体补漏（2026-12-02 architect SU）**：D2 要求跨边界携带 `(root_tid, role)` 但 D4 的 `ProtoMetaExt{type_id,flags,len}` 装不下 ⇒ 新增独立 `TxnIdExt{root_tid,role,flags}`，`TransactionContextExt` 不扩字段。⚠️ **metis P0×6 已修正初稿的恒真/恒绿判据**：`git diff` 类判据须钉基线（⛔ 禁 `git diff HEAD`，仓内 `test_cep_module_factory_seam.cc:39-45` 已钉此教训）；「两个 TU 同名注册返回同一 id」在静态库下恒真 ⇒ 换成「异名不同 id + 第 257 个注册 fail-loud + 静态初始化顺序」；「ChStream 叶子不带 `TxnIdExt`」不是可制造状态 ⇒ 触发面改为「对端 Packet 单元的响应」。⚠️ **冻结面纪律**：本 change **不动**任何冻结头（`ADR-DGPU-08` §2.4 的 4 头 + `pcie_endpoint_ip.hh` 皆零 diff）—— 放开 `pcie_endpoint_ip.hh` 是**独立治理决策**。⚠️ **落点**：两个 extension 落 `include/ext/`（per `include/core/AGENTS.md:87`），非 `include/core/`。"
 }
