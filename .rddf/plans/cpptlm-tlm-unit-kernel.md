@@ -22,7 +22,8 @@
 
 | File | 动作 | Responsibility |
 |---|---|---|
-| `include/core/txn_block.hh` | 新建 | POD `TxnBlock`（8 字段）+ `TxnBlockExt : tlm_extension<TxnBlockExt>` + `to_block()`/`from_block()` 唯一转换对 + 合法性校验 |
+| `include/core/txn_block.hh` | 新建 | POD `TxnBlock`（8 字段）+ `to_block()`/`from_block()` 唯一转换对 + `validate_block()`（**不依赖 `tlm/`**） |
+| `include/ext/txn_block_ext.hh` | 新建 | `TxnBlockExt : tlm_extension<TxnBlockExt>`（唯一 extension）+ `get_txn_block()`/`replace_txn_block()`（**依赖 `tlm/` ⇒ 落 `ext/`**） |
 | `include/framework/transaction_tracker.hh` | 重写 | 唯一真源：`TxnRecord` · 内部 mutex · `allocate_handle` / `upsert` / `with_record` / `remove` / `contains` / `next_issued_` · **删 `payload_`** |
 | `include/bundles/cache_bundles_tlm.hh` | 改版 | `CacheReqBundle`/`CacheRespBundle` 身份字段（删 1 / 改名 3 / 新增 5）+ 谓词迁移 |
 | `include/ext/transaction_context_ext.hh` | 退役身份 | 移除 `transaction_id`/`parent_id`/`fragment_id`/`fragment_total`；`trace_log` 归账本 |
@@ -41,7 +42,7 @@
 
 ## Task 1: `TxnBlock`（唯一投影）+ `TransactionTracker` 升级（唯一真源）
 
-**Files:** `include/core/txn_block.hh`（新建）· `include/framework/transaction_tracker.hh`（重写）· `test/test_tlm_unit_kernel.cc`（新建，`[tlm_unit][txn_block]` / `[tlm_unit][tracker]`）
+**Files:** `include/core/txn_block.hh` + `include/ext/txn_block_ext.hh`（新建）· `include/framework/transaction_tracker.hh`（重写）· `test/test_tlm_unit_kernel.cc`（新建，`[tlm_unit][txn_block]` / `[tlm_unit][tracker]`）
 
 **判据:** A-6③ · A-21 · A-24 · A-25 · A-27 · A-31
 
@@ -88,7 +89,7 @@ TEST_CASE("Tracker: 上界与单写者（A-24④/A-31）", "[tlm_unit][tracker]"
 
 - [ ] **Step 2 (Green) — 实现**
 
-`include/core/txn_block.hh`（核心结构，注释按仓内体例写中文 + 作者/日期）：
+`include/core/txn_block.hh`（POD + 转换对；注释按仓内体例写中文 + 作者/日期）：
 
 ```cpp
 struct TxnBlock {                       // POD：仅数据，无虚函数
@@ -102,7 +103,12 @@ struct TxnBlock {                       // POD：仅数据，无虚函数
     uint8_t  flags         = 0;
 };
 
-class TxnBlockExt : public tlm::tlm_extension<TxnBlockExt> {   // 唯一 extension
+```
+
+`include/ext/txn_block_ext.hh`（**唯一** extension；依赖 `tlm/` ⇒ 必须落 `ext/`）：
+
+```cpp
+class TxnBlockExt : public tlm::tlm_extension<TxnBlockExt> {
 public:
     TxnBlock block{};
     tlm_extension_base* clone() const override { return new TxnBlockExt(*this); }
@@ -110,6 +116,8 @@ public:
         block = static_cast<const TxnBlockExt&>(ext).block;
     }
 };
+TxnBlock get_txn_block(const tlm::tlm_generic_payload& p);          // 缺 ⇒ 全 0
+void replace_txn_block(tlm::tlm_generic_payload& p, const TxnBlock& b);  // delete 旧指针（B-13）
 ```
 
 `to_block()`/`from_block()` 的 Bundle 侧重载放在 **Task 2 之后**（Task 2 才有 Bundle 字段）；本 task 只做 extension 侧 `get_txn_block(payload)` / `replace_txn_block(payload, block)`（后者负责 delete 旧指针，B-13）。

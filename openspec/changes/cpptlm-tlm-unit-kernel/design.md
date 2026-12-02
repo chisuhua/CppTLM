@@ -35,7 +35,7 @@
 |---|---|---|
 | **真源** | `TxnRecord { TxnBlock id; uint64_t arrived_mask; uint64_t deadline; bool cancelled; bool is_complete; std::vector<...> hop_log; }` | `include/framework/transaction_tracker.hh` |
 | **线上投影** | POD `TxnBlock`（8 字段，全默认初始化器 ⇒ `TxnBlock{}` 全 0） | `include/core/txn_block.hh`（新建） |
-| **extension 包装** | `TxnBlockExt : tlm_extension<TxnBlockExt> { TxnBlock block; }` + `create_extension` / `copy_from` | 同上（与 `TxnBlock` 同头） |
+| **extension 包装** | `TxnBlockExt : tlm_extension<TxnBlockExt> { TxnBlock block; }` + `clone` / `copy_from` + `get_txn_block()` / `replace_txn_block()` | `include/ext/txn_block_ext.hh`（新建）—— ⚠️ 它**依赖 `tlm/`** ⇒ 依 `include/core/AGENTS.md:87` 必须落 `ext/`（`include/core/*.hh` 现状零 `#include "tlm/"`） |
 | **Bundle 字段** | `txn_handle` / `parent_handle` / `sibling_index` / `sibling_total` / `completion` / `type_id` / `payload_len` / `flags` | `include/bundles/cache_bundles_tlm.hh` |
 
 ### 2.1 为什么 `TxnBlock` 不能直接继承 `tlm_extension`（实施形态澄清，非决策变更）

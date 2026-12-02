@@ -3,6 +3,7 @@ created: 2026-12-02
 goal: 事务身份收敛为「唯一真源（全局 TransactionTracker）+ 唯一线上投影（POD TxnBlock）」+ TlmUnit 事务边界（容器/节点统一、缺身份 fail-loud、三态水位）· 附 Cache*Bundle 身份字段改版（ADR-X.20 D9）
 affected_areas:
   - include/core/txn_block.hh
+  - include/ext/txn_block_ext.hh
   - include/framework/transaction_tracker.hh
   - include/bundles/cache_bundles_tlm.hh
   - include/ext/transaction_context_ext.hh

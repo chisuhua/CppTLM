@@ -102,7 +102,8 @@
 
 **In Scope**（Phase 1 = ADR `P1`）：
 
-- `include/core/txn_block.hh`（**新增**）：POD `TxnBlock`（8 字段 + 默认初始化器）+ `TxnBlockExt`（`tlm_extension` 薄包装）+ `to_block()` / `from_block()` **唯一转换对** + 合法性校验（A-21）。
+- `include/core/txn_block.hh`（**新增**）：POD `TxnBlock`（8 字段 + 默认初始化器）+ `to_block()` / `from_block()` **唯一转换对** + `validate_block()` 合法性校验（A-21）。⚠️ 该文件**不依赖** `tlm/`（POD 只用 `cstdint`）⇒ 依 `include/core/AGENTS.md:87` 可落 `core/`。
+- `include/ext/txn_block_ext.hh`（**新增**）：`TxnBlockExt : tlm_extension<TxnBlockExt>`（唯一 extension 薄包装）+ `get_txn_block()` / `replace_txn_block()`（后者负责 delete 旧指针，B-13）。⚠️ **依赖 `tlm/`** ⇒ 依同一条规则落 `ext/`（`include/core/*.hh` 现状**零** `#include "tlm/"`，不得破例）。
 - `include/framework/transaction_tracker.hh`（**升级**，唯一真源）：`TransactionRecord` → `TxnRecord`（收 `TxnBlock`）· **删 `payload_` 裸指针** · **内部 `std::mutex`** · `allocate_handle()`（全局单调、`< 2^62`、单写者检查）· `upsert(block)` / `with_record(handle, fn)`（**不外泄 map 内指针**）· `next_issued_` 水位 · `remove(handle)`（完成即真删）· `reset_for_testing()` 二选一。
 - `include/bundles/cache_bundles_tlm.hh`（**改版**）：`CacheReqBundle` / `CacheRespBundle` 身份字段按映射表改（删 `parent_id`，改名 3，新增 5）+ 谓词随之改（`is_root()` 改判 `parent_handle == 0`；分片谓词改由 `first`/`last` 承担）。
 - **全仓 `Cache*Bundle` 使用者迁移**（51 文件）：字段改名 + 谓词改名，**同一 commit 收口**（单独一半改动 = 编译不过的中间态）。

@@ -6,7 +6,8 @@
 > `- 基线（base）: origin/main → <40 位 sha>`（取 `git rev-parse origin/main` 或 `git rev-parse main`），此后不再改。
 
 - [ ] ### Task 1: `TxnBlock`（唯一投影）+ `TransactionTracker` 升级（唯一真源）
-  - 新增 `include/core/txn_block.hh`：POD `TxnBlock`（8 字段 + 默认初始化器）+ `TxnBlockExt : tlm_extension<TxnBlockExt>` + `to_block()/from_block()` 唯一转换对 + 合法性校验（A-21）。
+  - 新增 `include/core/txn_block.hh`：POD `TxnBlock`（8 字段 + 默认初始化器）+ `to_block()/from_block()` 唯一转换对 + `validate_block()`（A-21）—— 该文件**不依赖** `tlm/`。
+  - 新增 `include/ext/txn_block_ext.hh`：`TxnBlockExt : tlm_extension<TxnBlockExt>`（唯一 extension）+ `get_txn_block()/replace_txn_block()` —— **依赖 `tlm/` ⇒ 落 `ext/`**（`include/core/AGENTS.md:87`）。
   - 升级 `include/framework/transaction_tracker.hh`：`TransactionRecord` → `TxnRecord`（收 `TxnBlock`）· **删 `payload_`** · 内部 `std::mutex` · `allocate_handle()` / `upsert()` / `with_record()` / `remove()` / `contains()` / `next_issued_` · `reset_for_testing()` 取 **(a) 账本非空 ⇒ fail-loud** · 上界 `< 2^62` · 单写者检查 + 测试钩子（`set_owner_tag_for_testing` / `set_next_handle_for_testing`）。
   - 判据：A-6③ / A-21 / A-24 / A-25 / A-27 / A-31。
 
