@@ -1,9 +1,9 @@
-# CppTLM TlmUnit 事务层架构（规划中）
+# CppTLM TlmUnit 事务层架构
 
-> **版本**: 0.2（2026-12-02 修订：身份收敛为一套 + Fragment 层级归属）
+> **版本**: 0.3（2026-12-02 修订：P1 落地后对齐状态；0.2 = 身份收敛为一套 + Fragment 层级归属）
 > **日期**: 2026-12-02
-> **状态**: 🟡 规划中（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = `openspec/changes/cpptlm-tlm-unit-kernel/`）
-> **定位**: 真源 1 的**演进方向**文档；当前实现仍是 `02-transaction-architecture.md` + ChStream 叶子。本文描述目标形态，不代表已实施。
+> **状态**: 🟡 **P1 已实施 / P2~P6 规划中**（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = change `cpptlm-tlm-unit-kernel`，活动期在 `openspec/changes/cpptlm-tlm-unit-kernel/`，归档后在 `openspec/changes/archive/`）
+> **定位**: 真源 1 的**演进方向**文档。**P1（事务身份收敛 + `TlmUnit` 边界 + 边界 codec）已实施**；**P2~P6（聚合 / `TxnBoundary` / 时间层 / 流水化叶子包壳 / 容器迁移）仍是目标形态** ⇒ 当前主体实现仍是 `02-transaction-architecture.md` + ChStream 叶子。逐 Phase 状态见 §7 表。
 > **关联**: `01-hybrid-architecture-v2.1.md`（分层）、`02-transaction-architecture.md`（交易处理现状）、`06-inter-module-network.md`（Bundle 基线）、`ADR-X.8`（分片标识）、`ADR-X.19`（Legacy 清理）
 
 ---
@@ -109,7 +109,7 @@ struct TxnBlock {
     uint64_t handle        = 0;  // 全局唯一事务句柄（0 = 未设置 / invalid）
     uint64_t parent        = 0;  // 直接父句柄（0 = 根事务）
     uint8_t  sibling_index = 0;  // 同父下的序号（0-based）
-    uint8_t  sibling_total = 1;  // 同父下的总数（0 非法）
+    uint8_t  sibling_total = 0;  // 同父下的总数（0 = 哨兵/非法；真实事务由 ingress/父显式置 >= 1）
     uint8_t  completion    = 0;  // 父侧动作分类：NONE / REASSEMBLE / AGGREGATE
     uint8_t  type_id       = 0;  // 载荷类型（payload_type_registry 分配）
     uint16_t len           = 0;  // payload->data 中有效字节数
@@ -117,7 +117,7 @@ struct TxnBlock {
 };
 ```
 
-⚠️ **全部字段有默认初始化器** ⇒ `TxnBlock{}` 全 0 ⇒ `handle == 0` 即「未设置」（V-21）。
+⚠️ **全部字段有默认初始化器** ⇒ `TxnBlock{}` **全 0** ⇒ `handle == 0` 即「未设置」（V-21）。⚠️ `sibling_total` 默认 **0**（不是 1）⇒ 零值块是**哨兵**而非合法事务；真实事务由 ingress/父单元显式置 `sibling_total >= 1`（与 ADR V-21 一致）。
 
 **三个薄载体共用同一 `TxnBlock`**（⚠️ 准确口径 = **同字段集 + 唯一转换对，语义零有损**；**不是**「零转换」—— extension 须继承 `tlm_extension`，Bundle 须扁平 `ch_uint`，两者**不可能**共用内存布局）：
 
@@ -300,7 +300,7 @@ struct TxnBlock {
 | 阶段 | 内容 | 独立可回滚 |
 |---|---|---|
 | P0 | 本 ADR + 本文档 | ✅ |
-| P1 | `TlmUnit` 容器 + Packet-only 边界 + 两种叶子 | ✅ |
+| P1 | `TlmUnit` 容器 + Packet-only 边界 + 两种叶子（change `cpptlm-tlm-unit-kernel` · 2026-12-02 已实施） | ✅ |
 | P2 | 事务账本 + 拆分/聚合（含 error/超时/嵌套） | ✅ |
 | P3 | 分片（记账 + `TxnBoundary` + 语义拆分） | ✅ |
 | P4 | 时间层 tiebreak + 泄漏修复 + 单钟断言 | ✅ |

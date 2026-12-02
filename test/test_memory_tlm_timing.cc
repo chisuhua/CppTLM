@@ -21,7 +21,7 @@ namespace {
     void inject_req(MemoryTLM* mem, uint64_t tid, uint64_t addr, bool wr, uint64_t data = 0,
                     uint8_t size = 8) {
         bundles::CacheReqBundle req;
-        req.transaction_id.write(tid);
+        req.txn_handle.write(tid);
         req.address.write(addr);
         req.is_write.write(wr ? 1 : 0);
         req.data.write(data);
@@ -67,7 +67,7 @@ TEST_CASE("memory_timing: read hit → 100 cyc latency + pending queue",
     REQUIRE(mem.current_cycle() == 100);
     REQUIRE(mem.resp_out().valid());
     auto resp = mem.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 1);
+    REQUIRE(resp.txn_handle.read() == 1);
     REQUIRE(resp.error_code.read() == 0);
     REQUIRE(resp.is_hit.read() == 1);
     REQUIRE(mem.inflight_resp_count() == 0);
@@ -101,7 +101,7 @@ TEST_CASE("memory_timing: read miss → 200 cyc latency", "[dgpu_soc_timing][mem
     mem.tick();
     REQUIRE(mem.current_cycle() == 200);
     REQUIRE(mem.resp_out().valid());
-    REQUIRE(mem.resp_out().data().transaction_id.read() == 2);
+    REQUIRE(mem.resp_out().data().txn_handle.read() == 2);
     REQUIRE(mem.resp_out().data().is_hit.read() == 1);
     REQUIRE(mem.inflight_resp_count() == 0);
 }
@@ -128,7 +128,7 @@ TEST_CASE("memory_timing: write → 120 cyc latency", "[dgpu_soc_timing][memory_
     mem.tick();
     REQUIRE(mem.current_cycle() == 120);
     REQUIRE(mem.resp_out().valid());
-    REQUIRE(mem.resp_out().data().transaction_id.read() == 3);
+    REQUIRE(mem.resp_out().data().txn_handle.read() == 3);
     REQUIRE(mem.resp_out().data().error_code.read() == 0);
     REQUIRE(mem.inflight_resp_count() == 0);
 }
@@ -153,7 +153,7 @@ TEST_CASE("memory_timing: out-of-range → 1 cyc immediate error",
     REQUIRE(mem.current_cycle() == 1);
     REQUIRE(mem.resp_out().valid());
     auto resp = mem.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 4);
+    REQUIRE(resp.txn_handle.read() == 4);
     REQUIRE(resp.error_code.read() == 1);
     REQUIRE(resp.is_hit.read() == 0);
     REQUIRE(mem.inflight_resp_count() == 0);
@@ -187,7 +187,7 @@ TEST_CASE("memory_timing: pending_resps_ order strict (priority by ready_cycle)"
     mem.tick();
     REQUIRE(mem.current_cycle() == 55);
     REQUIRE(mem.resp_out().valid());
-    REQUIRE(mem.resp_out().data().transaction_id.read() == 2);
+    REQUIRE(mem.resp_out().data().txn_handle.read() == 2);
     mem.resp_out().clear_valid();
 
     // cycle 100: A 发出
@@ -196,7 +196,7 @@ TEST_CASE("memory_timing: pending_resps_ order strict (priority by ready_cycle)"
     mem.tick();
     REQUIRE(mem.current_cycle() == 100);
     REQUIRE(mem.resp_out().valid());
-    REQUIRE(mem.resp_out().data().transaction_id.read() == 1);
+    REQUIRE(mem.resp_out().data().txn_handle.read() == 1);
     mem.resp_out().clear_valid();
     REQUIRE(mem.inflight_resp_count() == 0);
 }

@@ -9,7 +9,7 @@ TEST_CASE("CacheTLM write caches data", "[chstream][cache]") {
 
     // Write request
     bundles::CacheReqBundle write_req;
-    write_req.transaction_id.write(1);
+    write_req.txn_handle.write(1);
     write_req.address.write(0x1000);
     write_req.is_write.write(1);
     write_req.data.write(0xABCD);
@@ -28,7 +28,7 @@ TEST_CASE("CacheTLM read returns hit after write", "[chstream][cache]") {
     cache_lines[0x1000] = 0xABCD;
 
     bundles::CacheReqBundle read_req;
-    read_req.transaction_id.write(2);
+    read_req.txn_handle.write(2);
     read_req.address.write(0x1000);
     read_req.is_write.write(0);
     read_req.data.write(0);
@@ -36,21 +36,21 @@ TEST_CASE("CacheTLM read returns hit after write", "[chstream][cache]") {
 
     bundles::CacheRespBundle resp;
     bool hit = cache_lines.count(read_req.address.read()) > 0;
-    resp.transaction_id.write(read_req.transaction_id.read());
+    resp.txn_handle.write(read_req.txn_handle.read());
     resp.data.write(hit ? cache_lines[read_req.address.read()] : 0);
     resp.is_hit.write(hit ? 1 : 0);
     resp.error_code.write(0);
 
     REQUIRE(resp.is_hit.read() == true);
     REQUIRE(resp.data.read() == 0xABCD);
-    REQUIRE(resp.transaction_id.read() == 2);
+    REQUIRE(resp.txn_handle.read() == 2);
 }
 
 TEST_CASE("CacheTLM read returns miss for uncached address", "[chstream][cache]") {
     std::map<uint64_t, uint64_t> cache_lines;
 
     bundles::CacheReqBundle read_req;
-    read_req.transaction_id.write(10);
+    read_req.txn_handle.write(10);
     read_req.address.write(0x9999);
     read_req.is_write.write(0);
     read_req.data.write(0);
@@ -58,7 +58,7 @@ TEST_CASE("CacheTLM read returns miss for uncached address", "[chstream][cache]"
 
     bundles::CacheRespBundle resp;
     bool hit = cache_lines.count(read_req.address.read()) > 0;
-    resp.transaction_id.write(read_req.transaction_id.read());
+    resp.txn_handle.write(read_req.txn_handle.read());
     resp.data.write(hit ? cache_lines[read_req.address.read()] : 0);
     resp.is_hit.write(hit ? 1 : 0);
     resp.error_code.write(0);

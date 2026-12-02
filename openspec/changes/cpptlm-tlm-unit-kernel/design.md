@@ -66,6 +66,13 @@
 
 **上界**（A-24④）：`kMaxHandle = (1ULL << 62) - 1`；`allocate_handle()` 触顶 ⇒ 抛异常（不 `return 0`、不回绕）。测试钩子 `set_next_handle_for_testing(v)` 用于把计数器置到上界。
 
+**内存面**（A-9 / A-10 / A-11 / A-25）：`build-asan`（`Debug` + `-DUSE_ASAN=ON`，GCC 14 libasan，`detect_leaks` 默认 **true**）跑 `[tlm_unit]` ⇒ 41 cases / 688 断言**全绿**，且 **0 条 `heap-use-after-free` / `buffer-overflow` / `invalid-free`** 报告 ⇒ A-10（extension 不跨 `release` 存活 + `set_extension` 旧指针由 `replace_txn_block` 的 `delete` 回收）与 A-25（`TxnRecord` 不持裸 `tlm_generic_payload*`：登记 → release Packet → 查记录不崩）成立。
+⚠️ **LSan 侧口径**：本 change 用例会报 `1024 byte(s) in 9 allocation(s)`，栈顶全部是 `PacketPool::new_packet()` / `new_payload()`（单例 freelist 在进程退出时不排空）⇒ 属**仓内既有形态**，非本 change 引入。对照取证（同一 ASan binary）：既有标签 `[packet]` = 16 allocations、`[phase6]` = 1043 allocations（33520 B）、既有 ctest 条目 `cep_chi_rnf_subset` **366 断言全过但 `ctest` 判 `Failed`**（仅因 LSan 令进程退出码 = 1）。⇒ 因此 A-10 的「无泄漏」按可判定口径读作「**无本 change 引入的、非 pool-retention 的泄漏**」；根治（`~PacketPool` 排空 freelist / LSAN suppression / ctest `ENVIRONMENT=ASAN_OPTIONS=detect_leaks=0`）另立 improvement（见 §9）。
+
+**并发验证**（A-27）：用例本体 = 「≥4 线程并发 `allocate_handle()` + `upsert()` ⇒ handle 无重复 + 账本条目数一致」（`[tlm_unit][tracker]`，实际取 8 线程）。TSAN 面**已补做**（2026-12-02）：仓内 `USE_TSAN` 只有 `option()` 声明、无接线（见 §9）⇒ 改用**独立 harness** 取证 —— `transaction_tracker.hh` 与 `txn_block.hh` 均 header-only，`g++ -std=c++23 -O1 -g -fsanitize=thread` 直接编译，8 线程 × 400 轮混跑 `allocate_handle` / `upsert` / `with_record` / `contains` / `record` / `link_transactions` / `remove` ⇒ **0 条 ThreadSanitizer 报告**，且 `total=3200 / unique=3200 / next_issued=6401` 与「父 3200 + 子 3200、偶数轮双删」的账本推导一致。⚠️ 该 harness 是**取证件**、不入库（本 change 不新增构建面）。
+
+**`TxnBlock{}` 零值**（A-6③/A-21/V-21）：`sibling_total` 默认 **0**（不是 1）⇒ `TxnBlock{}` 是**全 0 哨兵**，不是合法事务；真实事务由 ingress/父单元显式置 `sibling_total >= 1`。⚠️ 真源 §4.2 代码块中的 `= 1` 初始值以 ADR V-21「全 0」为准。
+
 ### 2.3 三态水位（A-20 的核心）
 
 ```
@@ -95,7 +102,7 @@
 
 **谓词迁移**：`is_first_fragment()` / `is_last_fragment()` 原按 `fragment_id/fragment_total` ⇒ 改为按 `first`/`last`（响应）与 `sibling_index/sibling_total`（请求）。`is_root()` 改为 `parent_handle == 0`（⛔ 不再要求 `fragment_total == 1` —— 那正是「同名两义」的残留）。
 
-**迁移顺序（硬约束）**：改 Bundle 头 ⇒ 编译器**同时**报出全部调用点 ⇒ 按编译错误逐点迁移 ⇒ 最后跑 `[cep]`/`[pcie]`。⛔ 不得先改使用者再改头（会产生两套字段并存的中间态）。
+**迁移顺序（硬约束）**：改 Bundle 头 ⇒ 编译器**同时**报出全部调用点 ⇒ 按编译错误逐点迁移 ⇒ 最后跑 `[cep]`/`[pcie]`。⛔ 不得先改使用者再改头（会产生两套字段并存的中间态）。**回滚面**：Bundle 改版 + 使用者 + 测试**同一 commit 收口** ⇒ 回滚 = 一次 revert 整个 change 的 commit 集（回到 `TLM_UNIT_BASELINE_COMMIT`）。
 
 ## 3. 两条载荷路径与单 outstanding 前提
 
@@ -107,6 +114,8 @@
 **壳内单 outstanding**（A-30，Phase 1~4）：壳同时最多 1 笔在途 ⇒ 期望 `handle`**独立已知** ⇒ A-19 的回声判据**可证伪**。实现：壳持 `std::optional<TxnBlock> outstanding_`；发出时断言 `!outstanding_`（否则 fail-loud），响应处理完后清除。⚠️ **流水化叶子（CEP MSHR 类）禁止包壳**（多笔在途 ⇒ 壳只能靠响应自带 handle 配对 ⇒ 循环论证）。
 
 **壳强制覆写**（A-19）：响应 Bundle 到达壳后、打包成外部 Packet 前，壳用 `outstanding_` 的 8 字段**覆写**响应 Bundle 的身份块；覆写前若叶子写了**非 0 且不等**的 `handle`（或不同 `sibling_index`）⇒ fail-loud（检测叶子错写），覆写后 **`handle` 恒等于请求**（叶子漏写无害）。
+
+**A-4 与 A-19 的方向分工（消歧）**：A-4 的哨兵判据作用于**请求方向**（`encode_shell_request()` 拒绝 `handle == 0`）；A-19 的覆写机制作用于**响应方向**（叶子漏写身份 ⇒ 壳覆盖后通过）。两者不冲突：请求绝不能无身份，响应的身份由壳兜底。
 
 ## 4. 生命周期铁律
 
@@ -145,12 +154,14 @@
 
 ## 8. `ingress` 模式白名单（A-22 的可证伪前提）
 
-`strict` 模式用于 `TlmUnit↔TlmUnit`；`ingress` 模式用于**系统入口 / 尚未改造的 legacy 叶子**（缺 `TxnBlock` 入站 ⇒ 自动分配 `handle` + `flags` 打标记）。
+`strict` 模式用于 `TlmUnit↔TlmUnit`；`ingress` 模式用于**系统入口 / 尚未改造的 legacy 叶子**（缺 `TxnBlock` 入站 ⇒ 自动分配 `handle`）。
 
 ⇒ 必须落**白名单 + 只减不增**：
 
-- 白名单落点：`include/core/tlm_unit.hh` 的 `InboundMode::ingress` 使用点**枚举**（一个 `switch` 或表），且每个使用点带注释说明「为什么这个入口还没法带 `TxnBlock`」。
-- 判据：测试断言「白名单条目数为 N」，N 只允许随 Phase 递减（本 change 落地时 N = 系统入口数，具体值由实施时点数并写入本文件 §8 的表格）。
+- 白名单判据：`include/core/tlm_unit_codec.hh` 的 `kIngressWhitelistEntries`（编译期常量）+ 本表。
+- **Phase 1 条目数 N = 0**：本 change 不接线 JSON 装配，生产路径**没有** ingress 入口；`[tlm_unit]` 用例中的壳包 ChStream 叶子是**测试替身**，显式 `inboundMode() == ingress`，不构成生产白名单条目。
+- 判据：`[tlm_unit]` 测试断言 `kIngressWhitelistEntries == 0`；任何新增入口必须同时改常量与本表（数量只允许随 Phase 递减，Phase 6 后 ingress 需显式 opt-in）。
+- ⚠️ **ingress 不写 `flags` 标记**：ADR D2 的「打 flags 标记」与 A-21⑧「`flags != 0` ⇒ fail-loud」冲突 ⇒ 以 AC 为准，ingress 身份由「模式 + 白名单」表达，`flags` 恒 0。
 - ⛔ 不得以「任何缺 `TxnBlock` 的入站都走 ingress」实现（那样 A-22 的 strict 判据不可证伪）。
 
 ## 9. 已登记的技术债 / 后续
@@ -162,3 +173,10 @@
 - `TransactionContextExt` 的观测能力（`export_path` 现状空实现）随身份退役一并放弃 ⇒ backlog。
 - `fragment_id/total` 在 RTL 侧改名 + CppHDL AST 同步 ⇒ 独立 change。
 - 聚合（`arrived_mask` 的实际使用）/ 超时扫描 / 取消传播 ⇒ P2。本 change 只在 `TxnRecord` 里预留 `arrived_mask`/`deadline`/`cancelled` 字段（不实现语义）。
+- **归档时的路径漂移**（`openspec archive` 会把 `openspec/changes/<name>/` 移到 `openspec/changes/archive/<date>-<name>/`）：本文件的守卫用例已用 `test_tlm_unit_kernel.cc` 的 `resolve_change_doc()` 做**活动/归档双路径回落**；仍需人工同步的是 `docs/architecture/15-tlm-unit-architecture.md` 头部引用、`docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md` 正文 2 处（⛔ 正文不可改 ⇒ 只追加 `## Status Update`）、`specs/tlm-unit-kernel/spec.md` 的自引用、`.rddf/plans/cpptlm-tlm-unit-kernel.md` 2 处。
+- **`USE_TSAN` 未接线**（本仓既有缺陷，非本 change 引入）：根 `CMakeLists.txt` 只有 `option(USE_TSAN ...)`，**没有** `if(USE_TSAN) add_compile_options(-fsanitize=thread)` ⇒ `-DUSE_TSAN=ON` 静默无效；CI 矩阵也只有 `use-asan`。本 change 不改构建基础设施 ⇒ A-27 的 TSAN 面以**独立 harness** 取证（结果见 §2.2），CMake/CI 接线另立 improvement。
+- **ASan 的 LSan 面是仓内既有形态**：`PacketPool` 的 freelist 在单例析构时不排空 ⇒ 任何用到 pool 的进程在 `detect_leaks=1`（默认）下退出码非 0，既有 ctest 条目同样中招（对照：`cep_chi_rnf_subset` 断言全过但被 `ctest` 判 Failed）。本 change 不改 `packet_pool.hh`（不属范围）⇒ 根治（析构排空 / LSAN suppression / ctest `ENVIRONMENT` 关掉 leak 检测）另立 improvement。⚠️ 也即 **CI 的 Debug+ASan 作业在现状下不可能是全绿**，本 change 未新增该失败模式。
+- **生产 ChStream 签发方仍写模块私有 id** ⇒ Phase 1 的「唯一真源」**只在 codec 路径成立**：`cpu_tlm.hh` 的 `next_txn_id_`（从 1 起）与本文件 `issued_`（已对齐为**从 1 起写 handle**，`issued_` 本身仍是计数）都不经 `TransactionTracker::allocate_handle()`。迁移进全局 handle 属 P5/P6 的叶子迁移面（ADR D2 的 phased 意图）。⛔ 但任何 **B 空间 id 都不得写进 `TxnBlock.handle`**（`ADR-X.20` 关联章「并存登记，不静默合并」）。
+- **`TLMModule::createSubTransaction` 已改走全局 handle**（critic 第 1 轮 BLOCKER 闭合）：原实现用局部 `static std::atomic<uint64_t> g_sub_tid{20000}`（`ADR-X.7` 的 B 空间）签发子事务 id 并写进 `TxnBlock.handle` ⇒ 两个 id 空间被**静默合并**（`ADR-X.20` 关联章明文禁止）。按 `ADR-X.7` `## Status Update`（2026-12-02）的**生效条件**（「新增子事务的 id 走 `ADR-X.20` 的全局 `handle`」），本 change 把它改为 `TransactionTracker::allocate_handle()` + `upsert(block)` + `link_transactions(parent, child)`（双方在账本内才建边）⇒ ① 合法子事务不再被 `decode_external_response` 误判孤儿；② `upsert` 不再把 `next_issued_` 抬到 ≥20001（A-20 三态水位不再对低段 handle 退化恒真）；③ 不存在第二个分配器 ⇒ 无撞号覆盖。⚠️ **`ADR-X.7` 的「正式取代」仍待其自身另行裁决**（本 change 只做实现层合规，不代改 ADR 正文）；`ADR-X.7` 正文与 `## Status Update` 的**路径/条款不动**（真源 3 不可变），此处只登记实现侧事实。
+- （critic NIT）`include/rtl/fragment_mapper.hh:66,97` 对 `sibling_total == 0` / `fragment_total == 0` **静默改 1** —— 与本 change 的 fail-loud 原则相悖；属 RTL 拍缝（ADR 明文 Phase 1 不改名）⇒ 随「RTL 拍字段改名 + CppHDL AST 同步」独立 change 一并处置。
+- （critic NIT）`include/core/txn_block.hh:120-132` 的 `narrow8` / `narrow16` 抛 `std::runtime_error` 而非 `TlmUnitBoundaryError`：`to_block(bundle)` **没有 `unit_name` 形参** ⇒ 统一异常类型要改**唯一转换对**的签名并波及全部调用点，Phase 1 不做 ⇒ 记 P2 或独立 change。

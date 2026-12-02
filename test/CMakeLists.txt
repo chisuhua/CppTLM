@@ -1151,3 +1151,8 @@ set_tests_properties(agents_md_lint_selftest PROPERTIES WORKING_DIRECTORY ${CMAK
 add_test(NAME cep_ssp_declaration COMMAND cpptlm_tests "[cep][ssp]" -r compact)
 add_test(NAME cep_ssp_check
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_ssp_check.sh)
+
+# ── 2026-12-02(change cpptlm-tlm-unit-kernel):**TlmUnit 事务层内核 Phase 1（PoC）** ──
+# 标签 [tlm_unit]：事务边界契约（TxnBlock / fail-loud）+ 注册表判别力
+# + extension 生命周期 + clone_for_split + 冻结/范围守卫（钉基线，⛔ 非 git diff HEAD）。
+add_test(NAME tlm_unit_kernel COMMAND cpptlm_tests "[tlm_unit]" -r compact)

@@ -88,7 +88,7 @@ TEST_CASE("MemoryTLM stores adapter and delegates tick", "[chstream][phase2]") {
 
 TEST_CASE("Bundle serialization in StreamAdapter context", "[chstream][serialize]") {
     bundles::CacheReqBundle req;
-    req.transaction_id.write(500);
+    req.txn_handle.write(500);
     req.address.write(0xABC0);
     req.is_write.write(0);
     req.data.write(0);
@@ -106,7 +106,7 @@ TEST_CASE("Bundle serialization in StreamAdapter context", "[chstream][serialize
     bundles::deserialize_bundle(pkt->payload->get_data_ptr(), pkt->payload->get_data_length(),
                                 recovered);
 
-    REQUIRE(recovered.transaction_id.read() == 500);
+    REQUIRE(recovered.txn_handle.read() == 500);
     REQUIRE(recovered.address.read() == 0xABC0);
     REQUIRE(recovered.is_write.read() == false);
 
@@ -119,7 +119,7 @@ TEST_CASE("OutputStreamAdapter write followed by serialize produces valid data",
     REQUIRE_FALSE(out_adapter.valid());
 
     bundles::CacheRespBundle resp;
-    resp.transaction_id.write(999);
+    resp.txn_handle.write(999);
     resp.data.write(0xDEADBEEF);
     resp.is_hit.write(1);
     resp.error_code.write(0);
@@ -139,7 +139,7 @@ TEST_CASE("OutputStreamAdapter write followed by serialize produces valid data",
     bundles::deserialize_bundle(pkt->payload->get_data_ptr(), pkt->payload->get_data_length(),
                                 recovered);
 
-    REQUIRE(recovered.transaction_id.read() == 999);
+    REQUIRE(recovered.txn_handle.read() == 999);
     REQUIRE(recovered.data.read() == 0xDEADBEEF);
     REQUIRE(recovered.is_hit.read() == true);
     REQUIRE(recovered.error_code.read() == 0);

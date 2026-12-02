@@ -46,7 +46,7 @@ namespace {
     void inject_req(VramControllerTLM* vram, uint64_t tid, uint64_t addr, bool wr,
                     uint64_t data = 0, uint8_t size = 8) {
         bundles::CacheReqBundle req;
-        req.transaction_id.write(tid);
+        req.txn_handle.write(tid);
         req.address.write(addr);
         req.is_write.write(wr ? 1 : 0);
         req.data.write(data);
@@ -109,7 +109,7 @@ TEST_CASE("timing-soc Inv-2: 同一 cycle ordering (pending_resps_ priority by r
         vram.advance_cycle();
     vram.tick();
     REQUIRE(vram.resp_out().valid());
-    REQUIRE(vram.resp_out().data().transaction_id.read() == 2);
+    REQUIRE(vram.resp_out().data().txn_handle.read() == 2);
     vram.resp_out().clear_valid();
 
     // cycle 120: A 发
@@ -117,7 +117,7 @@ TEST_CASE("timing-soc Inv-2: 同一 cycle ordering (pending_resps_ priority by r
         vram.advance_cycle();
     vram.tick();
     REQUIRE(vram.resp_out().valid());
-    REQUIRE(vram.resp_out().data().transaction_id.read() == 1);
+    REQUIRE(vram.resp_out().data().txn_handle.read() == 1);
 }
 
 // Inv-3: cycle advance 对齐 — board.tick() 集中推进 vram_ctrl.current_cycle_

@@ -100,7 +100,7 @@ TEST_CASE("NIC-CREDIT-1: 注入 credit flit ⇒ 计数 / 重组 / 业务流三�
     REQUIRE(scalar_of(*g, "flits_received") == 1);
     REQUIRE(scalar_of(*g, "packets_received") == 1);
     REQUIRE(nic.pe_resp_out().valid());
-    REQUIRE(nic.pe_resp_out().data().transaction_id.read() == kTid);
+    REQUIRE(nic.pe_resp_out().data().txn_handle.read() == kTid);
     nic.pe_resp_out().clear_valid();
 
     // ② 注入**同 tid** 的 credit flit ⇒ 三面保持 1/1/无输出 + 丢弃计数 == 1
@@ -169,7 +169,7 @@ TEST_CASE("NIC-CREDIT-3: 同 tid 的 credit flit 不劫持在途包状态", "[ni
     inject(nic, head);
     nic.tick();
     REQUIRE(nic.pe_resp_out().valid());
-    REQUIRE(nic.pe_resp_out().data().transaction_id.read() == kTid);
+    REQUIRE(nic.pe_resp_out().data().txn_handle.read() == kTid);
     nic.pe_resp_out().clear_valid();
     const int64_t flits_after_head = scalar_of(*g, "flits_received");
     REQUIRE(flits_after_head == 1);
@@ -187,7 +187,7 @@ TEST_CASE("NIC-CREDIT-3: 同 tid 的 credit flit 不劫持在途包状态", "[ni
     inject(nic, head2);
     nic.tick();
     REQUIRE(nic.pe_resp_out().valid());
-    REQUIRE(nic.pe_resp_out().data().transaction_id.read() == kTid);
+    REQUIRE(nic.pe_resp_out().data().txn_handle.read() == kTid);
     nic.pe_resp_out().clear_valid();
 }
 

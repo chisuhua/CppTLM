@@ -9,7 +9,7 @@
  * ## 功能特性
  * - **多端口仲裁**：N_PORTS 个输入端口，单一输出端口
  * - **Round-Robin 策略**：公平轮转，last_served_ 记录上次服务端口
- * - **事务追踪**：txn_to_port_ 映射 transaction_id → src_port
+ * - **事务追踪**：txn_to_port_ 映射 txn_handle → src_port
  * - **响应路由**：自动将响应路由回正确的源端口
  * 
  * ## 端口结构
@@ -125,7 +125,7 @@ public:
                 qr.bundle = req_in[i].data();
                 qr.src_port = i;
                 req_queue_.push(qr);
-                txn_to_port_[qr.bundle.transaction_id.read()] = i;
+                txn_to_port_[qr.bundle.txn_handle.read()] = i;
                 req_in[i].consume();
             }
         }
@@ -139,7 +139,7 @@ public:
 
         if (resp_in_.valid() && resp_in_.ready()) {
             auto& resp = resp_in_.data();
-            uint64_t txn_id = resp.transaction_id.read();
+            uint64_t txn_id = resp.txn_handle.read();
             auto it = txn_to_port_.find(txn_id);
             if (it != txn_to_port_.end()) {
                 resp_out[it->second].write(resp);

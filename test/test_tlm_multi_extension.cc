@@ -188,11 +188,11 @@ TEST_CASE("Multi-ext: Two same-type set replaces, returns old", "[multi_ext]") {
 // 11. ADR-X.2 regression: TransactionContextExt + ErrorContextExt on the same
 //     payload. Phase 1c introduced multi-ext support; Phase 1d's deep_copy_from
 //     and reset must preserve this. Both extensions co-exist independently.
-TEST_CASE("Multi-ext regression: set_transaction_id + set_error_code coexist (ADR-X.2)",
+TEST_CASE("Multi-ext regression: TransactionContextExt + ErrorContextExt coexist (ADR-X.2)",
           "[multi_ext][regression]") {
     tlm_generic_payload payload;
     auto* txn = new TransactionContextExt{};
-    txn->transaction_id = 100;
+    txn->create_timestamp = 100;
     txn->source_module = "cpu_0";
     payload.set_extension(txn);
     auto* err = new ErrorContextExt{};
@@ -202,7 +202,7 @@ TEST_CASE("Multi-ext regression: set_transaction_id + set_error_code coexist (AD
 
     // BOTH extensions must coexist on the same payload (Phase 1c+1d enables this).
     REQUIRE(payload.get_extension<TransactionContextExt>() != nullptr);
-    REQUIRE(payload.get_extension<TransactionContextExt>()->transaction_id == 100);
+    REQUIRE(payload.get_extension<TransactionContextExt>()->create_timestamp == 100);
     REQUIRE(payload.get_extension<TransactionContextExt>()->source_module == "cpu_0");
     REQUIRE(payload.get_extension<ErrorContextExt>() != nullptr);
     REQUIRE(payload.get_extension<ErrorContextExt>()->error_code ==
@@ -215,7 +215,7 @@ TEST_CASE("Multi-ext regression: set_transaction_id + set_error_code coexist (AD
 
     // deep_copy_from must replicate BOTH into a fresh payload.
     auto* txn2 = new TransactionContextExt{};
-    txn2->transaction_id = 200;
+    txn2->create_timestamp = 200;
     txn2->source_module = "cpu_1";
     payload.set_extension(txn2);
     auto* err2 = new ErrorContextExt{};
@@ -226,7 +226,7 @@ TEST_CASE("Multi-ext regression: set_transaction_id + set_error_code coexist (AD
     tlm_generic_payload copy;
     copy.deep_copy_from(payload);
     REQUIRE(copy.get_extension<TransactionContextExt>() != nullptr);
-    REQUIRE(copy.get_extension<TransactionContextExt>()->transaction_id == 200);
+    REQUIRE(copy.get_extension<TransactionContextExt>()->create_timestamp == 200);
     REQUIRE(copy.get_extension<TransactionContextExt>()->source_module == "cpu_1");
     REQUIRE(copy.get_extension<ErrorContextExt>() != nullptr);
     REQUIRE(copy.get_extension<ErrorContextExt>()->error_code == ErrorCode::SUCCESS);

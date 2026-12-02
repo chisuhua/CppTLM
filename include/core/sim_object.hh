@@ -37,14 +37,10 @@ enum class TransactionAction {
 };
 
 struct TransactionInfo {
-    uint64_t transaction_id = 0;
-    uint64_t parent_id = 0;
-    uint8_t  fragment_id = 0;
-    uint8_t  fragment_total = 1;
     TransactionAction action = TransactionAction::PASSTHROUGH;
-    
-    bool is_root() const { return parent_id == 0 && fragment_total == 1; }
-    bool is_fragmented() const { return fragment_total > 1; }
+    // ⚠️ 2026-12-02（ADR-X.20 V-14 / §4.6 第 4 行）：身份四字段已移除 ——
+    //    事务身份的唯一来源是 `TxnBlock`（`core/txn_block.hh`），
+    //    本结构只表达模块对事务的**动作意图**。
 };
 
 struct FragmentBuffer {

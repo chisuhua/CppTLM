@@ -24,10 +24,9 @@ public:
 
     TransactionInfo onTransactionHop(Packet* p) override {
         ++hop_count;
+        (void)p;
         TransactionInfo info;
         info.action = TransactionAction::PASSTHROUGH;
-        if (p)
-            info.transaction_id = p->get_transaction_id();
         return info;
     }
 
@@ -38,26 +37,28 @@ public:
 
 TEST_CASE("T10.1: 大量并发交易", "[performance][stress][P2]") {
     auto& txn_tracker = TransactionTracker::instance();
-    txn_tracker.reset_for_testing();
     txn_tracker.initialize();
 
     const int NUM_TRANSACTIONS = 5000;
+    // 账本可能被同进程其它 TEST_CASE 填充 ⇒ 用**基线差**而不是绝对值
+    // （A-24③(a)：账本非空 ⇒ reset_for_testing_or_fail 必须 fail-loud，故不能重置）
+    const size_t active_before = txn_tracker.active_count();
 
     SECTION("TransactionTracker 高频创建") {
+        std::vector<uint64_t> handles;
+        handles.reserve(NUM_TRANSACTIONS);
         for (int i = 0; i < NUM_TRANSACTIONS; ++i) {
-            tlm::tlm_generic_payload payload;
-            txn_tracker.create_transaction(&payload, "cpu_0", "READ");
-            // 记录 hop
-            txn_tracker.record_hop(i + 1, "crossbar", 1, "hop");
+            uint64_t handle = txn_tracker.create_transaction("cpu_0", "READ");
+            txn_tracker.record_hop(handle, "crossbar", 1, "hop");
+            handles.push_back(handle);
         }
 
         THEN("所有交易被记录且活跃") {
-            // 注意：因为没有调用 complete_transaction，所以都应该在 active 列表中
-            // 但由于 payload 销毁，Extension 会清理。Tracker 内部的 record 是否依赖 payload?
-            // 查看 TransactionTracker::create_transaction 实现：它复制数据到内部记录。
-            // 所以这里应该安全。
-            REQUIRE(txn_tracker.active_count() == NUM_TRANSACTIONS);
+            REQUIRE(txn_tracker.active_count() == active_before + NUM_TRANSACTIONS);
         }
+
+        for (uint64_t handle : handles)
+            txn_tracker.remove(handle);
     }
 
     SECTION("DebugTracker 高频报错") {
@@ -92,8 +93,7 @@ TEST_CASE("T10.2: 长时间运行稳定性", "[performance][stability][P2]") {
         for (uint64_t cycle = 0; cycle < TOTAL_CYCLES; ++cycle) {
             // 每 100 个周期产生一个交易
             if (cycle % 100 == 0) {
-                tlm::tlm_generic_payload p;
-                txn.create_transaction(&p, "cpu", "READ");
+                txn.create_transaction("cpu", "READ");
                 txn_count++;
             }
             // 简单的清理逻辑
@@ -128,7 +128,10 @@ TEST_CASE("T10.3: 内存泄漏检测", "[performance][memory][P2]") {
         for (int i = 0; i < 1000; ++i) {
             {
                 tlm::tlm_generic_payload* p = new tlm::tlm_generic_payload();
-                create_transaction_context(p, 100 + i, 0, 0, 1); // 分配 Extension
+                tlm_unit::TxnBlock block{};
+                block.handle = 100 + i;
+                block.sibling_total = 1;
+                tlm_unit::replace_txn_block(*p, block); // 分配唯一身份 Extension
 
                 // 销毁 payload，应该自动删除 Extension
                 delete p;
@@ -184,7 +187,9 @@ TEST_CASE("Fix1: TLMModule Child Transaction ID Uniqueness (No Collision)", "[P3
                 REQUIRE(child_tids[0] != child_tids[1]);
                 REQUIRE(child_tids[1] != child_tids[2]);
                 REQUIRE(child_tids[0] != child_tids[2]);
-                REQUIRE(child_tids[0] >= 20000); // g_sub_tid atomic baseline
+                // ADR-X.20 已决：子事务 id 改走全局单调 handle（取代 ADR-X.7 的 B 空间
+                // 局部计数器 g_sub_tid{20000}）⇒ 只断言「非 0 + 全局唯一」，不断言 ≥20000。
+                REQUIRE(child_tids[0] > 0);
             }
 
             for (int i = 0; i < 3; ++i) {
@@ -227,7 +232,7 @@ TEST_CASE("Fix3: TLMModule Lifecycle (Child TID Assigned Before Parent Release)"
         tracker.initialize();
 
         WHEN("A child transaction is created linked to a parent") {
-            uint64_t parent_tid = tracker.create_transaction(nullptr, "cpu", "READ");
+            uint64_t parent_tid = tracker.create_transaction("cpu", "READ");
 
             Packet* parent = PacketPool::get().acquire();
             parent->set_transaction_id(parent_tid);
@@ -243,9 +248,8 @@ TEST_CASE("Fix3: TLMModule Lifecycle (Child TID Assigned Before Parent Release)"
                 REQUIRE(child_tid != parent_tid);
                 REQUIRE(child->get_transaction_id() == child_tid);
 
-                auto* ext = get_transaction_context(child->payload);
-                REQUIRE(ext != nullptr);
-                REQUIRE(ext->parent_id == parent_tid);
+                const tlm_unit::TxnBlock child_block = tlm_unit::get_txn_block(*child->payload);
+                REQUIRE(child_block.parent == parent_tid);
             }
 
             PacketPool::get().release(parent);

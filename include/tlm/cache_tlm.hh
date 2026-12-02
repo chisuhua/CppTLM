@@ -8,6 +8,7 @@
 #define TLM_CACHE_TLM_HH
 
 #include "bundles/cache_bundles_tlm.hh"
+#include "core/txn_block.hh"
 #include "core/chstream_module.hh"
 #include "core/param_loader.hh"
 #include "core/simple_port.hh"
@@ -281,7 +282,7 @@ public:
 
             // 构建响应
             bundles::CacheRespBundle resp;
-            resp.transaction_id.write(req.transaction_id.read());
+            tlm_unit::from_block(tlm_unit::to_block(req), resp);
             resp.data.write(hit ? cache_lines_[addr] : 0);
             resp.is_hit.write(hit ? 1 : 0);
             resp.error_code.write(0);

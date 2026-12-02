@@ -12,9 +12,9 @@
 
 **基线 commit（A-12/A-13 的判据依赖）:**
 ```bash
-- 基线（base）: origin/main → <实施首日 `git rev-parse origin/main` 的 40 位 sha>
+- 基线（base）: origin/main → 3735f9fdb684d03a2c0720f8eb3f8f36aeed6b1f
 ```
-（写入本行后不再改；测试通过 `TLM_UNIT_BASELINE_COMMIT` 读取，缺省 `git merge-base origin/main HEAD`。）
+（写入本行后不再改；测试通过 `TLM_UNIT_BASELINE_COMMIT` 读取，缺省 `git merge-base origin/main HEAD`；若 merge-base == HEAD 则退回上述钉死基线。）
 
 ---
 
@@ -59,7 +59,7 @@ TEST_CASE("TxnBlock 是 POD 且全 0", "[tlm_unit][txn_block]") {
     static_assert(std::is_standard_layout_v<TxnBlock>);
     TxnBlock b{};
     REQUIRE(b.handle == 0); REQUIRE(b.parent == 0);
-    REQUIRE(b.sibling_index == 0); REQUIRE(b.sibling_total == 1);
+    REQUIRE(b.sibling_index == 0); REQUIRE(b.sibling_total == 0);  // 全 0 哨兵（ADR V-21）
     REQUIRE(b.completion == 0); REQUIRE(b.type_id == 0);
     REQUIRE(b.len == 0); REQUIRE(b.flags == 0);
     REQUIRE(sizeof(TxnBlock) <= 32);   // 8+8+1*5+2 (+padding)
@@ -96,7 +96,7 @@ struct TxnBlock {                       // POD：仅数据，无虚函数
     uint64_t handle        = 0;
     uint64_t parent        = 0;
     uint8_t  sibling_index = 0;
-    uint8_t  sibling_total = 1;
+    uint8_t  sibling_total = 0;   // 全 0 哨兵；真实事务由 ingress/父置 >= 1
     uint8_t  completion    = 0;         // 0 NONE / 1 REASSEMBLE / 2 AGGREGATE
     uint8_t  type_id       = 0;
     uint16_t len           = 0;

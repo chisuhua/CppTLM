@@ -89,13 +89,13 @@ TEST_CASE("REGRESSION: SimObject 层次化复位", "[regression][phase2]") {
 
 TEST_CASE("REGRESSION: TransactionContextExt clone", "[regression][phase3]") {
     TransactionContextExt original;
-    original.transaction_id = 100;
+    original.create_timestamp = 100;
     original.source_module = "test";
     original.add_trace("module1", 10, 1, "hopped");
 
     auto* cloned = dynamic_cast<TransactionContextExt*>(original.clone());
     REQUIRE(cloned != nullptr);
-    REQUIRE(cloned->transaction_id == 100);
+    REQUIRE(cloned->create_timestamp == 100);
     REQUIRE(cloned->source_module == "test");
     REQUIRE(cloned->trace_log.size() == 1);
 
@@ -112,22 +112,20 @@ TEST_CASE("REGRESSION: TransactionTracker 完整流程", "[regression][phase3]")
     auto& tracker = TransactionTracker::instance();
     tracker.initialize();
 
-    tlm::tlm_generic_payload payload;
-
-    // 创建交易
-    uint64_t tid = tracker.create_transaction(&payload, "cpu", "READ");
+    // 创建交易（身份唯一来源 = TxnBlock，不再以 payload 为锚）
+    uint64_t tid = tracker.create_transaction("cpu", "READ");
     REQUIRE(tid > 0);
 
     // 记录 hop
     tracker.record_hop(tid, "crossbar", 1, "hopped");
-
-    const auto* record = tracker.get_transaction(tid);
-    REQUIRE(record != nullptr);
-    REQUIRE(record->hop_log.size() == 1);
+    REQUIRE(tracker.record(tid).has_value());
+    REQUIRE(tracker.record(tid)->hop_log.size() == 1);
 
     // 完成交易
     tracker.complete_transaction(tid);
-    REQUIRE(record->is_complete == true);
+    REQUIRE(tracker.record(tid)->is_complete == true);
+
+    tracker.remove(tid);
 }
 
 // ========== ErrorContextExt 回归测试 ==========
@@ -272,7 +270,7 @@ TEST_CASE("REGRESSION: CrossbarTLM 透传 (4 端口 multi-port)", "[regression][
     // 4 端口路由: (addr >> 12) & 0x3 → port idx
     // 0x0000 → port 0
     bundles::CacheReqBundle req;
-    req.transaction_id.write(1);
+    req.txn_handle.write(1);
     req.address.write(0x0000);
     crossbar.req_in[0].consume();
     std::memcpy(&crossbar.req_in[0].data(), &req, sizeof(req));
@@ -281,7 +279,7 @@ TEST_CASE("REGRESSION: CrossbarTLM 透传 (4 端口 multi-port)", "[regression][
 
     REQUIRE(crossbar.resp_out[0].valid());
     auto resp = crossbar.resp_out[0].data();
-    REQUIRE(resp.transaction_id.read() == 1);
+    REQUIRE(resp.txn_handle.read() == 1);
 }
 
 TEST_CASE("REGRESSION: MemoryTLM 终止", "[regression][phase5]") {
@@ -298,7 +296,7 @@ TEST_CASE("REGRESSION: MemoryTLM 终止", "[regression][phase5]") {
     // 错误注入测试应在 TLMModule 派生类 (test_p3_2_tlm_integration.cc) 中覆盖。
 
     bundles::CacheReqBundle req;
-    req.transaction_id.write(42);
+    req.txn_handle.write(42);
     req.address.write(0x1000);
     req.is_write.write(0);
     memory.req_in().consume();
@@ -308,7 +306,7 @@ TEST_CASE("REGRESSION: MemoryTLM 终止", "[regression][phase5]") {
 
     REQUIRE(memory.resp_out().valid());
     auto resp = memory.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 42);
+    REQUIRE(resp.txn_handle.read() == 42);
 }
 
 TEST_CASE("REGRESSION: TLM Modules 层次化复位", "[regression][phase5]") {
@@ -327,7 +325,7 @@ TEST_CASE("REGRESSION: TLM Modules 层次化复位", "[regression][phase5]") {
     REQUIRE(memory.is_reset_pending() == false);
 
     bundles::CacheReqBundle write_req;
-    write_req.transaction_id.write(1);
+    write_req.txn_handle.write(1);
     write_req.address.write(0x1000);
     write_req.is_write.write(1);
     write_req.data.write(0xABCD);
@@ -339,7 +337,7 @@ TEST_CASE("REGRESSION: TLM Modules 层次化复位", "[regression][phase5]") {
     cache.reset(config);
 
     bundles::CacheReqBundle read_req;
-    read_req.transaction_id.write(2);
+    read_req.txn_handle.write(2);
     read_req.address.write(0x1000);
     read_req.is_write.write(0);
     cache.req_in().consume();

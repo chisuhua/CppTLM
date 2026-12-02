@@ -151,7 +151,7 @@ private:
         pe_req_in_.consume();
         ++ctr_.cpu_requests;
 
-        const std::uint64_t cpu_txn = req.transaction_id.read();
+        const std::uint64_t cpu_txn = req.txn_handle.read();
         const std::uint64_t addr = req.address.read();
         const bool is_write = req.is_write.read();
         const std::uint64_t data = req.data.read();

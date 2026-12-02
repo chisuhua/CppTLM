@@ -1,12 +1,14 @@
 // packet.hh
-// CppTLM v2.0 - Packet 类（扩展 transaction_id 和 error_code）
+// CppTLM v2.0 - Packet 类（事务身份 = TxnBlock；错误码 = ErrorContextExt）
 #ifndef PACKET_HH
 #define PACKET_HH
 
 // tlm types provided by ext/transaction_context_ext.hh and ext/error_context_ext.hh below
 #include "core/error_category.hh"
 #include "ext/transaction_context_ext.hh"
+#include "ext/txn_block_ext.hh"
 #include "ext/error_context_ext.hh"
+#include "framework/transaction_tracker.hh"
 #include <cstdint>
 #include <atomic>
 #include <unordered_map>
@@ -30,7 +32,7 @@ enum PacketType {
  * @brief Packet - TLM 交易承载类
  * 
  * 扩展功能 (v2.0):
- * - transaction_id: 交易追踪 ID（与 TransactionContextExt 同步）
+ * - transaction_id: 事务句柄（唯一投影 TxnBlock.handle，见 ADR-X.20）
  * - error_code: 错误码（与 ErrorContextExt 同步）
  */
 class Packet {
@@ -73,106 +75,82 @@ public:
         return original_req ? (dst_cycle - original_req->src_cycle) : getDelayCycles();
     }
 
-    // ========== Transaction ID 方法（v2.0 新增） ==========
-    
+    // ========== Transaction ID 方法（改指向唯一投影 TxnBlock，ADR-X.20 D2） ==========
+
     /**
-     * @brief 获取交易 ID（从 TransactionContextExt 或 stream_id）
-     * @return 交易 ID
+     * @brief 获取事务句柄（**只读** `TxnBlockExt`；无 extension ⇒ 0）
+     *
+     * ⚠️ 已取消对 `stream_id` 的静默回退（ADR-X.20 A-22③）——
+     *    `stream_id` 只保留链路序号语义。
      */
     uint64_t get_transaction_id() const {
-        if (payload) {
-            TransactionContextExt* ext = nullptr;
-            payload->get_extension(ext);
-            if (ext) return ext->transaction_id;
-        }
-        return stream_id;  // 回退到 stream_id
+        if (!payload) return 0;
+        return tlm_unit::get_txn_block(*payload).handle;
     }
-    
+
     /**
-     * @brief 设置交易 ID（同步更新 stream_id 和 TransactionContextExt）
-     * @param tid 交易 ID
+     * @brief 设置事务句柄（写唯一投影；不再同步 `stream_id`）
+     *
+     * ⚠️ 不再自动创建 `TransactionContextExt`（ADR-X.20 A-22④）；
+     *    身份只落在 `TxnBlockExt`。
      */
     void set_transaction_id(uint64_t tid) {
-        stream_id = tid;  // 同步更新 stream_id
-        if (payload) {
-            TransactionContextExt* ext = nullptr;
-            payload->get_extension(ext);
-            if (ext) {
-                ext->transaction_id = tid;
-            } else {
-                // 自动创建 Extension
-                create_transaction_context(payload, tid);
-            }
-        }
+        if (!payload) return;
+        tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*payload);
+        block.handle = tid;
+        if (block.sibling_total == 0) block.sibling_total = 1;
+        tlm_unit::replace_txn_block(*payload, block);
     }
-    
+
     /**
-     * @brief 获取父交易 ID
-     * @return 父交易 ID（0 表示根交易）
+     * @brief 获取父事务句柄（0 表示根事务）
      */
     uint64_t get_parent_id() const {
-        if (payload) {
-            TransactionContextExt* ext = nullptr;
-            payload->get_extension(ext);
-            if (ext) return ext->parent_id;
-        }
-        return 0;
+        if (!payload) return 0;
+        return tlm_unit::get_txn_block(*payload).parent;
     }
-    
+
     /**
-     * @brief 设置分片信息
-     * @param frag_id 分片 ID
-     * @param frag_total 分片总数
+     * @brief 设置兄弟编号（原 `fragment_id` / `fragment_total` 的事务级语义）
+     * @param sibling_index 同父下的序号（0-based）
+     * @param sibling_total 同父下的总数
      */
-    void set_fragment_info(uint8_t frag_id, uint8_t frag_total) {
-        if (payload) {
-            TransactionContextExt* ext = nullptr;
-            payload->get_extension(ext);
-            if (ext) {
-                ext->fragment_id = frag_id;
-                ext->fragment_total = frag_total;
-            }
-        }
+    void set_fragment_info(uint8_t sibling_index, uint8_t sibling_total) {
+        if (!payload) return;
+        tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*payload);
+        block.sibling_index = sibling_index;
+        block.sibling_total = sibling_total;
+        tlm_unit::replace_txn_block(*payload, block);
     }
-    
+
     /**
-     * @brief 检查是否为分片包
-     * @return true 如果是分片
+     * @brief 检查是否为多片事务
      */
     bool is_fragmented() const {
-        if (payload) {
-            TransactionContextExt* ext = nullptr;
-            payload->get_extension(ext);
-            if (ext) return ext->is_fragmented();
-        }
-        return false;
+        if (!payload) return false;
+        return tlm_unit::get_txn_block(*payload).sibling_total > 1;
     }
-    
+
     /**
-     * @brief 获取分组键（用于分片重组）
-     * @return 分组键
+     * @brief 获取分组键（用于分片重组；根事务 ⇒ 自身句柄）
+     *
+     * ⚠️ 已取消对 `stream_id` 的静默回退（ADR-X.20 A-22③）。
      */
     uint64_t get_group_key() const {
-        if (payload) {
-            TransactionContextExt* ext = nullptr;
-            payload->get_extension(ext);
-            if (ext) return ext->get_group_key();
-        }
-        return stream_id;
+        if (!payload) return 0;
+        const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*payload);
+        return block.parent != 0 ? block.parent : block.handle;
     }
-    
+
     /**
-     * @brief 添加追踪日志
-     * @param module 模块名称
-     * @param timestamp 时间戳
-     * @param latency 延迟
-     * @param event 事件类型
+     * @brief 添加追踪日志（改指向账本 `hop_log`，ADR-X.20 §4.6 第 5 行）
      */
-    void add_trace(const std::string& module, uint64_t timestamp, uint64_t latency, const std::string& event) {
-        if (payload) {
-            TransactionContextExt* ext = nullptr;
-            payload->get_extension(ext);
-            if (ext) ext->add_trace(module, timestamp, latency, event);
+    void add_trace(const std::string& module, uint64_t timestamp, uint64_t latency,
+                   const std::string& event) {
+        (void)timestamp;
+        const uint64_t tid = get_transaction_id();
+        if (tid != 0) {
+            TransactionTracker::instance().record_hop(tid, module, latency, event);
         }
     }
 
@@ -232,11 +210,31 @@ public:
      * 本方法保留作为 D3+ VramController 演进 seam。
      */
     void payload_resize(uint64_t min_bytes) {
+        // ⚠️ **必须先于写数据调用**（ADR-X.20 D4 顺序约束）:
+        //    set_data_length 是 delete[] + new + memset ⇒ 增长后**旧数据被清空**。
+        //    正确用法: payload_resize(n) → 再写数据。
+        //    ⚠️ 本方法**不保留**旧数据（行为未变，见 ADR-X.20 A-9）。
         if (!payload) return;
         if (payload->get_data_length() < min_bytes) {
             payload->set_data_length(static_cast<unsigned>(min_bytes));
         }
     }
+
+    /// deep copy（拆分/分片场景的新增拷贝入口）
+    ///
+    /// ⚠️ 既有手抄点（`src/tlm/coherent_xbar_tlm.cc:50-65`）**不在本 change 内**
+    ///    ⇒ 本方法**不是**全仓唯一拷贝路径（迁移另议）。
+    ///
+    /// 语义: payload **深拷贝**（`deep_copy_from` 含 data buffer + 全部 extension）
+    ///       + 全部标量字段复制;
+    ///       `original_req` / `dependents` **不复制**（引用关系，跨副本共享）。
+    ///
+    /// ⚠️ `Packet` 的拷贝构造被 `std::atomic<uint32_t> ref_count` 隐式删除
+    ///    （见 `src/tlm/coherent_xbar_tlm.cc:46-47` 注释）⇒ 逐字段赋值。
+    /// ⚠️ 定义在 `src/core/packet_clone.cc`（不是 header）——
+    ///    `PacketPool::get()` 需要 packet_pool.hh 的完整定义，而 packet_pool.hh
+    ///    反过来包含 packet.hh（单向依赖）⇒ 本处不能 inline。
+    Packet* clone_for_split() const;
 
 private:
     // 引用计数 (P0.2: 改为原子类型以支持多线程)

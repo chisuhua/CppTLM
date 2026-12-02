@@ -1,14 +1,15 @@
 // include/rtl/fragment_mapper.hh
 // FragmentMapper: TLM Packet ↔ RTL Beat 映射层（保留轻量级 POD）
-// 功能描述：薄映射函数，以 TransactionContextExt 为真值源
-//           复用 ADR-X.6 TransactionContext + ADR-X.13 多 extension API
+// 功能描述：薄映射函数，以 `TxnBlock`（唯一投影）为真值源
+//           ⚠️ RTL 侧拍字段（tid/parent_id/fragment_id/fragment_total）**不改名**
+//              —— 拍字段改名 + CppHDL AST 同步属独立 change（ADR-X.20 D9）
 // 作者 CppTLM Team
-// 日期 2026-06-06
+// 日期 2026-06-06（2026-12-02 改向 TxnBlock）
 #ifndef RTL_FRAGMENT_MAPPER_HH
 #define RTL_FRAGMENT_MAPPER_HH
 
-#include "ext/transaction_context_ext.hh"
 #include "core/packet.hh"
+#include "ext/txn_block_ext.hh"
 #include <cstdint>
 #include <cstring>
 
@@ -58,23 +59,13 @@ public:
         CacheReqBeatRTL beat;
         if (!pkt || !pkt->payload) return beat;
 
-        const TransactionContextExt* ext = get_transaction_context(pkt->payload);
-
-        if (ext) {
-            beat.tid            = ext->transaction_id;
-            beat.parent_id      = ext->parent_id;
-            beat.fragment_id    = ext->fragment_id;
-            beat.fragment_total = ext->fragment_total;
-            beat.first          = ext->is_first_fragment();
-            beat.last           = ext->is_last_fragment();
-        } else {
-            beat.tid            = pkt->stream_id;
-            beat.parent_id      = 0;
-            beat.fragment_id    = 0;
-            beat.fragment_total = 1;
-            beat.first          = true;
-            beat.last           = true;
-        }
+        const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*pkt->payload);
+        beat.tid            = block.handle;
+        beat.parent_id      = block.parent;
+        beat.fragment_id    = block.sibling_index;
+        beat.fragment_total = (block.sibling_total == 0) ? 1 : block.sibling_total;
+        beat.first          = (block.sibling_index == 0);
+        beat.last           = (block.sibling_index + 1 >= beat.fragment_total);
 
         beat.addr = pkt->payload->get_address();
         if (pkt->payload->get_data_length() >= sizeof(uint64_t)) {
@@ -99,16 +90,14 @@ public:
     static void write_resp(Packet* resp_pkt, const CacheRespBeatRTL& beat) {
         if (!resp_pkt || !resp_pkt->payload) return;
 
-        resp_pkt->payload->template release_extension<TransactionContextExt>();
-
-        auto* ext = new TransactionContextExt();
-        ext->transaction_id = beat.tid;
-        ext->parent_id      = beat.parent_id;
-        ext->fragment_id    = beat.fragment_id;
-        ext->fragment_total = beat.fragment_total;
-        resp_pkt->payload->template set_extension<TransactionContextExt>(ext);
-
-        resp_pkt->set_transaction_id(beat.tid);
+        tlm_unit::TxnBlock block{};
+        block.handle        = beat.tid;
+        block.parent        = beat.parent_id;
+        block.sibling_index = beat.fragment_id;
+        block.sibling_total = (beat.fragment_total == 0) ? 1 : beat.fragment_total;
+        // ⚠️ `resp_pkt->set_transaction_id(beat.tid)` 已退役（ADR-X.20 D9）——
+        //    身份统一走 `replace_txn_block()`。
+        tlm_unit::replace_txn_block(*resp_pkt->payload, block);
 
         if (resp_pkt->payload->get_data_length() >= sizeof(uint64_t)) {
             std::memcpy(resp_pkt->payload->get_data_ptr(), &beat.data, sizeof(uint64_t));

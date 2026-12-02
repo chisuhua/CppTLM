@@ -14,6 +14,8 @@ set(CORE_SOURCES
     core/plugin_loader.cc
     core/port_compatibility.cc
     core/param_parser.cc
+    core/packet_clone.cc
+    core/payload_type_registry.cc
     core/topology_node.cc
     core/topology_parser.cc
     # utils

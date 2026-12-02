@@ -18,7 +18,7 @@ namespace {
     void inject_req(VramControllerTLM* vram, uint64_t tid, uint64_t addr, bool wr,
                     uint64_t data = 0, uint8_t size = 8) {
         bundles::CacheReqBundle req;
-        req.transaction_id.write(tid);
+        req.txn_handle.write(tid);
         req.address.write(addr);
         req.is_write.write(wr ? 1 : 0);
         req.data.write(data);
@@ -57,7 +57,7 @@ TEST_CASE("vram_ctrl: 行缓冲 hit (同 row 连续访问)", "[dgpu_soc_timing][
     vram.advance_cycle(); // cycle 80
     vram.tick();
     REQUIRE(vram.resp_out().valid());
-    REQUIRE(vram.resp_out().data().transaction_id.read() == 1);
+    REQUIRE(vram.resp_out().data().txn_handle.read() == 1);
     vram.resp_out().clear_valid();
 
     // access 2 @0x200 (同 row 0x0): row hit → 30 cyc
@@ -71,7 +71,7 @@ TEST_CASE("vram_ctrl: 行缓冲 hit (同 row 连续访问)", "[dgpu_soc_timing][
     vram.advance_cycle(); // cycle 110 (80+30)
     vram.tick();
     REQUIRE(vram.resp_out().valid());
-    REQUIRE(vram.resp_out().data().transaction_id.read() == 2);
+    REQUIRE(vram.resp_out().data().txn_handle.read() == 2);
 }
 
 TEST_CASE("vram_ctrl: 行缓冲 miss + row buffer 更新", "[dgpu_soc_timing][vram_ctrl][timing]") {

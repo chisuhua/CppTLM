@@ -12,7 +12,7 @@ using namespace tlm;
 
 static void inject_req(NICTLM* nic, uint64_t tid, uint64_t addr, bool wr, uint64_t data = 0) {
     bundles::CacheReqBundle req;
-    req.transaction_id.write(tid);
+    req.txn_handle.write(tid);
     req.address.write(addr);
     req.is_write.write(wr ? 1 : 0);
     req.data.write(data);

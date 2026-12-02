@@ -5,7 +5,6 @@
 // 作者 CppTLM Team / 日期 2026-06-07
 #include "rtl/hybrid_cache_wrapper.hh"
 #include "core/packet_pool.hh"
-#include "ext/transaction_context_ext.hh"
 #include "rtl/fragment_mapper.hh"
 #include "rtl/hybrid_cache_component.hh"
 
@@ -58,29 +57,11 @@ namespace cpptlm {
                         std::memcpy(pending_tx_->payload->get_data_ptr(), &d, sizeof(uint64_t));
                     }
 
-                    const TransactionContextExt* src_ext = nullptr;
-                    pending_tx_->payload->get_extension(src_ext);
-
-                    pending_tx_->payload->template release_extension<TransactionContextExt>();
-                    auto* new_ext = new TransactionContextExt();
-                    if (src_ext) {
-                        new_ext->transaction_id = src.transaction_id.read();
-                        new_ext->parent_id = src.parent_id.read();
-                        new_ext->fragment_id = src.fragment_id.read();
-                        new_ext->fragment_total = src.fragment_total.read();
-                    } else {
-                        new_ext->transaction_id = src.transaction_id.read();
-                        new_ext->parent_id = src.parent_id.read();
-                        new_ext->fragment_id = 0;
-                        new_ext->fragment_total = 1;
-                    }
-                    pending_tx_->payload->template set_extension<TransactionContextExt>(new_ext);
-                    pending_tx_->set_transaction_id(new_ext->transaction_id);
+                    // 身份直接来自 TLM Bundle 的 8 个字段（唯一投影，ADR-X.20 D9）
+                    tlm_unit::replace_txn_block(*pending_tx_->payload, tlm_unit::to_block(src));
                 }
 
                 if (pending_tx_) {
-                    const TransactionContextExt* ext =
-                        get_transaction_context(pending_tx_->payload);
                     auto beat = FragmentMapper::serialize_beat_at(pending_tx_, 0);
 
                     // === Phase 2: 驱动 ch_stream<CacheReqBundleRTL> ===
@@ -123,12 +104,10 @@ namespace cpptlm {
                         resp_pkt->payload->set_data_length(sizeof(uint64_t));
                         FragmentMapper::write_resp(resp_pkt, resp_beat);
 
-                        // 构造 TLM CacheRespBundle
+                        // 构造 TLM CacheRespBundle（身份块由 FragmentMapper 写入的 TxnBlock 投影）
                         bundles::CacheRespBundle resp_bundle;
-                        resp_bundle.transaction_id.write(resp_beat.tid);
-                        resp_bundle.parent_id.write(resp_beat.parent_id);
-                        resp_bundle.fragment_id.write(resp_beat.fragment_id);
-                        resp_bundle.fragment_total.write(resp_beat.fragment_total);
+                        tlm_unit::from_block(tlm_unit::get_txn_block(*resp_pkt->payload),
+                                             resp_bundle);
                         resp_bundle.data.write(resp_beat.data);
                         resp_bundle.is_hit.write(resp_beat.hit);
                         resp_bundle.error_code.write(resp_beat.error_code);

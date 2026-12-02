@@ -24,7 +24,7 @@ private:
     static constexpr unsigned MAX_INFLIGHT = 4;
     std::unordered_map<uint64_t, uint64_t> inflight_txns_;
     std::unordered_map<uint64_t, uint64_t> inflight_issue_cycles_;
-    // 测试可观察性：最近收到的响应 transaction_id（端到端响应路径健康指标）
+    // 测试可观察性：最近收到的响应事务句柄（端到端响应路径健康指标）
     // P0-5 bug (module_factory.cc 多端口分支) 未修时此字段保持 0
     uint64_t last_response_transaction_id_ = 0;
 
@@ -105,7 +105,7 @@ public:
     void tick() override {
         if (resp_in_.valid() && resp_in_.ready()) {
             auto& resp = resp_in_.data();
-            uint64_t txn_id = resp.transaction_id.read();
+            uint64_t txn_id = resp.txn_handle.read();
             inflight_txns_.erase(txn_id);
             auto it_cycle = inflight_issue_cycles_.find(txn_id);
             if (it_cycle != inflight_issue_cycles_.end()) {
@@ -120,13 +120,13 @@ public:
 
         if (inflight_txns_.size() < MAX_INFLIGHT && timer_ == 0) {
             bundles::CacheReqBundle req;
-            req.transaction_id.write(next_txn_id_++);
+            req.txn_handle.write(next_txn_id_++);
             req.address.write(cur_addr_);
             req.is_write.write(0);
             req.data.write(0);
             req.size.write(4);
             req_out_.write(req);
-            uint64_t issued_txn = req.transaction_id.read();
+            uint64_t issued_txn = req.txn_handle.read();
             inflight_txns_[issued_txn] = cur_addr_;
             inflight_issue_cycles_[issued_txn] = getEventQueue()->getCurrentCycle();
             ++stats_requests_issued_;

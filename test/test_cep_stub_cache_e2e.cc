@@ -143,7 +143,7 @@ TEST_CASE("SCE-02: 命中路径 ⇒ 回 CPU 响应 ∧ net_side **零请求**", 
     REQUIRE(w.pe_resp_out().valid());
     const Resp resp = w.pe_resp_out().data();
     REQUIRE(resp.is_hit.read() == true);
-    REQUIRE(resp.transaction_id.read() == 77u);
+    REQUIRE(resp.txn_handle.read() == 77u);
 
     // 原始观测事实:命中 ⇒ issue 当期完成
     REQUIRE(w.txn_stamps().size() == 1u);
@@ -277,7 +277,7 @@ TEST_CASE("SCE-07: CPU 侧背压 ⇒ 响应**排队不丢**,enqueued 与 deliver
     REQUIRE(w.counters().cpu_responses_enqueued == 2u);
     REQUIRE(w.counters().cpu_responses == 1u); // 仍是第 1 条在出口
     REQUIRE(w.cpu_resp_backlog() == 1u);
-    REQUIRE(w.pe_resp_out().data().transaction_id.read() == 201u);
+    REQUIRE(w.pe_resp_out().data().txn_handle.read() == 201u);
 
     // 下游消费 ⇒ 下一拍交付第 2 条
     w.pe_resp_out().clear_valid(); // 模拟下游消费
@@ -285,7 +285,7 @@ TEST_CASE("SCE-07: CPU 侧背压 ⇒ 响应**排队不丢**,enqueued 与 deliver
     REQUIRE(w.counters().cpu_responses == 2u);
     REQUIRE(w.cpu_resp_backlog() == 0u);
     REQUIRE(w.pe_resp_out().valid());
-    REQUIRE(w.pe_resp_out().data().transaction_id.read() == 202u);
+    REQUIRE(w.pe_resp_out().data().txn_handle.read() == 202u);
 }
 
 TEST_CASE("SCE-08: core 拒绝 ⇒ ⛔ 不伪造 net Request,回显式 reject 响应", "[cep][e2e][sce-08]") {
@@ -304,7 +304,7 @@ TEST_CASE("SCE-08: core 拒绝 ⇒ ⛔ 不伪造 net Request,回显式 reject �
     REQUIRE(w.counters().net_requests_out == 1u); // 未新增
     REQUIRE(w.pe_resp_out().valid());
     const Resp resp = w.pe_resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 302u);
+    REQUIRE(resp.txn_handle.read() == 302u);
     REQUIRE(resp.is_hit.read() == false);
     REQUIRE(resp.error_code.read() == 1u);
     REQUIRE(w.txn_stamps().back().rejected == true);

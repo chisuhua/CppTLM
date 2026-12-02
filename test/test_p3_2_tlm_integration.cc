@@ -32,8 +32,7 @@ public:
         hop_count++;
         TransactionInfo info;
         info.action = TransactionAction::PASSTHROUGH;
-        if (p)
-            info.transaction_id = p->get_transaction_id();
+        (void)p;
         return info;
     }
 
@@ -75,7 +74,7 @@ TEST_CASE("P3.2-T12.4: CacheTLM Miss Lifecycle", "[P3.2][TLM][sub]") {
             THEN("The cache should report a miss on the response and stat") {
                 REQUIRE(cache.resp_out().valid());
                 auto resp = cache.resp_out().data();
-                REQUIRE(resp.transaction_id.read() == 100);
+                REQUIRE(resp.txn_handle.read() == 100);
                 REQUIRE(resp.is_hit.read() == false);
                 REQUIRE(resp.error_code.read() == 0);
 

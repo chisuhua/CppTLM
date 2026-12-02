@@ -7,6 +7,7 @@
 #define TLM_CROSSBAR_TLM_HH
 
 #include "bundles/cache_bundles_tlm.hh"
+#include "core/txn_block.hh"
 #include "core/chstream_module.hh"
 #include "core/simple_port.hh"
 #include "framework/stream_adapter.hh"
@@ -116,7 +117,7 @@ public:
                 }
 
                 bundles::CacheRespBundle resp;
-                resp.transaction_id.write(req.transaction_id.read());
+                tlm_unit::from_block(tlm_unit::to_block(req), resp);
                 resp.data.write(req.data.read());
                 resp.is_hit.write(1);
                 resp.error_code.write(0);

@@ -1,24 +1,38 @@
 // include/framework/transaction_tracker.hh
-// Transaction Tracker - 交易追踪单例（CppTLM v2.0）
-#ifndef TRANSACTION_TRACKER_HH
-#define TRANSACTION_TRACKER_HH
+// TransactionTracker —— 事务身份的唯一真源（ADR-X.20 D2/D3）
+//
+// 设计意图:
+//   - 账本键 = **全局 handle**（非局部 tid ⇒ 无命名空间、无翻译、无「跨壳改写」）
+//   - 持有 parent↔children / 到达位图 / deadline / 取消 → 事务层内部使用
+//   - **不再持有裸 payload 指针**（A-25：跨 PacketPool::release 必 UAF）
+//   - **内部 std::mutex**（B-20：`DGpuBoard::sim_loop` 在 std::thread 上跑 ⇒
+//     「仿真单线程」假设不成立，与 PacketPool 同范式）
+//   - API **不外泄 map 内指针**（`with_record` 回调 / `record` 值拷贝）
+//   - 三态水位（D3/A-20）：`handle < next_issued_` 且不在账本 ⇒ 已完成/过期（合法迟到）；
+//     `handle >= next_issued_` 且不在账本 ⇒ 未知 ⇒ 孤儿
+//
+// ⚠️ `with_record` 的回调**不得**回调 tracker（会自死锁 —— 已持锁）。
+//
+// 作者: CppTLM Team
+// 日期: 2026-12-02
+#ifndef FRAMEWORK_TRANSACTION_TRACKER_HH
+#define FRAMEWORK_TRANSACTION_TRACKER_HH
 
-#include "ext/transaction_context_ext.hh"
-#include <map>
-#include <vector>
-#include <string>
+#include "core/txn_block.hh"
+#include <algorithm>
+#include <atomic>
 #include <cstdint>
+#include <map>
+#include <mutex>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
-/**
- * @brief 交易记录
- * 
- * 用于追踪每个交易的完整生命周期
- */
-struct TransactionRecord {
-    uint64_t transaction_id = 0;
-    uint64_t parent_id = 0;
-    uint8_t  fragment_id = 0;
-    uint8_t  fragment_total = 1;
+/// 账本条目（唯一真源的记录形态；身份收在 `TxnBlock`，不再有独立 id 字段）
+struct TxnRecord {
+    tlm_unit::TxnBlock id{};
     std::string source_module;
     std::string type;  // "READ" / "WRITE" / "ATOMIC"
     uint64_t create_timestamp = 0;
@@ -26,309 +40,328 @@ struct TransactionRecord {
     std::vector<std::pair<std::string, uint64_t>> hop_log;  // (module, latency)
     bool is_complete = false;
 
-    // 父子关系
+    // 父子关系 / 聚合预留（Phase 2 才消费语义）
     std::vector<uint64_t> child_transactions;
-
-    // Payload 指针（用于 extension 同步）
-    tlm::tlm_generic_payload* payload_ = nullptr;
+    uint64_t arrived_mask = 0;  ///< 定宽 64 位（sibling_total > 64 ⇒ fail-loud）
+    uint64_t deadline = 0;
+    bool cancelled = false;
 };
 
+/// 兼容旧名的类型别名（旧 `TransactionRecord` 的字段已收进 `TxnRecord::id`）
+using TransactionRecord = TxnRecord;
+
 /**
- * @brief 交易追踪器（单例模式）
- * 
- * 功能：
- * - 创建/销毁交易记录
- * - 记录交易跳变（hop）
- * - 父子交易关联
- * - 分片交易追踪
- * - 导出追踪日志
- * 
- * 使用方式：
- *   auto& tracker = TransactionTracker::instance();
- *   tracker.initialize();
- *   uint64_t tid = tracker.create_transaction(payload, "cpu", "READ");
+ * @brief 事务追踪器（进程级单例；**只允许主 DSO 分配 handle**）
  */
 class TransactionTracker {
-private:
-    std::map<uint64_t, TransactionRecord> transactions_;
-    std::map<uint64_t, std::vector<uint64_t>> parent_child_map_;
-    uint64_t global_timestamp_ = 0;
-    
-    bool enable_coarse_grained_ = true;   // 粗粒度追踪（父交易）
-    bool enable_fine_grained_ = true;     // 细粒度追踪（分片）
-    bool initialized_ = false;
-    
-    // 单例私有构造
-    TransactionTracker() = default;
-    ~TransactionTracker() = default;
-    TransactionTracker(const TransactionTracker&) = delete;
-    TransactionTracker& operator=(const TransactionTracker&) = delete;
-
 public:
-    /**
-     * @brief 获取单例实例
-     * @return TransactionTracker 引用
-     */
+    /// 上界：计数器须 < 2^62（避开 CEP `kEvictTxnBase`，F-23）
+    static constexpr uint64_t kMaxHandle = tlm_unit::kMaxHandle;
+
     static TransactionTracker& instance() {
         static TransactionTracker tracker;
         return tracker;
     }
-    
-    /**
-     * @brief 初始化追踪器
-     * @param export_path 导出路径（可选）
-     */
-    void initialize(const std::string& export_path = "") {
-        if (initialized_) return;
-        
-        transactions_.clear();
-        parent_child_map_.clear();
-        global_timestamp_ = 0;
-        initialized_ = true;
-        
-        (void)export_path;  // 暂不实现导出
-    }
-    
-    /**
-     * @brief 创建交易记录
-     * @param payload tlm_generic_payload pointer
-     * @param source 源模块名称
-     * @param type 交易类型（READ/WRITE）
-     * @return 交易 ID
-     */
-    uint64_t create_transaction(tlm::tlm_generic_payload* payload,
-                                const std::string& source,
-                                const std::string& type) {
-        // 分配新交易 ID
-        uint64_t tid = next_transaction_id_++;
 
-        TransactionRecord record;
-        record.transaction_id = tid;
-        record.source_module = source;
-        record.type = type;
-        record.create_timestamp = global_timestamp_;
-        record.payload_ = payload;
+    TransactionTracker(const TransactionTracker&) = delete;
+    TransactionTracker& operator=(const TransactionTracker&) = delete;
 
-        // 同步到 Extension
-        if (payload) {
-            auto* ext = create_transaction_context(payload, tid, 0, 0, 1);
-            ext->source_module = source;
-            ext->type = type;
-            ext->create_timestamp = global_timestamp_;
+    // ==================== 身份分配 / 账本 ====================
+
+    /**
+     * @brief 分配全局 handle（**只发号**，不登记；从 1 起、严格单调、不复用）
+     * @throws std::runtime_error 非定义 DSO 调用，或句柄空间耗尽
+     */
+    uint64_t allocate_handle() {
+        std::lock_guard<std::mutex> lock(mu_);
+        if (!is_owner_dso_locked()) {
+            throw std::runtime_error(
+                "TransactionTracker: 跨 DSO 分配 handle 是禁止项（单写者，ADR-X.20 D2）");
         }
-
-        transactions_[tid] = record;
-        return tid;
+        if (next_handle_ >= kMaxHandle) {
+            throw std::runtime_error("TransactionTracker: handle 空间耗尽（上界 2^62-1，不回绕）");
+        }
+        const uint64_t handle = next_handle_++;
+        if (next_issued_ < next_handle_) next_issued_ = next_handle_;
+        return handle;
     }
-    
+
     /**
-     * @brief 记录交易跳变（经过一个模块）
-     * @param tid 交易 ID
-     * @param module 模块名称
-     * @param latency 延迟
-     * @param event 事件类型
+     * @brief 登记一个事务块（**不改** `handle`；推进单调水位）
+     * @throws std::runtime_error `handle == 0`
      */
-    void record_hop(uint64_t tid, const std::string& module, uint64_t latency, const std::string& event) {
-        if (transactions_.count(tid) == 0) return;
+    void upsert(const tlm_unit::TxnBlock& block) {
+        if (block.handle == tlm_unit::kInvalidHandle) {
+            throw std::runtime_error("TransactionTracker::upsert: handle == 0（未设置）");
+        }
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = transactions_.find(block.handle);
+        if (it == transactions_.end()) {
+            TxnRecord record;
+            record.id = block;
+            record.create_timestamp = global_timestamp_;
+            transactions_.emplace(block.handle, std::move(record));
+        } else {
+            // 首次登记后的重复 upsert 只允许刷新拓扑字段，不改 handle
+            tlm_unit::TxnBlock& stored = it->second.id;
+            stored.parent        = block.parent;
+            stored.sibling_index = block.sibling_index;
+            stored.sibling_total = block.sibling_total;
+            stored.completion    = block.completion;
+            stored.type_id       = block.type_id;
+            stored.len           = block.len;
+            stored.flags         = block.flags;
+        }
+        if (next_issued_ <= block.handle) next_issued_ = block.handle + 1;
+        initialized_ = true;
+    }
 
-        auto& record = transactions_[tid];
-        record.hop_log.emplace_back(module, latency);
+    /// 账本是否含该 handle
+    bool contains(uint64_t handle) const {
+        std::lock_guard<std::mutex> lock(mu_);
+        return transactions_.find(handle) != transactions_.end();
+    }
 
-        // 同步到 Extension
-        if (record.payload_) {
-            if (auto* ext = get_transaction_context(record.payload_)) {
-                ext->add_trace(module, global_timestamp_, latency, event);
+    /// 只读访问（**锁内**调用回调；回调不得回调 tracker）
+    template <typename Fn>
+    bool with_record(uint64_t handle, Fn&& fn) const {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = transactions_.find(handle);
+        if (it == transactions_.end()) return false;
+        fn(static_cast<const TxnRecord&>(it->second));
+        return true;
+    }
+
+    /// 值拷贝访问（不外泄 map 内指针）
+    std::optional<TxnRecord> record(uint64_t handle) const {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = transactions_.find(handle);
+        if (it == transactions_.end()) return std::nullopt;
+        return it->second;
+    }
+
+    /// 完成即真删（D3 生命周期；删除后 `handle < next_issued_` ⇒ 合法迟到）
+    void remove(uint64_t handle) {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = transactions_.find(handle);
+        if (it == transactions_.end()) return;
+        const uint64_t parent = it->second.id.parent;
+        transactions_.erase(it);
+        parent_child_map_.erase(handle);
+        if (parent != 0) {
+            auto pit = transactions_.find(parent);
+            if (pit != transactions_.end()) {
+                auto& kids = pit->second.child_transactions;
+                kids.erase(std::remove(kids.begin(), kids.end(), handle), kids.end());
             }
         }
     }
-    
-    /**
-     * @brief 完成交易
-     * @param tid 交易 ID
-     */
-    void complete_transaction(uint64_t tid) {
-        if (transactions_.count(tid) == 0) return;
-        
-        auto& record = transactions_[tid];
-        record.is_complete = true;
-        record.complete_timestamp = global_timestamp_;
-        
-        // 如果是子交易，检查父交易是否可以完成
-        if (record.parent_id != 0) {
-            check_parent_completion(record.parent_id);
+
+    /// 单调水位：已发出（或已登记）的最大 handle + 1
+    uint64_t next_issued() const {
+        std::lock_guard<std::mutex> lock(mu_);
+        return next_issued_;
+    }
+
+    // ==================== 兼容旧 API（键改 handle） ====================
+
+    /// 分配 + 登记 + 记录来源/类型（取代旧 `create_transaction(payload, ...)`）
+    uint64_t create_transaction(const std::string& source, const std::string& type) {
+        const uint64_t handle = allocate_handle();
+        tlm_unit::TxnBlock block{};
+        block.handle = handle;
+        block.sibling_total = 1;
+        upsert(block);
+        {
+            std::lock_guard<std::mutex> lock(mu_);
+            auto it = transactions_.find(handle);
+            if (it != transactions_.end()) {
+                it->second.source_module = source;
+                it->second.type = type;
+                it->second.create_timestamp = global_timestamp_;
+            }
         }
+        return handle;
     }
-    
-    /**
-     * @brief 链接父子交易
-     * @param parent_id 父交易 ID
-     * @param child_id 子交易 ID
-     */
-    void link_transactions(uint64_t parent_id, uint64_t child_id) {
-        if (transactions_.count(parent_id) == 0) return;
-        if (transactions_.count(child_id) == 0) return;
-        
-        auto& parent = transactions_[parent_id];
-        auto& child = transactions_[child_id];
-        
-        child.parent_id = parent_id;
-        parent.child_transactions.push_back(child_id);
-        
-        parent_child_map_[parent_id].push_back(child_id);
-        
-        // 同步到 Extension
-        if (child.transaction_id == child_id) {
-            // （需要 payload 指针，暂不实现）
-        }
-        (void)child;
+
+    /// 记录一跳（`event` 保留兼容签名，Phase 1 不消费）
+    void record_hop(uint64_t handle, const std::string& module, uint64_t latency,
+                    const std::string& event) {
+        (void)event;
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = transactions_.find(handle);
+        if (it == transactions_.end()) return;
+        it->second.hop_log.emplace_back(module, latency);
     }
-    
-    /**
-     * @brief 设置分片信息
-     * @param tid 交易 ID
-     * @param fragment_id 分片 ID
-     * @param fragment_total 分片总数
-     */
-    void set_fragment_info(uint64_t tid, uint8_t fragment_id, uint8_t fragment_total) {
-        if (transactions_.count(tid) == 0) return;
-        
-        auto& record = transactions_[tid];
-        record.fragment_id = fragment_id;
-        record.fragment_total = fragment_total;
+
+    /// 标记完成（条目仍保留；完成即删由 `remove()` 显式执行）
+    void complete_transaction(uint64_t handle) {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = transactions_.find(handle);
+        if (it == transactions_.end()) return;
+        it->second.is_complete = true;
+        it->second.complete_timestamp = global_timestamp_;
+        if (it->second.id.parent != 0) check_parent_completion_locked(it->second.id.parent);
     }
-    
-    /**
-     * @brief 获取交易记录
-     * @param tid 交易 ID
-     * @return 交易记录指针（不存在返回 nullptr）
-     */
-    const TransactionRecord* get_transaction(uint64_t tid) const {
-        auto it = transactions_.find(tid);
-        if (it == transactions_.end()) return nullptr;
-        return &it->second;
+
+    /// 父子关联（只有父/创建者可调用 —— I5 单点写入）
+    void link_transactions(uint64_t parent_handle, uint64_t child_handle) {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto pit = transactions_.find(parent_handle);
+        auto cit = transactions_.find(child_handle);
+        if (pit == transactions_.end() || cit == transactions_.end()) return;
+        cit->second.id.parent = parent_handle;
+        pit->second.child_transactions.push_back(child_handle);
+        parent_child_map_[parent_handle].push_back(child_handle);
     }
-    
-    /**
-     * @brief 获取子交易列表
-     * @param parent_id 父交易 ID
-     * @return 子交易 ID 列表
-     */
-    std::vector<uint64_t> get_children(uint64_t parent_id) const {
-        auto it = parent_child_map_.find(parent_id);
+
+    /// 设置兄弟编号（原 `set_fragment_info`；语义 = 同父序号/总数）
+    void set_fragment_info(uint64_t handle, uint8_t sibling_index, uint8_t sibling_total) {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = transactions_.find(handle);
+        if (it == transactions_.end()) return;
+        it->second.id.sibling_index = sibling_index;
+        it->second.id.sibling_total = sibling_total;
+    }
+
+    std::vector<uint64_t> get_children(uint64_t parent_handle) const {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto it = parent_child_map_.find(parent_handle);
         if (it == parent_child_map_.end()) return {};
         return it->second;
     }
-    
-    /**
-     * @brief 获取所有活跃交易
-     * @return 活跃交易 ID 列表
-     */
+
     std::vector<uint64_t> get_active_transactions() const {
+        std::lock_guard<std::mutex> lock(mu_);
         std::vector<uint64_t> active;
-        for (const auto& [tid, record] : transactions_) {
-            if (!record.is_complete) {
-                active.push_back(tid);
-            }
+        for (const auto& kv : transactions_) {
+            if (!kv.second.is_complete) active.push_back(kv.first);
         }
         return active;
     }
-    
-    /**
-     * @brief 推进全局时间
-     * @param delta 时间增量
-     */
+
     void advance_time(uint64_t delta) {
+        std::lock_guard<std::mutex> lock(mu_);
         global_timestamp_ += delta;
     }
-    
-    /**
-     * @brief 获取当前时间
-     * @return 当前全局时间戳
-     */
+
     uint64_t get_current_time() const {
+        std::lock_guard<std::mutex> lock(mu_);
         return global_timestamp_;
     }
-    
-    /**
-     * @brief 配置粗粒度追踪
-     * @param enable 是否启用
-     */
-    void enable_coarse_grained(bool enable) {
-        enable_coarse_grained_ = enable;
-    }
-    
-    /**
-     * @brief 配置细粒度追踪
-     * @param enable 是否启用
-     */
-    void enable_fine_grained(bool enable) {
-        enable_fine_grained_ = enable;
-    }
-    
-    /**
-     * @brief 检查是否已初始化
-     */
+
+    void enable_coarse_grained(bool enable) { enable_coarse_grained_ = enable; }
+    void enable_fine_grained(bool enable) { enable_fine_grained_ = enable; }
+
     bool is_initialized() const {
+        std::lock_guard<std::mutex> lock(mu_);
         return initialized_;
     }
-    
-    /**
-     * @brief 获取活跃交易数量
-     */
-    size_t active_count() const {
-        return get_active_transactions().size();
-    }
-    
-    /**
-     * @brief 获取完成交易数量
-     */
+
+    size_t active_count() const { return get_active_transactions().size(); }
+
     size_t completed_count() const {
+        std::lock_guard<std::mutex> lock(mu_);
         size_t count = 0;
-        for (const auto& [_, record] : transactions_) {
-            if (record.is_complete) count++;
+        for (const auto& kv : transactions_) {
+            if (kv.second.is_complete) ++count;
         }
         return count;
     }
 
+    /// 旧入口（`export_path` 现状空实现；观测能力退役登记 backlog）
+    void initialize(const std::string& export_path = "") {
+        std::lock_guard<std::mutex> lock(mu_);
+        (void)export_path;
+        initialized_ = true;
+    }
+
+    // ==================== 测试钩子（A-24 / A-31） ====================
+
     /**
-     * @brief 测试重置：清空所有状态
+     * @brief 测试重置：**账本非空 ⇒ fail-loud**（A-24③ 方案 a）
+     *
+     * ⚠️ 计数器**不**回退（同一 epoch 内绝不復用 handle）；调用方须先完成/删除条目。
      */
-    void reset_for_testing() {
-        transactions_.clear();
+    void reset_for_testing_or_fail() {
+        std::lock_guard<std::mutex> lock(mu_);
+        if (!transactions_.empty()) {
+            throw std::runtime_error(
+                "TransactionTracker::reset_for_testing_or_fail: 账本非空 ⇒ 拒绝重置"
+                "（同一 epoch 内 handle 不复用）");
+        }
         parent_child_map_.clear();
         global_timestamp_ = 0;
-        next_transaction_id_ = 1;
         initialized_ = false;
     }
 
+    /// 把 next_handle_ 置到指定值（可制造状态：上界触顶用例）
+    /// ⚠️ 不改 `next_issued_`（水位只随真实分配推进）
+    void set_next_handle_for_testing(uint64_t value) {
+        std::lock_guard<std::mutex> lock(mu_);
+        next_handle_ = value;
+    }
+
+#ifdef CPPTLM_TESTING
+    /// 强制清空账本（**仅测试**；`reset_for_testing_or_fail` 仍按 A-24③(a) fail-loud）
+    void clear_for_testing() {
+        std::lock_guard<std::mutex> lock(mu_);
+        transactions_.clear();
+        parent_child_map_.clear();
+    }
+#endif
+
+    /// 伪造「非定义 DSO」身份（nullptr ⇒ 恢复本 DSO）
+    void set_owner_tag_for_testing(const void* tag) {
+        owner_tag_slot().store(tag ? tag : &owner_tag_slot(), std::memory_order_relaxed);
+    }
+
 private:
-    uint64_t next_transaction_id_ = 1;
-    
-    /**
-     * @brief 检查父交易是否可以完成
-     * @param parent_id 父交易 ID
-     */
-    void check_parent_completion(uint64_t parent_id) {
-        if (transactions_.count(parent_id) == 0) return;
-        
-        auto& parent = transactions_[parent_id];
-        
-        // 检查所有子交易是否都完成
+    TransactionTracker() = default;
+
+    /// 每 DSO 一份的 owner 槽（缺省以自身地址为本 DSO 身份）
+    static std::atomic<const void*>& owner_tag_slot() {
+        static std::atomic<const void*> slot{nullptr};
+        const void* self = static_cast<const void*>(&slot);
+        const void* expected = nullptr;
+        slot.compare_exchange_strong(expected, self, std::memory_order_relaxed);
+        return slot;
+    }
+
+    static bool is_owner_dso() {
+        return owner_tag_slot().load(std::memory_order_relaxed) ==
+               static_cast<const void*>(&owner_tag_slot());
+    }
+
+    bool is_owner_dso_locked() const { return is_owner_dso(); }
+
+    void check_parent_completion_locked(uint64_t parent_handle) {
+        auto pit = transactions_.find(parent_handle);
+        if (pit == transactions_.end()) return;
         bool all_complete = true;
-        for (uint64_t child_id : parent.child_transactions) {
-            auto it = transactions_.find(child_id);
-            if (it != transactions_.end() && !it->second.is_complete) {
+        for (uint64_t child : pit->second.child_transactions) {
+            auto cit = transactions_.find(child);
+            if (cit != transactions_.end() && !cit->second.is_complete) {
                 all_complete = false;
                 break;
             }
         }
-        
-        // 所有子交易完成，标记父交易完成
         if (all_complete) {
-            parent.is_complete = true;
-            parent.complete_timestamp = global_timestamp_;
+            pit->second.is_complete = true;
+            pit->second.complete_timestamp = global_timestamp_;
         }
     }
+
+    mutable std::mutex mu_;
+    std::map<uint64_t, TxnRecord> transactions_;
+    std::map<uint64_t, std::vector<uint64_t>> parent_child_map_;
+    uint64_t global_timestamp_ = 0;
+    uint64_t next_handle_ = 1;   ///< 0 = invalid；上界 < 2^62
+    uint64_t next_issued_ = 1;   ///< 单调水位（A-20 三态判别）
+
+    bool enable_coarse_grained_ = true;
+    bool enable_fine_grained_ = true;
+    bool initialized_ = false;
 };
 
-#endif // TRANSACTION_TRACKER_HH
+#endif  // FRAMEWORK_TRANSACTION_TRACKER_HH

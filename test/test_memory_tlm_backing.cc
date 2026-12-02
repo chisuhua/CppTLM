@@ -13,7 +13,7 @@
 static void inject_req(MemoryTLM* mem, uint64_t tid, uint64_t addr, bool wr, uint64_t data = 0,
                        uint8_t size = 8) {
     bundles::CacheReqBundle req;
-    req.transaction_id.write(tid);
+    req.txn_handle.write(tid);
     req.address.write(addr);
     req.is_write.write(wr ? 1 : 0);
     req.data.write(data);
@@ -35,7 +35,7 @@ TEST_CASE("memory_backing: write then read roundtrip + out-of-range",
     mem.tick();
     REQUIRE(mem.resp_out().valid());
     auto wresp = mem.resp_out().data();
-    REQUIRE(wresp.transaction_id.read() == 1);
+    REQUIRE(wresp.txn_handle.read() == 1);
     REQUIRE(wresp.error_code.read() == 0);
     REQUIRE(wresp.is_hit.read() == 1);
     mem.resp_out().clear_valid();

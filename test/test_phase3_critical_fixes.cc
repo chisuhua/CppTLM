@@ -23,10 +23,12 @@ TEST_CASE("R1: PacketPool clears extensions on release", "[P3.1][memory][pool]")
         Packet* pkt = PacketPool::get().acquire();
         REQUIRE(pkt != nullptr);
 
-        // Create an extension
-        auto* ext = create_transaction_context(pkt->payload, 100, 0, 0, 1);
-        REQUIRE(ext != nullptr);
-        REQUIRE(ext->transaction_id == 100);
+        // 挂唯一事务身份 extension（TxnBlockExt）
+        tlm_unit::TxnBlock block{};
+        block.handle = 100;
+        block.sibling_total = 1;
+        tlm_unit::replace_txn_block(*pkt->payload, block);
+        REQUIRE(tlm_unit::get_txn_block(*pkt->payload).handle == 100);
 
         WHEN("Packet is released back to pool") {
             PacketPool::get().release(pkt);
@@ -36,12 +38,8 @@ TEST_CASE("R1: PacketPool clears extensions on release", "[P3.1][memory][pool]")
                 Packet* pkt2 = PacketPool::get().acquire();
                 REQUIRE(pkt2 != nullptr);
 
-                // The extension should be gone
-                TransactionContextExt* ext2 = nullptr;
-                pkt2->payload->get_extension(ext2);
-                // Note: Since we cleared extensions, this should be nullptr
-                // Or if it's a different payload object, it should definitely be nullptr
-                // This test verifies that clear_extensions() is called during release
+                // 身份 extension 不应跨 release 存活（B-3）
+                REQUIRE(tlm_unit::get_txn_block(*pkt2->payload).handle == 0);
 
                 PacketPool::get().release(pkt2);
             }
@@ -176,20 +174,14 @@ TEST_CASE("Integration: Full packet lifecycle with errors", "[P3.1][integration]
         // Set transaction ID
         pkt->set_transaction_id(5000);
 
-        // Simulate processing
-        auto* txn_ext = get_transaction_context(pkt->payload);
-        REQUIRE(txn_ext != nullptr);
-        REQUIRE(txn_ext->transaction_id == 5000);
+        // Simulate processing（身份唯一来源 = TxnBlock）
+        REQUIRE(tlm_unit::get_txn_block(*pkt->payload).handle == 5000);
 
         // Simulate error occurring
         pkt->set_error_code(ErrorCode::COHERENCE_STATE_VIOLATION);
 
         THEN("Both transaction and error should be tracked") {
-            // Phase 1.5: verify error path no longer depends on stream_id fallback.
-            // Before fix: TransactionContextExt was silently destroyed by set_error_code,
-            //             get_transaction_id() returned stream_id (works but obscure).
-            // After fix: TransactionContextExt explicitly released, get_transaction_id()
-            //            still returns 5000 via stream_id fallback (semantic clarity).
+            // ADR-X.20 A-22③：get_transaction_id() 只读 TxnBlock，不再回退 stream_id
             REQUIRE(pkt->get_transaction_id() == 5000);
             REQUIRE(pkt->get_error_code() == ErrorCode::COHERENCE_STATE_VIOLATION);
             REQUIRE(pkt->has_error() == true);

@@ -7,7 +7,7 @@
 
 static void inject_req(MemoryTLM* mem, uint64_t tid, uint64_t addr, bool wr, uint64_t data = 0) {
     bundles::CacheReqBundle req;
-    req.transaction_id.write(tid);
+    req.txn_handle.write(tid);
     req.address.write(addr);
     req.is_write.write(wr ? 1 : 0);
     req.data.write(data);
@@ -26,7 +26,7 @@ TEST_CASE("MemoryTLM read returns fixed mock data", "[tlm][memory][functional]")
 
     REQUIRE(mem.resp_out().valid());
     auto resp = mem.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 1);
+    REQUIRE(resp.txn_handle.read() == 1);
     REQUIRE(resp.data.read() == 0xDEADBEEF);
     REQUIRE(resp.is_hit.read() == false);
     REQUIRE(resp.error_code.read() == 0);
@@ -51,7 +51,7 @@ TEST_CASE("MemoryTLM preserves transaction ID", "[tlm][memory][functional]") {
     inject_req(&mem, tid, 0x3000, false);
     mem.tick();
 
-    REQUIRE(mem.resp_out().data().transaction_id.read() == tid);
+    REQUIRE(mem.resp_out().data().txn_handle.read() == tid);
 }
 
 TEST_CASE("MemoryTLM handles multiple sequential requests", "[tlm][memory][functional]") {
@@ -62,7 +62,7 @@ TEST_CASE("MemoryTLM handles multiple sequential requests", "[tlm][memory][funct
         inject_req(&mem, i + 1, 0x1000 + i, i % 2 == 0);
         mem.tick();
         REQUIRE(mem.resp_out().valid());
-        REQUIRE(mem.resp_out().data().transaction_id.read() == static_cast<uint64_t>(i + 1));
+        REQUIRE(mem.resp_out().data().txn_handle.read() == static_cast<uint64_t>(i + 1));
         REQUIRE(mem.resp_out().data().data.read() == 0xDEADBEEF);
         mem.resp_out().clear_valid();
     }

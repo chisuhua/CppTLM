@@ -1,154 +1,153 @@
 // test/test_phase3_transaction_context.cc
-// Phase 3: TransactionContext 测试（测试先行）
+// Phase 3: 事务上下文测试（2026-12-02 改版：身份收敛到 TxnBlock）
+//
+// ⚠️ ADR-X.20 D2 / V-14：`TransactionContextExt` 身份职责退役，
+//    身份唯一投影 = `TxnBlock`（`core/txn_block.hh` + `ext/txn_block_ext.hh`）。
 
+#include <type_traits>
 #include "core/packet.hh"
+#include "core/txn_block.hh"
 #include "ext/transaction_context_ext.hh"
+#include "ext/txn_block_ext.hh"
 #include "framework/transaction_tracker.hh"
 #include "tlm/tlm_stub.hh"
 #include <catch2/catch_all.hpp>
 
 using tlm::tlm_generic_payload;
+using tlm_unit::TxnBlock;
 
-TEST_CASE("P3: TransactionContextExt 基础构造", "[transaction][ext]") {
-    TransactionContextExt ext;
+TEST_CASE("P3: TxnBlock 基础构造", "[transaction][ext]") {
+    TxnBlock block;
 
-    SECTION("默认值") {
-        REQUIRE(ext.transaction_id == 0);
-        REQUIRE(ext.parent_id == 0);
-        REQUIRE(ext.fragment_id == 0);
-        REQUIRE(ext.fragment_total == 1);
-        REQUIRE(ext.is_root() == true);
-        REQUIRE(ext.is_fragmented() == false);
+    SECTION("默认值：全 0 哨兵") {
+        REQUIRE(block.handle == 0);
+        REQUIRE(block.parent == 0);
+        REQUIRE(block.sibling_index == 0);
+        REQUIRE(block.sibling_total == 0);
+        REQUIRE(block.completion == 0);
+        REQUIRE(block.type_id == 0);
+        REQUIRE(block.len == 0);
+        REQUIRE(block.flags == 0);
     }
 
     SECTION("字段赋值") {
-        ext.transaction_id = 100;
-        ext.parent_id = 0;
-        ext.source_module = "cpu_0";
-        ext.type = "READ";
-
-        REQUIRE(ext.transaction_id == 100);
-        REQUIRE(ext.source_module == "cpu_0");
-        REQUIRE(ext.type == "READ");
+        block.handle = 100;
+        block.sibling_total = 1;
+        REQUIRE(block.handle == 100);
+        REQUIRE(block.sibling_total == 1);
     }
 }
 
-TEST_CASE("P3: TransactionContextExt clone 方法", "[transaction][ext]") {
-    TransactionContextExt original;
-    original.transaction_id = 100;
-    original.parent_id = 0;
-    original.fragment_id = 0;
-    original.fragment_total = 1;
-    original.source_module = "test_module";
-    original.type = "WRITE";
-    original.priority = 5;
-    original.add_trace("module1", 10, 2, "hopped");
+TEST_CASE("P3: TxnBlock 是 POD 且可整体拷贝", "[transaction][ext]") {
+    static_assert(std::is_trivially_copyable<TxnBlock>::value, "TxnBlock 必须 POD");
+    static_assert(std::is_standard_layout<TxnBlock>::value, "TxnBlock 必须 standard layout");
 
-    auto* cloned_ptr = original.clone();
+    TxnBlock original{};
+    original.handle = 100;
+    original.parent = 50;
+    original.sibling_index = 1;
+    original.sibling_total = 4;
+    original.completion = 1;
+    original.type_id = 7;
+    original.len = 64;
+    original.flags = 0;
 
-    REQUIRE(cloned_ptr != nullptr);
-
-    auto* cloned = dynamic_cast<TransactionContextExt*>(cloned_ptr);
-    REQUIRE(cloned != nullptr);
-    REQUIRE(cloned->transaction_id == 100);
-    REQUIRE(cloned->source_module == "test_module");
-    REQUIRE(cloned->type == "WRITE");
-    REQUIRE(cloned->trace_log.size() == 1);
-
-    // 验证深拷贝
-    cloned->trace_log[0].module = "modified";
-    REQUIRE(original.trace_log[0].module == "module1");
+    TxnBlock copy = original; // 值拷贝
+    REQUIRE(copy.handle == 100);
+    REQUIRE(copy.parent == 50);
+    REQUIRE(copy.sibling_index == 1);
+    REQUIRE(copy.sibling_total == 4);
+    REQUIRE(copy.completion == 1);
+    REQUIRE(copy.type_id == 7);
+    REQUIRE(copy.len == 64);
 }
 
-TEST_CASE("P3: TransactionContextExt copy_from 方法", "[transaction][ext]") {
+TEST_CASE("TransactionContextExt 观测字段 copy_from", "[transaction][ext]") {
     TransactionContextExt source;
-    source.transaction_id = 200;
-    source.parent_id = 100;
-    source.fragment_id = 1;
-    source.fragment_total = 4;
+    source.create_timestamp = 200;
     source.source_module = "cache";
+    source.type = "READ";
 
     TransactionContextExt dest;
     dest.copy_from(source);
 
-    REQUIRE(dest.transaction_id == 200);
-    REQUIRE(dest.parent_id == 100);
-    REQUIRE(dest.fragment_id == 1);
-    REQUIRE(dest.fragment_total == 4);
+    REQUIRE(dest.create_timestamp == 200);
     REQUIRE(dest.source_module == "cache");
+    REQUIRE(dest.type == "READ");
 }
 
-TEST_CASE("TransactionContextExt 分片判断", "[transaction][ext]") {
-    SECTION("根交易") {
-        TransactionContextExt ext;
-        ext.parent_id = 0;
-        ext.fragment_total = 1;
-        REQUIRE(ext.is_root() == true);
-        REQUIRE(ext.is_fragmented() == false);
-        REQUIRE(ext.get_group_key() == ext.transaction_id);
+TEST_CASE("TxnBlock 分片/根语义（由字段派生）", "[transaction][ext]") {
+    SECTION("根事务") {
+        TxnBlock block{};
+        block.handle = 100;
+        block.parent = 0;
+        block.sibling_total = 1;
+        REQUIRE(block.parent == 0);        // 根由 parent == 0 派生
+        REQUIRE(block.sibling_total == 1); // 非分片
     }
 
     SECTION("分片交易 - 第一个") {
-        TransactionContextExt ext;
-        ext.parent_id = 100;
-        ext.fragment_id = 0;
-        ext.fragment_total = 4;
-        REQUIRE(ext.is_fragmented() == true);
-        REQUIRE(ext.is_first_fragment() == true);
-        REQUIRE(ext.is_last_fragment() == false);
-        REQUIRE(ext.get_group_key() == 100);
+        TxnBlock block{};
+        block.handle = 101;
+        block.parent = 100;
+        block.sibling_index = 0;
+        block.sibling_total = 4;
+        REQUIRE(block.sibling_total > 1);
+        REQUIRE(block.sibling_index == 0);
+        REQUIRE(block.sibling_index + 1 < block.sibling_total);
     }
 
     SECTION("分片交易 - 最后一个") {
-        TransactionContextExt ext;
-        ext.parent_id = 100;
-        ext.fragment_id = 3;
-        ext.fragment_total = 4;
-        REQUIRE(ext.is_first_fragment() == false);
-        REQUIRE(ext.is_last_fragment() == true);
+        TxnBlock block{};
+        block.handle = 104;
+        block.parent = 100;
+        block.sibling_index = 3;
+        block.sibling_total = 4;
+        REQUIRE(block.sibling_index + 1 >= block.sibling_total);
     }
 }
 
 TEST_CASE("P3: 便捷函数测试", "[transaction][ext]") {
     tlm_generic_payload payload;
 
-    SECTION("get_transaction_context - 未设置") {
-        auto* ext = get_transaction_context(&payload);
-        REQUIRE(ext == nullptr);
+    SECTION("get_txn_block - 未设置 ⇒ 全 0") {
+        REQUIRE(tlm_unit::get_txn_block(payload).handle == 0);
     }
 
-    SECTION("set_transaction_context") {
+    SECTION("set_transaction_context（观测）") {
         TransactionContextExt src;
-        src.transaction_id = 300;
+        src.create_timestamp = 300;
         src.source_module = "memory";
 
         set_transaction_context(&payload, src);
 
         auto* retrieved = get_transaction_context(&payload);
         REQUIRE(retrieved != nullptr);
-        REQUIRE(retrieved->transaction_id == 300);
+        REQUIRE(retrieved->source_module == "memory");
     }
 
-    SECTION("create_transaction_context") {
-        auto* ext = create_transaction_context(&payload, 400, 0, 0, 1);
+    SECTION("TxnBlockExt（身份）") {
+        TxnBlock block{};
+        block.handle = 400;
+        block.sibling_total = 1;
+        tlm_unit::replace_txn_block(payload, block);
 
-        REQUIRE(ext != nullptr);
-        REQUIRE(ext->transaction_id == 400);
-        REQUIRE(ext->parent_id == 0);
-        REQUIRE(ext->is_root() == true);
-
-        // 注意: payload 会管理 extension 的生命周期
+        REQUIRE(tlm_unit::get_txn_block(payload).handle == 400);
+        REQUIRE(tlm_unit::get_txn_block(payload).parent == 0);
     }
 
-    SECTION("create_transaction_context - 分片") {
-        auto* ext = create_transaction_context(&payload, 501, 500, 1, 4);
+    SECTION("TxnBlockExt - 分片") {
+        TxnBlock block{};
+        block.handle = 501;
+        block.parent = 500;
+        block.sibling_index = 1;
+        block.sibling_total = 4;
+        tlm_unit::replace_txn_block(payload, block);
 
-        REQUIRE(ext->transaction_id == 501);
-        REQUIRE(ext->parent_id == 500);
-        REQUIRE(ext->fragment_id == 1);
-        REQUIRE(ext->fragment_total == 4);
-        REQUIRE(ext->is_fragmented() == true);
-
-        // 注意: payload 会管理 extension 的生命周期
+        const TxnBlock got = tlm_unit::get_txn_block(payload);
+        REQUIRE(got.handle == 501);
+        REQUIRE(got.parent == 500);
+        REQUIRE(got.sibling_index == 1);
+        REQUIRE(got.sibling_total == 4);
     }
 }

@@ -118,7 +118,7 @@ TEST_CASE("E2E: Hierarchical cache L1 → L2 → Memory (3-tier)",
     auto* l1 = dynamic_cast<CacheTLM*>(factory.getInstance("l1"));
     REQUIRE(l1 != nullptr);
     bundles::CacheReqBundle req;
-    req.transaction_id.write(0xCAFE);
+    req.txn_handle.write(0xCAFE);
     req.address.write(0xDEAD);
     req.is_write.write(1);
     req.data.write(0xBEEF);

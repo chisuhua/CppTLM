@@ -97,16 +97,14 @@ TEST_CASE("TransactionTracker 模块集成", "[module][transaction]") {
     auto& tracker = TransactionTracker::instance();
     tracker.initialize();
 
-    tlm::tlm_generic_payload payload;
-
-    uint64_t tid = tracker.create_transaction(&payload, "test_module", "READ");
+    uint64_t tid = tracker.create_transaction("test_module", "READ");
     REQUIRE(tid > 0);
 
     tracker.record_hop(tid, "crossbar", 1, "hopped");
     tracker.complete_transaction(tid);
 
-    const auto* record = tracker.get_transaction(tid);
-    REQUIRE(record != nullptr);
+    const auto record = tracker.record(tid);
+    REQUIRE(record.has_value());
     REQUIRE(record->is_complete == true);
 }
 

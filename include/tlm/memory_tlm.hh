@@ -15,6 +15,7 @@
 #define TLM_MEMORY_TLM_HH
 
 #include "bundles/cache_bundles_tlm.hh"
+#include "core/txn_block.hh"
 #include "core/chstream_module.hh"
 #include "framework/stream_adapter.hh"
 #include "metrics/stats.hh"
@@ -242,11 +243,10 @@ public:
             const auto& req = req_in_.data();
             bool is_write = req.is_write.read();
             uint64_t addr = req.address.read();
-            uint64_t tid = req.transaction_id.read();
             uint64_t sz = req.size.read();
 
             bundles::CacheRespBundle resp;
-            resp.transaction_id.write(tid);
+            tlm_unit::from_block(tlm_unit::to_block(req), resp);
 
             if (use_zero_delay_for_test_) {
                 // ── functional-mode v2.2 既有路径 (字节级零 diff, per M5) ──

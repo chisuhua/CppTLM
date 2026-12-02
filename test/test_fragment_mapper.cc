@@ -1,6 +1,9 @@
 // test/test_fragment_mapper.cc
-// FragmentMapper 单元测试：以 TransactionContextExt 为真值源
-// 覆盖：单拍/多拍序列化、Extension 缺失回退、X.13 安全写入、辅助函数
+// FragmentMapper 单元测试：以 `TxnBlock`（唯一投影）为真值源
+// 覆盖：单拍/多拍序列化、缺失身份哨兵、X.13 安全写入、辅助函数、round-trip
+//
+// ⚠️ 2026-12-02（ADR-X.20 D9）：RTL beat 字段名保持不变；TLM 侧身份改由
+//    `TxnBlock` 提供（旧 `TransactionContextExt` 身份字段已退役）。
 #include "core/packet_pool.hh"
 #include "rtl/fragment_mapper.hh"
 #include "tlm/tlm_stub.hh"
@@ -8,6 +11,20 @@
 
 using namespace cpptlm;
 using namespace cpptlm::rtl;
+
+namespace {
+
+    void set_txn(tlm::tlm_generic_payload* p, uint64_t tid, uint64_t parent = 0,
+                 uint8_t sibling_index = 0, uint8_t sibling_total = 1) {
+        tlm_unit::TxnBlock block{};
+        block.handle = tid;
+        block.parent = parent;
+        block.sibling_index = sibling_index;
+        block.sibling_total = sibling_total;
+        tlm_unit::replace_txn_block(*p, block);
+    }
+
+} // namespace
 
 TEST_CASE("FragmentMapper: serialize single-beat (root) transaction", "[rtl][fragment]") {
     Packet* pkt = PacketPool::get().acquire();
@@ -21,8 +38,8 @@ TEST_CASE("FragmentMapper: serialize single-beat (root) transaction", "[rtl][fra
     uint64_t data = 0xDEADBEEFCAFEBABEULL;
     std::memcpy(pkt->payload->get_data_ptr(), &data, sizeof(uint64_t));
 
-    // 根事务：parent_id=0, fragment_id=0, fragment_total=1
-    create_transaction_context(pkt->payload, 100, 0, 0, 1);
+    // 根事务：parent=0, sibling 0/1
+    set_txn(pkt->payload, 100, 0, 0, 1);
 
     auto beat = FragmentMapper::serialize_req(pkt);
 
@@ -49,8 +66,8 @@ TEST_CASE("FragmentMapper: serialize multi-beat transaction (middle beat)", "[rt
     uint64_t data = 0x1122334455667788ULL;
     std::memcpy(pkt->payload->get_data_ptr(), &data, sizeof(uint64_t));
 
-    // 分片事务：parent=200, 当前是 fragment 1/4
-    create_transaction_context(pkt->payload, 201, 200, 1, 4);
+    // 分片事务：parent=200, 当前是 sibling 1/4
+    set_txn(pkt->payload, 201, 200, 1, 4);
 
     auto beat = FragmentMapper::serialize_req(pkt);
 
@@ -66,18 +83,18 @@ TEST_CASE("FragmentMapper: serialize multi-beat transaction (middle beat)", "[rt
     PacketPool::get().release(pkt);
 }
 
-TEST_CASE("FragmentMapper: serialize without Extension (fallback to stream_id)",
+TEST_CASE("FragmentMapper: serialize without TxnBlock yields zero identity (no stream_id fallback)",
           "[rtl][fragment]") {
     Packet* pkt = PacketPool::get().acquire();
     pkt->type = PKT_REQ;
     pkt->stream_id = 42;
     pkt->payload->set_data_length(sizeof(uint64_t));
     pkt->payload->set_address(0x3000);
-    // 注意：未创建 Extension
+    // 注意：未创建 TxnBlock
 
     auto beat = FragmentMapper::serialize_req(pkt);
 
-    REQUIRE(beat.tid == 42); // 回退到 stream_id
+    REQUIRE(beat.tid == 0); // 已取消 stream_id 静默回退（ADR-X.20 A-22③）
     REQUIRE(beat.parent_id == 0);
     REQUIRE(beat.fragment_id == 0);
     REQUIRE(beat.fragment_total == 1);
@@ -92,7 +109,7 @@ TEST_CASE("FragmentMapper: serialize first/last fragments correctly", "[rtl][fra
     SECTION("First fragment") {
         Packet* pkt = PacketPool::get().acquire();
         pkt->stream_id = 300;
-        create_transaction_context(pkt->payload, 300, 250, 0, 3);
+        set_txn(pkt->payload, 300, 250, 0, 3);
         auto beat = FragmentMapper::serialize_req(pkt);
         REQUIRE(beat.first == true);
         REQUIRE(beat.last == false);
@@ -102,7 +119,7 @@ TEST_CASE("FragmentMapper: serialize first/last fragments correctly", "[rtl][fra
     SECTION("Last fragment") {
         Packet* pkt = PacketPool::get().acquire();
         pkt->stream_id = 302;
-        create_transaction_context(pkt->payload, 302, 250, 2, 3);
+        set_txn(pkt->payload, 302, 250, 2, 3);
         auto beat = FragmentMapper::serialize_req(pkt);
         REQUIRE(beat.first == false);
         REQUIRE(beat.last == true);
@@ -115,14 +132,14 @@ TEST_CASE("FragmentMapper: serialize_beat_at overrides fragment_id", "[rtl][frag
     pkt->stream_id = 400;
     pkt->payload->set_data_length(sizeof(uint64_t));
     pkt->payload->set_address(0x4000);
-    create_transaction_context(pkt->payload, 400, 350, 2, 4); // 起始 fragment_id=2
+    set_txn(pkt->payload, 400, 350, 2, 4); // 起始 sibling_index=2
 
     SECTION("Beat 0: override to first") {
         auto beat = FragmentMapper::serialize_beat_at(pkt, 0);
         REQUIRE(beat.fragment_id == 0);
         REQUIRE(beat.first == true);
         REQUIRE(beat.last == false);
-        // tid/parent_id/total 保留自 Extension
+        // tid/parent_id/total 保留自 TxnBlock
         REQUIRE(beat.tid == 400);
         REQUIRE(beat.parent_id == 350);
         REQUIRE(beat.fragment_total == 4);
@@ -138,7 +155,7 @@ TEST_CASE("FragmentMapper: serialize_beat_at overrides fragment_id", "[rtl][frag
     PacketPool::get().release(pkt);
 }
 
-TEST_CASE("FragmentMapper: write_resp creates Extension with X.13 safety", "[rtl][fragment]") {
+TEST_CASE("FragmentMapper: write_resp creates TxnBlock with X.13 safety", "[rtl][fragment]") {
     Packet* resp = PacketPool::get().acquire();
     resp->type = PKT_RESP;
     resp->payload->set_data_length(sizeof(uint64_t)); // 分配 data buffer
@@ -156,17 +173,14 @@ TEST_CASE("FragmentMapper: write_resp creates Extension with X.13 safety", "[rtl
 
     FragmentMapper::write_resp(resp, beat);
 
-    // Extension 已创建
-    auto* ext = get_transaction_context(resp->payload);
-    REQUIRE(ext != nullptr);
-    REQUIRE(ext->transaction_id == 500);
-    REQUIRE(ext->parent_id == 450);
-    REQUIRE(ext->fragment_id == 1);
-    REQUIRE(ext->fragment_total == 2);
+    const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*resp->payload);
+    REQUIRE(block.handle == 500);
+    REQUIRE(block.parent == 450);
+    REQUIRE(block.sibling_index == 1);
+    REQUIRE(block.sibling_total == 2);
 
-    // Packet::stream_id 同步
+    // Packet 身份 helper 读同一投影（stream_id 不再承载身份）
     REQUIRE(resp->get_transaction_id() == 500);
-    REQUIRE(resp->stream_id == 500);
 
     // payload 数据已写入
     uint64_t roundtrip = 0;
@@ -176,13 +190,13 @@ TEST_CASE("FragmentMapper: write_resp creates Extension with X.13 safety", "[rtl
     PacketPool::get().release(resp);
 }
 
-TEST_CASE("FragmentMapper: write_resp replaces old Extension (X.13 safe)", "[rtl][fragment]") {
+TEST_CASE("FragmentMapper: write_resp replaces old TxnBlock (X.13 safe)", "[rtl][fragment]") {
     Packet* resp = PacketPool::get().acquire();
     resp->type = PKT_RESP;
     resp->payload->set_data_length(sizeof(uint64_t)); // 分配 data buffer
 
-    // 预存旧 Extension
-    create_transaction_context(resp->payload, 999, 0, 0, 1);
+    // 预存旧身份
+    set_txn(resp->payload, 999, 0, 0, 1);
 
     // 新 beat 覆盖
     CacheRespBeatRTL new_beat;
@@ -197,10 +211,9 @@ TEST_CASE("FragmentMapper: write_resp replaces old Extension (X.13 safe)", "[rtl
     FragmentMapper::write_resp(resp, new_beat);
 
     // 验证替换成功（不是累积）
-    auto* ext = get_transaction_context(resp->payload);
-    REQUIRE(ext != nullptr);
-    REQUIRE(ext->transaction_id == 600); // 新值
-    REQUIRE(ext->parent_id == 550);
+    const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*resp->payload);
+    REQUIRE(block.handle == 600);
+    REQUIRE(block.parent == 550);
     REQUIRE(resp->get_transaction_id() == 600);
 
     PacketPool::get().release(resp);
@@ -230,15 +243,15 @@ TEST_CASE("FragmentMapper: beats_remaining computation", "[rtl][fragment]") {
     REQUIRE(FragmentMapper::beats_remaining(beat) == 0);
 }
 
-TEST_CASE("FragmentMapper: group_key uses parent_id when set", "[rtl][fragment]") {
+TEST_CASE("FragmentMapper: group_key uses parent when set", "[rtl][fragment]") {
     CacheReqBeatRTL beat;
 
     beat.tid = 201;
     beat.parent_id = 200;
-    REQUIRE(FragmentMapper::group_key(beat) == 200); // 用 parent_id
+    REQUIRE(FragmentMapper::group_key(beat) == 200);
 
-    beat.parent_id = 0;                              // 根事务
-    REQUIRE(FragmentMapper::group_key(beat) == 201); // 用 tid
+    beat.parent_id = 0; // 根事务
+    REQUIRE(FragmentMapper::group_key(beat) == 201);
 }
 
 TEST_CASE("FragmentMapper: is_single_beat detection", "[rtl][fragment]") {
@@ -255,7 +268,6 @@ TEST_CASE("FragmentMapper: is_single_beat detection", "[rtl][fragment]") {
 }
 
 TEST_CASE("FragmentMapper: serialize_req on null packet is safe", "[rtl][fragment]") {
-    // 不应崩溃
     auto beat_null = FragmentMapper::serialize_req(nullptr);
     REQUIRE(beat_null.tid == 0);
     REQUIRE(beat_null.first == true);
@@ -265,7 +277,6 @@ TEST_CASE("FragmentMapper: serialize_req on null packet is safe", "[rtl][fragmen
 TEST_CASE("FragmentMapper: write_resp on null packet is safe", "[rtl][fragment]") {
     CacheRespBeatRTL beat;
     beat.tid = 100;
-    // 不应崩溃
     FragmentMapper::write_resp(nullptr, beat);
     SUCCEED("null packet safely ignored");
 }
@@ -285,12 +296,11 @@ TEST_CASE("FragmentMapper: serialize_req on packet with null payload is safe", "
 }
 
 // =============================================================================
-// Round-trip 测试(Oracle 评审 v4 缺失项)
+// Round-trip 测试
 // =============================================================================
 
 TEST_CASE("FragmentMapper: round-trip single-beat preserves all fields",
           "[rtl][fragment][roundtrip]") {
-    // Step 1: 创建请求 Packet
     Packet* req = PacketPool::get().acquire();
     req->type = PKT_REQ;
     req->stream_id = 700;
@@ -298,9 +308,8 @@ TEST_CASE("FragmentMapper: round-trip single-beat preserves all fields",
     req->payload->set_address(0xABCD);
     uint64_t original_data = 0x1122334455667788ULL;
     std::memcpy(req->payload->get_data_ptr(), &original_data, sizeof(uint64_t));
-    create_transaction_context(req->payload, 700, 0, 0, 1);
+    set_txn(req->payload, 700, 0, 0, 1);
 
-    // Step 2: serialize → beat
     auto req_beat = FragmentMapper::serialize_req(req);
     REQUIRE(req_beat.tid == 700);
     REQUIRE(req_beat.addr == 0xABCD);
@@ -308,7 +317,6 @@ TEST_CASE("FragmentMapper: round-trip single-beat preserves all fields",
     REQUIRE(req_beat.first == true);
     REQUIRE(req_beat.last == true);
 
-    // Step 3: write_resp → response Packet(模拟 RTL 处理后回写)
     Packet* resp = PacketPool::get().acquire();
     resp->type = PKT_RESP;
     resp->payload->set_data_length(sizeof(uint64_t));
@@ -324,14 +332,11 @@ TEST_CASE("FragmentMapper: round-trip single-beat preserves all fields",
     resp_beat.last = true;
     FragmentMapper::write_resp(resp, resp_beat);
 
-    // Step 4: 验证响应 Packet 字段
-    REQUIRE(resp->get_transaction_id() == 700); // 同步 stream_id
-    REQUIRE(resp->stream_id == 700);
-    auto* ext = get_transaction_context(resp->payload);
-    REQUIRE(ext != nullptr);
-    REQUIRE(ext->transaction_id == 700);
-    REQUIRE(ext->is_first_fragment());
-    REQUIRE(ext->is_last_fragment());
+    REQUIRE(resp->get_transaction_id() == 700);
+    const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*resp->payload);
+    REQUIRE(block.handle == 700);
+    REQUIRE(block.sibling_index == 0);
+    REQUIRE(block.sibling_total == 1);
     uint64_t resp_data = 0;
     std::memcpy(&resp_data, resp->payload->get_data_ptr(), sizeof(uint64_t));
     REQUIRE(resp_data == 0xDEADBEEF00000000ULL);
@@ -350,7 +355,7 @@ TEST_CASE("FragmentMapper: round-trip multi-beat preserves fragment metadata",
     req->payload->set_address(0x100);
     uint64_t d = 0xCAFE;
     std::memcpy(req->payload->get_data_ptr(), &d, sizeof(uint64_t));
-    create_transaction_context(req->payload, 100, 50, 0, 4);
+    set_txn(req->payload, 100, 50, 0, 4);
 
     // 序列化 4 个 beat
     std::vector<CacheReqBeatRTL> beats;
@@ -358,7 +363,6 @@ TEST_CASE("FragmentMapper: round-trip multi-beat preserves fragment metadata",
         beats.push_back(FragmentMapper::serialize_beat_at(req, i));
     }
 
-    // 验证每拍元数据一致
     for (uint8_t i = 0; i < 4; i++) {
         REQUIRE(beats[i].tid == 100);
         REQUIRE(beats[i].parent_id == 50);
@@ -368,7 +372,6 @@ TEST_CASE("FragmentMapper: round-trip multi-beat preserves fragment metadata",
         REQUIRE(beats[i].last == (i == 3));
     }
 
-    // group_key 在所有拍上相同
     REQUIRE(FragmentMapper::group_key(beats[0]) == 50);
     REQUIRE(FragmentMapper::group_key(beats[3]) == 50);
 
@@ -391,16 +394,15 @@ TEST_CASE("FragmentMapper: round-trip multi-beat preserves fragment metadata",
 
         FragmentMapper::write_resp(resp_pkts[i], resp_beat);
 
-        auto* ext = get_transaction_context(resp_pkts[i]->payload);
-        REQUIRE(ext != nullptr);
-        REQUIRE(ext->transaction_id == 100);
-        REQUIRE(ext->parent_id == 50);
-        REQUIRE(ext->fragment_id == i);
-        REQUIRE(ext->fragment_total == 4);
-        REQUIRE(ext->is_first_fragment() == (i == 0));
-        REQUIRE(ext->is_last_fragment() == (i == 3));
+        const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*resp_pkts[i]->payload);
+        REQUIRE(block.handle == 100);
+        REQUIRE(block.parent == 50);
+        REQUIRE(block.sibling_index == i);
+        REQUIRE(block.sibling_total == 4);
+        REQUIRE((block.sibling_index == 0) == (i == 0));
+        REQUIRE((block.sibling_index + 1 >= block.sibling_total) == (i == 3));
         REQUIRE(resp_pkts[i]->get_transaction_id() == 100);
-        REQUIRE(ext->get_group_key() == 50);
+        REQUIRE((block.parent != 0 ? block.parent : block.handle) == 50);
     }
 
     for (auto* p : resp_pkts)
@@ -409,7 +411,7 @@ TEST_CASE("FragmentMapper: round-trip multi-beat preserves fragment metadata",
 }
 
 // =============================================================================
-// 边界条件测试(Oracle 评审 v4 缺失项)
+// 边界条件测试
 // =============================================================================
 
 TEST_CASE("FragmentMapper: serialize_req with partial data length (< 8 bytes)",
@@ -421,13 +423,12 @@ TEST_CASE("FragmentMapper: serialize_req with partial data length (< 8 bytes)",
     pkt->payload->set_address(0x2000);
     uint8_t partial[3] = {0xAA, 0xBB, 0xCC};
     std::memcpy(pkt->payload->get_data_ptr(), partial, 3);
-    create_transaction_context(pkt->payload, 800, 0, 0, 1);
+    set_txn(pkt->payload, 800, 0, 0, 1);
 
     auto beat = FragmentMapper::serialize_req(pkt);
 
     REQUIRE(beat.tid == 800);
     REQUIRE(beat.addr == 0x2000);
-    // 部分数据应被截断到 fit(只读 3 字节,其余保留为 0)
     REQUIRE((beat.data & 0xFFFFFF) == 0x00CCBBAAULL); // little-endian
     REQUIRE(beat.strb == 0xFF);
 
@@ -441,7 +442,7 @@ TEST_CASE("FragmentMapper: serialize_beat_at marks last when beat_index >= fragm
     pkt->stream_id = 900;
     pkt->payload->set_data_length(sizeof(uint64_t));
     pkt->payload->set_address(0x3000);
-    create_transaction_context(pkt->payload, 900, 800, 0, 4);
+    set_txn(pkt->payload, 900, 800, 0, 4);
 
     auto beat = FragmentMapper::serialize_beat_at(pkt, 10);
     REQUIRE(beat.fragment_id == 10);
@@ -468,14 +469,11 @@ TEST_CASE("FragmentMapper: write_resp with empty data length (no data buffer)",
     beat.first = true;
     beat.last = true;
 
-    // 不应崩溃(FragmentMapper::write_resp 检查 length)
     FragmentMapper::write_resp(resp, beat);
 
-    // Extension 仍应正确创建
-    auto* ext = get_transaction_context(resp->payload);
-    REQUIRE(ext != nullptr);
-    REQUIRE(ext->transaction_id == 1000);
-    REQUIRE(ext->parent_id == 950);
+    const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*resp->payload);
+    REQUIRE(block.handle == 1000);
+    REQUIRE(block.parent == 950);
     REQUIRE(resp->get_transaction_id() == 1000);
 
     PacketPool::get().release(resp);

@@ -4,6 +4,8 @@
 
 #include "core/sim_object.hh"
 #include "core/packet_pool.hh"
+#include "ext/txn_block_ext.hh"
+#include "framework/transaction_tracker.hh"
 #include <map>
 #include <atomic>
 
@@ -31,40 +33,44 @@ public:
     
     /** Called when this module initiates a transaction (Source) */
     virtual TransactionInfo onTransactionStart(Packet* pkt) { 
+        (void)pkt;
         TransactionInfo info; 
-        if (pkt) info.transaction_id = pkt->get_transaction_id();
         return info; 
     }
 
     /** Called when a transaction hops through this module (Intermediate) */
     virtual TransactionInfo onTransactionHop(Packet* pkt) { 
+        (void)pkt;
         TransactionInfo info;
         info.action = TransactionAction::PASSTHROUGH;
-        if (pkt) info.transaction_id = pkt->get_transaction_id();
         return info; 
     }
 
     /** Called when a transaction terminates at this module (Destination) */
     virtual TransactionInfo onTransactionEnd(Packet* pkt) { 
+        (void)pkt;
         TransactionInfo info;
         info.action = TransactionAction::TERMINATE;
-        if (pkt) info.transaction_id = pkt->get_transaction_id();
         return info; 
     }
 
     /** Create sub-transaction (e.g. Cache Miss -> Memory) */
     virtual uint64_t createSubTransaction(Packet* parent, Packet* child) {
-        static std::atomic<uint64_t> g_sub_tid{20000};
-        uint64_t tid = g_sub_tid.fetch_add(1);
-        if (child && parent) {
-            child->set_transaction_id(tid);
-            if (auto* ext = get_transaction_context(child->payload)) {
-                ext->parent_id = parent->get_transaction_id();
-            } else {
-                create_transaction_context(child->payload, tid, parent->get_transaction_id(), 0, 1);
-            }
+        // ADR-X.20（已决）：子事务 id **不走** ADR-X.7 B 空间的局部计数器
+        // （`g_sub_tid{20000}`），必须经全局单调 handle（唯一真源）；
+        // 两个 id 空间「并存登记，不静默合并」——此处只写 handle 面。
+        uint64_t child_handle = TransactionTracker::instance().allocate_handle();
+        if (child && parent && child->payload) {
+            tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*child->payload);
+            block.handle = child_handle;
+            block.parent = parent->get_transaction_id();
+            if (block.sibling_total == 0) block.sibling_total = 1;
+            TransactionTracker::instance().upsert(block);
+            tlm_unit::replace_txn_block(*child->payload, block);
+            // 父子关联：双方均已在账本 ⇒ 可安全 link
+            TransactionTracker::instance().link_transactions(parent->get_transaction_id(), child_handle);
         }
-        return tid;
+        return child_handle;
     }
 
     // =========================================================================
@@ -79,18 +85,17 @@ public:
         if (!pkt || !enable_fragment_reassembly_ || !pkt->is_fragmented()) {
             return true; // Pass through immediately
         }
+        if (!pkt->payload) return true;
 
-        auto* ext = get_transaction_context(pkt->payload);
-        if (!ext) return true;
-
-        uint64_t group = ext->get_group_key();
+        const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*pkt->payload);
+        const uint64_t group = (block.parent != 0) ? block.parent : block.handle;
         auto& buf = fragment_buffers_[group];
         buf.parent_id = group;
-        buf.fragment_total = ext->fragment_total;
+        buf.fragment_total = block.sibling_total;
         buf.first_arrival_time = buf.first_arrival_time ? buf.first_arrival_time : getCurrentCycle();
 
-        if (!buf.has_fragment(ext->fragment_id)) {
-            buf.fragments[ext->fragment_id] = pkt;
+        if (!buf.has_fragment(block.sibling_index)) {
+            buf.fragments[block.sibling_index] = pkt;
         }
 
         if (buf.is_complete()) {

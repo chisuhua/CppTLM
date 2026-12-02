@@ -8,7 +8,7 @@
 static void inject_req(CrossbarTLM* xbar, unsigned port, uint64_t tid, uint64_t addr,
                        uint64_t data = 0) {
     bundles::CacheReqBundle req;
-    req.transaction_id.write(tid);
+    req.txn_handle.write(tid);
     req.address.write(addr);
     req.is_write.write(0);
     req.data.write(data);
@@ -27,7 +27,7 @@ TEST_CASE("CrossbarTLM routes port 0 correctly", "[tlm][crossbar]") {
     xbar.tick();
 
     REQUIRE(xbar.resp_out[0].valid());
-    REQUIRE(xbar.resp_out[0].data().transaction_id.read() == 1);
+    REQUIRE(xbar.resp_out[0].data().txn_handle.read() == 1);
     REQUIRE(xbar.route_address(0x0000) == 0);
 }
 
@@ -90,7 +90,7 @@ TEST_CASE("CrossbarTLM preserves transaction ID", "[tlm][crossbar]") {
     xbar.tick();
 
     // P0-5b: 响应回源端口(0)
-    REQUIRE(xbar.resp_out[0].data().transaction_id.read() == tid);
+    REQUIRE(xbar.resp_out[0].data().txn_handle.read() == tid);
 }
 
 TEST_CASE("CrossbarTLM handles multiple sequential requests", "[tlm][crossbar]") {
@@ -207,7 +207,7 @@ TEST_CASE("CrossbarTLM detects bus conflict on same destination", "[tlm][crossba
 
     // 两个请求同时路由到 port 1 (0x1000-0x1FFF)
     bundles::CacheReqBundle req0;
-    req0.transaction_id.write(100);
+    req0.txn_handle.write(100);
     req0.address.write(0x1000); // dst = port 1
     req0.is_write.write(0);
     req0.data.write(0xAAAA);
@@ -216,7 +216,7 @@ TEST_CASE("CrossbarTLM detects bus conflict on same destination", "[tlm][crossba
     xbar.req_in[0].set_valid(true);
 
     bundles::CacheReqBundle req1;
-    req1.transaction_id.write(101);
+    req1.txn_handle.write(101);
     req1.address.write(0x1500); // dst = port 1 (same as above!)
     req1.is_write.write(0);
     req1.data.write(0xBBBB);

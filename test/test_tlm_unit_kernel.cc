@@ -1,0 +1,1594 @@
+// test/test_tlm_unit_kernel.cc
+// TlmUnit 事务层内核 Phase 1（PoC）判据用例 —— 覆盖 A-1~A-31
+//
+// 判据真源 = change `cpptlm-tlm-unit-kernel` 的 proposal.md `## Acceptance`
+//            （活动期 `openspec/changes/cpptlm-tlm-unit-kernel/`，归档后 `.../archive/<date>-…/`；
+//              本文件的 change 工件读取一律走 `resolve_change_doc()` 双路径回落）
+// 决策源   = docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md（Accepted）
+//
+// 作者: CppTLM Team
+// 日期: 2026-12-02
+#include "catch_amalgamated.hpp"
+
+#include "bundles/bundle_serialization.hh"
+#include "bundles/cache_bundles_tlm.hh"
+#include "core/chstream_module.hh"
+#include "core/event_queue.hh"
+#include "core/packet.hh"
+#include "core/packet_pool.hh"
+#include "core/payload_type_registry.hh"
+#include "core/tlm_module.hh"
+#include "core/tlm_unit.hh"
+#include "core/tlm_unit_codec.hh"
+#include "core/txn_block.hh"
+#include "ext/transaction_context_ext.hh"
+#include "ext/txn_block_ext.hh"
+#include "framework/transaction_tracker.hh"
+#include "tlm/traffic_gen_tlm.hh"
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+using tlm_unit::Completion;
+using tlm_unit::InboundMode;
+using tlm_unit::TxnBlock;
+
+namespace {
+
+    // ────────────────────────────────────────────────────────────────────────────
+    // 文件/命令助手
+    // ────────────────────────────────────────────────────────────────────────────
+
+    std::string read_repo_file(const std::string& rel) {
+        std::ifstream in(std::string(CPPTLM_SOURCE_DIR) + "/" + rel);
+        if (!in)
+            return {};
+        std::ostringstream ss;
+        ss << in.rdbuf();
+        return ss.str();
+    }
+
+    /// 去掉 // 与 /* */ 注释（判据口径：「注释除外」）
+    std::string strip_comments(const std::string& s) {
+        std::string out;
+        out.reserve(s.size());
+        bool line_comment = false;
+        bool block_comment = false;
+        for (std::size_t i = 0; i < s.size(); ++i) {
+            const char c = s[i];
+            const char next = (i + 1 < s.size()) ? s[i + 1] : '\0';
+            if (line_comment) {
+                if (c == '\n') {
+                    line_comment = false;
+                    out.push_back(c);
+                }
+                continue;
+            }
+            if (block_comment) {
+                if (c == '*' && next == '/') {
+                    block_comment = false;
+                    ++i;
+                }
+                continue;
+            }
+            if (c == '/' && next == '/') {
+                line_comment = true;
+                ++i;
+                continue;
+            }
+            if (c == '/' && next == '*') {
+                block_comment = true;
+                ++i;
+                continue;
+            }
+            out.push_back(c);
+        }
+        return out;
+    }
+
+    std::string run_cmd(const std::string& cmd) {
+        FILE* f = popen(cmd.c_str(), "r");
+        if (!f)
+            throw std::runtime_error("popen failed: " + cmd);
+        std::string out;
+        char buf[512];
+        while (fgets(buf, sizeof buf, f) != nullptr)
+            out += buf;
+        const int rc = pclose(f);
+        if (rc != 0)
+            throw std::runtime_error("command failed (rc=" + std::to_string(rc) + "): " + cmd);
+        return out;
+    }
+
+    std::string trim(std::string s) {
+        while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' '))
+            s.pop_back();
+        std::size_t begin = 0;
+        while (begin < s.size() && (s[begin] == '\n' || s[begin] == '\r' || s[begin] == ' '))
+            ++begin;
+        return s.substr(begin);
+    }
+
+    std::string repo_root() {
+        static const std::string root = trim(run_cmd("git rev-parse --show-toplevel"));
+        return root;
+    }
+
+    std::string git_cmd(const std::string& args) {
+        return run_cmd("git -C \"" + repo_root() + "\" " + args);
+    }
+
+    /// 基线 commit（A-12/A-13）：环境变量优先；否则 merge-base(origin/main, HEAD)。
+    /// ⚠️ 若 merge-base == HEAD（change 已合入且 origin/main 前进）⇒ 退回**钉死的实施基线**，
+    ///    防止「提交后恒绿」。
+    std::string baseline_commit() {
+        const char* env = std::getenv("TLM_UNIT_BASELINE_COMMIT");
+        if (env != nullptr && *env != '\0')
+            return trim(env);
+        const std::string merge_base = trim(git_cmd("merge-base origin/main HEAD"));
+        const std::string head = trim(git_cmd("rev-parse HEAD"));
+        if (merge_base == head) {
+            return "3735f9fdb684d03a2c0720f8eb3f8f36aeed6b1f";
+        }
+        return merge_base;
+    }
+
+    std::set<std::string> git_changed_paths(const std::string& base,
+                                            const std::vector<std::string>& paths) {
+        std::string cmd = "diff --name-only " + base + " --";
+        for (const auto& p : paths)
+            cmd += " " + p;
+        const std::string out = git_cmd(cmd);
+        std::set<std::string> changed;
+        std::istringstream ss(out);
+        std::string line;
+        while (std::getline(ss, line)) {
+            if (!line.empty())
+                changed.insert(line);
+        }
+        return changed;
+    }
+
+    /// change 工件路径解析：活动路径优先；`openspec archive` 后回落
+    /// `openspec/changes/archive/<date>-cpptlm-tlm-unit-kernel/`（取日期最新的一份）。
+    /// ⚠️ 守卫若写死活动路径，归档后会**假红**（判据内容本身并未变化）。
+    std::string resolve_change_doc(const std::string& fname) {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        const std::string active = "openspec/changes/cpptlm-tlm-unit-kernel/" + fname;
+        if (fs::is_regular_file(fs::path(CPPTLM_SOURCE_DIR) / active, ec))
+            return active;
+        const fs::path archive = fs::path(CPPTLM_SOURCE_DIR) / "openspec/changes/archive";
+        const std::string suffix = "-cpptlm-tlm-unit-kernel";
+        std::string best;
+        if (!fs::is_directory(archive, ec))
+            return best;
+        for (const auto& entry : fs::directory_iterator(archive, ec)) {
+            if (!entry.is_directory())
+                continue;
+            const std::string name = entry.path().filename().string();
+            if (name.size() <= suffix.size() ||
+                name.compare(name.size() - suffix.size(), suffix.size(), suffix) != 0)
+                continue;
+            const std::string rel = "openspec/changes/archive/" + name + "/" + fname;
+            if (fs::is_regular_file(fs::path(CPPTLM_SOURCE_DIR) / rel, ec) && rel > best)
+                best = rel;
+        }
+        return best;
+    }
+
+    std::string read_change_doc(const std::string& fname) {
+        return read_repo_file(resolve_change_doc(fname));
+    }
+
+    /// 递归扫描目录里的 .hh/.cc/.h 文件，返回包含 needle 的文件（原始文本）
+    std::vector<std::string> scan_tree(const std::string& rel_dir, const std::string& needle) {
+        namespace fs = std::filesystem;
+        std::vector<std::string> hits;
+        const fs::path root = fs::path(CPPTLM_SOURCE_DIR) / rel_dir;
+        std::error_code ec;
+        if (!fs::is_directory(root, ec))
+            return hits;
+        for (const auto& entry : fs::recursive_directory_iterator(root, ec)) {
+            if (!entry.is_regular_file())
+                continue;
+            const std::string ext = entry.path().extension().string();
+            if (ext != ".hh" && ext != ".cc" && ext != ".h")
+                continue;
+            std::ifstream in(entry.path());
+            if (!in)
+                continue;
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            if (ss.str().find(needle) != std::string::npos) {
+                hits.push_back(entry.path().string());
+            }
+        }
+        return hits;
+    }
+
+    TxnBlock root_block(uint64_t handle) {
+        TxnBlock b{};
+        b.handle = handle;
+        b.sibling_total = 1;
+        return b;
+    }
+
+} // namespace
+
+// ────────────────────────────────────────────────────────────────────────────
+// 测试替身：Packet 直连叶子 / 壳包 ChStream 叶子
+// ────────────────────────────────────────────────────────────────────────────
+
+/// 基础探针（A-1/A-18①）
+class CountingUnit : public TlmUnit {
+public:
+    using TlmUnit::TlmUnit;
+};
+
+/// 编译期证明 tick() 非 final（A-1）
+struct TickOverrideProbe : TlmUnit {
+    using TlmUnit::TlmUnit;
+    int tick_calls = 0;
+    void tick() override {
+        ++tick_calls;
+    }
+};
+
+/// 形态 B：Packet 直连叶子（严格模式）
+class PacketLeafUnit : public TlmUnit {
+public:
+    using TlmUnit::TlmUnit;
+
+    InboundMode inboundMode() const override {
+        return InboundMode::strict;
+    }
+
+    int sendRequest(Packet* req) override {
+        auto& tracker = TransactionTracker::instance();
+        const TxnBlock block =
+            tlm_unit::decode_external_request(req, inboundMode(), unitName(), tracker);
+        tick(); // 触发 on_tick() 恰好一次
+        Packet* resp = PacketPool::get().acquire();
+        resp->type = PKT_RESP;
+        tlm_unit::encode_external_response(*resp, block);
+        response_ = resp;
+        last_handle_ = block.handle;
+        return 1;
+    }
+
+    const Packet* lastResponse() const override {
+        return response_;
+    }
+    uint64_t lastIssuedHandle() const override {
+        return last_handle_;
+    }
+
+    ~PacketLeafUnit() override {
+        if (response_ != nullptr)
+            PacketPool::get().release(response_);
+    }
+
+private:
+    Packet* response_ = nullptr;
+    uint64_t last_handle_ = 0;
+};
+
+/// 视觉上的 ChStream 叶子（被壳组合；内部不做 adapter 搬运，PoC 直连）
+class ShellLeafStub : public ChStreamModuleBase {
+public:
+    enum class EchoMode { kEcho, kOmit, kWrongHandle, kWrongSibling };
+
+    explicit ShellLeafStub(const std::string& n, EventQueue* eq) : ChStreamModuleBase(n, eq) {
+    }
+
+    void set_stream_adapter(cpptlm::StreamAdapterBase*) override {
+    }
+    void tick() override {
+    }
+
+    bundles::CacheRespBundle process(const bundles::CacheReqBundle& req) {
+        bundles::CacheRespBundle resp;
+        if (echo_mode_ == EchoMode::kEcho || echo_mode_ == EchoMode::kWrongHandle ||
+            echo_mode_ == EchoMode::kWrongSibling) {
+            tlm_unit::from_block(tlm_unit::to_block(req), resp);
+        }
+        if (echo_mode_ == EchoMode::kWrongHandle) {
+            resp.txn_handle.write(resp.txn_handle.read() + 1);
+        } else if (echo_mode_ == EchoMode::kWrongSibling) {
+            resp.sibling_index.write(resp.sibling_index.read() + 1);
+        }
+        resp.data.write(req.data.read());
+        resp.is_hit.write(1);
+        resp.error_code.write(0);
+        resp.first.write(1);
+        resp.last.write(1);
+        return resp;
+    }
+
+    void set_echo_mode(EchoMode mode) {
+        echo_mode_ = mode;
+    }
+
+private:
+    EchoMode echo_mode_ = EchoMode::kEcho;
+};
+
+/// 形态 A：壳包 ChStream 叶子（ingress 仅作测试替身，生产白名单 = 0）
+class ShellUnit : public TlmUnit {
+public:
+    using TlmUnit::TlmUnit;
+
+    InboundMode inboundMode() const override {
+        return InboundMode::ingress;
+    }
+
+    void attach(std::unique_ptr<ShellLeafStub> leaf) {
+        leaf_ = leaf.get();
+        attachChStreamLeaf(std::move(leaf));
+    }
+
+    int sendRequest(Packet* req) override {
+        auto& tracker = TransactionTracker::instance();
+        const TxnBlock block =
+            tlm_unit::decode_external_request(req, inboundMode(), unitName(), tracker);
+
+        bundles::CacheReqBundle req_bundle;
+        tlm_unit::encode_shell_request(block, req_bundle, unitName());
+        outstanding_.begin(block, unitName());
+
+        tick(); // 触发 on_tick() 恰好一次
+
+        bundles::CacheRespBundle resp_bundle = leaf_->process(req_bundle);
+        const TxnBlock out = outstanding_.complete_from_leaf(unitName(), resp_bundle);
+
+        Packet* resp = PacketPool::get().acquire();
+        resp->type = PKT_RESP;
+        tlm_unit::encode_external_response(*resp, out);
+        response_ = resp;
+        last_handle_ = out.handle;
+        return 1;
+    }
+
+    const Packet* lastResponse() const override {
+        return response_;
+    }
+    uint64_t lastIssuedHandle() const override {
+        return last_handle_;
+    }
+    ShellLeafStub* leaf() const {
+        return leaf_;
+    }
+
+    ~ShellUnit() override {
+        if (response_ != nullptr)
+            PacketPool::get().release(response_);
+    }
+
+private:
+    ShellLeafStub* leaf_ = nullptr;
+    tlm_unit::ShellOutstanding outstanding_;
+    Packet* response_ = nullptr;
+    uint64_t last_handle_ = 0;
+};
+
+/// A-2：两种叶子共享**同一**断言组
+static void run_external_boundary_semantics(TlmUnit& unit, const char* unit_name) {
+    auto& tracker = TransactionTracker::instance();
+    const std::string expected_name(unit_name);
+
+    Packet* req = PacketPool::get().acquire();
+    req->type = PKT_REQ;
+    req->payload->set_data_length(64);
+
+    TxnBlock block{};
+    block.handle = tracker.allocate_handle();
+    block.parent = 0;
+    block.sibling_index = 0;
+    block.sibling_total = 1;
+    block.completion = static_cast<uint8_t>(Completion::NONE);
+    block.type_id = 42;
+    block.len = 8;
+    tlm_unit::replace_txn_block(*req->payload, block);
+    tracker.upsert(block);
+
+    REQUIRE(unit.sendRequest(req) == 1);
+
+    // ① on_tick() 恰好一次
+    REQUIRE(unit.onTickCalls() == 1);
+    // ② 出向响应恰好 1 个
+    REQUIRE(unit.lastResponse() != nullptr);
+    // ③ 身份回声（I2/I3）
+    const TxnBlock got = tlm_unit::get_txn_block(*unit.lastResponse()->payload);
+    REQUIRE(got.handle == block.handle);
+    REQUIRE(got.handle == unit.lastIssuedHandle());
+    REQUIRE(got.parent == block.parent);
+    REQUIRE(got.sibling_index == block.sibling_index);
+    // ④ 唯一投影无有损
+    REQUIRE(got.type_id == block.type_id);
+    REQUIRE(got.len == block.len);
+    // 单元名可用于错误消息定位
+    REQUIRE(unit.unitName().find(expected_name) != std::string::npos);
+
+    tracker.remove(block.handle);
+    PacketPool::get().release(req);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-1 / A-18：基类、tick 非 final、零子单元
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-1: TlmUnit 派生关系与 tick 可覆写（编译期证明）", "[tlm_unit]") {
+    static_assert(std::is_base_of<SimModule, TlmUnit>::value, "TlmUnit 必须派生 SimModule");
+    static_assert(!std::is_base_of<ChStreamModuleBase, TlmUnit>::value,
+                  "TlmUnit 不得同时派生 ChStreamModuleBase（非虚菱形）");
+    static_assert(!std::is_final<TlmUnit>::value, "TlmUnit 不应是 final");
+
+    EventQueue eq;
+    TickOverrideProbe probe("probe", &eq); // 本文件编译通过即证 tick() 非 final
+    probe.tick();
+    REQUIRE(probe.tick_calls == 1);
+}
+
+TEST_CASE("A-18①: 零子单元 ⇒ on_tick 恰好一次", "[tlm_unit]") {
+    EventQueue eq;
+    CountingUnit unit("u0", &eq);
+    for (int i = 0; i < 3; ++i)
+        unit.tick();
+    REQUIRE(unit.onTickCalls() == 3); // ⛔ 不因空集合早退
+}
+
+TEST_CASE("A-18②: 嵌套 tick 深度沿用 SimModule::MAX_DEPTH", "[tlm_unit]") {
+    static_assert(TlmUnit::getMaxDepth() == 8, "TlmUnit 不新增无界递归");
+    REQUIRE(TlmUnit::getMaxDepth() == 8);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-2：两种叶子形态共享同一断言组
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-2: Packet 直连叶子边界语义", "[tlm_unit][codec]") {
+    EventQueue eq;
+    PacketLeafUnit unit("pkt0", &eq);
+    run_external_boundary_semantics(unit, "pkt0");
+}
+
+TEST_CASE("A-2: 壳包 ChStream 叶子边界语义", "[tlm_unit][codec]") {
+    EventQueue eq;
+    ShellUnit unit("sh0", &eq);
+    unit.attach(std::make_unique<ShellLeafStub>("leaf0", &eq));
+    run_external_boundary_semantics(unit, "sh0");
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-3：strict 外部跳缺身份 ⇒ fail-loud（首个响应解码即抛）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-3: strict 缺 TxnBlock ⇒ fail-loud（含单元名）", "[tlm_unit][codec]") {
+    auto& tracker = TransactionTracker::instance();
+    EventQueue eq;
+    TlmUnit unit("strict_u", &eq);
+
+    SECTION("响应未携带 TxnBlock") {
+        Packet* p = PacketPool::get().acquire();
+        p->type = PKT_RESP;
+        REQUIRE_THROWS_WITH(tlm_unit::decode_external_response(p, unit.unitName(), tracker),
+                            Catch::Matchers::ContainsSubstring("strict_u"));
+        // 「首个响应解码即抛」：再次调用仍抛（不缓存失败）
+        REQUIRE_THROWS(tlm_unit::decode_external_response(p, unit.unitName(), tracker));
+        PacketPool::get().release(p);
+    }
+
+    SECTION("handle == 0 视同缺失") {
+        Packet* p = PacketPool::get().acquire();
+        p->type = PKT_RESP;
+        TxnBlock zero{};
+        zero.sibling_total = 1;
+        tlm_unit::replace_txn_block(*p->payload, zero);
+        REQUIRE_THROWS_WITH(tlm_unit::decode_external_response(p, unit.unitName(), tracker),
+                            Catch::Matchers::ContainsSubstring("handle == 0"));
+        PacketPool::get().release(p);
+    }
+
+    SECTION("正向：合法响应不抛") {
+        Packet* p = PacketPool::get().acquire();
+        p->type = PKT_RESP;
+        const uint64_t h = tracker.allocate_handle();
+        TxnBlock b = root_block(h);
+        tracker.upsert(b);
+        tlm_unit::replace_txn_block(*p->payload, b);
+        REQUIRE_NOTHROW(tlm_unit::decode_external_response(p, unit.unitName(), tracker));
+        tracker.remove(h);
+        PacketPool::get().release(p);
+    }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-4：壳内请求哨兵 txn_handle == 0 ⇒ fail-loud
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-4: 壳内请求哨兵 txn_handle==0 ⇒ fail-loud", "[tlm_unit][codec]") {
+    bundles::CacheReqBundle bundle;
+    TxnBlock zero{}; // handle 0
+    REQUIRE_THROWS_WITH(tlm_unit::encode_shell_request(zero, bundle, "sh"),
+                        Catch::Matchers::ContainsSubstring("txn_handle == 0"));
+
+    TxnBlock ok = root_block(7);
+    REQUIRE_NOTHROW(tlm_unit::encode_shell_request(ok, bundle, "sh"));
+    REQUIRE(bundle.txn_handle.read() == 7);
+    REQUIRE(bundle.sibling_total.read() == 1);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-5 / A-18③：错误消息模板 + 装配路径
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-5: TlmUnitBoundaryError 消息模板固定", "[tlm_unit]") {
+    TlmUnitBoundaryError err("cache.l1", "missing TxnBlock");
+    REQUIRE(std::string(err.what()) == "[TlmUnit:cache.l1] missing TxnBlock");
+    REQUIRE(err.unitName() == "cache.l1");
+}
+
+TEST_CASE("A-5/A-18③: 同名单元的错误取装配路径", "[tlm_unit]") {
+    EventQueue eq;
+    SimModule p1("p1", &eq);
+    SimModule p2("p2", &eq);
+    TlmUnit a("dup", &eq);
+    TlmUnit b("dup", &eq);
+    p1.add_child(&a);
+    p2.add_child(&b);
+
+    REQUIRE(a.unitName() == "p1.dup");
+    REQUIRE(b.unitName() == "p2.dup");
+    REQUIRE(a.unitName() != b.unitName());
+
+    auto& tracker = TransactionTracker::instance();
+    Packet* pkt = PacketPool::get().acquire();
+    pkt->type = PKT_RESP;
+    REQUIRE_THROWS_WITH(tlm_unit::decode_external_response(pkt, a.unitName(), tracker),
+                        Catch::Matchers::ContainsSubstring("p1.dup"));
+    PacketPool::get().release(pkt);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-6：唯一载体
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-6③: TxnBlock 全 0 且是唯一 extension 的载荷", "[tlm_unit]") {
+    static_assert(std::is_trivially_copyable<TxnBlock>::value, "TxnBlock 必须 POD");
+    static_assert(std::is_base_of<tlm::tlm_extension_base, TxnBlockExt>::value,
+                  "TxnBlockExt 必须是 tlm_extension");
+
+    TxnBlock b{};
+    REQUIRE(b.handle == 0);
+    REQUIRE(b.parent == 0);
+    REQUIRE(b.sibling_index == 0);
+    REQUIRE(b.sibling_total == 0);
+    REQUIRE(b.completion == 0);
+    REQUIRE(b.type_id == 0);
+    REQUIRE(b.len == 0);
+    REQUIRE(b.flags == 0);
+}
+
+TEST_CASE("A-6①②: 仓内不存在第二套事务身份载体", "[tlm_unit][guard]") {
+    // 名称分段构造，避免本文件自身被 grep 命中
+    const std::string txn_id_ext = std::string("Txn") + "Id" + "Ext";
+    const std::string proto_meta = std::string("Proto") + "Meta" + "Ext";
+    const std::string txn_role = std::string("Txn") + "Role";
+
+    for (const std::string& needle :
+         {std::string("class ") + txn_id_ext, std::string("class ") + proto_meta, txn_role}) {
+        for (const std::string dir : {"include", "src", "test"}) {
+            const auto hits = scan_tree(dir, needle);
+            INFO("needle=" << needle << " dir=" << dir);
+            for (const auto& h : hits)
+                INFO("hit: " << h);
+            REQUIRE(hits.empty());
+        }
+    }
+
+    // `TransactionContextExt` 身份四字段不存在（注释除外）
+    const std::string ctx =
+        strip_comments(read_repo_file("include/ext/transaction_context_ext.hh"));
+    REQUIRE_FALSE(ctx.empty());
+    for (const std::string banned :
+         {"transaction_id", "parent_id", "fragment_id", "fragment_total"}) {
+        INFO("banned=" << banned);
+        REQUIRE(ctx.find(banned) == std::string::npos);
+    }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-7 / A-8：载荷类型注册表
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-7: 注册表幂等 / 异名 / 第 257 个 fail-loud", "[tlm_unit][registry]") {
+    auto& reg = payload_type_registry::instance();
+
+    const std::string name_a = "__tlm_unit_reg_alpha";
+    const std::string name_b = "__tlm_unit_reg_beta";
+    const uint8_t a1 = reg.register_type(name_a);
+    const uint8_t a2 = reg.register_type(name_a);
+    REQUIRE(a1 == a2); // 幂等
+    const uint8_t b = reg.register_type(name_b);
+    REQUIRE(b != a1); // 异名不同 id（排除恒返回 0）
+    REQUIRE(reg.lookup(name_a).has_value());
+    REQUIRE(*reg.lookup(name_a) == a1);
+    REQUIRE(*reg.lookup(name_b) == b);
+    REQUIRE_FALSE(reg.lookup("__tlm_unit_reg_not_registered").has_value());
+
+    // 定义不在 header（A-7 判据）
+    const std::string header = read_repo_file("include/core/payload_type_registry.hh");
+    const std::string impl = read_repo_file("src/core/payload_type_registry.cc");
+    REQUIRE_FALSE(header.empty());
+    REQUIRE_FALSE(impl.empty());
+    REQUIRE(header.find("payload_type_registry::register_type") == std::string::npos);
+    REQUIRE(impl.find("payload_type_registry::register_type") != std::string::npos);
+
+    // 填满 256 个合法 id ⇒ 第 257 个抛
+    int guard = 0;
+    while (reg.size() < payload_type_registry::kCapacity && guard < 2000) {
+        reg.register_type("__tlm_unit_cap_fill_" + std::to_string(guard));
+        ++guard;
+    }
+    REQUIRE(reg.size() == payload_type_registry::kCapacity);
+    REQUIRE_THROWS_AS(reg.register_type("__tlm_unit_cap_overflow"), std::runtime_error);
+}
+
+// 另一 TU 的全局注册（A-8）
+std::uint8_t tlm_unit_registry_tu_a();
+std::uint8_t tlm_unit_registry_tu_b();
+
+TEST_CASE("A-8: 全局注册在 main 前可见（Meyers singleton，无 SIOF）", "[tlm_unit][registry]") {
+    auto& reg = payload_type_registry::instance();
+    const auto a = reg.lookup("__tlm_unit_tu_a");
+    const auto b = reg.lookup("__tlm_unit_tu_b");
+    REQUIRE(a.has_value());
+    REQUIRE(b.has_value());
+    REQUIRE(*a == tlm_unit_registry_tu_a());
+    REQUIRE(*b == tlm_unit_registry_tu_b());
+    REQUIRE(tlm_unit_registry_tu_a() != tlm_unit_registry_tu_b());
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-9：payload_resize 顺序约束（只文档化 + 先 resize 再写）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-9: payload_resize 必须先于写数据", "[tlm_unit][packet]") {
+    const std::string src = read_repo_file("include/core/packet.hh");
+    REQUIRE_FALSE(src.empty());
+    REQUIRE(src.find("必须先于写数据") != std::string::npos);
+    REQUIRE(src.find("不保留") != std::string::npos);
+
+    Packet* p = PacketPool::get().acquire();
+    p->payload_resize(512); // 增长 ⇒ set_data_length 会清空
+    REQUIRE(p->payload->get_data_length() == 512);
+    const uint64_t v = 0x1122334455667788ULL;
+    std::memcpy(p->payload->get_data_ptr(), &v, sizeof(v));
+    uint64_t back = 0;
+    std::memcpy(&back, p->payload->get_data_ptr(), sizeof(back));
+    REQUIRE(back == v);
+    PacketPool::get().release(p);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-10：extension 生命周期（不跨 release）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-10: extension 不跨 release 存活；同一 Packet 存活期可读", "[tlm_unit][packet]") {
+    Packet* p = PacketPool::get().acquire();
+    TxnBlock b = root_block(1234);
+    tlm_unit::replace_txn_block(*p->payload, b);
+    REQUIRE(tlm_unit::get_txn_block(*p->payload).handle == 1234); // 正向面
+
+    // 重复替换（旧指针由 replace_txn_block delete；ASan 下无泄漏）
+    for (uint64_t i = 1235; i < 1240; ++i) {
+        b.handle = i;
+        tlm_unit::replace_txn_block(*p->payload, b);
+        REQUIRE(tlm_unit::get_txn_block(*p->payload).handle == i);
+    }
+
+    PacketPool::get().release(p);
+
+    Packet* p2 = PacketPool::get().acquire();
+    REQUIRE(tlm_unit::get_txn_block(*p2->payload).handle == 0);
+    REQUIRE(p2->payload->get_extension<TxnBlockExt>() == nullptr);
+    PacketPool::get().release(p2);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-11：clone_for_split
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-11: clone_for_split 深拷贝且 TxnBlock 逐位相等", "[tlm_unit][packet]") {
+    Packet* p = PacketPool::get().acquire();
+    p->cmd = CMD_READ;
+    p->type = PKT_REQ;
+    p->stream_id = 9;
+    p->src_cycle = 3;
+    p->dst_cycle = 5;
+    p->hop_count = 2;
+    p->priority = 4;
+    p->flow_id = 6;
+    p->vc_id = 1;
+    p->payload->set_address(0x1000);
+    p->payload->set_data_length(sizeof(uint64_t));
+    const uint64_t data = 0xAABBCCDDEEFF0011ULL;
+    std::memcpy(p->payload->get_data_ptr(), &data, sizeof(data));
+
+    TxnBlock b{};
+    b.handle = 777;
+    b.parent = 700;
+    b.sibling_index = 1;
+    b.sibling_total = 3;
+    b.completion = static_cast<uint8_t>(Completion::REASSEMBLE);
+    b.type_id = 3;
+    b.len = 8;
+    tlm_unit::replace_txn_block(*p->payload, b);
+
+    Packet* clone = p->clone_for_split();
+    REQUIRE(clone != nullptr);
+    REQUIRE(clone != p);
+    REQUIRE(clone->payload != p->payload);
+    REQUIRE(clone->cmd == p->cmd);
+    REQUIRE(clone->type == p->type);
+    REQUIRE(clone->stream_id == p->stream_id);
+    REQUIRE(clone->src_cycle == p->src_cycle);
+    REQUIRE(clone->dst_cycle == p->dst_cycle);
+    REQUIRE(clone->hop_count == p->hop_count);
+    REQUIRE(clone->priority == p->priority);
+    REQUIRE(clone->flow_id == p->flow_id);
+    REQUIRE(clone->vc_id == p->vc_id);
+    REQUIRE(clone->payload->get_address() == 0x1000);
+
+    const TxnBlock cloned = tlm_unit::get_txn_block(*clone->payload);
+    REQUIRE(cloned.handle == b.handle); // I2：handle 不变
+    REQUIRE(cloned.parent == b.parent);
+    REQUIRE(cloned.sibling_index == b.sibling_index);
+    REQUIRE(cloned.sibling_total == b.sibling_total);
+    REQUIRE(cloned.completion == b.completion);
+    REQUIRE(cloned.type_id == b.type_id);
+    REQUIRE(cloned.len == b.len);
+
+    // 深拷贝：改源 buffer 不影响副本
+    const uint64_t other = 0xFFFFFFFFFFFFFFFFULL;
+    std::memcpy(p->payload->get_data_ptr(), &other, sizeof(other));
+    uint64_t clone_data = 0;
+    std::memcpy(&clone_data, clone->payload->get_data_ptr(), sizeof(clone_data));
+    REQUIRE(clone_data == data);
+
+    PacketPool::get().release(clone);
+    PacketPool::get().release(p);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-12 / A-13：范围与冻结守卫（钉基线）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-12: 4 个冻结头零 diff（钉基线，禁 git diff HEAD）", "[tlm_unit][guard]") {
+    const std::vector<std::string> frozen = {
+        "include/abi/cpptlm_emulator.h",
+        "include/tlm/gpu/pcie_endpoint_tlm.h",
+        "include/tlm/gpu/pcie_display_device.hh",
+        "include/bundles/pcie_bundles_tlm.hh",
+    };
+    const auto changed = git_changed_paths(baseline_commit(), frozen);
+    for (const auto& p : frozen) {
+        INFO("frozen path changed: " << p);
+        REQUIRE(changed.count(p) == 0);
+    }
+}
+
+TEST_CASE("A-13: 范围纪律（零 diff 与必须有 diff 两面）", "[tlm_unit][guard]") {
+    const std::string base = baseline_commit();
+
+    const std::vector<std::string> must_not_change = {
+        "include/core/event_queue.hh",
+        "include/tlm/pcie/pcie_endpoint_ip.hh",
+        "include/abi/cpptlm_emulator.h",
+        "include/tlm/gpu/pcie_endpoint_tlm.h",
+        "include/tlm/gpu/pcie_display_device.hh",
+        "include/bundles/pcie_bundles_tlm.hh",
+    };
+    const auto changed = git_changed_paths(base, must_not_change);
+    for (const auto& p : must_not_change) {
+        INFO("must not change: " << p);
+        REQUIRE(changed.count(p) == 0);
+    }
+
+    const std::vector<std::string> must_change = {
+        "include/ext/transaction_context_ext.hh",
+        "include/bundles/cache_bundles_tlm.hh",
+        "include/core/packet.hh",
+    };
+    const auto changed_required = git_changed_paths(base, must_change);
+    for (const auto& p : must_change) {
+        INFO("must change but did not: " << p);
+        REQUIRE(changed_required.count(p) == 1);
+    }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-14：构建面接线
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-14: 源文件显式列举 + ctest 标签注册", "[tlm_unit][guard]") {
+    const std::string src_cmake = read_repo_file("src/CMakeLists.txt");
+    const std::string test_cmake = read_repo_file("test/CMakeLists.txt");
+    REQUIRE_FALSE(src_cmake.empty());
+    REQUIRE_FALSE(test_cmake.empty());
+    REQUIRE(src_cmake.find("core/payload_type_registry.cc") != std::string::npos);
+    REQUIRE(test_cmake.find("[tlm_unit]") != std::string::npos);
+    REQUIRE_FALSE(read_repo_file("src/core/payload_type_registry.cc").empty());
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-16 / A-17：文档同步 + 回滚面声明
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-16: 文档 P1 标记与 §10 交叉引用", "[tlm_unit][guard]") {
+    const std::string arch = read_repo_file("docs/architecture/15-tlm-unit-architecture.md");
+    REQUIRE_FALSE(arch.empty());
+    const std::regex marker("P1 .*cpptlm-tlm-unit-kernel");
+    REQUIRE(std::regex_search(arch, marker));
+
+    const std::string txn_doc = read_repo_file("docs/architecture/02-transaction-architecture.md");
+    REQUIRE_FALSE(txn_doc.empty());
+    REQUIRE(txn_doc.find("Phase 1 已实施") != std::string::npos);
+    REQUIRE(txn_doc.find("TxnBlock") != std::string::npos);
+}
+
+TEST_CASE("A-17: 回滚面 = 同一 commit 收口", "[tlm_unit][guard]") {
+    INFO("change doc: " << resolve_change_doc("design.md"));
+    const std::string design = read_change_doc("design.md");
+    REQUIRE_FALSE(design.empty());
+    REQUIRE(design.find("同一 commit 收口") != std::string::npos);
+    REQUIRE(design.find("TLM_UNIT_BASELINE_COMMIT") != std::string::npos);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-19 / A-30：回声校验 + 壳强制覆写 + 单 outstanding
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-19①: 叶子漏写身份 ⇒ 壳覆写后通过", "[tlm_unit][codec]") {
+    TxnBlock req{};
+    req.handle = 100;
+    req.parent = 90;
+    req.sibling_index = 1;
+    req.sibling_total = 2;
+
+    tlm_unit::ShellOutstanding outstanding;
+    outstanding.begin(req, "sh");
+
+    bundles::CacheRespBundle resp{}; // 全 0（叶子漏写）
+    const TxnBlock out = outstanding.complete_from_leaf("sh", resp);
+
+    REQUIRE(out.handle == 100);
+    REQUIRE(resp.txn_handle.read() == 100);
+    REQUIRE(resp.parent_handle.read() == 90);
+    REQUIRE(resp.sibling_index.read() == 1);
+    REQUIRE(resp.sibling_total.read() == 2);
+}
+
+TEST_CASE("A-19②: 叶子写了不同的非 0 handle ⇒ fail-loud", "[tlm_unit][codec]") {
+    TxnBlock req{};
+    req.handle = 100;
+    req.sibling_total = 1;
+
+    tlm_unit::ShellOutstanding outstanding;
+    outstanding.begin(req, "sh");
+
+    bundles::CacheRespBundle resp{};
+    resp.txn_handle.write(999);
+    resp.sibling_total.write(1);
+
+    REQUIRE_THROWS_WITH(outstanding.complete_from_leaf("sh", resp),
+                        Catch::Matchers::ContainsSubstring("expected=100"));
+    REQUIRE_THROWS_WITH(outstanding.complete_from_leaf("sh", resp),
+                        Catch::Matchers::ContainsSubstring("actual=999"));
+}
+
+TEST_CASE("A-19③: 相同 handle 但 sibling_index 不同 ⇒ fail-loud", "[tlm_unit][codec]") {
+    TxnBlock req{};
+    req.handle = 100;
+    req.sibling_index = 1;
+    req.sibling_total = 2;
+
+    tlm_unit::ShellOutstanding outstanding;
+    outstanding.begin(req, "sh");
+
+    bundles::CacheRespBundle resp{};
+    tlm_unit::from_block(req, resp);
+    resp.sibling_index.write(0); // 错配
+
+    REQUIRE_THROWS_WITH(outstanding.complete_from_leaf("sh", resp),
+                        Catch::Matchers::ContainsSubstring("sibling_index"));
+}
+
+TEST_CASE("A-30: 单 outstanding —— 第二笔在途 ⇒ fail-loud", "[tlm_unit][codec]") {
+    TxnBlock req{};
+    req.handle = 100;
+    req.sibling_total = 1;
+
+    tlm_unit::ShellOutstanding outstanding;
+    outstanding.begin(req, "sh");
+    REQUIRE_THROWS_WITH(outstanding.begin(req, "sh"),
+                        Catch::Matchers::ContainsSubstring("单 outstanding"));
+}
+
+TEST_CASE("A-19/A-30: 无在途请求时收到响应 ⇒ fail-loud", "[tlm_unit][codec]") {
+    tlm_unit::ShellOutstanding outstanding;
+    bundles::CacheRespBundle resp{};
+    REQUIRE_THROWS_WITH(outstanding.complete_from_leaf("sh", resp),
+                        Catch::Matchers::ContainsSubstring("无在途请求"));
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-20：三态水位（正向迟到 + 负向孤儿）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-20: 合法迟到响应不 fail-loud；凭空大 handle ⇒ 孤儿 fail-loud", "[tlm_unit][codec]") {
+    auto& tracker = TransactionTracker::instance();
+    EventQueue eq;
+    TlmUnit unit("water_u", &eq);
+
+    // ① 已完成/过期（不在账本但 handle < next_issued）⇒ 合法迟到
+    const uint64_t h = tracker.allocate_handle();
+    TxnBlock b = root_block(h);
+    tracker.upsert(b);
+    REQUIRE(tlm_unit::classify_handle(tracker, h) == tlm_unit::HandleState::InLedger);
+    tracker.remove(h);
+    REQUIRE(tlm_unit::classify_handle(tracker, h) == tlm_unit::HandleState::Late);
+
+    Packet* late = PacketPool::get().acquire();
+    late->type = PKT_RESP;
+    tlm_unit::replace_txn_block(*late->payload, b);
+    REQUIRE_NOTHROW(tlm_unit::decode_external_response(late, unit.unitName(), tracker));
+    PacketPool::get().release(late);
+
+    // ② 未知（handle >= next_issued 且不在账本）⇒ 孤儿
+    const uint64_t unknown = tracker.next_issued() + 1000;
+    TxnBlock orphan = root_block(unknown);
+    REQUIRE(tlm_unit::classify_handle(tracker, unknown) == tlm_unit::HandleState::Unknown);
+
+    Packet* bad = PacketPool::get().acquire();
+    bad->type = PKT_RESP;
+    tlm_unit::replace_txn_block(*bad->payload, orphan);
+    REQUIRE_THROWS_WITH(tlm_unit::decode_external_response(bad, unit.unitName(), tracker),
+                        Catch::Matchers::ContainsSubstring("孤儿"));
+    PacketPool::get().release(bad);
+
+    // ③ 在账本内且未完成 ⇒ 正常处理
+    const uint64_t h2 = tracker.allocate_handle();
+    TxnBlock b2 = root_block(h2);
+    tracker.upsert(b2);
+    REQUIRE(tlm_unit::classify_handle(tracker, h2) == tlm_unit::HandleState::InLedger);
+    tracker.remove(h2);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-21：非法值 / 零值矩阵
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-21: 非法值逐一 fail-loud，合法对应值不抛", "[tlm_unit]") {
+    const std::string unit = "matrix_u";
+    auto legal = [&](TxnBlock b) { REQUIRE_NOTHROW(tlm_unit::validate_block(b, unit)); };
+    auto illegal = [&](TxnBlock b) {
+        REQUIRE_THROWS_AS(tlm_unit::validate_block(b, unit), TlmUnitBoundaryError);
+    };
+
+    TxnBlock base{};
+    base.handle = 1;
+    base.sibling_total = 1;
+
+    // 合法基线
+    legal(base);
+
+    // ③ completion 越界
+    {
+        TxnBlock b = base;
+        b.completion = 3;
+        illegal(b);
+    }
+    // ④ NONE + sibling_total > 1
+    {
+        TxnBlock b = base;
+        b.completion = static_cast<uint8_t>(Completion::NONE);
+        b.sibling_total = 2;
+        b.sibling_index = 0;
+        illegal(b);
+    }
+    // ⑤ sibling_total == 0
+    {
+        TxnBlock b = base;
+        b.sibling_total = 0;
+        illegal(b);
+    }
+    // ⑥ sibling_index >= sibling_total
+    {
+        TxnBlock b = base;
+        b.sibling_total = 2;
+        b.sibling_index = 2;
+        illegal(b);
+    }
+    // ⑦ REASSEMBLE + sibling_total < 2
+    {
+        TxnBlock b = base;
+        b.completion = static_cast<uint8_t>(Completion::REASSEMBLE);
+        b.sibling_total = 1;
+        illegal(b);
+    }
+    // ⑧ flags != 0
+    {
+        TxnBlock b = base;
+        b.flags = 1;
+        illegal(b);
+    }
+    // ⑨ sibling_total > 64
+    {
+        TxnBlock b = base;
+        b.completion = static_cast<uint8_t>(Completion::AGGREGATE);
+        b.sibling_total = 65;
+        b.sibling_index = 0;
+        illegal(b);
+    }
+    // 合法 REASSEMBLE / AGGREGATE
+    {
+        TxnBlock b = base;
+        b.completion = static_cast<uint8_t>(Completion::REASSEMBLE);
+        b.sibling_total = 2;
+        b.sibling_index = 0;
+        legal(b);
+        b.sibling_index = 1;
+        legal(b);
+    }
+    {
+        TxnBlock b = base;
+        b.completion = static_cast<uint8_t>(Completion::AGGREGATE);
+        b.sibling_total = 1;
+        legal(b);
+    }
+
+    // ① type_id > 255 / ② len > 65535（容量边界，入口转换处检查）
+    REQUIRE_NOTHROW(tlm_unit::validate_type_id(255, unit));
+    REQUIRE_THROWS_AS(tlm_unit::validate_type_id(256, unit), TlmUnitBoundaryError);
+    REQUIRE_NOTHROW(tlm_unit::validate_payload_len(65535, unit));
+    REQUIRE_THROWS_AS(tlm_unit::validate_payload_len(65536, unit), TlmUnitBoundaryError);
+
+    // 零值语义：TxnBlock{} 全 0；handle==0 在边界视同缺失（A-3）
+    TxnBlock zero{};
+    REQUIRE(zero.handle == 0);
+    REQUIRE(zero.sibling_total == 0);
+    EventQueue eq;
+    TlmUnit u("zero_u", &eq);
+    Packet* p = PacketPool::get().acquire();
+    tlm_unit::replace_txn_block(*p->payload, zero);
+    REQUIRE_THROWS_AS(tlm_unit::decode_external_request(p, InboundMode::strict, u.unitName(),
+                                                        TransactionTracker::instance()),
+                      TlmUnitBoundaryError);
+    PacketPool::get().release(p);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-22：旧载体退役
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-22①②: TransactionContextExt / TransactionInfo 身份字段退役", "[tlm_unit][guard]") {
+    const std::string ctx =
+        strip_comments(read_repo_file("include/ext/transaction_context_ext.hh"));
+    REQUIRE_FALSE(ctx.empty());
+    for (const std::string banned :
+         {"transaction_id", "parent_id", "fragment_id", "fragment_total"}) {
+        INFO("banned=" << banned);
+        REQUIRE(ctx.find(banned) == std::string::npos);
+    }
+
+    const std::string sim = strip_comments(read_repo_file("include/core/sim_object.hh"));
+    REQUIRE_FALSE(sim.empty());
+    const std::size_t pos = sim.find("struct TransactionInfo");
+    REQUIRE(pos != std::string::npos);
+    const std::size_t end = sim.find("};", pos);
+    REQUIRE(end != std::string::npos);
+    const std::string info = sim.substr(pos, end - pos);
+    for (const std::string banned :
+         {"transaction_id", "parent_id", "fragment_id", "fragment_total"}) {
+        INFO("TransactionInfo banned=" << banned);
+        REQUIRE(info.find(banned) == std::string::npos);
+    }
+}
+
+TEST_CASE("A-22③④⑤: Packet helper 改指向 TxnBlock 且无静默回退", "[tlm_unit][packet]") {
+    const std::string packet = strip_comments(read_repo_file("include/core/packet.hh"));
+    REQUIRE_FALSE(packet.empty());
+    REQUIRE(packet.find("return stream_id") == std::string::npos);
+    REQUIRE(packet.find("create_transaction_context") == std::string::npos);
+
+    Packet* p = PacketPool::get().acquire();
+    p->stream_id = 42;
+    REQUIRE(p->get_transaction_id() == 0); // 不回退 stream_id
+    REQUIRE(p->get_group_key() == 0);
+
+    p->set_transaction_id(7);
+    REQUIRE(p->get_transaction_id() == 7);
+    REQUIRE(get_transaction_context(p->payload) == nullptr); // 不自动建旧 extension
+
+    p->set_fragment_info(1, 4);
+    REQUIRE(p->is_fragmented());
+    REQUIRE(p->get_group_key() == 7); // 根 ⇒ 自身 handle
+    REQUIRE(p->get_parent_id() == 0);
+    p->stream_id = 99;
+    REQUIRE(p->get_transaction_id() == 7); // stream_id 不再承载身份
+    PacketPool::get().release(p);
+}
+
+TEST_CASE("A-22: ingress 白名单条目数为 0（只减不增）", "[tlm_unit][guard]") {
+    REQUIRE(tlm_unit::kIngressWhitelistEntries == 0);
+    INFO("change doc: " << resolve_change_doc("design.md"));
+    const std::string design = read_change_doc("design.md");
+    REQUIRE_FALSE(design.empty());
+    REQUIRE(design.find("N = 0") != std::string::npos);
+    REQUIRE(design.find("只减不增") != std::string::npos);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-23：唯一投影 + 映射表（Cache* 族）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-23①: Cache*Bundle 身份字段存在且宽度正确", "[tlm_unit][bundle]") {
+    using Req = bundles::CacheReqBundle;
+    using Resp = bundles::CacheRespBundle;
+    auto width = [](auto&& v) { return std::remove_reference_t<decltype(v)>::width; };
+    Req r{};
+    Resp s{};
+    REQUIRE(width(r.txn_handle) == 64);
+    REQUIRE(width(r.parent_handle) == 64);
+    REQUIRE(width(r.sibling_index) == 8);
+    REQUIRE(width(r.sibling_total) == 8);
+    REQUIRE(width(r.completion) == 8);
+    REQUIRE(width(r.type_id) == 8);
+    REQUIRE(width(r.payload_len) == 16);
+    REQUIRE(width(r.flags) == 8);
+    REQUIRE(width(s.txn_handle) == 64);
+    REQUIRE(width(s.parent_handle) == 64);
+    REQUIRE(width(s.sibling_index) == 8);
+    REQUIRE(width(s.sibling_total) == 8);
+    REQUIRE(width(s.completion) == 8);
+    REQUIRE(width(s.type_id) == 8);
+    REQUIRE(width(s.payload_len) == 16);
+    REQUIRE(width(s.flags) == 8);
+}
+
+TEST_CASE("A-23②③: Cache 族无事务级 fragment 字段，拍语义保留", "[tlm_unit][bundle]") {
+    const std::string header =
+        strip_comments(read_repo_file("include/bundles/cache_bundles_tlm.hh"));
+    REQUIRE_FALSE(header.empty());
+    for (const std::string banned : {"parent_id", "fragment_id", "fragment_total"}) {
+        INFO("banned=" << banned);
+        REQUIRE(header.find(banned) == std::string::npos);
+    }
+    // V-16 追加：Cache* 族不得存在旧 64-bit transaction_id
+    REQUIRE(header.find("transaction_id") == std::string::npos);
+
+    // 拍语义保留
+    bundles::CacheRespBundle resp{};
+    resp.first.write(1);
+    resp.last.write(0);
+    REQUIRE(resp.first.read());
+    REQUIRE_FALSE(resp.last.read());
+}
+
+TEST_CASE("A-23④: to_block/from_block 双向往返 + 宽度截断检查", "[tlm_unit][bundle]") {
+    bundles::CacheReqBundle r{};
+    r.txn_handle.write(0x1122334455667788ULL);
+    r.parent_handle.write(0x8877665544332211ULL);
+    r.sibling_index.write(3);
+    r.sibling_total.write(9);
+    r.completion.write(2);
+    r.type_id.write(200);
+    r.payload_len.write(0x1234);
+    r.flags.write(0);
+
+    const TxnBlock b = tlm_unit::to_block(r);
+    REQUIRE(b.handle == 0x1122334455667788ULL);
+    REQUIRE(b.parent == 0x8877665544332211ULL);
+    REQUIRE(b.sibling_index == 3);
+    REQUIRE(b.sibling_total == 9);
+    REQUIRE(b.completion == 2);
+    REQUIRE(b.type_id == 200);
+    REQUIRE(b.len == 0x1234);
+    REQUIRE(b.flags == 0);
+
+    bundles::CacheReqBundle r2{};
+    tlm_unit::from_block(b, r2);
+    REQUIRE(r2.txn_handle.read() == 0x1122334455667788ULL);
+    REQUIRE(r2.parent_handle.read() == 0x8877665544332211ULL);
+    REQUIRE(r2.sibling_index.read() == 3);
+    REQUIRE(r2.sibling_total.read() == 9);
+    REQUIRE(r2.completion.read() == 2);
+    REQUIRE(r2.type_id.read() == 200);
+    REQUIRE(r2.payload_len.read() == 0x1234);
+    REQUIRE(r2.flags.read() == 0);
+
+    // 宽度截断 ⇒ 显式抛，不静默丢失
+    bundles::CacheReqBundle bad{};
+    bad.sibling_index.write(0x1FF); // ch_uint<8> 存储不裁剪
+    REQUIRE_THROWS_AS(tlm_unit::to_block(bad), std::runtime_error);
+    bad.sibling_index.write(0);
+    bad.payload_len.write(0x10000);
+    REQUIRE_THROWS_AS(tlm_unit::to_block(bad), std::runtime_error);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-24：全局 handle 语义
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-24: handle 严格单调 / 不复用 / reset 二选一 / 上界", "[tlm_unit][tracker]") {
+    auto& tracker = TransactionTracker::instance();
+
+    // 相对判据：不做「首值 = 1」假设
+    const uint64_t a = tracker.allocate_handle();
+    const uint64_t b = tracker.allocate_handle();
+    const uint64_t c = tracker.allocate_handle();
+    REQUIRE(a != 0);
+    REQUIRE(a < b);
+    REQUIRE(b < c);
+
+    // ② 同一 epoch 内不复用：完成并删除后再次分配 ⇒ 仍严格递增
+    {
+        TxnBlock b1 = root_block(b);
+        tracker.upsert(b1);
+        tracker.remove(b);
+        const uint64_t next = tracker.allocate_handle();
+        REQUIRE(next > c);
+    }
+
+#ifdef CPPTLM_TESTING
+    tracker.clear_for_testing();
+#endif
+
+    // ③ 方案 (a)：账本空 ⇒ 允许；账本非空 ⇒ fail-loud
+    REQUIRE_NOTHROW(tracker.reset_for_testing_or_fail());
+    const uint64_t h = tracker.allocate_handle();
+    REQUIRE(h > c); // 清账本不重置计数器 ⇒ 不复用
+    TxnBlock block = root_block(h);
+    tracker.upsert(block);
+    REQUIRE_THROWS_AS(tracker.reset_for_testing_or_fail(), std::runtime_error);
+#ifdef CPPTLM_TESTING
+    tracker.clear_for_testing();
+#endif
+
+    // ④ 上界 < 2^62，触顶 fail-loud，不回绕
+    REQUIRE(TransactionTracker::kMaxHandle < (1ULL << 62));
+    const uint64_t saved = tracker.next_issued();
+    tracker.set_next_handle_for_testing(TransactionTracker::kMaxHandle);
+    REQUIRE_THROWS_AS(tracker.allocate_handle(), std::runtime_error);
+    tracker.set_next_handle_for_testing(saved);
+    const uint64_t resumed = tracker.allocate_handle();
+    REQUIRE(resumed >= saved);
+    REQUIRE(resumed < (1ULL << 62));
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-25：无裸 payload 指针
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-25: TxnRecord 不持有裸 payload 指针（跨 release 无 UAF）", "[tlm_unit][tracker]") {
+    const std::string tracker_src = read_repo_file("include/framework/transaction_tracker.hh");
+    REQUIRE_FALSE(tracker_src.empty());
+    // 模式分段构造，避免本测试文件自身被误命中
+    const std::string pattern = std::string("tlm_generic_payload") + "*";
+    REQUIRE(tracker_src.find(pattern) == std::string::npos);
+
+    auto& tracker = TransactionTracker::instance();
+    const uint64_t h = tracker.allocate_handle();
+    TxnBlock block = root_block(h);
+    tracker.upsert(block);
+
+    Packet* p = PacketPool::get().acquire();
+    PacketPool::get().release(p); // 账本条目与 Packet 生命周期无关
+
+    REQUIRE(tracker.record(h).has_value());
+    REQUIRE(tracker.record(h)->id.handle == h);
+    tracker.remove(h);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-26：发送失败 fail-loud
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-26: send 失败 ⇒ fail-loud；正常发送不抛", "[tlm_unit][codec]") {
+    bundles::CacheRespBundle bundle(1, 0, 1);
+    uint8_t tiny[1] = {0};
+    REQUIRE_FALSE(bundles::serialize_bundle(bundle, tiny, sizeof(tiny)));
+    REQUIRE_THROWS_WITH(tlm_unit::check_send_result(false, "sh"),
+                        Catch::Matchers::ContainsSubstring("send 失败"));
+    REQUIRE_NOTHROW(tlm_unit::check_send_result(true, "sh"));
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-27：并发安全
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-27: 多线程并发分配 handle 无重复且账本一致", "[tlm_unit][tracker]") {
+    auto& tracker = TransactionTracker::instance();
+#ifdef CPPTLM_TESTING
+    tracker.clear_for_testing();
+#endif
+
+    constexpr int kThreads = 8;
+    constexpr int kPerThread = 50;
+    std::mutex mu;
+    std::vector<uint64_t> handles;
+    std::vector<std::thread> threads;
+    threads.reserve(kThreads);
+    for (int t = 0; t < kThreads; ++t) {
+        threads.emplace_back([&]() {
+            for (int i = 0; i < kPerThread; ++i) {
+                const uint64_t h = tracker.allocate_handle();
+                TxnBlock block = root_block(h);
+                tracker.upsert(block);
+                std::lock_guard<std::mutex> lock(mu);
+                handles.push_back(h);
+            }
+        });
+    }
+    for (auto& th : threads)
+        th.join();
+
+    REQUIRE(handles.size() == static_cast<std::size_t>(kThreads * kPerThread));
+    std::set<uint64_t> unique(handles.begin(), handles.end());
+    REQUIRE(unique.size() == handles.size());
+    for (uint64_t h : handles)
+        REQUIRE(tracker.contains(h));
+    for (uint64_t h : handles)
+        tracker.remove(h);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-28：CEP 命名空间共存
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-28: 全局 handle 空间避开 CEP 预留段", "[tlm_unit][tracker]") {
+    constexpr uint64_t kCepEvictTxnBase = 1ULL << 62; // 与 CEP 常量同口径
+    REQUIRE(TransactionTracker::kMaxHandle < kCepEvictTxnBase);
+    const uint64_t h = TransactionTracker::instance().allocate_handle();
+    REQUIRE(h < kCepEvictTxnBase);
+    TransactionTracker::instance().remove(h);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-29：窄字段豁免
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-29: 非 Cache 族不得出现 txn_handle/parent_handle", "[tlm_unit][guard]") {
+    const std::vector<std::string> narrow_bundles = {
+        "include/bundles/cr_bundles_tlm.hh",   "include/bundles/dma_bundles_tlm.hh",
+        "include/bundles/pcie_bundles_tlm.hh", "include/bundles/pcie_dllp_bundles_tlm.hh",
+        "include/bundles/dgpu_bundles_tlm.hh",
+    };
+    for (const auto& rel : narrow_bundles) {
+        const std::string text = strip_comments(read_repo_file(rel));
+        INFO("bundle=" << rel);
+        REQUIRE_FALSE(text.empty());
+        REQUIRE(text.find("txn_handle") == std::string::npos);
+        REQUIRE(text.find("parent_handle") == std::string::npos);
+    }
+
+    // 实际截断点：不得新增一次 handle 传递
+    const std::vector<std::string> truncation_points = {
+        "include/tlm/vram_noc_adapter.hh",       "include/tlm/gpu/sdma_noc_adapter.hh",
+        "src/tlm/pcie/pcie_requester_engine.cc", "src/tlm/pcie/pcie_completer_engine.cc",
+        "src/bundles/pcie_tlp_wire_bundle.cc",
+    };
+    for (const auto& rel : truncation_points) {
+        const std::string text = strip_comments(read_repo_file(rel));
+        INFO("truncation point=" << rel);
+        REQUIRE_FALSE(text.empty());
+        REQUIRE(text.find("txn_handle") == std::string::npos);
+    }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-31：单写者
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-31: 非定义 DSO 分配 handle ⇒ fail-loud", "[tlm_unit][tracker]") {
+    auto& tracker = TransactionTracker::instance();
+
+    // ① 定义 DSO 内正常
+    REQUIRE_NOTHROW(tracker.allocate_handle());
+
+    // ② 伪造「别的 DSO」⇒ 拒绝分配（可注入钩子，非 dlopen）
+    tracker.set_owner_tag_for_testing(reinterpret_cast<const void*>(0xdead));
+    REQUIRE_THROWS_WITH(tracker.allocate_handle(), Catch::Matchers::ContainsSubstring("跨 DSO"));
+
+    // 恢复本 DSO
+    tracker.set_owner_tag_for_testing(nullptr);
+    REQUIRE_NOTHROW(tracker.allocate_handle());
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// A-6④ / A-31③（critic 第 1 轮 BLOCKER 回归）：子事务 id 不走第二分配器
+//
+// BLOCKER：`TLMModule::createSubTransaction` 曾用局部 `static std::atomic<uint64_t>
+// g_sub_tid{20000}`（ADR-X.7 的 B 空间）签发子事务 id，并写进 `TxnBlock.handle`
+// （ADR-X.20 唯一投影）⇒ 两个 id 空间被**静默合并**（ADR-X.20 关联章明文禁止）。
+// 危害：① 合法子事务被 `decode_external_response` 误判为孤儿（fail-loud 误杀）；
+//      ② `upsert` 抬高 `next_issued_` ⇒ A-20 三态水位对低段 handle 退化为恒真；
+//      ③ tracker 计数涨到 20000 后与 B 空间撞号 ⇒ 重复 upsert **静默覆盖**他人账本条目。
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-6④: 子事务 id 不经第二分配器（无 B 空间计数器）", "[tlm_unit][guard]") {
+    // ① 源码层面：`g_sub_tid` 局部计数器已不存在于任何生产头
+    const std::string tlm_module = read_repo_file("include/core/tlm_module.hh");
+    REQUIRE_FALSE(tlm_module.empty());
+    const std::string sub_tid = std::string("g_sub_") + "tid";
+    REQUIRE(strip_comments(tlm_module).find(sub_tid) == std::string::npos);
+    REQUIRE(strip_comments(tlm_module).find("20000") == std::string::npos);
+
+    // ② 仓内无第二套 handle 分配器：全树扫描 `allocate_handle` 的定义点唯一
+    const auto alloc_defs = scan_tree("include", "uint64_t allocate_handle()");
+    REQUIRE(alloc_defs.size() == 1);
+}
+
+TEST_CASE("A-31③: createSubTransaction 的子事务 handle 可被账本识别（非孤儿）",
+          "[tlm_unit][tracker]") {
+    auto& tracker = TransactionTracker::instance();
+
+    // 用例替身：暴露 protected 的 createSubTransaction
+    struct SubTxnHost : public TLMModule {
+        using TLMModule::createSubTransaction;
+        SubTxnHost(const std::string& n, EventQueue* eq) : TLMModule(n, eq) {
+        }
+        void tick() override {
+        }
+    };
+
+    EventQueue eq;
+    SubTxnHost host("sub_txn_host", &eq);
+
+    // 父事务：走唯一真源分配 + 登记（⇒ 在账本内，link_transactions 才生效）
+    const uint64_t parent_handle = tracker.create_transaction("cpu", "READ");
+    REQUIRE(tracker.contains(parent_handle));
+
+    Packet* parent = PacketPool::get().acquire();
+    parent->set_transaction_id(parent_handle);
+    Packet* child = PacketPool::get().acquire();
+
+    const uint64_t issued_before = tracker.next_issued();
+    const uint64_t child_handle = host.createSubTransaction(parent, child);
+
+    // ① 子事务 handle ≠ 0，且**在账本内** ⇒ `classify_handle` 判 InLedger 而非 Unknown
+    REQUIRE(child_handle != 0);
+    REQUIRE(tracker.contains(child_handle));
+    REQUIRE(tlm_unit::classify_handle(tracker, child_handle) == tlm_unit::HandleState::InLedger);
+
+    // ①b 反例（BLOCKER 危害②：水位污染）：子事务 id 必须来自 tracker 计数器 ⇒
+    //      水位只推进 1；若改回 B 空间 `g_sub_tid{20000}`，upsert 会把
+    //      `next_issued_` 抬到 ≥20001 ⇒ A-20 三态判别对低段 handle 退化为恒真。
+    REQUIRE(tracker.next_issued() <= issued_before + 2);
+
+    // ② 父子关联成立（投影的 parent 指向父句柄）
+    const tlm_unit::TxnBlock child_block = tlm_unit::get_txn_block(*child->payload);
+    REQUIRE(child_block.handle == child_handle);
+    REQUIRE(child_block.parent == parent_handle);
+    REQUIRE(tracker.get_children(parent_handle).size() == 1);
+
+    // ③ 该子事务响应经边界解码**不被误判为孤儿**（BLOCKER 危害 ① 的可证伪回归）
+    Packet* resp = PacketPool::get().acquire();
+    tlm_unit::replace_txn_block(*resp->payload, child_block);
+    REQUIRE_NOTHROW(tlm_unit::decode_external_response(resp, "sub_txn_host", tracker));
+
+    PacketPool::get().release(resp);
+    PacketPool::get().release(child);
+    PacketPool::get().release(parent);
+}
+
+TEST_CASE("A-31③: 越过 20000 边界的 handle 仍唯一且在账本内（无孤儿陷阱）", "[tlm_unit][tracker]") {
+    auto& tracker = TransactionTracker::instance();
+
+    // 造出「handle 恰好等于 ADR-X.7 B 空间起点」的撞号条件
+    tracker.set_next_handle_for_testing(20000);
+    const uint64_t boundary = tracker.allocate_handle();
+    REQUIRE(boundary == 20000);
+
+    // 登记（子事务路径的实际行为：allocate → upsert）
+    tlm_unit::TxnBlock first{};
+    first.handle = boundary;
+    first.sibling_total = 1;
+    first.type_id = 7;
+    tracker.upsert(first);
+
+    // ① 边界 handle **在账本内** ⇒ 判 InLedger 而非 Unknown。
+    //    ⚠️ 旧实现下这个 id 来自 `g_sub_tid{20000}`（从不入账本）⇒ 20000 ≥ next_issued_
+    //    且不在账本 ⇒ 被 `decode_external_response` 误判**孤儿**（合法子事务被 fail-loud 误杀）。
+    REQUIRE(tracker.contains(boundary));
+    REQUIRE(tlm_unit::classify_handle(tracker, boundary) == tlm_unit::HandleState::InLedger);
+
+    // ② 越过边界后 handle 仍严格单调、互不相同 ⇒ 无第二个分配器撞号
+    const uint64_t next = tracker.allocate_handle();
+    REQUIRE(next == boundary + 1);
+
+    // ③ 两个条目各自独立存在，无静默覆盖（账本条目数 +1）
+    tlm_unit::TxnBlock second{};
+    second.handle = next;
+    second.sibling_total = 1;
+    second.type_id = 9;
+    tracker.upsert(second);
+
+    const auto rec_boundary = tracker.record(boundary);
+    const auto rec_next = tracker.record(next);
+    REQUIRE(rec_boundary.has_value());
+    REQUIRE(rec_next.has_value());
+    REQUIRE(rec_boundary->id.handle == boundary);
+    REQUIRE(rec_boundary->id.type_id == 7);
+    REQUIRE(rec_next->id.type_id == 9);
+}
+
+TEST_CASE("A-31③: 子事务与 tracker 分配不撞号（第二分配器消失的判别力）", "[tlm_unit][tracker]") {
+    auto& tracker = TransactionTracker::instance();
+
+    struct SubTxnHost : public TLMModule {
+        using TLMModule::createSubTransaction;
+        SubTxnHost(const std::string& n, EventQueue* eq) : TLMModule(n, eq) {
+        }
+        void tick() override {
+        }
+    };
+
+    EventQueue eq;
+    SubTxnHost host("sub_txn_host2", &eq);
+
+    // ⚠️ 撞号条件：tracker 的下一个 handle **恰好**落在 ADR-X.7 B 空间起点 20000。
+    //    旧实现下 `g_sub_tid{20000}` 也从 20000 起发号 ⇒ 子事务与 tracker 分配拿到
+    //    **同一个 handle** ⇒ 两个事务共用一条账本条目 ⇒ 后者 upsert 静默覆盖前者
+    //    （`transaction_tracker.hh` 的同 key 刷新分支）= intent 要消灭的「静默错链」。
+    tracker.set_next_handle_for_testing(20000);
+
+    Packet* parent = PacketPool::get().acquire();
+    parent->set_transaction_id(tracker.create_transaction("cpu", "READ"));
+    Packet* child = PacketPool::get().acquire();
+
+    const uint64_t child_handle = host.createSubTransaction(parent, child);
+    const uint64_t tracker_handle = tracker.allocate_handle();
+
+    // ① 两者必须不同 ⇒ 只有一个分配器
+    REQUIRE(child_handle != tracker_handle);
+
+    // ② 两笔事务的账本条目各自独立（未互相覆盖）
+    tlm_unit::TxnBlock child_block{};
+    child_block.handle = child_handle;
+    child_block.sibling_total = 1;
+    child_block.type_id = 5;
+    tracker.upsert(child_block);
+
+    tlm_unit::TxnBlock tracker_block{};
+    tracker_block.handle = tracker_handle;
+    tracker_block.sibling_total = 1;
+    tracker_block.type_id = 6;
+    tracker.upsert(tracker_block);
+
+    const auto rec_child = tracker.record(child_handle);
+    const auto rec_tracker = tracker.record(tracker_handle);
+    REQUIRE(rec_child.has_value());
+    REQUIRE(rec_tracker.has_value());
+    REQUIRE(rec_child->id.type_id == 5);
+    REQUIRE(rec_tracker->id.type_id == 6);
+
+    PacketPool::get().release(child);
+    PacketPool::get().release(parent);
+}

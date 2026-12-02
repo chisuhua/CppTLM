@@ -29,7 +29,7 @@ TEST_CASE("MemoryTLM: single module communication", "[e2e][simulation][memory]")
     MemoryTLM mem("mem", &eq);
 
     bundles::CacheReqBundle req;
-    req.transaction_id.write(42);
+    req.txn_handle.write(42);
     req.address.write(0x1000);
     req.is_write.write(0);
     req.data.write(0);
@@ -40,7 +40,7 @@ TEST_CASE("MemoryTLM: single module communication", "[e2e][simulation][memory]")
 
     REQUIRE(mem.resp_out().valid() == true);
     auto resp = mem.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 42);
+    REQUIRE(resp.txn_handle.read() == 42);
     REQUIRE(resp.data.read() == 0xDEADBEEF);
 }
 
@@ -66,7 +66,7 @@ TEST_CASE("CacheTLM→MemoryTLM: full chain communication via JSON", "[e2e][simu
     REQUIRE(cache != nullptr);
 
     bundles::CacheReqBundle req;
-    req.transaction_id.write(99);
+    req.txn_handle.write(99);
     req.address.write(0x2000);
     req.is_write.write(0);
     req.data.write(0);
@@ -79,7 +79,7 @@ TEST_CASE("CacheTLM→MemoryTLM: full chain communication via JSON", "[e2e][simu
 
     REQUIRE(cache->resp_out().valid() == true);
     auto resp = cache->resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 99);
+    REQUIRE(resp.txn_handle.read() == 99);
 }
 
 TEST_CASE("CrossbarTLM: routing with communication", "[e2e][simulation][crossbar]") {
@@ -89,7 +89,7 @@ TEST_CASE("CrossbarTLM: routing with communication", "[e2e][simulation][crossbar
     CrossbarTLM xbar("xbar", &eq);
 
     bundles::CacheReqBundle req;
-    req.transaction_id.write(7);
+    req.txn_handle.write(7);
     req.address.write(0x1234);
     req.is_write.write(0);
     req.data.write(0);
@@ -104,6 +104,6 @@ TEST_CASE("CrossbarTLM: routing with communication", "[e2e][simulation][crossbar
     // P0-5b: 响应回源端口(0)
     REQUIRE(xbar.resp_out[0].valid() == true);
     auto resp = xbar.resp_out[0].data();
-    REQUIRE(resp.transaction_id.read() == 7);
+    REQUIRE(resp.txn_handle.read() == 7);
     REQUIRE(resp.is_hit.read() == 1);
 }

@@ -23,7 +23,7 @@ TEST_CASE("T7.1: 根交易完整生命周期", "[transaction][lifecycle][P0]") {
     tlm_generic_payload payload;
 
     SECTION("CPU 分配 ID → 透传 → Memory 终止") {
-        uint64_t tid = tracker.create_transaction(&payload, "cpu_0", "READ");
+        uint64_t tid = tracker.create_transaction("cpu_0", "READ");
 
         tracker.record_hop(tid, "cache", 1, "hopped");
 
@@ -32,9 +32,9 @@ TEST_CASE("T7.1: 根交易完整生命周期", "[transaction][lifecycle][P0]") {
         tracker.complete_transaction(tid);
 
         THEN("transaction_id 由 CPU 分配，下游透传，Memory 终止") {
-            const auto* record = tracker.get_transaction(tid);
+            const auto record = tracker.record(tid);
 
-            REQUIRE(record != nullptr);
+            REQUIRE(record.has_value());
 
             REQUIRE(record->is_complete == true);
 
@@ -52,17 +52,17 @@ TEST_CASE("T7.2: 子交易创建与关联", "[transaction][sub][P0]") {
 
     SECTION("Cache Miss 创建子交易") {
         // 1. 父交易到达 Cache
-        uint64_t parent_tid = tracker.create_transaction(&parent_payload, "cpu_0", "READ");
+        uint64_t parent_tid = tracker.create_transaction("cpu_0", "READ");
 
         // 2. Cache Miss，创建子交易（TRANSFORM 行为 - ADR-X.7）
-        uint64_t child_tid = tracker.create_transaction(&child_payload, "cache_l1", "READ");
+        uint64_t child_tid = tracker.create_transaction("cache_l1", "READ");
 
         // 3. 链接父子交易
         tracker.link_transactions(parent_tid, child_tid);
 
         THEN("子交易 parent_id 指向父交易") {
-            const auto* child_record = tracker.get_transaction(child_tid);
-            REQUIRE(child_record != nullptr);
+            const auto child_record = tracker.record(child_tid);
+            REQUIRE(child_record.has_value());
             // 子交易应与父交易关联
             auto children = tracker.get_children(parent_tid);
             REQUIRE(children.size() == 1);
@@ -75,7 +75,7 @@ TEST_CASE("T7.2: 子交易创建与关联", "[transaction][sub][P0]") {
         THEN("父交易可查询子交易状态") {
             auto children = tracker.get_children(parent_tid);
             REQUIRE(children.size() == 1);
-            const auto* child_record = tracker.get_transaction(child_tid);
+            const auto child_record = tracker.record(child_tid);
             REQUIRE(child_record->is_complete == true);
         }
     }
@@ -93,7 +93,7 @@ TEST_CASE("T7.3: 分片交易完整流程", "[transaction][fragment][P0]") {
     const uint8_t NUM_FRAGMENTS = 4;
 
     SECTION("4 分片交易识别与重组") {
-        uint64_t parent_tid = tracker.create_transaction(&payload, "root", "READ");
+        uint64_t parent_tid = tracker.create_transaction("root", "READ");
 
         std::vector<uint64_t> fragment_tids;
 
@@ -102,7 +102,7 @@ TEST_CASE("T7.3: 分片交易完整流程", "[transaction][fragment][P0]") {
         for (uint8_t i = 0; i < NUM_FRAGMENTS; i++) {
             tlm_generic_payload frag_payload;
 
-            uint64_t tid = tracker.create_transaction(&frag_payload, "cpu_0", "READ");
+            uint64_t tid = tracker.create_transaction("cpu_0", "READ");
 
             fragment_tids.push_back(tid);
 
@@ -122,7 +122,7 @@ TEST_CASE("T7.4: 交易追踪日志导出", "[transaction][trace][P1]") {
     tracker.initialize();
 
     tlm_generic_payload payload;
-    uint64_t tid = tracker.create_transaction(&payload, "cpu_0", "READ");
+    uint64_t tid = tracker.create_transaction("cpu_0", "READ");
 
     // 记录多个 hop
     tracker.record_hop(tid, "cache_l1", 2, "hit");
@@ -131,8 +131,8 @@ TEST_CASE("T7.4: 交易追踪日志导出", "[transaction][trace][P1]") {
     tracker.complete_transaction(tid);
 
     THEN("trace_log 包含完整路径") {
-        const auto* record = tracker.get_transaction(tid);
-        REQUIRE(record != nullptr);
+        const auto record = tracker.record(tid);
+        REQUIRE(record.has_value());
         REQUIRE(record->hop_log.size() == 3);
         REQUIRE(record->hop_log[0].first == "cache_l1");
         REQUIRE(record->hop_log[1].first == "crossbar");
@@ -140,7 +140,7 @@ TEST_CASE("T7.4: 交易追踪日志导出", "[transaction][trace][P1]") {
     }
 
     THEN("总延迟可计算") {
-        const auto* record = tracker.get_transaction(tid);
+        const auto record = tracker.record(tid);
         uint64_t total_latency = 0;
         for (const auto& [module, latency] : record->hop_log) {
             total_latency += latency;
@@ -231,7 +231,7 @@ TEST_CASE("T9.1: 完整请求-响应端到端流程", "[integration][e2e][P0]") 
 
     SECTION("CPU → Cache → Crossbar → Memory → 响应") {
         // 1. CPU 分配 transaction_id
-        uint64_t tid = txn_tracker.create_transaction(&req_payload, "cpu_0", "READ");
+        uint64_t tid = txn_tracker.create_transaction("cpu_0", "READ");
 
         // 2. Cache 处理（透传）
         uint64_t cache_id = tid;
@@ -246,7 +246,7 @@ TEST_CASE("T9.1: 完整请求-响应端到端流程", "[integration][e2e][P0]") 
         txn_tracker.complete_transaction(tid);
 
         THEN("端到端延迟正确计算") {
-            const auto* record = txn_tracker.get_transaction(tid);
+            const auto record = txn_tracker.record(tid);
             REQUIRE(record->hop_log.size() == 3);
             uint64_t total_latency = 0;
             for (const auto& [module, latency] : record->hop_log) {
@@ -310,11 +310,11 @@ TEST_CASE("T7.5: 粗/细粒度切换", "[transaction][granularity][P1]") {
         tracker.enable_coarse_grained(true);
 
         tlm_generic_payload payload;
-        uint64_t tid = tracker.create_transaction(&payload, "cpu_0", "READ");
+        uint64_t tid = tracker.create_transaction("cpu_0", "READ");
 
         THEN("粗粒度追踪记录父交易") {
-            const auto* record = tracker.get_transaction(tid);
-            REQUIRE(record != nullptr);
+            const auto record = tracker.record(tid);
+            REQUIRE(record.has_value());
         }
     }
 
@@ -322,18 +322,18 @@ TEST_CASE("T7.5: 粗/细粒度切换", "[transaction][granularity][P1]") {
         tracker.enable_fine_grained(true);
 
         tlm_generic_payload payload;
-        uint64_t parent_tid = tracker.create_transaction(&payload, "parent", "READ");
+        uint64_t parent_tid = tracker.create_transaction("parent", "READ");
 
         // 创建子交易
         for (uint8_t i = 0; i < 3; i++) {
             tlm_generic_payload child_payload;
-            uint64_t child_tid = tracker.create_transaction(&child_payload, "child", "READ");
+            uint64_t child_tid = tracker.create_transaction("child", "READ");
             tracker.link_transactions(parent_tid, child_tid);
         }
 
         THEN("细粒度追踪记录所有分片") {
-            const auto* parent_record = tracker.get_transaction(parent_tid);
-            REQUIRE(parent_record != nullptr);
+            const auto parent_record = tracker.record(parent_tid);
+            REQUIRE(parent_record.has_value());
 
             auto children = tracker.get_children(parent_tid);
             REQUIRE(children.size() == 3);
@@ -429,7 +429,7 @@ TEST_CASE("T8.5: 错误与交易关联", "[error][transaction][P1]") {
 
     SECTION("错误与交易 ID 关联") {
         // 1. 创建交易
-        uint64_t tid = txn_tracker.create_transaction(&payload, "cpu_0", "READ");
+        uint64_t tid = txn_tracker.create_transaction("cpu_0", "READ");
 
         // 2. 在交易上下文中记录错误
         uint64_t error_id = err_tracker.record_error(&payload, ErrorCode::COHERENCE_DEADLOCK,
@@ -452,7 +452,7 @@ TEST_CASE("T9.2: 多模块级联", "[integration][cascade][P1]") {
 
     SECTION("CPU → L1 Cache → L2 Cache → Memory") {
         tlm_generic_payload payload;
-        uint64_t tid = txn_tracker.create_transaction(&payload, "cpu_0", "READ");
+        uint64_t tid = txn_tracker.create_transaction("cpu_0", "READ");
 
         uint64_t l1_id = tid;
         txn_tracker.record_hop(l1_id, "l1_cache", 2, "hop");
@@ -464,7 +464,7 @@ TEST_CASE("T9.2: 多模块级联", "[integration][cascade][P1]") {
         txn_tracker.complete_transaction(tid);
 
         THEN("级联交易追踪") {
-            const auto* record = txn_tracker.get_transaction(tid);
+            const auto record = txn_tracker.record(tid);
             REQUIRE(record->hop_log.size() == 3);
             REQUIRE(record->hop_log[0].first == "l1_cache");
             REQUIRE(record->hop_log[1].first == "l2_cache");
@@ -481,17 +481,17 @@ TEST_CASE("T9.3: Cache Miss 子交易流程", "[integration][miss][P1]") {
 
     SECTION("CPU → L1 Miss → L2 → Memory") {
         tlm_generic_payload parent_payload;
-        uint64_t parent_tid = txn_tracker.create_transaction(&parent_payload, "cpu_0", "READ");
+        uint64_t parent_tid = txn_tracker.create_transaction("cpu_0", "READ");
 
         // L1 Miss，创建子交易
         tlm_generic_payload child_payload1;
-        uint64_t child_tid1 = txn_tracker.create_transaction(&child_payload1, "l1_cache", "READ");
+        uint64_t child_tid1 = txn_tracker.create_transaction("l1_cache", "READ");
         txn_tracker.link_transactions(parent_tid, child_tid1);
         txn_tracker.record_hop(child_tid1, "l1_cache", 3, "miss");
 
         // L2 Miss，创建孙子交易
         tlm_generic_payload child_payload2;
-        uint64_t child_tid2 = txn_tracker.create_transaction(&child_payload2, "l2_cache", "READ");
+        uint64_t child_tid2 = txn_tracker.create_transaction("l2_cache", "READ");
         txn_tracker.link_transactions(child_tid1, child_tid2);
         txn_tracker.record_hop(child_tid2, "l2_cache", 10, "miss");
 
@@ -502,13 +502,13 @@ TEST_CASE("T9.3: Cache Miss 子交易流程", "[integration][miss][P1]") {
         txn_tracker.complete_transaction(parent_tid);
 
         THEN("多层子交易完整追踪") {
-            const auto* parent = txn_tracker.get_transaction(parent_tid);
+            const auto parent = txn_tracker.record(parent_tid);
             REQUIRE(parent->is_complete == true);
 
-            const auto* child1 = txn_tracker.get_transaction(child_tid1);
+            const auto child1 = txn_tracker.record(child_tid1);
             REQUIRE(child1->is_complete == true);
 
-            const auto* child2 = txn_tracker.get_transaction(child_tid2);
+            const auto child2 = txn_tracker.record(child_tid2);
             REQUIRE(child2->is_complete == true);
         }
     }

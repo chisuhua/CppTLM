@@ -140,7 +140,7 @@ TEST_CASE("DualPortStreamAdapter PE side processes requests", "[dualport][adapte
 
     // Directly write to the module's PE request input (bypasses Packet serialization)
     bundles::CacheReqBundle req;
-    req.transaction_id.write(100);
+    req.txn_handle.write(100);
     req.address.write(0x2000);
     req.is_write.write(false);
     req.data.write(0);
@@ -151,7 +151,7 @@ TEST_CASE("DualPortStreamAdapter PE side processes requests", "[dualport][adapte
     mod.pe_req_in().set_valid(true);
 
     REQUIRE(mod.pe_req_in().valid());
-    REQUIRE(mod.pe_req_in().data().transaction_id.read() == 100);
+    REQUIRE(mod.pe_req_in().data().txn_handle.read() == 100);
     REQUIRE(mod.pe_req_in().data().address.read() == 0x2000);
 }
 
@@ -176,7 +176,7 @@ TEST_CASE("DualPortStreamAdapter Network side processes responses", "[dualport][
 
     // Directly write to the module's network response input
     bundles::CacheRespBundle resp;
-    resp.transaction_id.write(200);
+    resp.txn_handle.write(200);
     resp.data.write(0xDEADBEEF);
     resp.is_hit.write(false);
     resp.error_code.write(0);
@@ -185,7 +185,7 @@ TEST_CASE("DualPortStreamAdapter Network side processes responses", "[dualport][
     mod.net_resp_in().set_valid(true);
 
     REQUIRE(mod.net_resp_in().valid());
-    REQUIRE(mod.net_resp_in().data().transaction_id.read() == 200);
+    REQUIRE(mod.net_resp_in().data().txn_handle.read() == 200);
     REQUIRE(mod.net_resp_in().data().data.read() == 0xDEADBEEF);
 }
 
@@ -227,7 +227,7 @@ TEST_CASE("DualPortStreamAdapter tick processes both sides without interference"
     // After tick, the adapter attempted to send both sides.
     // Without PortPair connections, send() returns false and valid remains.
     // The key assertion: BOTH sides remain independent — PE write didn't affect Net
-    REQUIRE(mod.pe_resp_out().data().transaction_id.read() == 42);
+    REQUIRE(mod.pe_resp_out().data().txn_handle.read() == 42);
     REQUIRE(mod.net_req_out().data().address.read() == 0x5555);
     REQUIRE(mod.net_req_out().data().is_write.read() == false);
 }
@@ -269,7 +269,7 @@ TEST_CASE("DualPortStreamAdapter PE and Net sides do not interfere", "[dualport]
 
     // PE side unaffected by Net write
     REQUIRE(mod.pe_resp_out().valid());
-    REQUIRE(mod.pe_resp_out().data().transaction_id.read() == 1);
+    REQUIRE(mod.pe_resp_out().data().txn_handle.read() == 1);
     REQUIRE(mod.pe_resp_out().data().data.read() == 0x1111);
 }
 

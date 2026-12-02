@@ -121,7 +121,7 @@ namespace {
     /// 注入一个请求并逐周期推进，返回「响应可见」所需的周期数（> 上限则返回 0）
     uint64_t cycles_until_resp(MemoryTLM& mem, uint64_t tid, uint64_t addr, bool wr) {
         bundles::CacheReqBundle req;
-        req.transaction_id.write(tid);
+        req.txn_handle.write(tid);
         req.address.write(addr);
         req.is_write.write(wr ? 1 : 0);
         req.data.write(0);
@@ -176,7 +176,7 @@ TEST_CASE("AC-03: MemoryTLM 的 size（带单位）生效 —— 收窄容量后
         m.set_backing_view(backing.data(), backing.size());
         m.set_config(json::object());
         bundles::CacheReqBundle req;
-        req.transaction_id.write(1);
+        req.txn_handle.write(1);
         req.address.write(0x800);
         req.is_write.write(0);
         req.data.write(0);
@@ -194,7 +194,7 @@ TEST_CASE("AC-03: MemoryTLM 的 size（带单位）生效 —— 收窄容量后
         m.set_backing_view(backing.data(), backing.size());
         m.set_config(json{{"size", "2KB"}});
         bundles::CacheReqBundle req;
-        req.transaction_id.write(2);
+        req.txn_handle.write(2);
         req.address.write(0x800);
         req.is_write.write(0);
         req.data.write(0);
@@ -520,7 +520,7 @@ TEST_CASE("AC-03: 配置里的 size 经 ModuleFactory 生效（容量随之改�
     };
     auto probe_error = [](MemoryTLM& mem) {
         bundles::CacheReqBundle req;
-        req.transaction_id.write(1);
+        req.txn_handle.write(1);
         req.address.write(0x800);
         req.is_write.write(0);
         req.data.write(0);
@@ -566,7 +566,7 @@ namespace {
     bundles::CacheRespBundle drive_cache(CacheTLM& cache, uint64_t tid, uint64_t addr,
                                          bool is_write, uint64_t data = 0) {
         bundles::CacheReqBundle req;
-        req.transaction_id.write(tid);
+        req.txn_handle.write(tid);
         req.address.write(addr);
         req.is_write.write(is_write ? 1 : 0);
         req.data.write(data);
@@ -950,7 +950,7 @@ TEST_CASE("AC-02: CPUTLM.start_addr / request_interval ⇒ 态①（真被运行
     CHECK(c2.req_out().data().address.read() == 0x3000); // 判别力：不同值 ⇒ 不同地址
 
     // request_interval：间隔 1 与 10 ⇒ 同样 tick 数内发出的请求数必须不同
-    // ⚠️ 观测量用**既有**的 `req_out().data().transaction_id`（每发一请求 +1），
+    // ⚠️ 观测量用**既有**的 `req_out().data().txn_handle`（每发一请求 +1），
     //    ⛔ 不为测试新增观测面（`ADR-X.17` D-2.1）。
     CPUTLM fast("fast", &eq);
     fast.set_config(json{{"request_interval", 1}});
@@ -962,8 +962,7 @@ TEST_CASE("AC-02: CPUTLM.start_addr / request_interval ⇒ 态①（真被运行
     for (int i = 0; i < 20; ++i)
         slow.tick();
 
-    CHECK(fast.req_out().data().transaction_id.read() >
-          slow.req_out().data().transaction_id.read());
+    CHECK(fast.req_out().data().txn_handle.read() > slow.req_out().data().txn_handle.read());
 }
 
 TEST_CASE("AC-08: RouterTLM.routing ⇒ 态③（合法值唯一 XY，非法值必须失败）",

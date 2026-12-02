@@ -7,6 +7,7 @@
 
 #include "ext/error_context_ext.hh"
 #include "ext/transaction_context_ext.hh"
+#include "ext/txn_block_ext.hh"
 #include "core/error_category.hh"
 #include <map>
 #include <vector>
@@ -142,11 +143,7 @@ public:
                     static_cast<uint64_t>(0) : static_cast<uint64_t>(0);
             }
             
-            TransactionContextExt* txn_ext = nullptr;
-            payload->get_extension(txn_ext);
-            if (txn_ext) {
-                record.transaction_id = txn_ext->transaction_id;
-            }
+            record.transaction_id = tlm_unit::get_txn_block(*payload).handle;
         }
         
         // 同步到 ErrorContextExt

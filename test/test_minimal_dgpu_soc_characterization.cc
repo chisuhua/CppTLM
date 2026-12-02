@@ -13,7 +13,7 @@ using tlm::gpu::DGpuBoard;
 
 static void inject_req(MemoryTLM* mem, uint64_t tid, uint64_t addr, bool wr, uint64_t data = 0) {
     bundles::CacheReqBundle req;
-    req.transaction_id.write(tid);
+    req.txn_handle.write(tid);
     req.address.write(addr);
     req.is_write.write(wr ? 1 : 0);
     req.data.write(data);
@@ -32,7 +32,7 @@ TEST_CASE("T0 MemoryTLM legacy read returns 0xDEADBEEF", "[characterization][mem
 
     REQUIRE(mem.resp_out().valid());
     auto resp = mem.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 1);
+    REQUIRE(resp.txn_handle.read() == 1);
     REQUIRE(resp.data.read() == 0xDEADBEEF);
     REQUIRE(resp.error_code.read() == 0);
 }

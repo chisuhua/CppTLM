@@ -536,9 +536,9 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 
 ---
 
-## 10. 演进方向：TlmUnit 事务层内核（规划中）
+## 10. 演进方向：TlmUnit 事务层内核（Phase 1 已实施）
 
-> 🟡 本节描述**目标形态**，不代表当前实现。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（**Proposed**，2026-12-02 修订版）；详细架构 = `15-tlm-unit-architecture.md`。
+> ✅ **Phase 1 已实施**（change `cpptlm-tlm-unit-kernel`，2026-12-02）：`TlmUnit` 基类 + 唯一线上投影 `TxnBlock`（`include/core/txn_block.hh`）+ 唯一真源 `TransactionTracker`（`include/framework/transaction_tracker.hh`）+ 边界 codec（`include/core/tlm_unit_codec.hh`）；`TransactionContextExt`/`TransactionInfo` 的**身份职责已退役**，`Cache*Bundle` 身份字段按 `TxnBlock` 映射表改版。P2~P6（聚合/`TxnBoundary`/时间层/试点迁移/容器迁移）仍为规划。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（**Accepted**，2026-12-02 修订版）；详细架构 = `15-tlm-unit-architecture.md`。
 
 当前实现有两个边界事实会限制交易语义：
 
@@ -547,7 +547,7 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 
 此外，当前实现存在**多套并行的事务身份载体**（`TransactionContextExt` / `TransactionInfo` / `TransactionTracker` / 6 族 Bundle 字段 / `Packet::stream_id`），且**同一组 4 个字段被复制到 3 个结构** ⇒ 规划中的 `TlmUnit` 将其**收敛为「唯一真源 + 唯一线上投影」**（全局 `TransactionTracker` + POD `TxnBlock`），详见 `15-tlm-unit-architecture.md` §4。
 
-> ⚠️ 初版 ADR 草案中的 `TxnIdExt` / `ProtoMetaExt` **已退役**（从未落盘 ⇒ 仓内无此文件）。
+> ⚠️ 初版草案中的两个分立身份/载荷 extension **已退役**（D2/D4 合并为唯一 `TxnBlock`，从未落盘）。
 
 规划中的 `TlmUnit` 以「**Packet 外部边界 + Bundle 内部实现 + 全局事务账本 + 分层时序**」解决上述限制（详见 `15-tlm-unit-architecture.md`）。
 
@@ -555,4 +555,4 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 
 **版本**: v1.1（§10 演进方向 2026-12-02 追加）  
 **创建日期**: 2026-04-09  
-**状态**: 📋 待确认（§10「演进方向」为**规划中**，未冻结）
+**状态**: 📋 待确认（§10 的 **Phase 1 已实施**；P2~P6 为规划中）

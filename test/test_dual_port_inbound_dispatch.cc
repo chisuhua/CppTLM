@@ -132,7 +132,7 @@ namespace {
 
     bundles::CacheRespBundle make_resp(std::uint64_t txn, std::uint64_t data) {
         bundles::CacheRespBundle r;
-        r.transaction_id.write(txn);
+        r.txn_handle.write(txn);
         r.data.write(data);
         r.is_hit.write(false);
         r.error_code.write(0);
@@ -151,7 +151,7 @@ TEST_CASE("DualPort inbound: net 组入向 ⇒ `net_resp_in()` 收到 ∧ `pe_re
 
     // ✅ 落 net 侧入向通道
     REQUIRE(fx.mod.net_resp_in().valid());
-    REQUIRE(fx.mod.net_resp_in().data().transaction_id.read() == 200u);
+    REQUIRE(fx.mod.net_resp_in().data().txn_handle.read() == 200u);
     REQUIRE(fx.mod.net_resp_in().data().data.read() == 0xDEADBEEFu);
 
     // ⛔ **不得**被当成业务请求读进 PE 侧(修复前的现象)
@@ -168,7 +168,7 @@ TEST_CASE("DualPort inbound: net 组入向**不按 `pkt->type` 分流**(PKT_REQ 
     deliver(fx.net_resp_in, make_resp(201, 0xCAFE), PKT_REQ);
 
     REQUIRE(fx.mod.net_resp_in().valid());
-    REQUIRE(fx.mod.net_resp_in().data().transaction_id.read() == 201u);
+    REQUIRE(fx.mod.net_resp_in().data().txn_handle.read() == 201u);
     REQUIRE_FALSE(fx.mod.pe_req_in().valid());
 }
 
@@ -178,7 +178,7 @@ TEST_CASE("DualPort inbound: PE 组入向 ⇒ `pe_req_in()` 收到(既有行为�
     DualPortFixture fx;
 
     bundles::CacheReqBundle req;
-    req.transaction_id.write(100);
+    req.txn_handle.write(100);
     req.address.write(0x2000);
     req.is_write.write(false);
     req.data.write(0);
@@ -193,7 +193,7 @@ TEST_CASE("DualPort inbound: PE 组入向 ⇒ `pe_req_in()` 收到(既有行为�
     fx.pe_req_in.recvReq(pkt);
 
     REQUIRE(fx.mod.pe_req_in().valid());
-    REQUIRE(fx.mod.pe_req_in().data().transaction_id.read() == 100u);
+    REQUIRE(fx.mod.pe_req_in().data().txn_handle.read() == 100u);
     REQUIRE(fx.mod.pe_req_in().data().address.read() == 0x2000u);
 
     // PE 组入向**不得**污染 net 侧通道

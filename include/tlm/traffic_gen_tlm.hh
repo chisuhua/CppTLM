@@ -353,7 +353,7 @@ public:
 
         if (resp_in_.valid() && resp_in_.ready()) {
             auto& resp = resp_in_.data();
-            uint64_t txn_id = resp.transaction_id.read();
+            uint64_t txn_id = resp.txn_handle.read();
             auto it = txn_issue_time_.find(txn_id);
             if (it != txn_issue_time_.end()) {
                 uint64_t latency = current_cycle_ - it->second;
@@ -403,14 +403,17 @@ public:
             addr = strategy_->next_address(start_addr_, end_addr_ - start_addr_);
         }
 
-        req.transaction_id.write(issued_++);
+        // ⚠️ `txn_handle` 从 **1** 起：0 = `TxnBlock` 哨兵「未携带身份」（ADR-X.20 V-21 / A-4）
+        //    ⇒ 首笔请求不得写 0。`issued_` 仍是「已发计数」（`issued()` / 循环上界语义不变）。
+        req.txn_handle.write(static_cast<std::uint64_t>(issued_) + 1ULL);
+        ++issued_;
         req.address.write(addr);
         req.is_write.write(is_write ? 1 : 0);
         req.data.write(0);
         req.size.write(4);
         req_out_.write(req);
 
-        txn_issue_time_[req.transaction_id.read()] = current_cycle_;
+        txn_issue_time_[req.txn_handle.read()] = current_cycle_;
         stats_requests_issued_++;
         if (is_write) {
             stats_writes_++;

@@ -112,7 +112,7 @@ namespace tlm {
 
     void NICTLM::packetize(const bundles::CacheReqBundle& req) {
         uint32_t dst_node = lookup_node(req.address.read());
-        uint64_t tid = req.transaction_id.read();
+        uint64_t tid = req.txn_handle.read();
 
         uint8_t total_flits = static_cast<uint8_t>((req.size.read() + 7) / 8);
 
@@ -184,7 +184,7 @@ namespace tlm {
 
         if (flit.is_tail() || is_new_packet) {
             bundles::CacheRespBundle resp;
-            resp.transaction_id.write(tid);
+            resp.txn_handle.write(tid);
             resp.is_hit.write(1);
             resp.error_code.write(flit.error_code.read());
 

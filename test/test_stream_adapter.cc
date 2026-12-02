@@ -36,13 +36,13 @@ TEST_CASE("cpptlm::ch_bool read/write roundtrip", "[chstream][types]") {
 
 TEST_CASE("CacheReqBundle field access", "[chstream][bundle]") {
     bundles::CacheReqBundle req;
-    req.transaction_id.write(100);
+    req.txn_handle.write(100);
     req.address.write(0x4000);
     req.is_write.write(1);
     req.data.write(0xDEADBEEF);
     req.size.write(8);
 
-    REQUIRE(req.transaction_id.read() == 100);
+    REQUIRE(req.txn_handle.read() == 100);
     REQUIRE(req.address.read() == 0x4000);
     REQUIRE(req.is_write.read() == true);
     REQUIRE(req.data.read() == 0xDEADBEEF);
@@ -51,12 +51,12 @@ TEST_CASE("CacheReqBundle field access", "[chstream][bundle]") {
 
 TEST_CASE("CacheRespBundle field access", "[chstream][bundle]") {
     bundles::CacheRespBundle resp;
-    resp.transaction_id.write(100);
+    resp.txn_handle.write(100);
     resp.data.write(0xCAFE);
     resp.is_hit.write(1);
     resp.error_code.write(0);
 
-    REQUIRE(resp.transaction_id.read() == 100);
+    REQUIRE(resp.txn_handle.read() == 100);
     REQUIRE(resp.data.read() == 0xCAFE);
     REQUIRE(resp.is_hit.read() == true);
     REQUIRE(resp.error_code.read() == 0);
@@ -64,7 +64,7 @@ TEST_CASE("CacheRespBundle field access", "[chstream][bundle]") {
 
 TEST_CASE("Bundle memcpy serialization is standard layout safe", "[chstream][serialize]") {
     bundles::CacheReqBundle src;
-    src.transaction_id.write(42);
+    src.txn_handle.write(42);
     src.address.write(0x1000);
     src.is_write.write(0);
     src.data.write(0);
@@ -78,7 +78,7 @@ TEST_CASE("Bundle memcpy serialization is standard layout safe", "[chstream][ser
     ok = bundles::deserialize_bundle(buf, sizeof(buf), dst);
     REQUIRE(ok);
 
-    REQUIRE(dst.transaction_id.read() == 42);
+    REQUIRE(dst.txn_handle.read() == 42);
     REQUIRE(dst.address.read() == 0x1000);
     REQUIRE(dst.is_write.read() == false);
     REQUIRE(dst.data.read() == 0);

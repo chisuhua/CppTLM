@@ -113,7 +113,7 @@ TEST_CASE("NICTLM: packetize then reassemble cycle", "[noc][integration]") {
 
     // 注入读请求
     bundles::CacheReqBundle req;
-    req.transaction_id.write(400);
+    req.txn_handle.write(400);
     req.address.write(0x1500); // 目标节点 5
     req.is_write.write(0);
     req.data.write(0);
@@ -153,7 +153,7 @@ TEST_CASE("NICTLM: packetize then reassemble cycle", "[noc][integration]") {
     // 验证产生了 CacheRespBundle
     REQUIRE(nic.pe_resp_out().valid());
     auto resp = nic.pe_resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 400);
+    REQUIRE(resp.txn_handle.read() == 400);
     REQUIRE(resp.data.read() == 0xDEAD);
 }
 
@@ -164,7 +164,7 @@ TEST_CASE("NICTLM: multi-flit packetize", "[noc][integration]") {
 
     // 32 字节请求 -> 4 个 flits
     bundles::CacheReqBundle req;
-    req.transaction_id.write(500);
+    req.txn_handle.write(500);
     req.address.write(0x1500);
     req.is_write.write(1);
     req.data.write(0x12345678);

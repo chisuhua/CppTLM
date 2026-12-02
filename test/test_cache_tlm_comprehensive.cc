@@ -8,7 +8,7 @@
 
 static auto make_req(uint64_t tid, uint64_t addr, bool wr, uint64_t data = 0, uint8_t size = 8) {
     bundles::CacheReqBundle req;
-    req.transaction_id.write(tid);
+    req.txn_handle.write(tid);
     req.address.write(addr);
     req.is_write.write(wr ? 1 : 0);
     req.data.write(data);
@@ -18,7 +18,7 @@ static auto make_req(uint64_t tid, uint64_t addr, bool wr, uint64_t data = 0, ui
 
 static auto make_resp(uint64_t tid = 0, uint64_t data = 0, bool hit = false, uint8_t err = 0) {
     bundles::CacheRespBundle resp;
-    resp.transaction_id.write(tid);
+    resp.txn_handle.write(tid);
     resp.data.write(data);
     resp.is_hit.write(hit ? 1 : 0);
     resp.error_code.write(err);
@@ -54,7 +54,7 @@ TEST_CASE("CacheTLM basic read miss", "[tlm][cache][functional]") {
 
     REQUIRE(cache.resp_out().valid());
     auto resp = cache.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 1);
+    REQUIRE(resp.txn_handle.read() == 1);
     REQUIRE(resp.data.read() == 0);
     REQUIRE(resp.is_hit.read() == false);
     REQUIRE(resp.error_code.read() == 0);
@@ -74,7 +74,7 @@ TEST_CASE("CacheTLM read hit after write", "[tlm][cache][functional]") {
 
     REQUIRE(cache.resp_out().valid());
     auto resp = cache.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 2);
+    REQUIRE(resp.txn_handle.read() == 2);
     REQUIRE(resp.data.read() == 0xABCD);
     REQUIRE(resp.is_hit.read() == true);
 }
@@ -133,7 +133,7 @@ TEST_CASE("CacheTLM read miss on different address after write", "[tlm][cache][f
     cache.tick();
 
     auto resp = cache.resp_out().data();
-    REQUIRE(resp.transaction_id.read() == 2);
+    REQUIRE(resp.txn_handle.read() == 2);
     REQUIRE(resp.data.read() == 0);
     REQUIRE(resp.is_hit.read() == false);
 }
@@ -163,7 +163,7 @@ TEST_CASE("CacheTLM preserves transaction ID across operations", "[tlm][cache][b
     set_req_valid(&cache, make_req(tid, 0x1234, false));
     cache.tick();
 
-    REQUIRE(cache.resp_out().data().transaction_id.read() == tid);
+    REQUIRE(cache.resp_out().data().txn_handle.read() == tid);
 }
 
 TEST_CASE("CacheTLM handles zero address", "[tlm][cache][boundary]") {

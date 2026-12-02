@@ -1,6 +1,6 @@
 // examples/example_basic_transaction.cc
 // 基础交易追踪示例
-// 演示：TransactionContextExt + TransactionTracker
+// 演示：TxnBlock（唯一投影）+ TransactionTracker（唯一真源）
 
 #include <iostream>
 #include "core/packet.hh"
@@ -29,8 +29,7 @@ int main() {
     std::cout << "[1] TransactionTracker 初始化完成" << std::endl;
 
     // ========== 2. 创建交易 ==========
-    tlm::tlm_generic_payload payload;
-    uint64_t tid = tracker.create_transaction(&payload, "cpu_0", "READ");
+    uint64_t tid = tracker.create_transaction("cpu_0", "READ");
 
     std::cout << "[2] 创建交易 ID: " << tid << std::endl;
 
@@ -38,8 +37,6 @@ int main() {
     // Packet 构造函数为 private，仅 PacketPool (friend) 可创建。
     // 正确用法：acquire() 获取，release() 归还。
     Packet* pkt = PacketPool::get().acquire();
-    // 将 tracker 创建的 payload 与 Packet 关联（payload 字段为 public）
-    pkt->payload = &payload;
     pkt->set_transaction_id(tid);
 
     std::cout << "[3] Packet 设置 transaction_id: " << pkt->get_transaction_id() << std::endl;
@@ -56,7 +53,7 @@ int main() {
     std::cout << "[5] 交易完成" << std::endl;
 
     // ========== 6. 查询交易记录 ==========
-    const auto* record = tracker.get_transaction(tid);
+    const auto record = tracker.record(tid);
     if (record) {
         std::cout << "[6] 交易记录:" << std::endl;
         std::cout << "    源模块：" << record->source_module << std::endl;
