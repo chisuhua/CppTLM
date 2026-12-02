@@ -308,4 +308,4 @@ PoC = **Packet-only 边界 + 容器统一**；拆分/聚合/时间层为 Phase 2
   - **⚠️ 对已立项 change 的影响**：`openspec/changes/cpptlm-tlm-unit-kernel/` 的 **A-2 / A-3 / A-4 / A-6 / A-10 / A-11 / A-13 / A-17**（8 条）需按 V-3*/V-13~V-26 重新对齐；其中三处**正面冲突**：① **A-4**「⛔ 不改任何 Bundle 结构体」与 **D9** 冲突；② **A-6** 要求 `TxnIdExt`/`ProtoMetaExt` 分立且 `transaction_context_ext.hh` 零 diff ⇒ 与 **D2/D4** 冲突；③ **A-13** 要求 `transaction_context_ext.hh` 零 diff ⇒ 与 **D2** 冲突。**本 ADR 不代改 proposal**（工件归属属 planner / `rdd-builder` P0）。
   - **未变更**：D1 / D5 / D6 / D7 / D8 的决策内容；D7 冻结面**不因本次身份重构而扩大或缩小**。
   - ⚠️ **评审轮次与逐条 finding 的明细**见审稿报告 `.rddf/reviews/ADR-X.20.md`（metis 1 轮 + oracle 2 轮 + critic 1 轮）—— 本段只留**决策变更**与**取代关系**。
-- 本 ADR 为 Proposed；实施变更以追加本段的方式记录。
+- 实施变更以追加本段的方式记录（本 ADR 已转已决；后续变更仍按 ADR 不可变纪律只追加本段）。

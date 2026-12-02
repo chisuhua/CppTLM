@@ -2,7 +2,7 @@
 
 > **版本**: 0.2（2026-12-02 修订：身份收敛为一套 + Fragment 层级归属）
 > **日期**: 2026-12-02
-> **状态**: 🟡 规划中（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Proposed**）
+> **状态**: 🟡 规划中（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = `openspec/changes/cpptlm-tlm-unit-kernel/`）
 > **定位**: 真源 1 的**演进方向**文档；当前实现仍是 `02-transaction-architecture.md` + ChStream 叶子。本文描述目标形态，不代表已实施。
 > **关联**: `01-hybrid-architecture-v2.1.md`（分层）、`02-transaction-architecture.md`（交易处理现状）、`06-inter-module-network.md`（Bundle 基线）、`ADR-X.8`（分片标识）、`ADR-X.19`（Legacy 清理）
 
@@ -330,7 +330,7 @@ struct TxnBlock {
 |---|---|
 | `02-transaction-architecture.md` | 当前交易处理实现（本文件所替代的当前实现） |
 | `06-inter-module-network.md` | Bundle 与网络基线 |
-| `ADR-X.20` | 本架构的决策记录（**Proposed**，2026-12-02 修订版） |
+| `ADR-X.20` | 本架构的决策记录（**Accepted**，2026-12-02 修订版） |
 | `ADR-X.8` | 分片标识设计（复用，不复活 `FragmentBuffer`） |
 | `ADR-X.19` | `TLMModule` 删除（删除偏离实现，不否定能力） |
 | `ADR-CEP-07` / `ADR-DGPU-08` | 冻结面与 23 ABI 约束 |
