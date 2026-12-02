@@ -14,7 +14,7 @@
   python3 scripts/test/agents_md_lint.py --strict             # 根文件, 有问题 rc=1
   python3 scripts/test/agents_md_lint.py --all --strict        # + 全部子目录 AGENTS.md
   python3 scripts/test/agents_md_lint.py --root <dir> --all     # 对拷贝根校验
-  python3 scripts/test/agents_md_lint.py --selftest             # 6 个决定性变异(拷贝根)
+  python3 scripts/test/agents_md_lint.py --selftest             # 7 个决定性变异(拷贝根)
 
 子目录 AGENTS.md 推荐模板（6 段, 只写本目录特有内容）:
   1) H1 标题（目录 — 一句话职责）
@@ -48,6 +48,25 @@ MAX_SUB_BYTES = 10240     # 子目录 AGENTS.md 体量上限（10 KiB/份）
 #    这是「有意引用」的合法出口，⛔ 不是消音器 —— 未标注的失效引用一律判红。
 SKIP_DIRS = {".git", "build", "build-on", "external", ".venv", "venv",
              "node_modules", ".cache", "__pycache__"}
+
+
+def _prune(dns, dp):
+    """剔除 **SKIP_DIRS** 与 **worktree 根**（含 `.git` 标记文件的目录）。
+
+    判据 ④「根文件登记清单 == 磁盘清单」只对**本仓文件**成立；worktree
+    （`git worktree add` 出来的仓内副本，如 `.rddf/wt/<name>/`、历史用过的
+    `.worktrees/<name>/`）里的 `AGENTS.md` 是**副本**，不属本仓 ⇒ 不得计入。
+    ⚠️ worktree 的 `.git` 是**文件**（不是目录）⇒ `SKIP_DIRS` 的按名剪枝
+    抓不到它 ⇒ 必须单独判 `os.path.exists(<dir>/.git)`。
+    """
+    keep = []
+    for d in dns:
+        if d in SKIP_DIRS:
+            continue
+        if os.path.exists(os.path.join(dp, d, ".git")):
+            continue
+        keep.append(d)
+    return keep
 PATH_EXTS = {"hh", "h", "cc", "cpp", "py", "json", "md", "sh", "tsv", "yaml",
              "yml", "txt", "cfg", "in", "jsonc", "cmake", "toml"}
 ANNOTATIONS = ("已归档", "归档", "已迁", "已删除", "ArchForge", "跨仓", "历史",
@@ -164,7 +183,7 @@ def _build_name_index():
     """全仓文件名索引（排除 build/external 等）—— 裸文件名按「本仓存在同名文件」判定。"""
     names = set()
     for dp, dns, fns in os.walk(ROOT):
-        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        dns[:] = _prune(dns, dp)
         names.update(fns)
     return names
 
@@ -195,7 +214,7 @@ def check_sub_agents():
     names = _build_name_index()
     files = []
     for dp, dns, fns in os.walk(ROOT):
-        dns[:] = [d for d in dns if d not in SKIP_DIRS]
+        dns[:] = _prune(dns, dp)
         if "AGENTS.md" in fns:
             rel = os.path.relpath(os.path.join(dp, "AGENTS.md"), ROOT)
             if rel != "AGENTS.md":
@@ -255,7 +274,7 @@ def _run_cli(root):
 
 
 def selftest():
-    """6 个决定性变异（拷贝根，零工作树污染）——证明三判据 + 标注出口都有牙。"""
+    """7 个决定性变异（拷贝根，零工作树污染）——证明三判据 + 标注出口 + worktree 排除都有牙。"""
     import shutil
     import tempfile
 
@@ -280,7 +299,7 @@ def selftest():
                   f"{name}: 期望 {'绿' if want == 0 else '红'}，实得 {'绿' if got == 0 else '红'}")
             return ok
 
-        print("══ agents_md_lint --selftest（6 变异，拷贝根）══")
+        print("══ agents_md_lint --selftest（7 变异，拷贝根）══")
         results = []
 
         results.append(case("基线", lambda d: None, 0))
@@ -316,6 +335,14 @@ def selftest():
             p = os.path.join(d, "sub", "AGENTS.md")
             open(p, "a", encoding="utf-8").write("x" * 1200 + "\n")
         results.append(case("变异6 单行超长", m6, 1))
+
+        def m7(d):  # worktree 副本（.git 是**文件**）⇒ 不计入本仓 ⇒ 绿
+            # 剪枝失效 ⇒ 该未登记的 AGENTS.md 会被计入 ⇒ 变红 ⇒ 本变异判红 ⇒ 判据有牙
+            wt = os.path.join(d, ".rddf", "wt", "fake")
+            os.makedirs(wt)
+            open(os.path.join(wt, ".git"), "w").write("gitdir: /elsewhere\n")
+            open(os.path.join(wt, "AGENTS.md"), "w").write("# wt\n")
+        results.append(case("变异7 worktree 副本不计入（应放行）", m7, 0))
 
         ok = all(results)
         print(f"\033[0;32m✅ selftest:{sum(results)}/{len(results)} 变异符合预期\033[0m"
