@@ -1,8 +1,8 @@
 # CppTLM TlmUnit 事务层架构（规划中）
 
-> **版本**: 0.1 Draft
-> **日期**: 2026-12-01
-> **状态**: 🟡 规划中（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，Draft）
+> **版本**: 0.2（2026-12-02 修订：身份收敛为一套 + Fragment 层级归属）
+> **日期**: 2026-12-02
+> **状态**: 🟡 规划中（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Proposed**）
 > **定位**: 真源 1 的**演进方向**文档；当前实现仍是 `02-transaction-architecture.md` + ChStream 叶子。本文描述目标形态，不代表已实施。
 > **关联**: `01-hybrid-architecture-v2.1.md`（分层）、`02-transaction-architecture.md`（交易处理现状）、`06-inter-module-network.md`（Bundle 基线）、`ADR-X.8`（分片标识）、`ADR-X.19`（Legacy 清理）
 
@@ -16,6 +16,7 @@
 - **外部只暴露 Packet 端口**；Bundle 是 `TlmUnit` 的内部实现，不出边界。
 - 框架提供**能力**（父/子事务记账、拆分聚合、分片重组）；**是否使用、如何拆分由单元内部逻辑决定**（如 Cache 的 Hit/Miss/Hom 路径）。
 - 全局时间由**同一装配树内的** `EventQueue` 推进；ChStream 只做局部时序。
+- **事务身份只有一套**：唯一真源（全局 `TransactionTracker`）+ 唯一线上投影（`TxnBlock`）。
 
 **不在本文范围**：RTL beat 级微架构、协议语义、冻结 ABI。
 
@@ -30,12 +31,12 @@
 │   容器：递归子 TlmUnit / ChStreamModuleBase              │
 │   叶子：SimModule 壳（内部组合 ChStream 叶子 / 直连）     │
 ├─ 事务层 ────────────────────────────────────────────────┤
-│ TransactionLedger（单元内，键 = 局部 tid）               │
-│   root↔children / 期望片数 / 到达位图 / deadline / 取消  │
+│ TransactionTracker（**全局单例**，键 = 全局 handle）      │
+│   parent↔children / 期望子数 / 到达位图 / deadline / 取消 │
 │ TxnSplitter（能力）· TxnBoundary（机械拆分/重组，子类型） │
 ├─ 载荷层 ────────────────────────────────────────────────┤
 │ tlm_generic_payload 核心（cmd/addr/data/len）            │
-│ ProtoMetaExt{ type_id, flags, len }（极小元数据头）       │
+│ TxnBlock{handle,parent,sibling_*,completion,type_id,len} │ ← 唯一载体
 │ codec（bytes ↔ Bundle，单元内部）· type_id 注册表         │
 ├─ 时间层 ────────────────────────────────────────────────┤
 │ EventQueue（装配树唯一时钟）                             │
@@ -78,39 +79,182 @@ protected:
 
 ## 4. 事务层
 
-### 4.1 账本
+### 4.1 唯一真源：全局 `TransactionTracker`
 
-`TransactionLedger`（每个 `TlmUnit` 一个）：
+ADR-X.20 D2/D3 裁决：事务身份**只有一个真源** = **全局** `TransactionTracker`（**用户裁决：全局单例，非每单元一个**）。
 
-| 字段 | 用途 |
-|---|---|
-| `local_tid` | 键 |
-| `root_tid` / `parent_tid` | 父子关联 |
-| `role` | ROOT / CHILD / FRAGMENT |
-| `expected` / `arrived` 位图 | 聚合判据 |
-| `deadline` | 超时 |
-| `cancelled` | 取消传播 |
-| `parent_record` | 父上下文**拷贝**（不持有入站 Packet 指针） |
+| 载体 | 装什么 | 落点 |
+|---|---|---|
+| **真源** | `TxnRecord{ TxnBlock id; arrived_mask; deadline; cancelled; … }` | `include/framework/transaction_tracker.hh` |
+| **线上投影** | `TxnBlock`（**唯一 POD**） | `include/core/txn_block.hh`（新建） |
 
-**硬约束**：入站 Packet 在 `ChStreamTargetPort::recvReq` 后被回收（`include/core/chstream_port.hh:67-73`）⇒ 账本必须在首次使用前把所需字段拷成 record。
+`TransactionTracker` 现状**已具备**（⇒ 非新造轮子）：全局 id 分配器 `next_transaction_id_ = 1` · `parent_child_map_` · `link_transactions` · `set_fragment_info` · `hop_log`。
+⚠️ 现状 `TransactionRecord::payload_` 是**裸 payload 指针** ⇒ 跨 `PacketPool::release` ⇒ UAF ⇒ **必须删**（ADR V-18）。
 
-### 4.2 拆分/聚合
+| 维度 | 决策 | 理由 |
+|---|---|---|
+| **作用域** | **进程级**，但**只允许主 DSO 分配**（**单写者**） | `instance()` 是 header 内函数局部 `static` ⇒ 每 DSO 一份计数器、各自从 1 起 ⇒ 跨 DSO **句柄别名** ⇒ **静默跨事务污染**（比「孤儿」更难查）⇒ 装配期检查；共享库单例方案 = backlog |
+| **并发** | **加内部 `std::mutex`**；**API 不得外泄 map 内裸指针**（改值拷贝或 `with_record(handle, fn)` 回调） | ⚠️ **「仿真单线程」不成立**：`DGpuBoard::sim_loop` 在 `std::thread`（`dgpu_board_shell.cc:211`）· ABI 线程注入受 `inject_mu_` 保护 · `PacketPool::get()` 自带 mutex ⇒ 范式取自 `PacketPool`；⚠️ 现状 `get_transaction()` 返回 map 内裸指针 ⇒ 与「完成即删」组合 = UAF |
+| **`handle` 上界** | 计数器 **`< 2^62`**，触顶 ⇒ fail-loud（不得回绕） | 避开 CEP 预留段 `kEvictTxnBase = 1ULL << 62`（`stub_cache_endpoint.hh:51`） |
+| **聚合判据** | `expected` **不独立存储**，**派生自 `sibling_total`** —— 且**派生自「首个到达的子块」的 `sibling_total``，**同一父的全体子块必须一致，不一致 ⇒ fail-loud**；`arrived_mask` 定宽 `uint64_t` ⇒ `sibling_total > 64` ⇒ fail-loud | 消除双重真值 + 期望值唯一来源（父记录自己的 `sibling_total` 是**父自己的兄弟数**、不是子数 ⇒ 不可用） |
+| **生命周期** | 事务**完成且无待收响应**后**真删**条目；三态由**单调水位 `next_issued_`** 判别（`handle < next_issued_` 且不在账本 ⇒ 已完成/过期；`>= next_issued_` ⇒ 未知⇒孤儿） | 迟到响应**不**被误判为「孤儿」+ 账本**有界**（V-19） |
+| **`reset_for_testing()`** | **二选一**：**(a)** 账本非空 ⇒ **fail-loud**（拒绝 reset）；**(b)** 引入 epoch，旧 epoch 句柄判为**过期**而非复用 | 现状重置计数器为 1 且清账本（`:296-302`）⇒ 与「不复用」及多卡在途句柄冲突（R16/V-17） |
+| **查表复杂度** | **`std::map` ⇒ O(log n)** | 要 O(1) 须换 `unordered_map`；**不得**在文档里写 O(1) |
 
-- 拆分点：`split(parent_record, n)` → 子事务；子事务携带 `root_tid`/`role`。
-- 聚合：按 `split_id` 索引 + 到达位图；**乱序**完成可处理。
+### 4.2 唯一线上投影：`TxnBlock`
+
+```cpp
+// include/core/txn_block.hh —— 唯一身份投影（POD，trivially copyable）
+struct TxnBlock {
+    uint64_t handle        = 0;  // 全局唯一事务句柄（0 = 未设置 / invalid）
+    uint64_t parent        = 0;  // 直接父句柄（0 = 根事务）
+    uint8_t  sibling_index = 0;  // 同父下的序号（0-based）
+    uint8_t  sibling_total = 1;  // 同父下的总数（0 非法）
+    uint8_t  completion    = 0;  // 父侧动作分类：NONE / REASSEMBLE / AGGREGATE
+    uint8_t  type_id       = 0;  // 载荷类型（payload_type_registry 分配）
+    uint16_t len           = 0;  // payload->data 中有效字节数
+    uint8_t  flags         = 0;  // 预留位（Phase 1 恒 0；非 0 ⇒ fail-loud）
+};
+```
+
+⚠️ **全部字段有默认初始化器** ⇒ `TxnBlock{}` 全 0 ⇒ `handle == 0` 即「未设置」（V-21）。
+
+**三个薄载体共用同一 `TxnBlock`**（⚠️ 准确口径 = **同字段集 + 唯一转换对，语义零有损**；**不是**「零转换」—— extension 须继承 `tlm_extension`，Bundle 须扁平 `ch_uint`，两者**不可能**共用内存布局）：
+
+| 载体 | 路径 | 装法 | 为什么 |
+|---|---|---|---|
+| **payload extension** | 外部 `TlmUnit↔TlmUnit` Packet 跳（**不经** ChStream adapter） | `tlm_extension<TxnBlock>` | 该跳 Packet 不重建 ⇒ extension 存活 |
+| **Bundle 扁平字段** | 壳内 `TlmUnit → ChStream 叶子` | 下表映射 | ChStream 边界**重建 Packet**（`OutputStreamAdapter::send` → `PacketPool::acquire()`）⇒ extension 必丢 |
+| **账本条目** | 内部 | `TxnRecord::id` | 真源 |
+
+**显式映射表（V-15 机械判据的载体）** —— Bundle 侧字段名**不叫** `handle`（避免与设备句柄混淆），宽度以 `ch_uint` 模板参数为准：
+
+| `TxnBlock` 字段 | 类型 | Bundle 字段名（`Cache*` 族） | Bundle 宽度 | 备注 |
+|---|---|---|---|---|
+| `handle` | `uint64_t` | **`txn_handle`** | `ch_uint<64>` | ⚠️ **刻意不叫** `transaction_id`（旧名易与协议语义混）；旧字段退役 ⇒ V-16 禁词不含它 |
+| `parent` | `uint64_t` | **`parent_handle`** | `ch_uint<64>` | ⚠️ **刻意不叫** `parent_id`（旧名在 V-16 禁词里 ⇒ 映射表与禁词**不得矛盾**） |
+| `sibling_index` | `uint8_t` | **`sibling_index`** | `ch_uint<8>` | ⚠️ **刻意不叫** `fragment_id`（旧名 = 拍序号，语义已变 ⇒ 同名两义根因） |
+| `sibling_total` | `uint8_t` | **`sibling_total`** | `ch_uint<8>` | 同上 |
+| `completion` | `uint8_t` | `completion` | `ch_uint<8>` | **新增**字段 |
+| `type_id` | `uint8_t` | `type_id` | `ch_uint<8>` | **新增**字段 |
+| `len` | `uint16_t` | **`payload_len`** | `ch_uint<16>` | **新增**字段；⚠️ **与 `size` 是两个不同的量**：`payload_len` = `payload->data` 有效字节（**传输**语义，壳的）；`size` = 请求大小（**协议**语义，叶子的）⇒ 不是双重真值 |
+| `flags` | `uint8_t` | `flags` | `ch_uint<8>` | **新增**字段；⚠️ `ch_uint<8>` 仍占 **8 字节**（`cpphdl_types.hh:26`）⇒ 净增约 16 字节/Bundle |
+
+⇒ 唯一一对 `to_block()` / `from_block()`（**唯一转换点**）；`flags`/`type_id`/`len`/`completion` 是 **D9 新增/改名**的 Bundle 字段 ⇒ 属**结构体变更** ⇒ 与 change 原 AC「⛔ 不改任何 Bundle 结构体」**直接冲突**（见 ADR「Status Update」）。
+
+**`handle` 语义**：全局单调计数器分配（**从 1 起**，0 = invalid）⇒ 全局唯一 ⇒ **在事务层内部**跨单元**无需命名空间翻译**、嵌套壳**无需逐层改写**。
+⚠️ **单写者**：**只允许主 DSO 分配**（每 DSO 一份计数器 ⇒ 跨 DSO 句柄别名 ⇒ 静默跨事务污染）⇒ 装配期检查（V-26）。
+⚠️ **作用域限定**：**仅限事务层自己的跳**（外部 Packet 跳 + 壳内 ChStream 跳）。**NoC/fabric/PCIe 路径不得承载全局 handle** —— 那些路径把事务 id 截断到 32/16-bit（`vram_noc_adapter.hh:70` / `sdma_noc_adapter.hh:85`）⇒ 必碰撞 ⇒ 保留各自本地 id，**显式豁免**（V-24）。
+⚠️ gem5 靠**对象身份**免掉 id 分配器，但其前提是「Packet 全程同一对象」—— **本仓不成立**（ChStream 边界重建 Packet）⇒ 必须有标量 `handle`。
+
+**`completion` 语义（取代初版 `role` 枚举）**：**由父写入**的「父将如何处理本节点」。
+
+| 值 | 语义 | 父的动作 | 合法性 |
+|---|---|---|---|
+| `NONE`（0） | 父只转发，不聚合不重组 | 逐个转发 | 根恒为 `NONE`；⚠️ **`NONE` + `sibling_total > 1` = 非法**（父对祖父只有 1 条响应 ⇒ 重数未定义）⇒ fail-loud |
+| `REASSEMBLE`（1） | 本节点是父事务的一片 | **拼字节**成一笔 | 需 `sibling_total ≥ 2` |
+| `AGGREGATE`（2） | 本节点是独立子事务 | **聚合**结果 | 任意 N ≥ 1 |
+
+「根」由 `parent == 0` **派生** ⇒ **无 `role` 枚举**。`completion ∉ {0,1,2}` ⇒ fail-loud；`NONE` + `sibling_total>1` ⇒ fail-loud。Phase 1 只产生 `NONE`；另两值在 Phase 2 落地。
+
+**入站两种模式**（解「legacy 叶子先包装」与「strict fail-loud」的冲突）：
+
+| 模式 | 适用 | 缺 `TxnBlock` 入站时 | 对「唯一载体」判据 |
+|---|---|---|---|
+| `strict` | `TlmUnit↔TlmUnit` | **fail-loud**（V-3a） | 受约束 |
+| `ingress` | 系统入口 / 尚未改造的 legacy 叶子 | **自动分配 handle** + 打 `flags` 标记 | **豁免**（V-14） |
+
+### 4.3 关联不变式（保证不断链）
+
+| # | 不变式 | 保障 |
+|---|---|---|
+| **I1 唯一性** | `handle` 全局唯一、从 1 起、0 = invalid、`< 2^62` | 全局计数器（+ mutex） |
+| **I2 不可变** | `handle` 全生命周期逐位不变；中间单元只读 | 结构约束 |
+| **I3 回声** | 响应的 `handle` 必须 == 请求的 `handle`（**且 `sibling_index` 一致**） | **壳在打包响应前用 outstanding 的 `TxnBlock` 覆写**响应 Bundle 身份字段（⇒ 叶子写错也无害）；覆写时若叶子写了**不同的非 0 handle** ⇒ fail-loud。⚠️ **可证伪前提** = 壳内跳**单 outstanding**（见下） |
+| **I4 fail-loud** | `handle == 0`，或 `handle` **未知**（`handle >= next_issued_` 且不在本地账本）⇒ 抛 `TlmUnitBoundaryError`（含单元名 + handle） | 边界 codec（V-3a/V-3b/V-3d）。⚠️ **不得**把「不在账本」直接当孤儿：已完成事务的条目**真删**（§4.1 水位三态）⇒ `handle < next_issued_` 且不在账本 = **已完成/过期**（合法迟到响应）⇒ **不** fail-loud |
+| **I5 单点写入** | 只有创建者（父）写事务上下文 | 结构约束 |
+
+> ⚠️ **单 outstanding 前提**（Phase 1~4）：壳与叶子之间**同时最多 1 笔在途** ⇒ 壳的期望 `handle` **独立已知** ⇒ **I3 可证伪**。多笔在途（CEP MSHR 类流水化叶子）⇒ 壳只能靠响应自带的 `handle` 配对 ⇒ **循环论证** ⇒ **恒真判据** ⇒ **禁止包壳**（V-25）⇒ **Phase 5 前置条件** = 独立关联 token（backlog）。⚠️ **外部 Packet 跳不受此限**（响应自带 `handle` ⇒ 直接查账本配对 ⇒ 可 N 笔在途）。
+>
+> ⚠️ **不写**「响应 Bundle 身份字段只读拷贝 ⇒ 漏写编译不过」—— 现有 `CacheRespBundle` 有默认构造 + 公开字段（`cache_bundles_tlm.hh:96-99`），**没有**构造期入口能强制 ⇒ 该断言**不可实现**。改由 **I3 的「壳强制覆写」**保证（可实现、可检测）。
+
+**关联流程**（壳 = `TlmUnit` 包 ChStream 叶子）：
+
+```
+外部入 : Packet → 壳
+    block = payload->get_extension<TxnBlock>()        // 缺 ⇒ fail-loud（strict 模式）
+    require block.handle != 0                          // I4
+    tracker.upsert(block)                              // 首次见到 ⇒ 登记（不改 handle）
+壳内出 : 壳 → 叶子
+    bundle.<身份字段> = to_block(block)                // 唯一转换点
+    tracker.outstanding[block.handle] = block          // 兜底双检
+叶子出 : 叶子 → 壳（响应）
+    壳在打包前：block2 = to_block(bundle_resp)         // 读叶子写的（前提：单 outstanding，V-25）
+    若 block2.handle != 0 且 != outstanding.handle ⇒ fail-loud（叶子写错）
+    ⚠️ 多笔在途 ⇒ 禁止此覆写式配对（期望 handle 不独立已知 ⇒ 判据恒真）
+    bundle_resp.<身份字段> = to_block(outstanding)     // ★ 壳强制覆写 ⇒ 叶子漏写也无害
+壳内入 : 响应 → 壳
+    block2 = to_block(bundle_resp)
+    require block2.handle == outstanding.handle          // I3（壳刚覆写 ⇒ 恒等；检测的是叶子错写）
+    // I4：仅「未知」（handle >= next_issued_ 且不在账本）⇒ 孤儿 ⇒ fail-loud；
+    //     handle < next_issued_ 且不在账本 = 已完成/过期（合法迟到）⇒ 不 fail-loud
+    require tracker.contains(block2.handle) or block2.handle < next_issued_
+    按 block2.completion 聚合 / 重组   ← ⛔ 只读**自己写入的子块**的 completion；
+                                        #  自己的「入站 completion」仅供其父使用，非父不得消费
+外部出 : 壳 → 外部（响应）
+    payload->set_extension(new TxnBlock(block2))        // handle 不变（I2）
+```
+
+⚠️ **发送失败必须 fail-loud**：`OutputStreamAdapter::send()` 返回 false（序列化失败 / port 空）被调用点普遍忽略 ⇒ 事务在链路上**静默消失** ⇒ 边界必须检查返回值（V-20）。
+
+### 4.4 拆分/聚合
+
+- 拆分点：`split(parent_record, n)` → 子事务；子事务携带 `handle`/`parent`/`sibling_index`/`sibling_total`/`completion`（**父写入** `completion`）。
+- 聚合：按 `sibling_index` 索引 + `arrived_mask`（定宽 `uint64_t`）；**乱序**完成可处理；`expected` **不独立存储**，**派生自「首个到达的子块」的 `sibling_total``，且**全体子块一致**（不一致 ⇒ fail-loud）。
 - 错误：任一 child error ⇒ 父立即完成并带错，其余 child 取消；迟到响应不得写入已完成的父。
-- 超时：仿真收尾扫描账本非空项，**fail-loud**（`EventQueue::run` 以 `fire_time < end_cycle` 截断，未触发超时不会自动报错）。
-- 嵌套：`depth` + 「只由拆分者聚合」硬规则。
+- 超时：仿真收尾扫描账本非空项，**fail-loud**。
+- 嵌套：`depth` + 「只由拆分者聚合」硬规则；**嵌套壳之间 `handle` 逐位不变**（无需翻译）。
 
-### 4.3 分片策略（三职责）
+### 4.5 分片策略（三职责）与逐族裁决
 
 | 职责 | 载体 | 判据 |
 |---|---|---|
-| **记账** | 框架 `TransactionLedger` | 跨单元正确性（超时/取消是全局的） |
-| **机械拆分/重组** | `TxnBoundary : TlmUnit`（有状态、**禁域状态**） | 按字节/地址边界切开、按 split_id 拼回；链路属性 |
+| **记账** | 全局 `TransactionTracker` | 跨单元正确性（超时/取消是全局的） |
+| **机械拆分/重组** | `TxnBoundary : TlmUnit`（有状态、**禁域状态**） | 按字节/地址边界切开、按 `sibling_index` 拼回 |
 | **语义拆分** | 叶子内部 | 只有知道「我是 Cache/Memory」才能决定怎么拆 |
 
 `TxnBoundary` 是**子类型**，不新增基类；契约测试守「不认识 hit/miss/协议名」。
+
+⚠️ **逐族裁决**（ADR-X.20 D9）—— ⚠️ **不宣称普适**：拍语义在 TLM 侧**也存在**（`CacheRespBundle.first/last`、`Compute*Bundle.first/last`、`NoCFlitBundle.flit_index/flit_count`）：
+
+| 族 | 处置 | 理由 / 判据 |
+|---|---|---|
+| `Cache*`（`cache_bundles_tlm.hh`） | ✅ **本 ADR 覆盖**：删 `parent_id`/`fragment_id`/`fragment_total`；**`transaction_id` → `txn_handle`（旧 64-bit 字段亦退役）**；`fragment_id`→`sibling_index`、`fragment_total`→`sibling_total`；新增 `parent_handle`/`completion`/`type_id`/`payload_len`/`flags` | 事务级字段（V-15/V-16）；⚠️ **不得**保留 `transaction_id` ⇒ 否则 Bundle 出现两个 64-bit handle 字段 |
+| `NoCFlitBundle`（`noc_bundles_tlm.hh:40-41`） | ⏸ **保留** `flit_index`/`flit_count`（拍语义） | 不是事务分片 ⇒ **不得**被 V-16 判红 |
+| `CacheRespBundle.first/last`（`cache_bundles_tlm.hh:93-94`）· `Compute*Bundle.first/last`（`compute_bundles_tlm.hh:81-82`） | ⏸ **保留**（拍语义） | 同上 |
+| `Cr*`（`cr_bundles_tlm.hh:38`，`ch_uint<8> transaction_id`）· `Dma*`（`dma_bundles_tlm.hh:49,90`，32-bit `tag`）· `PcieDllp*`（`pcie_dllp_bundles_tlm.hh:51`，32-bit `trans_id`）· `Dgpu*`（`dgpu_bundles_tlm.hh:36`，32-bit `trans_id`）· `CohIfBundle` · `Compute*` 其余字段 | ⛔ **不承载全局 `handle`**（窄字段 ⇒ 必碰撞）· 保留本地 id · 逐族裁决 = **独立 change** | V-24 判据按**类型名枚举**（不按清单） |
+| `PcieTlpBundle.trans_id`（`pcie_bundles_tlm.hh:69`，**32-bit**） | ⛔ **显式豁免** | PCIe tag 语义独立；32-bit **装不下**全局 handle ⇒ 强行统一必碰撞（V-24） |
+
+⇒ **拍层与事务层是两件事**：事务级分片留事务层；拍级序列化归链路/拍层，**改名**（`beat_*`）+ CppHDL AST 同步 = **独立 change**（本 ADR 不动 RTL 字段名）。
+
+⚠️ **窄字段实际截断点**（V-24 覆盖）：`vram_noc_adapter.hh:70`（64→32）· `sdma_noc_adapter.hh:85`（64→16）· `pcie_requester_engine.cc:63`（32→16）· `pcie_completer_engine.cc:167,192,220`（32→8）· `pcie_tlp_wire_bundle.cc:55`（→8）⇒ 这些路径上**不得**出现 `txn_handle`。
+
+### 4.6 逐项处置表（V-14 的判据载体）
+
+| # | 载体 | 现状 | 处置 | 判据 |
+|---|---|---|---|---|
+| 1 | `include/ext/txn_id_ext.hh` | 初版草案新增（**从未落盘** ⇒ 该判据**恒真、无判别力** ⇒ **不作判据**） | **删除** | ⛔ 不作判据 |
+| 2 | `TransactionContextExt` 身份四字段 | `transaction_id`/`parent_id`/`fragment_id`/`fragment_total` | **移除**，语义由 `TxnBlock` 吸收 | 字段不存在 |
+| 3 | `TransactionContextExt::trace_log` / `source_module` / `type` / `priority` | 观测 + 属性 | `trace_log` → 账本 `hop_log`；其余**不跨边界**（观测能力取舍 + backlog） | — |
+| 4 | `TransactionInfo`（`sim_object.hh:39-48`） | 与 `TransactionContextExt` **同构** | 同批处置 | 字段不存在 |
+| 5 | `Packet::get/set_transaction_id` · `get_parent_id` · `set_fragment_info` · `is_fragmented` · `get_group_key` · `add_trace` | 6 个身份 helper + 1 个 trace helper；**两处**静默回退（`:88` / `:161`） | **改指向 `TxnBlock`** 或删；**去掉两处静默回退** | 无 `return stream_id;` 回退分支 |
+| 6 | `Packet::stream_id` | `send()` 第三参 + `get_transaction_id()` 回退源 | **不再承载身份**（可保留为链路序号语义） | 无身份用途 |
+| 7 | `Cache*Bundle` 四元组 | `transaction_id`/`parent_id`/`fragment_id`/`fragment_total` | 按 §4.2 映射表改版 | V-15/V-16 |
+| 8 | `Compute*Bundle` / `NoCFlitBundle` / `CohIfBundle` / `dgpu_fabric` / `PcieTlpBundle` | 各自字段 | ⏸ backlog / 显式豁免（§4.5） | — |
+| 9 | CEP 4 处本地事务命名空间 | snoop 高位 / `kEvictTxnBase` / `ualink` / `mesif`·`chi` | ⏸ **并存 + 豁免**（不判孤儿、不与全局 handle 冲突） | V-23 |
+| 10 | `ingress` 模式路径 | 缺 `TxnBlock` 的 legacy 入口 | **自动分配 + 打标记** ⇒ 豁免「唯一载体」判据 | V-14（**白名单 + 只减不增** + Phase 6 后需显式 opt-in ⇒ 否则不可证伪） |
+| 11 | 跨 DSO `handle` 分配 | 每 DSO 一份计数器 | **禁止**（单写者）+ 装配期检查 | V-26 |
+| 12 | 壳内多笔在途（CEP MSHR 类） | 流水化叶子 | Phase 1~4 **禁止包壳**；Phase 5 需独立关联 token | V-25（backlog） |
 
 ---
 
@@ -118,43 +262,22 @@ protected:
 
 ### 5.1 边界契约
 
-- 外部：`Packet`，只带 `tlm_generic_payload` 核心 + 极小 `ProtoMetaExt` + `TxnIdExt`。
+- 外部：`Packet`，只带 `tlm_generic_payload` 核心 + **唯一** `TxnBlock` extension。
 - 内部：Bundle（ChStream）或直连数据。
-- 出向响应**必须**携带 `(root_tid, role)` 等元数据；**首个响应 fail-loud**（装配期仅校验类型注册）。
+- 出向响应**必须**携带 `TxnBlock`（`handle != 0`）；**首个响应解码即 fail-loud**（含单元名）。
 
-### 5.2 `ProtoMetaExt` 与 `TxnIdExt`
+### 5.2 载荷字节与元数据
 
-```cpp
-// 载荷元数据：类型 + 长度
-struct ProtoMetaExt : public tlm::tlm_extension<ProtoMetaExt> {
-    uint8_t  type_id = 0;   // 字符串注册表分配的稳定 id
-    uint8_t  flags   = 0;
-    uint16_t len     = 0;   // payload->data 中有效字节数
-    // clone/copy_from 深拷贝
-};
-
-// 事务身份：跨 TlmUnit 边界的唯一载体（请求 + 响应两方向）
-enum class TxnRole : uint8_t { ROOT = 0, CHILD = 1, FRAGMENT = 2 };
-
-struct TxnIdExt : public tlm::tlm_extension<TxnIdExt> {
-    uint64_t root_tid = 0;  // 0 = 非法
-    uint8_t  role     = static_cast<uint8_t>(TxnRole::ROOT);
-    uint8_t  flags    = 0;
-    // clone/copy_from 深拷贝
-};
-```
-
-- **载荷复用 `payload->get_data_ptr()`**，不另开 `std::vector`。
+- **载荷字节复用 `payload->get_data_ptr()`**，不另开 `std::vector`。
+- **元数据（`type_id`/`len`/`flags`）已并入 `TxnBlock`** ⇒ **不再有第二个 extension**（初版的 `ProtoMetaExt` 与 `TxnIdExt` **均已退役**；`TransactionContextExt` 的**身份职责**亦退役）。
 - `type_id` 由**单一定义单元**的显式注册表分配（`type_registry.cc` 外链单例 + `register_type`）；未注册 ⇒ 装配期 fail-loud。⚠️ `inline` 函数内 static 在**每个 DSO 各一份** ⇒ 跨 `.so` 不可靠；header-only 场景必须声明「插件 DSO 不共享注册表」。
-- ⚠️ **两条载荷路径**：外部 `TlmUnit↔TlmUnit` 的 Packet 跳（请求 + 响应）用 **extension**（`TxnIdExt` 事务身份 + `ProtoMetaExt` 载荷类型/长度；随 Packet 存活）；壳内→ChStream 叶子用 **Bundle 字段**（ChStream 边界会丢 extension）。codec 负责两段互转。
-- ⚠️ **`TxnIdExt` 与 `ProtoMetaExt` 分立**：事务身份（`root_tid`/`role`）与载荷元数据（`type_id`/`flags`/`len`）是两层语义。`TransactionContextExt` 不扩字段（保 ADR-X.8 §3 标识语义）。
-- ⚠️ **容量边界**：`type_id` ≤ 255、`len` ≤ 65535；越界 ⇒ 边界 fail-loud（不得回绕/截断）。
+- ⚠️ **容量边界**：`type_id` ≤ 255、`len` ≤ 65535；越界 ⇒ 边界 fail-loud（不得静默截断/回绕）。
 - ⚠️ `set_data_length` 是 `delete[] + new + memset`（`include/tlm/tlm_stub.hh:220`）⇒ 先 resize 再写；`Packet::payload_resize` 当前是「清空」，PoC 前必须修或删。
 
 ### 5.3 拷贝
 
 - 跨 `TlmUnit` 一律 deep copy（接收端秒回收）。
-- 新增 `Packet::clone_for_split()` 作为**唯一**拷贝入口（现每个拆分点手抄 14 字段，`coherent_xbar_tlm.cc:50-65`）。
+- 新增 `Packet::clone_for_split()` 作为拷贝入口（现每个拆分点手抄 14 字段，`coherent_xbar_tlm.cc:50-65`）；⚠️ 既有手抄点**未迁移** ⇒ 「唯一」不成立，登记 backlog。
 
 ---
 
@@ -194,7 +317,7 @@ struct TxnIdExt : public tlm::tlm_extension<TxnIdExt> {
 - **33 种 Bundle 的 codec 维护**：注册表 + 归属规则；跨 DSO 需单一定义单元。
 - **CEP `ProtocolBridge`**：Packet 边界与协议桥职责需划清（可能绕过桥）。
 - **冻结面**：本 ADR 只放开 `pcie_endpoint_ip.hh`（不在 `ADR-DGPU-08` §2.4 的 4 头冻结集内）；`pcie_display_device.hh` / `pcie_bundles_tlm.hh` 的放开需先给 ADR-DGPU-08 追加 Status Update，属独立治理决策。两条通道（CEP manifest / Catch2 向量）不能混。
-- **`fragment_id/total` 是 `uint8_t`**：>255 回绕；宽化需兼容性说明。
+- **`fragment_id/total` 已从 TLM Bundle 退役**（ADR-X.20 D9）⇒ 事务级分片字段在 `TxnBlock`（`sibling_index`/`sibling_total`，`uint8_t` ⇒ >255 回绕，宽化需兼容性说明）；RTL 侧拍字段改名 = 独立 change。
 - **开放项 · Packet 端口 JSON 装配**：现有 `connections[]` 是 ChStream/PortPair 语义；Packet 端口如何装配未定（PoC 可手工接线规避）。
 - **开放项 · 实例级端口数（BlueModule R7）**：本 ADR 未覆盖，登记 backlog。
 - **开放项 · 相位循环**：`DELIVER→TICK→COMMIT` 作为长期备选，未在本 ADR 裁决。
@@ -207,7 +330,7 @@ struct TxnIdExt : public tlm::tlm_extension<TxnIdExt> {
 |---|---|
 | `02-transaction-architecture.md` | 当前交易处理实现（本文件所替代的当前实现） |
 | `06-inter-module-network.md` | Bundle 与网络基线 |
-| `ADR-X.20` | 本架构的决策记录（Draft） |
+| `ADR-X.20` | 本架构的决策记录（**Proposed**，2026-12-02 修订版） |
 | `ADR-X.8` | 分片标识设计（复用，不复活 `FragmentBuffer`） |
 | `ADR-X.19` | `TLMModule` 删除（删除偏离实现，不否定能力） |
 | `ADR-CEP-07` / `ADR-DGPU-08` | 冻结面与 23 ABI 约束 |

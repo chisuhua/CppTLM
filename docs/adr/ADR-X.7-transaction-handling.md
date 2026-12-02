@@ -381,3 +381,7 @@ SimObject
 
 **状态**: ✅ 已实施<br>
 **最后更新**: 2026-05-01
+
+## Status Update
+
+- **2026-12-02 · `g_sub_tid{20000}` 子事务 id 契约与 `ADR-X.20` 的全局 `handle` 并存登记（正文不改）**：本 ADR 登记的「子事务 id = 局部静态 `std::atomic<uint64_t> g_sub_tid{20000}`」（`include/core/tlm_module.hh:57-58`）在 `ADR-X.20` 转已决前**仍是现行契约**；`ADR-X.20` D2 引入**全局单调 `handle`**（唯一真源 = 全局 `TransactionTracker`）⇒ 两者构成**两个 id 空间**（全局 `handle` vs 本地 `g_sub_tid`）⇒ **显式登记**，不静默合并（合并需另案：子事务 id 是否改为 `handle` 派生）。⚠️ **生效条件**：自本修订起，本 ADR 的 `g_sub_tid{20000}` 契约**不得再作为新增子事务 id 的实现依据**（新增子事务的 id 走 `ADR-X.20` 的全局 `handle`）；**正式取代**（含子事务 id 是否改为 `handle` 派生）待 `ADR-X.20` 转已决后另行裁决。⚠️ `ADR-X.20` 的**取代范围**仅限**事务身份载体**（`TransactionContextExt` / `Packet::stream_id` 静默回退 / Bundle 四元组），**不含**本 ADR 的「交易生命周期钩子」决策（该决策已由 `ADR-X.19` 处理）。

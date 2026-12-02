@@ -295,3 +295,7 @@ public:
 **状态**: ✅ 已实施<br>
 **最后更新**: 2026-05-01<br>
 **超越设计**: const 重载、自动创建 Extension、分片辅助方法
+
+## Status Update
+
+- **2026-12-02 · 身份载体与分配机制被 `ADR-X.20`（2026-12-02 修订版）取代（正文不改）**：本 ADR §1 的「保留 `Packet::stream_id` 作为 fallback transaction_id」+「`get_transaction_id()` 优先 Extension、回退 `stream_id`」+「`TransactionContextExt` 存储完整上下文」三项**不再成立** ⇒ 由 `ADR-X.20` D2/D4 的**唯一真源 + 唯一线上投影**（`TxnBlock`）取代，`TransactionContextExt` 的**身份职责退役**（判据 = `ADR-X.20` V-14 / 真源 `15-tlm-unit-architecture.md` §4.6 逐项处置表）。⚠️ 本 ADR §2 记录的 `TransactionContextExt` **结构**与 `get_group_key()` 实现仍作为**历史记录**保留；`get_group_key()` 的**静默回退**取消（`ADR-X.20` V-14）。⚠️ **子事务 id 契约**（本 ADR §4 的线程安全计数器）与 `ADR-X.7` 的 `g_sub_tid{20000}`（`include/core/tlm_module.hh:57`）在 `ADR-X.20` 转已决前**仍是现行第二 id 空间** ⇒ 见 `ADR-X.20` 关联章的登记条目。

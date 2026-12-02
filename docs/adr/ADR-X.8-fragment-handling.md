@@ -624,3 +624,8 @@ Memory (TLM，重组)
 
 - **2026-12-01 · 与 `ADR-X.20` 的口径对齐（无正文变更）**：`ADR-X.20` 收紧「通过 Extension 关联分片」为**单元内账本 + 边界显式转换**（原因：ChStream 出向不携带 `TransactionContextExt`、入向秒回收 Packet —— `include/framework/stream_adapter.hh:136-162`、`include/core/chstream_port.hh:67-73`）。本 ADR §3 的**标识设计**（`parent_id` / `fragment_id` / `fragment_total` + 谓词）**仍然有效**；§4 的 `FragmentBuffer` 实现**不再复活**（与 `ADR-X.19` 一致）。
 - **2026-12-01 · 机械重组的复议**：`ADR-X.20` 的 `TxnBoundary` 恢复的是**框架层机械拆分/重组能力**（按字节/地址边界，链路属性），**不是**复活 `TLMModule::processWithFragmentation` / `fragment_buffers_`。本 ADR Q5「分片重组位置 = 目的模块」的语义不变。
+- **2026-12-02 · 与 `ADR-X.20` 2026-12-02 修订版（D9 · Fragment 层级归属）的口径对齐（无正文变更）**：本 ADR §3 的**标识设计语义**（`parent_id` / `fragment_id` / `fragment_total` + 谓词）在**事务层**仍然有效，但**载体位置**变了 ——
+  - **TLM Bundle 侧的这三个字段退役**：`cache_bundles_tlm.hh` 删 `parent_id` / `fragment_id` / `fragment_total`；事务级分片拓扑改由 `TxnBlock.sibling_index` / `sibling_total` 承载（**改名**；`fragment_total` 原带的「拍」义被剥离）。判据 = `ADR-X.20` D9 + **V-16**；逐族裁决表 = `docs/architecture/15-tlm-unit-architecture.md` §4.5。
+  - ⚠️ **同名两义的根因消解**：`fragment_id` 在 Bundle 侧原注释是「当前**拍**序号」（`include/bundles/cache_bundles_tlm.hh:41`），在本 ADR §3 是「**分片**序号」⇒ 同一名字两套语义 ⇒ D9 把「拍」留在 TLM 侧（`first`/`last`、`flit_index`/`flit_count`，逐族裁决保留），把「分片」改名到 `sibling_*`。
+  - 本 ADR §4 的 `FragmentBuffer` 实现仍**不复活**（与 `ADR-X.19` 一致）；Q5「分片重组位置 = 目的模块」的语义不变 ⇒ 重组能力由 `ADR-X.20` 的 `TxnBoundary : TlmUnit` 承担。
+  - ⚠️ 本 ADR §3 的谓词（`is_root` / `is_fragmented` / `is_first_fragment` / `is_last_fragment`）在**事务层**仍成立，但**不得**再从 Bundle 字段推导 ⇒ 见 `ADR-X.20` V-13（「重组只认 `sibling_*`，`first`/`last` 只用于拍级流控，二者不得互相推导」）。

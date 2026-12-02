@@ -193,3 +193,8 @@ uint64_t get_group_key() const { return parent_id != 0 ? parent_id : transaction
 
 **状态**: ✅ 已实施<br>
 **最后更新**: 2026-05-01
+
+## Status Update
+
+- **2026-12-02 · 身份载体与分配机制被 `ADR-X.20`（2026-12-02 修订版）取代（正文不改）**：本 ADR §1「核心决策」的**存储位置**（`Packet::stream_id` + `TransactionContextExt::transaction_id` 双层同步）与**传播方式**（`get_transaction_id()` 优先 Extension、回退 `stream_id`）**不再成立** ⇒ `ADR-X.20` D2/D4 改为**唯一真源**（全局 `TransactionTracker`）+ **唯一线上投影**（POD `TxnBlock`），`TransactionContextExt` 的**身份职责退役**、`get_transaction_id()` / `get_group_key()` 的**静默回退取消**（判据 = `ADR-X.20` V-14）。⚠️ **本 ADR 的历史记录仍有效**（v2.0 当时的实现即如此）；`ADR-X.20` 为 Proposed ⇒ **取代关系在 `ADR-X.20` 转已决后生效**，实施侧以 `ADR-X.20` V-14 为准。
+

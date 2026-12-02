@@ -538,17 +538,21 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 
 ## 10. 演进方向：TlmUnit 事务层内核（规划中）
 
-> 🟡 本节描述**目标形态**，不代表当前实现。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（Draft）；详细架构 = `15-tlm-unit-architecture.md`。
+> 🟡 本节描述**目标形态**，不代表当前实现。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（**Proposed**，2026-12-02 修订版）；详细架构 = `15-tlm-unit-architecture.md`。
 
 当前实现有两个边界事实会限制交易语义：
 
 - **ChStream 边界双向丢事务元数据**：出向 `OutputStreamAdapter::send` 新建 Packet、只序列化 Bundle，不携带 `TransactionContextExt`（`include/framework/stream_adapter.hh:136-162`）；入向 `ChStreamTargetPort::recvReq` 处理完立即回收 Packet（`include/core/chstream_port.hh:67-73`）。
 - **时间层无确定性基础**：`EventQueue` 只按 `fire_time` 排序且不回收 `Event`（`include/core/event_queue.hh:37-57`）；`DGpuBoard` 与 `main.cpp` 各持一个 `EventQueue`。
 
-规划中的 `TlmUnit` 以「**Packet 外部边界 + Bundle 内部实现 + 单元内事务账本 + 分层时序**」解决上述限制（详见 `15-tlm-unit-architecture.md`）。
+此外，当前实现存在**多套并行的事务身份载体**（`TransactionContextExt` / `TransactionInfo` / `TransactionTracker` / 6 族 Bundle 字段 / `Packet::stream_id`），且**同一组 4 个字段被复制到 3 个结构** ⇒ 规划中的 `TlmUnit` 将其**收敛为「唯一真源 + 唯一线上投影」**（全局 `TransactionTracker` + POD `TxnBlock`），详见 `15-tlm-unit-architecture.md` §4。
+
+> ⚠️ 初版 ADR 草案中的 `TxnIdExt` / `ProtoMetaExt` **已退役**（从未落盘 ⇒ 仓内无此文件）。
+
+规划中的 `TlmUnit` 以「**Packet 外部边界 + Bundle 内部实现 + 全局事务账本 + 分层时序**」解决上述限制（详见 `15-tlm-unit-architecture.md`）。
 
 ---
 
-**版本**: v1.0  
+**版本**: v1.1（§10 演进方向 2026-12-02 追加）  
 **创建日期**: 2026-04-09  
-**状态**: 📋 待确认
+**状态**: 📋 待确认（§10「演进方向」为**规划中**，未冻结）
