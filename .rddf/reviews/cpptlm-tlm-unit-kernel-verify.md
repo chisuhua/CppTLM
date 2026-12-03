@@ -8,6 +8,8 @@
 - **验收日期**: 2026-12-03
 - **验收方式**: 本地验收（`rddf rdd-verify --dry-run` 报 "no change has all tasks checked" ⇒ rdd-verifier skill 的 P3 archive-gate 前置条件**不满足** ⇒ 走本地 1~5 步；判据源 = proposal.md `## Acceptance`）
 
+
+> ⚠️ **归档注记（2026-12-03）**：本报告验收时的 change 路径为 `openspec/changes/cpptlm-tlm-unit-kernel/`；该 change 已归档 ⇒ 现路径 = **`openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/`**。报告正文保留当时的路径措辞（历史记录不改写）。
 ---
 
 ## 〇 · 分流判定与判据来源

@@ -1,10 +1,10 @@
 # cpptlm-tlm-unit-kernel Implementation Plan
 
-> **For agentic workers:** Implement task-by-task with the TDD 5-step structure (`Red → Green → Refactor → Verify → Record`). Each task has a checkbox list; tick as you go. 判据编号 = `openspec/changes/cpptlm-tlm-unit-kernel/proposal.md` 的 `## Acceptance`（A-1~A-31）。
+> **For agentic workers:** Implement task-by-task with the TDD 5-step structure (`Red → Green → Refactor → Verify → Record`). Each task has a checkbox list; tick as you go. 判据编号 = `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/proposal.md` 的 `## Acceptance`（A-1~A-31）。
 
 **Goal:** 把事务身份收敛成**唯一真源（全局 `TransactionTracker`）+ 唯一线上投影（POD `TxnBlock`）**，并落地 `TlmUnit` 事务边界（容器/节点统一、外部只暴露 Packet、缺身份 fail-loud）。
 
-**Architecture:** 决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（Accepted，2026-12-02 修订版，D1~D9）；实施形态 = `openspec/changes/cpptlm-tlm-unit-kernel/design.md`；逐族/逐项裁决 = `docs/architecture/15-tlm-unit-architecture.md` §4。三个薄载体共用同一 `TxnBlock`：payload extension（外部 Packet 跳）· Bundle 扁平字段（壳内 ChStream 跳）· 账本条目。
+**Architecture:** 决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（Accepted，2026-12-02 修订版，D1~D9）；实施形态 = `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/design.md`；逐族/逐项裁决 = `docs/architecture/15-tlm-unit-architecture.md` §4。三个薄载体共用同一 `TxnBlock`：payload extension（外部 Packet 跳）· Bundle 扁平字段（壳内 ChStream 跳）· 账本条目。
 
 **Tech Stack:** C++17 · Catch2 v3.7.0 · TLM 2.0 stub（`tlm_extension<T>`）· CMake 显式源列举（`src/` 禁 GLOB，`test/` 例外）
 

@@ -2,7 +2,7 @@
 
 > **版本**: 0.3（2026-12-02 修订：P1 落地后对齐状态；0.2 = 身份收敛为一套 + Fragment 层级归属）
 > **日期**: 2026-12-02
-> **状态**: 🟡 **P1 已实施 / P2~P6 规划中**（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = change `cpptlm-tlm-unit-kernel`，活动期在 `openspec/changes/cpptlm-tlm-unit-kernel/`，归档后在 `openspec/changes/archive/`）
+> **状态**: 🟡 **P1 已实施 / P2~P6 规划中**（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = change `cpptlm-tlm-unit-kernel`（**已归档** → `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/`））
 > **定位**: 真源 1 的**演进方向**文档。**P1（事务身份收敛 + `TlmUnit` 边界 + 边界 codec）已实施**；**P2~P6（聚合 / `TxnBoundary` / 时间层 / 流水化叶子包壳 / 容器迁移）仍是目标形态** ⇒ 当前主体实现仍是 `02-transaction-architecture.md` + ChStream 叶子。逐 Phase 状态见 §7 表。
 > **关联**: `01-hybrid-architecture-v2.1.md`（分层）、`02-transaction-architecture.md`（交易处理现状）、`06-inter-module-network.md`（Bundle 基线）、`ADR-X.8`（分片标识）、`ADR-X.19`（Legacy 清理）
 

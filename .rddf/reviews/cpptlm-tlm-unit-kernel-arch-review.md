@@ -8,6 +8,8 @@
 - **日期**: 2026-12-03
 - **产物归属**: builder 收口时从 critic 输出誊写（审查者只读）
 
+
+> ⚠️ **归档注记（2026-12-03）**：本报告审稿时的 change 路径为 `openspec/changes/cpptlm-tlm-unit-kernel/`；该 change 已归档 ⇒ 现路径 = **`openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/`**。报告正文保留当时的路径措辞（历史记录不改写）。
 ---
 
 ## 〇 · 意图检查点处置

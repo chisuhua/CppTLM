@@ -5,7 +5,7 @@
 定义 **TlmUnit 事务层内核（Phase 1）** 的可执行契约：**唯一事务身份真源（全局 `TransactionTracker`）+ 唯一线上投影（POD `TxnBlock`）**、`TlmUnit` 边界的 fail-loud 语义（缺身份 / 回声不匹配 / 未知 handle）、账本三态水位、`Cache*Bundle` 身份字段映射与 Fragment 层级归属。
 
 **上游决策**：`docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（Accepted，2026-12-02 修订版；D1~D9）。
-**实施形态**：`openspec/changes/cpptlm-tlm-unit-kernel/design.md`。
+**实施形态**：`openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/design.md`。
 
 > **边界**：不改 `EventQueue` 排序语义（Phase 4）· 不改 `ADR-DGPU-08` §2.4 的 4 个冻结头 · 不实现聚合 / `TxnBoundary` / 时间层 tiebreak · 不动 RTL 拍字段名。
 > **豁免**：`PcieTlpBundle.trans_id`（32-bit，PCIe tag 语义独立）与 CEP 本地事务命名空间（`kEvictTxnBase` 等）**显式豁免**，不与全局 `handle` 合并。
