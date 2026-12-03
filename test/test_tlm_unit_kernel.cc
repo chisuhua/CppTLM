@@ -132,19 +132,16 @@ namespace {
         return run_cmd("git -C \"" + repo_root() + "\" " + args);
     }
 
-    /// 基线 commit（A-12/A-13）：环境变量优先；否则 merge-base(origin/main, HEAD)。
-    /// ⚠️ 若 merge-base == HEAD（change 已合入且 origin/main 前进）⇒ 退回**钉死的实施基线**，
-    ///    防止「提交后恒绿」。
+    /// 基线 commit（A-12/A-13）：**钉死**实施前基线（CEP seam 同范式）。
+    /// `git diff --name-only <base> -- <paths>` 的「must change」判据在 base 前移后会假红
+    /// （合入主干即红）⇒ 不用 merge-base，用钉死基线；TLM_UNIT_BASELINE_COMMIT 仅用于调试覆盖。
+    constexpr const char* kTlmUnitBaselineCommit = "3735f9fdb684d03a2c0720f8eb3f8f36aeed6b1f";
+
     std::string baseline_commit() {
         const char* env = std::getenv("TLM_UNIT_BASELINE_COMMIT");
         if (env != nullptr && *env != '\0')
             return trim(env);
-        const std::string merge_base = trim(git_cmd("merge-base origin/main HEAD"));
-        const std::string head = trim(git_cmd("rev-parse HEAD"));
-        if (merge_base == head) {
-            return "3735f9fdb684d03a2c0720f8eb3f8f36aeed6b1f";
-        }
-        return merge_base;
+        return kTlmUnitBaselineCommit;
     }
 
     std::set<std::string> git_changed_paths(const std::string& base,
@@ -452,9 +449,27 @@ TEST_CASE("A-18①: 零子单元 ⇒ on_tick 恰好一次", "[tlm_unit]") {
     REQUIRE(unit.onTickCalls() == 3); // ⛔ 不因空集合早退
 }
 
-TEST_CASE("A-18②: 嵌套 tick 深度沿用 SimModule::MAX_DEPTH", "[tlm_unit]") {
-    static_assert(TlmUnit::getMaxDepth() == 8, "TlmUnit 不新增无界递归");
+TEST_CASE("A-18②: 嵌套 tick 递归推进且装配深度上限由 SimModule 守护", "[tlm_unit]") {
+    // 装配期深度上限是 SimModule::MAX_DEPTH（instantiate 期守护）；tick() 本身不新增无界递归。
+    static_assert(TlmUnit::getMaxDepth() == 8, "装配期深度上限");
     REQUIRE(TlmUnit::getMaxDepth() == 8);
+
+    EventQueue eq;
+    CountingUnit root("root", &eq);
+    auto* mid = new CountingUnit("mid", &eq);
+    auto* leaf = new CountingUnit("leaf", &eq);
+    mid->addInternalInstance(leaf);
+    root.addInternalInstance(mid);
+
+    root.tick();
+    REQUIRE(root.onTickCalls() == 1);
+    REQUIRE(mid->onTickCalls() == 1);
+    REQUIRE(leaf->onTickCalls() == 1);
+
+    root.tick();
+    REQUIRE(root.onTickCalls() == 2);
+    REQUIRE(mid->onTickCalls() == 2);
+    REQUIRE(leaf->onTickCalls() == 2);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -848,7 +863,8 @@ TEST_CASE("A-16: 文档 P1 标记与 §10 交叉引用", "[tlm_unit][guard]") {
 
     const std::string txn_doc = read_repo_file("docs/architecture/02-transaction-architecture.md");
     REQUIRE_FALSE(txn_doc.empty());
-    REQUIRE(txn_doc.find("Phase 1 已实施") != std::string::npos);
+    // §10 必须交叉引用 Phase 1 且不作「全部已实施」的过强断言（生产未接线）
+    REQUIRE(txn_doc.find("Phase 1 契约层已实施") != std::string::npos);
     REQUIRE(txn_doc.find("TxnBlock") != std::string::npos);
 }
 

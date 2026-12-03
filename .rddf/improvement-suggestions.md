@@ -70,7 +70,7 @@
 ## 2026-12-01 · TLMModule Legacy 清理（1 份）
 
 > **来源**：用户计划 `.rddf/plans/20261201-tlm-module-legacy-cleanup.md` + 决策源 `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`（Proposed · oracle 1 轮 + critic 1 轮，0 BLOCKER）。
-> **性质**：`🟢 已起草` · 框架层清理（`include/core`）· 与 BlueModule change 独立、串行、零技术耦合。
+> **性质**：`🟢 已起草` · 框架层清理（`include/core`）· 与 `TlmUnit` 体系删除独立、目标承接、逐步清退（原 BlueModule 计划已作废）。
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|

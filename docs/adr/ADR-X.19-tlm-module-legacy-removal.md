@@ -11,7 +11,7 @@ Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic
 - **关联 change**: `backlog: cpptlm-tlm-module-legacy-cleanup`（待 planner 立项；立项后回填 AC 编号）
 - **AC 映射**: 本文件 Verification 章 V-1~V-10 为前瞻判据；立项后回填 change AC 编号
 - **审稿报告**: `.rddf/reviews/ADR-X.19.md`（oracle 1 轮 REJECT + critic 1 轮 APPROVE_WITH_CONDITIONS · 0 BLOCKER · findings 已逐条处置）
-- **序号说明**: `ADR-X.18` 已被 BlueModule 计划声明占用 ⇒ 本 ADR 取 `X.19`（两者未签发，不得同号）
+- **序号说明**: `ADR-X.18` 为已被取代的 BlueModule 计划保留（该计划未签发、已作废，见 `ADR-X.20` Status Update 2026-12-03）；本 ADR 取 `X.19`（避免重编号风险）
 
 ---
 
@@ -43,7 +43,7 @@ Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic
 
 - **`TransactionInfo` / `TransactionAction` 的去留**：`TransactionAction` 被 T12.7 直接依赖 ⇒ 保留；`TransactionInfo` 无使用者，按 D3 登记为「已知孤儿 API（保留）」，本 ADR 不删。
 - **`create_sub_transaction` 的生产宿主**：本 ADR 只保留契约与测试锚点（Fix1/Fix3），**不**为它新增生产调用者（`CacheTLM` 走 Bundle 路径，无 `Packet`）—— 该 API 因此与 `TransactionInfo` 同属「仅测试契约的孤儿 API」。
-- **Blueprint 子拓扑机制**：独立 change，零技术耦合（见 D5）。
+- **可复用子拓扑机制（原 BlueModule 计划）**：该计划已作废，目标由 `TlmUnit` 体系承接（见 D5）；本 ADR 不含其设计。
 
 ---
 
@@ -95,9 +95,9 @@ Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic
 
 ⇒ **不补断言，而删空壳**：给已删能力补断言等于为已移除的 Legacy 能力重新造实现。
 
-**D5 — 与 BlueModule change 的关系：独立、串行、零技术耦合。**
-`TLMModule` 是 `SimObject` 派生（Legacy 叶子基类），Blueprint 的新基类是 `SimModule` 派生（容器）—— 语义不同、注册表不同。合并会让回归面叠加、失败难二分。ADR 序号显式协调（X.18 归 BlueModule，本 ADR 取 X.19）。
-⚠️ **前提耦合的边界**：BlueModule 计划把「`TLMModule` 已存在」列为**排除 `TlmModule` 命名**的理由之一（`.rddf/plans/20261201-blueprint-module-unification.md:50`）。本 ADR 删除 `TLMModule` 后该**理由**消失，但 **不重开** BlueModule 的定名决策 —— 其改名理由（`TLMModule : SimObject` vs `BlueModule : SimModule` 的语义错配）独立于 `TLMModule` 是否存在。
+**D5 — 与 `TlmUnit` 体系（`ADR-X.20`）的关系：删除独立、目标承接、逐步清退。**
+`TLMModule` 是 `SimObject` 派生（Legacy 叶子基类），而 `TlmUnit`（`ADR-X.20`）是 `SimModule` 派生（容器/事务边界）—— 语义不同、注册表不同。本 ADR 的**删除动作**独立于 `TlmUnit` 的落地进度（可独立 revert），两者**串行推进**以免回归面叠加。
+⚠️ **目标承接关系（2026-12-03 修订）**：原 BlueModule 计划（`ADR-X.18`，未签发）**已作废**；可复用子拓扑的目标由 `TlmUnit` 体系承接（`ADR-X.20` D8 / 真源 `15-tlm-unit-architecture.md` §3.3）。因此本 ADR 删除 `TLMModule` 后，**不再有 BlueModule 承载容器语义**；后续业务拓扑一律基于 `TlmUnit` 子类。**本 ADR 不改变**其 D1~D4 的删除结论，也不重开 ADR 序号决策。
 
 ---
 
@@ -166,7 +166,7 @@ Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic
 - **取代/修正**：`ADR-X.7`（决策 1 的**载体**选择 —— 钩子 API `onTransactionStart/Hop/End` **整体删除、零使用者、不重建**）；`ADR-X.8`（§2 三能力逐项定性：**可识别分片 → 保留**（标识字段）、**重组 → 移除**（`FragmentBuffer` / `processWithFragmentation` / `onFragmentGroupComplete`）、**追踪 → 仅保留 API 骨架**（`TransactionTracker` 在 `src/` 零调用、细粒度分支未实现）；§3 的**标识字段与分片谓词**仍有效（⚠️ `get_group_key()` 的重组分组用途随载体归零，按 D3 孤儿同口径登记）；RTL 侧「简单透传、不感知交易」原则仍有效；生产侧由 **Bundle 字段承载标识**、`FragmentMapper` 做 **Packet↔Beat 转写**；⚠️ **本仓无「事务分片」统一重组器**（`NICTLM::reassemble` 是 flit 层另一语义），不得表述为「生产侧仍有事务分片重组实现」）
 - **引用**：`ADR-X.6`（子 TID 计数器登记）；`ADR-X.1`（TID 空间）；`ADR-X.3`（reset 策略中的 `TLMModule::do_reset` 示例）
 - **真源**：`docs/architecture/02-transaction-architecture.md`
-- **相邻 change**：`cpptlm-blueprint-module-unification`（独立、串行、零技术耦合）
+- **相邻 change**：`cpptlm-tlm-unit-kernel`（`ADR-X.20`，`TlmUnit` 体系；本 ADR 的删除动作与其串行推进、目标承接见 D5）
 
 ## Status Update
 
@@ -174,3 +174,5 @@ Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic
 - **2026-12-01 · 真源 02 口径收窄**：§6.3 新增「分片元数据的真实通路」背景段并修正两条绝对断言 —— ① 重组限定为「**事务分片（`parent_id`/`fragment_id` 语义）**」；`NICTLM::reassemble`（flit 层）属另一层，不并入；② 框架层追踪改为「**骨架、`src/` 未接线**」（`TransactionTracker` 零生产调用，`record_hop` 不读 `enable_fine_grained_`）。§8 表格行同步。
 - 本 ADR 为 Proposed；实施 change 立项后由 planner 回填 AC 编号。
 - **2026-12-01 · 与 `ADR-X.20` 的口径对齐**：`ADR-X.20` D6 引入框架层 `TxnBoundary` 做**机械拆分/重组**（新设计，非复活 `FragmentBuffer`）。本条「本仓无事务分片统一重组器」应读作「**当前**不存在」；`ADR-X.20` 是**未来**机制，不改变本 ADR D1/D3 的删除结论。
+- **2026-12-03 · D5 改写：BlueModule 计划作废，目标由 `TlmUnit` 承接（D5 表述变更，D1~D4 决策不变）**：原 BlueModule 计划（`ADR-X.18`，未签发）已作废（`ADR-X.20` Status Update 2026-12-03），可复用子拓扑目标由 `TlmUnit` 体系承接。D5 标题与正文由「与 BlueModule change 的关系：独立、串行、零技术耦合」改为「与 `TlmUnit` 体系的关系：删除独立、目标承接、逐步清退」；删除范围（D1~D4）、Verification 判据均未变更。相邻 change 引用同步更新为 `cpptlm-tlm-unit-kernel`。
+  - ⚠️ **清退时序**：`TLMModule` 的删除动作可在 `TlmUnit` P1 契约层落地后**独立执行**（无需等 P5/P6 生产接线），但**新增业务代码不得**在两者并存的窗口期新增 `TLMModule` 派生（真源 `15-tlm-unit-architecture.md` §7 实施路径纪律）。

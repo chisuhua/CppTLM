@@ -21,7 +21,7 @@
 
 - **WHEN** 对 `TxnBlock` 做编译期检查
 - **THEN** `std::is_trivially_copyable_v<TxnBlock>` SHALL 为真，`std::is_standard_layout_v<TxnBlock>` SHALL 为真
-- **AND** `TxnBlock{}` SHALL 全 0，且 `sibling_total` SHALL 默认 1
+- **AND** `TxnBlock{}` SHALL 全 0（`sibling_total == 0` 为哨兵/非法；真实事务由 ingress/父显式置 `sibling_total >= 1`，与 ADR-X.20 V-21 一致）
 - **AND** 仓内 SHALL **不存在** `TxnIdExt` / `ProtoMetaExt` / `TxnRole`（`grep` 无命中）
 - **AND** 仓内事务身份 extension SHALL **只有一个**（`TxnBlockExt`）
 

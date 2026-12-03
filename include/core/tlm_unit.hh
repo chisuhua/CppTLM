@@ -20,8 +20,6 @@
 #include <memory>
 #include <string>
 
-class ChStreamModuleBase;
-
 /// 事务边界单元（外部 Packet 端口 + 内部 Bundle 实现）
 class TlmUnit : public SimModule {
 public:

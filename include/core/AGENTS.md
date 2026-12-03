@@ -33,7 +33,12 @@ SimObject (基类 — 所有仿真模块)
 | `packet_pool.hh` | — | 对象池 |
 | `error_category.hh` | — | 错误分类 |
 | `cmd.hh` | — | 仿真命令 |
-| `tlm_module.hh` | — | TLM 模块基类 |
+| `tlm_module.hh` | — | TLM 模块基类（Legacy；`ADR-X.19` 规划清退，见 `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`） |
+| `txn_block.hh` | — | `TxnBlock` 唯一事务身份投影（POD，`ADR-X.20` D2/D4） |
+| `tlm_unit.hh` | — | `TlmUnit : SimModule` 事务边界基类（`on_tick()`；`ADR-X.20` D1） |
+| `tlm_unit_codec.hh` | — | 边界 codec（Packet payload ↔ Bundle，`ADR-X.20` D2/D9）；**唯一 core→bundles 依赖点** |
+| `tlm_unit_error.hh` | — | `TlmUnitBoundaryError` 边界异常 |
+| `payload_type_registry.hh` | — | payload `type_id` 注册表（单一定义单元） |
 
 ## 约定
 
@@ -81,7 +86,17 @@ SimObject (基类 — 所有仿真模块)
 core/packet.hh
   ├─ core/error_category.hh
   ├─ ext/transaction_context_ext.hh  → tlm/tlm_stub.hh
-  └─ ext/error_context_ext.hh       → tlm/tlm_stub.hh
+  ├─ ext/error_context_ext.hh       → tlm/tlm_stub.hh
+  └─ framework/transaction_tracker.hh  → 账本 hop_log（ADR-X.20 D2/D3）
 ```
 
 **结论**：`core/ext/` 和 `ext/` 是 TLM 扩展桥接层，是架构的有意例外，不是分层违规。任何新增文件若需直接依赖 `tlm/` 层，应优先放在 `ext/`，仅在 `core/ext/` 的适配器需要时才放入 `core/ext/`。
+
+### core→framework/bundles 例外边（ADR-X.20 登记）
+
+`core/txn_block.hh` 自述「不依赖 bundles/ 与 tlm/」仍成立；但 `TlmUnit` 边界 codec 必须做 Packet payload ↔ Bundle 转换，因此以下两条边是**已登记的例外**（不扩为一般规则）：
+
+- `core/packet.hh` → `framework/transaction_tracker.hh`（身份 helper 的 `record_hop`）
+- `core/tlm_unit_codec.hh` → `bundles/*_bundles_tlm.hh` + `framework/`
+
+⚠️ 新增 core 文件仍按上一条原则优先落 `ext/`；只有边界 codec 这类「core 层定义的转换契约」才允许直接引 bundles，且必须在此登记。

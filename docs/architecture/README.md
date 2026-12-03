@@ -51,7 +51,7 @@
 | [11-coherence-domain-readiness.md](./11-coherence-domain-readiness.md) | 🟡 早期 readiness 评估 | 一致性域准备状态 (ARCH-011, 与 06-bis v0.3 实施蓝图范围正交, 2026-10-19 加 cross-ref) |
 | [12-topology-gap-analysis.md](./12-topology-gap-analysis.md) | ✅ v1.1 已批准 | 拓扑差距分析 (审查修正版) |
 | [13-dashboard-integration.md](./13-dashboard-integration.md) | ✅ v2.0 已批准 | Dashboard 集成 (FastAPI + RunContext + Monaco Editor) |
-| [15-tlm-unit-architecture.md](./15-tlm-unit-architecture.md) | 🟡 v0.1 规划中 | TlmUnit 事务层内核（Packet 边界 + 单元内事务账本 + 分层时序；决策源 `ADR-X.20`，Draft） |
+| [15-tlm-unit-architecture.md](./15-tlm-unit-architecture.md) | 🟡 v0.4（P1 契约层已实施 / 生产未接线） | TlmUnit 事务层内核（Packet 边界 + 单元内事务账本 + 分层时序；决策源 `ADR-X.20`，Accepted） |
 | [16-tlm-unit-subtopology-system-design.md](./16-tlm-unit-subtopology-system-design.md) | 🟡 v0.2 设计目标（未实施） | 基于 TlmUnit 的业务系统拓扑构建：双端口平面 + 可复用子拓扑蓝图契约 + 实例级端口数 + Packet 装配；承接已作废的 BlueModule 计划 |
 | ~~14-sm-operand-supply-design-target.md~~ | ➡️ **已迁 ArchForge** | **SM 操作数供给下一代架构设计目标（OSF：MCOS / ERW / WABR / SOP）** — 2026-10-27 迁至【ArchForge 仓】`docs/architecture/33-sm-operand-supply-design-target.md`（🟡 设计目标声明，非现状真相，**未经 Oracle/ADR 评审**）；配套证据【ArchForge 仓】`docs/research/SM/CudaCore/`（SYNTHESIS + 8 篇解析）。**本仓不再保留副本**（silicon 侧真源在 ArchForge；真源 1 只描述 CppTLM 现状） |
 

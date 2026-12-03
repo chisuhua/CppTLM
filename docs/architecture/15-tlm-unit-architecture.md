@@ -1,19 +1,23 @@
 # CppTLM TlmUnit 事务层架构
 
-> **版本**: 0.3（2026-12-02 修订：P1 落地后对齐状态；0.2 = 身份收敛为一套 + Fragment 层级归属）
-> **日期**: 2026-12-02
-> **状态**: 🟡 **P1 已实施 / P2~P6 规划中**（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = change `cpptlm-tlm-unit-kernel`（**已归档** → `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/`））
-> **定位**: 真源 1 的**演进方向**文档。**P1（事务身份收敛 + `TlmUnit` 边界 + 边界 codec）已实施**；**P2~P6（聚合 / `TxnBoundary` / 时间层 / 流水化叶子包壳 / 容器迁移）仍是目标形态** ⇒ 当前主体实现仍是 `02-transaction-architecture.md` + ChStream 叶子。逐 Phase 状态见 §7 表。
-> **关联**: `01-hybrid-architecture-v2.1.md`（分层）、`02-transaction-architecture.md`（交易处理现状）、`06-inter-module-network.md`（Bundle 基线）、`ADR-X.8`（分片标识）、`ADR-X.19`（Legacy 清理）
+> **版本**: 0.4（2026-12-03 修订：明确 TlmUnit 为可复用子拓扑单位；ChStream Bundle 接口经 TlmUnit 对外；Bundle/Packet 隔离契约；实施路径细化）
+> **日期**: 2026-12-03
+> **状态**: 🟡 **P1 契约层已实施（生产未接线）/ P2~P6 规划中**（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = change `cpptlm-tlm-unit-kernel`，**已归档** → `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/`）
+> **定位**: 真源 1 的**演进方向**文档。**P1（事务身份收敛 + `TlmUnit` 边界 + 边界 codec）已落地为契约/基类/codec**；**生产装配、聚合、`TxnBoundary`、时间层、流水化叶子包壳、容器迁移仍属 P2~P6 目标形态** ⇒ 当前主体实现仍是 `02-transaction-architecture.md` + ChStream 叶子。逐 Phase 状态见 §7 表。
+> **关联**: `01-hybrid-architecture-v2.1.md`（分层）、`02-transaction-architecture.md`（交易处理现状）、`06-inter-module-network.md`（Bundle 基线）、`ADR-X.8`（分片标识）、`ADR-X.19`（Legacy 清理 / TLMModule 退役）
 
 ---
 
 ## 1. 目标与边界
 
-把「单元」统一为一个**事务边界**：
+把「单元」统一为一个**事务边界**，并把 `TlmUnit` 定位为**可复用子拓扑的单位**：
 
-- `TlmUnit` 既是**容器**（递归子 TlmUnit / ChStream 叶子），也是**节点**（作为叶子参与拓扑）。
-- **外部只暴露 Packet 端口**；Bundle 是 `TlmUnit` 的内部实现，不出边界。
+- `TlmUnit` 既是**容器**（递归子 `TlmUnit` / `ChStreamModuleBase` 叶子），也是**节点**（作为叶子参与拓扑）。
+- **后续所有业务设计都基于 `TlmUnit` 子类的拓扑构成**；可复用子拓扑通过 `TlmUnit` 子类表达与复用。
+- `TlmUnit` 的业务子类可以通过**包含子 `TlmUnit` 成员**和 **`ChStreamModuleBase` 成员**来实现业务功能。
+- **Bundle 不出 `TlmUnit` 边界**：`ChStreamModuleBase` 的业务子类提供的、可传输 Bundle 类型的 Stream 接口，**必须经 `TlmUnit` 才能和外部对接**（外部只暴露 Packet 端口）。
+- `TlmUnit` **隔离 Packet payload 与 Bundle**：Bundle↔payload 的编解码、`type_id`/`len`/`flags` 等元数据、事务身份字段只在 `TlmUnit` 边界 codec 处理。
+- `TlmUnit` 层要保证**完整的事务信息**，包括转换成 Bundle、并从 Bundle 转换回来；`TxnBlock`（含 `handle`/`parent`/`sibling_*`/`completion`/`type_id`/`len`/`flags`）**不得丢失或被静默改写**。
 - 框架提供**能力**（父/子事务记账、拆分聚合、分片重组）；**是否使用、如何拆分由单元内部逻辑决定**（如 Cache 的 Hit/Miss/Hom 路径）。
 - 全局时间由**同一装配树内的** `EventQueue` 推进；ChStream 只做局部时序。
 - **事务身份只有一套**：唯一真源（全局 `TransactionTracker`）+ 唯一线上投影（`TxnBlock`）。
@@ -65,15 +69,27 @@ protected:
 };
 ```
 
-### 3.2 叶子的定义
+### 3.2 叶子的定义与对外交付
 
-`TlmUnit : SimModule` 与 `ChStreamModuleBase : SimObject` 是**兄弟**（非虚菱形）⇒ 叶子**不是**「同时继承两者」，而是：
+`TlmUnit : SimModule` 与 `ChStreamModuleBase : SimObject` 是**兄弟**（非虚菱形）⇒ 业务子类**不是**「同时继承两者」，而是通过**组合**实现：
 
-| 叶子形态 | 结构 | 适用 |
+| 业务子类形态 | 结构 | 适用 |
 |---|---|---|
-| **A. 壳包 ChStream** | `TlmUnit` 内部组合一个 `ChStreamModuleBase` 叶子；Bundle 只到壳内 | 现有 TLM 叶子（Cache/NIC/…） |
-| **B. Packet 直连** | `TlmUnit` 自身实现 Packet 端口，无内部 ChStream | 纯事务单元、测试桩 |
-| **C. 纯壳** | 仅 `internal_factory`，无端口 | 容器 |
+| **A. 壳包 ChStream** | `TlmUnit` 子类**内部包含**一个 `ChStreamModuleBase` 子类成员；Bundle 只到壳内，壳做 Packet↔Bundle 编解码与 `TxnBlock` 保护 | 现有 TLM 叶子（Cache/NIC/…）迁移后形态 |
+| **B. Packet 直连** | `TlmUnit` 子类**自身实现 Packet 端口**，可内部再包含子 `TlmUnit` / ChStream 叶子 | 纯事务单元、测试桩、聚合器 |
+| **C. 纯壳/容器** | `TlmUnit` 子类**仅 `internal_factory` + 子 TlmUnit 组合**，无端口 | 容器级可复用子拓扑 |
+
+**硬约束**：`ChStreamModuleBase` 的业务子类提供的可传输 Bundle 类型的 Stream 接口，**不得**直接暴露给 `TlmUnit` 外部；对外一律经 `TlmUnit` 的 Packet 端口。这样可保证事务身份（`TxnBlock`）与 payload/Bundle 边界的单一归属。
+
+---
+
+### 3.3 可复用子拓扑单位
+
+`TlmUnit` 是**可复用子拓扑的单位**。由 `TlmUnit` 体系承接「可复用子拓扑」目标（详见 ADR-X.20 D8 与 Status Update）。可复用单元的复用通过以下方式表达（均属于 `TlmUnit` 子类设计）：
+
+- 通过 `internal_factory` 递归装配子 `TlmUnit` / `ChStreamModuleBase` 叶子；
+- 通过配置驱动实例化（参数下发到子单元），具体 JSON 装配契约以后续 P5/P6 的迁移设计为准；
+- 实例级端口数/复制策略等**仍属开放项**（见 §8）。
 
 ---
 
@@ -162,7 +178,7 @@ struct TxnBlock {
 | 模式 | 适用 | 缺 `TxnBlock` 入站时 | 对「唯一载体」判据 |
 |---|---|---|---|
 | `strict` | `TlmUnit↔TlmUnit` | **fail-loud**（V-3a） | 受约束 |
-| `ingress` | 系统入口 / 尚未改造的 legacy 叶子 | **自动分配 handle** + 打 `flags` 标记 | **豁免**（V-14） |
+| `ingress` | 系统入口 / 尚未改造的 legacy 叶子 | **自动分配 handle**；`flags` 在 Phase 1 **恒 0**（`flags != 0` ⇒ fail-loud），ingress 身份由「模式 + 白名单」表达 | **豁免**（V-14） |
 
 ### 4.3 关联不变式（保证不断链）
 
@@ -295,17 +311,22 @@ struct TxnBlock {
 
 ---
 
-## 7. 迁移阶段
+## 7. 迁移阶段与实施路径
 
-| 阶段 | 内容 | 独立可回滚 |
-|---|---|---|
-| P0 | 本 ADR + 本文档 | ✅ |
-| P1 | `TlmUnit` 容器 + Packet-only 边界 + 两种叶子（change `cpptlm-tlm-unit-kernel` · 2026-12-02 已实施） | ✅ |
-| P2 | 事务账本 + 拆分/聚合（含 error/超时/嵌套） | ✅ |
-| P3 | 分片（记账 + `TxnBoundary` + 语义拆分） | ✅ |
-| P4 | 时间层 tiebreak + 泄漏修复 + 单钟断言 | ✅ |
-| P5 | 试点迁移（NICTLM 先包装后内部） | ✅ |
-| P6 | 容器迁移（ComputeCluster / CepMeshInterconnect）；仅放开 `pcie_endpoint_ip.hh`（其余冻结头不动） | 需治理流程 |
+| 阶段 | 内容 | 状态 | 独立可回滚 | 验收要点 |
+|---|---|---|:---:|---|
+| P0 | 本 ADR + 本文档 | ✅ 已完成 | ✅ | ADR Accepted，真源 15 存在 |
+| P1 | `TlmUnit` 容器 + Packet-only 边界 + 两种叶子 + `TxnBlock`/`TransactionTracker` + 边界 codec（change `cpptlm-tlm-unit-kernel` · 2026-12-02） | ✅ **契约层已实施 / 生产未接线** | ✅ | `[tlm_unit]` 绿；零 `ModuleFactory` 注册；无生产装配；冻结头零 diff |
+| P2 | 事务账本全闭环 + 拆分/聚合（含 error/超时/嵌套）+ `remove()`/完成语义落地 | ⏸ 规划中 | ✅ | 账本有界、迟到响应不误判、聚合 fail-loud 可证伪 |
+| P3 | 分片（记账 + `TxnBoundary` + 语义拆分）+ 其他 Bundle 族逐族裁决 | ⏸ 规划中 | ✅ | `sibling_*` 语义与拍层分离；逐族不静默保留 |
+| P4 | 时间层 tiebreak + 泄漏修复 + 单钟断言 | ⏸ 规划中 | ✅ | 同配置事件序列 hash 稳定；无 `Event` 泄漏 |
+| P5 | 试点迁移：**业务叶子先被 `TlmUnit` 壳包住**（NICTLM 等）；ChStream Bundle 接口经壳对外；旧直连路径下线 | ⏸ 规划中 | ✅ | 对外仅 Packet；Bundle 不越壳；事务信息 round-trip 不丢失 |
+| P6 | 容器迁移（ComputeCluster / CepMeshInterconnect 等）+ 可复用子拓扑蓝图化（承接 R2/R3/R4/R7）+ `TLMModule` 等 Legacy 基类生产路径清零；仅放开 `pcie_endpoint_ip.hh`（其余冻结头不动） | ⏸ 规划中 | 需治理流程 | 新业务拓扑均为 `TlmUnit` 子类；无 `TLMModule` 等 Legacy 派生 |
+
+**实施路径纪律**：
+- `TlmUnit` **P1 契约已落地但生产未接线** ⇒ 新代码**不得**直接新增 `TLMModule` 派生；既有 `TLMModule` 只在 P6 前按 ADR-X.19 计划逐步清退。
+- 任何 P5/P6 的壳化改造必须同时满足：Bundle 只在 `TlmUnit` 内部可见；外部接口只暴露 Packet；`TxnBlock` round-trip 有测试守卫。
+- `PcieTlpBundle` 等显式豁免路径不承载全局 handle（V-24），迁移时不得误统一。
 
 ---
 
@@ -318,9 +339,12 @@ struct TxnBlock {
 - **CEP `ProtocolBridge`**：Packet 边界与协议桥职责需划清（可能绕过桥）。
 - **冻结面**：本 ADR 只放开 `pcie_endpoint_ip.hh`（不在 `ADR-DGPU-08` §2.4 的 4 头冻结集内）；`pcie_display_device.hh` / `pcie_bundles_tlm.hh` 的放开需先给 ADR-DGPU-08 追加 Status Update，属独立治理决策。两条通道（CEP manifest / Catch2 向量）不能混。
 - **`fragment_id/total` 已从 TLM Bundle 退役**（ADR-X.20 D9）⇒ 事务级分片字段在 `TxnBlock`（`sibling_index`/`sibling_total`，`uint8_t` ⇒ >255 回绕，宽化需兼容性说明）；RTL 侧拍字段改名 = 独立 change。
-- **开放项 · Packet 端口 JSON 装配**：现有 `connections[]` 是 ChStream/PortPair 语义；Packet 端口如何装配未定（PoC 可手工接线规避）。
-- **开放项 · 实例级端口数（BlueModule R7）**：本 ADR 未覆盖，登记 backlog。
+- **开放项 · Packet 端口装配**：现有 `connections[]` + `ModuleFactory` Step 5/6 + `PortPair` + `MasterPort`/`SlavePort` **已是 Packet 装配路径**（`SimplePort::send` 同步投递 `Packet*`）。真实缺口 = ① Step 6 端点缺失是 `WARN + continue`（静默容错）；② `delay_cycles` 不参与调度（latency 仅被可视化消费）；③ 无 `TxnBlock`/`payload_type` 边界语义。设计方案见 `16-tlm-unit-subtopology-system-design.md` §3.2/§3.5。
+- **开放项 · 可复用子拓扑蓝图化（承接 BlueModule R2/R3/R4/R7）**：BlueModule 计划已作废；R2/R3/R4/R7 由 `TlmUnit` 体系承接，作为 **P6 backlog** —— 需在 P6 设计中明确：`TlmUnit` 子类如何声明可复用蓝图、如何实例复制、实例级端口数如何表达、与 `JsonIncluder` 的边界。**在该设计落地前，不得新增 BlueModule 命名或并行容器基类。**
 - **开放项 · 相位循环**：`DELIVER→TICK→COMMIT` 作为长期备选，未在本 ADR 裁决。
+- **开放项 · TLMModule 等 Legacy 基类清退**：`ADR-X.19` 已裁决移除 `TLMModule`；生产侧清零与测试锚点迁移按 P6 路径推进，期间不得新增 `TLMModule` 派生。其余 Legacy 模块以「TlmUnit 承接能力 → 旧路径下线」同口径清退，逐项按独立 change 立项，不并入本架构。
+- **开放项 · `Packet::stream_id` 语义真空**：身份职责退役后 `set_transaction_id` 不再同步 `stream_id`，当前生产代码无写入者 ⇒ §4.6 第 6 行「可保留为链路序号语义」**尚无实现**。在定义链路序号语义或删除该字段前，任何按 `stream_id` 关联的代码会静默拿到 0；当前无生产调用点，影响面为零，登记待决。
+- **已知不一致 · `sibling_total == 0` 的兜底口径**：`tlm_module.hh::handle_fragment_reassembly` 用 `block.sibling_total`（可为 0 哨兵）填 `fragment_total`，而 `rtl/fragment_mapper.hh` 对 0 静默改 1 ⇒ 同一语义两处兜底。两者均属待清退/待重写的 Legacy 路径（`ADR-X.19` / D9），随 `TlmUnit` P2/P3 落地统一为「0 ⇒ fail-loud」，不在本次文档修订内改代码。
 
 ---
 
@@ -328,6 +352,7 @@ struct TxnBlock {
 
 | 文档 | 关系 |
 |---|---|
+| `16-tlm-unit-subtopology-system-design.md` | 基于 TlmUnit 的业务系统拓扑构建（双端口平面 / 可复用子拓扑 / Packet 装配硬化；设计目标） |
 | `02-transaction-architecture.md` | 当前交易处理实现（本文件所替代的当前实现） |
 | `06-inter-module-network.md` | Bundle 与网络基线 |
 | `ADR-X.20` | 本架构的决策记录（**Accepted**，2026-12-02 修订版） |

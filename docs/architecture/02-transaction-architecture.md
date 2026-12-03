@@ -536,16 +536,16 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 
 ---
 
-## 10. 演进方向：TlmUnit 事务层内核（Phase 1 已实施）
+## 10. 演进方向：TlmUnit 事务层内核（Phase 1 契约层已实施 / 生产未接线）
 
-> ✅ **Phase 1 已实施**（change `cpptlm-tlm-unit-kernel`，2026-12-02）：`TlmUnit` 基类 + 唯一线上投影 `TxnBlock`（`include/core/txn_block.hh`）+ 唯一真源 `TransactionTracker`（`include/framework/transaction_tracker.hh`）+ 边界 codec（`include/core/tlm_unit_codec.hh`）；`TransactionContextExt`/`TransactionInfo` 的**身份职责已退役**，`Cache*Bundle` 身份字段按 `TxnBlock` 映射表改版。P2~P6（聚合/`TxnBoundary`/时间层/试点迁移/容器迁移）仍为规划。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（**Accepted**，2026-12-02 修订版）；详细架构 = `15-tlm-unit-architecture.md`。
+> ✅ **Phase 1 契约层已实施 / 生产未接线**（change `cpptlm-tlm-unit-kernel`，2026-12-02）：`TlmUnit` 基类 + 唯一线上投影 `TxnBlock`（`include/core/txn_block.hh`）+ 唯一真源 `TransactionTracker`（`include/framework/transaction_tracker.hh`）+ 边界 codec（`include/core/tlm_unit_codec.hh`）已落地；**尚未注册 ModuleFactory、尚无生产装配**，codec/账本主要由测试覆盖。`TransactionContextExt`/`TransactionInfo` 的**身份职责已退役**，`Cache*Bundle` 身份字段按 `TxnBlock` 映射表改版。P2~P6（聚合/`TxnBoundary`/时间层/试点迁移/容器迁移）仍为规划。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（**Accepted**，2026-12-02 修订版）；详细架构 = `15-tlm-unit-architecture.md`。
 
 当前实现有两个边界事实会限制交易语义：
 
 - **ChStream 边界双向丢事务元数据**：出向 `OutputStreamAdapter::send` 新建 Packet、只序列化 Bundle，不携带 `TransactionContextExt`（`include/framework/stream_adapter.hh:136-162`）；入向 `ChStreamTargetPort::recvReq` 处理完立即回收 Packet（`include/core/chstream_port.hh:67-73`）。
 - **时间层无确定性基础**：`EventQueue` 只按 `fire_time` 排序且不回收 `Event`（`include/core/event_queue.hh:37-57`）；`DGpuBoard` 与 `main.cpp` 各持一个 `EventQueue`。
 
-此外，当前实现存在**多套并行的事务身份载体**（`TransactionContextExt` / `TransactionInfo` / `TransactionTracker` / 6 族 Bundle 字段 / `Packet::stream_id`），且**同一组 4 个字段被复制到 3 个结构** ⇒ 规划中的 `TlmUnit` 将其**收敛为「唯一真源 + 唯一线上投影」**（全局 `TransactionTracker` + POD `TxnBlock`），详见 `15-tlm-unit-architecture.md` §4。
+此外，当前实现曾存在**多套并行的事务身份载体**（`TransactionContextExt` / `TransactionInfo` / `TransactionTracker` / 6 族 Bundle 字段 / `Packet::stream_id`），且**同一组 4 个字段被复制到 3 个结构** ⇒ `TlmUnit` 已将其**收敛为「唯一真源 + 唯一线上投影」**（全局 `TransactionTracker` + POD `TxnBlock`，Phase 1 契约层），详见 `15-tlm-unit-architecture.md` §4。
 
 > ⚠️ 初版草案中的两个分立身份/载荷 extension **已退役**（D2/D4 合并为唯一 `TxnBlock`，从未落盘）。
 
@@ -555,4 +555,4 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 
 **版本**: v1.1（§10 演进方向 2026-12-02 追加）  
 **创建日期**: 2026-04-09  
-**状态**: 📋 待确认（§10 的 **Phase 1 已实施**；P2~P6 为规划中）
+**状态**: 📋 待确认（§10 的 **Phase 1 契约层已实施 / 生产未接线**；P2~P6 为规划中）

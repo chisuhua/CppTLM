@@ -74,8 +74,8 @@ created: 2026-12-01
 
 #### B-7 · ADR 序号与相邻 change
 
-- `ADR-X.18` 已被 BlueModule 计划声明占用 ⇒ 本 change 用 `ADR-X.19`（两者均未签发，不得同号）。
-- 与 BlueModule change **独立、串行、零技术耦合**；本 change 不重开 BlueModule 的定名决策。
+- `ADR-X.18` 为已作废的 BlueModule 计划保留（未签发）⇒ 本 change 用 `ADR-X.19`（不重编号）。
+- 与 `TlmUnit` 体系（`ADR-X.20`）**删除独立、目标承接、逐步清退**；原 BlueModule 计划已作废，本 change 不重开其定名决策。
 
 ## 范围
 
@@ -92,7 +92,7 @@ created: 2026-12-01
 
 - `TransactionInfo` / `TransactionAction` 删除（ADR-X.7 契约；`TransactionAction` 被 T12.7 依赖）
 - 为 `create_sub_transaction` 新增生产调用者（CacheTLM 走 Bundle，无 `Packet`）
-- BlueModule 子拓扑 change（独立、串行、零技术耦合）
+- 可复用子拓扑蓝图化（原 BlueModule 计划已作废，由 `TlmUnit` 体系承接；不属本 change）
 - 真源 02 的其余历史漂移（`RTLModule` / Legacy V2 类名）与 `docs/architecture/03/04/11` 的同类样例 —— ADR 已登记为范围外残留
 
 ## Why

@@ -18,7 +18,6 @@
 #ifndef FRAMEWORK_TRANSACTION_TRACKER_HH
 #define FRAMEWORK_TRANSACTION_TRACKER_HH
 
-#include "core/txn_block.hh"
 #include <algorithm>
 #include <atomic>
 #include <cstdint>
@@ -29,20 +28,21 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "core/txn_block.hh"
 
 /// 账本条目（唯一真源的记录形态；身份收在 `TxnBlock`，不再有独立 id 字段）
 struct TxnRecord {
     tlm_unit::TxnBlock id{};
     std::string source_module;
-    std::string type;  // "READ" / "WRITE" / "ATOMIC"
+    std::string type; // "READ" / "WRITE" / "ATOMIC"
     uint64_t create_timestamp = 0;
     uint64_t complete_timestamp = 0;
-    std::vector<std::pair<std::string, uint64_t>> hop_log;  // (module, latency)
+    std::vector<std::pair<std::string, uint64_t>> hop_log; // (module, latency)
     bool is_complete = false;
 
     // 父子关系 / 聚合预留（Phase 2 才消费语义）
     std::vector<uint64_t> child_transactions;
-    uint64_t arrived_mask = 0;  ///< 定宽 64 位（sibling_total > 64 ⇒ fail-loud）
+    uint64_t arrived_mask = 0; ///< 定宽 64 位（sibling_total > 64 ⇒ fail-loud）
     uint64_t deadline = 0;
     bool cancelled = false;
 };
@@ -82,7 +82,8 @@ public:
             throw std::runtime_error("TransactionTracker: handle 空间耗尽（上界 2^62-1，不回绕）");
         }
         const uint64_t handle = next_handle_++;
-        if (next_issued_ < next_handle_) next_issued_ = next_handle_;
+        if (next_issued_ < next_handle_)
+            next_issued_ = next_handle_;
         return handle;
     }
 
@@ -104,15 +105,16 @@ public:
         } else {
             // 首次登记后的重复 upsert 只允许刷新拓扑字段，不改 handle
             tlm_unit::TxnBlock& stored = it->second.id;
-            stored.parent        = block.parent;
+            stored.parent = block.parent;
             stored.sibling_index = block.sibling_index;
             stored.sibling_total = block.sibling_total;
-            stored.completion    = block.completion;
-            stored.type_id       = block.type_id;
-            stored.len           = block.len;
-            stored.flags         = block.flags;
+            stored.completion = block.completion;
+            stored.type_id = block.type_id;
+            stored.len = block.len;
+            stored.flags = block.flags;
         }
-        if (next_issued_ <= block.handle) next_issued_ = block.handle + 1;
+        if (next_issued_ <= block.handle)
+            next_issued_ = block.handle + 1;
         initialized_ = true;
     }
 
@@ -123,11 +125,11 @@ public:
     }
 
     /// 只读访问（**锁内**调用回调；回调不得回调 tracker）
-    template <typename Fn>
-    bool with_record(uint64_t handle, Fn&& fn) const {
+    template <typename Fn> bool with_record(uint64_t handle, Fn&& fn) const {
         std::lock_guard<std::mutex> lock(mu_);
         auto it = transactions_.find(handle);
-        if (it == transactions_.end()) return false;
+        if (it == transactions_.end())
+            return false;
         fn(static_cast<const TxnRecord&>(it->second));
         return true;
     }
@@ -136,7 +138,8 @@ public:
     std::optional<TxnRecord> record(uint64_t handle) const {
         std::lock_guard<std::mutex> lock(mu_);
         auto it = transactions_.find(handle);
-        if (it == transactions_.end()) return std::nullopt;
+        if (it == transactions_.end())
+            return std::nullopt;
         return it->second;
     }
 
@@ -144,7 +147,8 @@ public:
     void remove(uint64_t handle) {
         std::lock_guard<std::mutex> lock(mu_);
         auto it = transactions_.find(handle);
-        if (it == transactions_.end()) return;
+        if (it == transactions_.end())
+            return;
         const uint64_t parent = it->second.id.parent;
         transactions_.erase(it);
         parent_child_map_.erase(handle);
@@ -190,7 +194,8 @@ public:
         (void)event;
         std::lock_guard<std::mutex> lock(mu_);
         auto it = transactions_.find(handle);
-        if (it == transactions_.end()) return;
+        if (it == transactions_.end())
+            return;
         it->second.hop_log.emplace_back(module, latency);
     }
 
@@ -198,10 +203,12 @@ public:
     void complete_transaction(uint64_t handle) {
         std::lock_guard<std::mutex> lock(mu_);
         auto it = transactions_.find(handle);
-        if (it == transactions_.end()) return;
+        if (it == transactions_.end())
+            return;
         it->second.is_complete = true;
         it->second.complete_timestamp = global_timestamp_;
-        if (it->second.id.parent != 0) check_parent_completion_locked(it->second.id.parent);
+        if (it->second.id.parent != 0)
+            check_parent_completion_locked(it->second.id.parent);
     }
 
     /// 父子关联（只有父/创建者可调用 —— I5 单点写入）
@@ -209,7 +216,8 @@ public:
         std::lock_guard<std::mutex> lock(mu_);
         auto pit = transactions_.find(parent_handle);
         auto cit = transactions_.find(child_handle);
-        if (pit == transactions_.end() || cit == transactions_.end()) return;
+        if (pit == transactions_.end() || cit == transactions_.end())
+            return;
         cit->second.id.parent = parent_handle;
         pit->second.child_transactions.push_back(child_handle);
         parent_child_map_[parent_handle].push_back(child_handle);
@@ -219,7 +227,8 @@ public:
     void set_fragment_info(uint64_t handle, uint8_t sibling_index, uint8_t sibling_total) {
         std::lock_guard<std::mutex> lock(mu_);
         auto it = transactions_.find(handle);
-        if (it == transactions_.end()) return;
+        if (it == transactions_.end())
+            return;
         it->second.id.sibling_index = sibling_index;
         it->second.id.sibling_total = sibling_total;
     }
@@ -227,7 +236,8 @@ public:
     std::vector<uint64_t> get_children(uint64_t parent_handle) const {
         std::lock_guard<std::mutex> lock(mu_);
         auto it = parent_child_map_.find(parent_handle);
-        if (it == parent_child_map_.end()) return {};
+        if (it == parent_child_map_.end())
+            return {};
         return it->second;
     }
 
@@ -235,7 +245,8 @@ public:
         std::lock_guard<std::mutex> lock(mu_);
         std::vector<uint64_t> active;
         for (const auto& kv : transactions_) {
-            if (!kv.second.is_complete) active.push_back(kv.first);
+            if (!kv.second.is_complete)
+                active.push_back(kv.first);
         }
         return active;
     }
@@ -250,21 +261,28 @@ public:
         return global_timestamp_;
     }
 
-    void enable_coarse_grained(bool enable) { enable_coarse_grained_ = enable; }
-    void enable_fine_grained(bool enable) { enable_fine_grained_ = enable; }
+    void enable_coarse_grained(bool enable) {
+        enable_coarse_grained_ = enable;
+    }
+    void enable_fine_grained(bool enable) {
+        enable_fine_grained_ = enable;
+    }
 
     bool is_initialized() const {
         std::lock_guard<std::mutex> lock(mu_);
         return initialized_;
     }
 
-    size_t active_count() const { return get_active_transactions().size(); }
+    size_t active_count() const {
+        return get_active_transactions().size();
+    }
 
     size_t completed_count() const {
         std::lock_guard<std::mutex> lock(mu_);
         size_t count = 0;
         for (const auto& kv : transactions_) {
-            if (kv.second.is_complete) ++count;
+            if (kv.second.is_complete)
+                ++count;
         }
         return count;
     }
@@ -333,11 +351,14 @@ private:
                static_cast<const void*>(&owner_tag_slot());
     }
 
-    bool is_owner_dso_locked() const { return is_owner_dso(); }
+    bool is_owner_dso_locked() const {
+        return is_owner_dso();
+    }
 
     void check_parent_completion_locked(uint64_t parent_handle) {
         auto pit = transactions_.find(parent_handle);
-        if (pit == transactions_.end()) return;
+        if (pit == transactions_.end())
+            return;
         bool all_complete = true;
         for (uint64_t child : pit->second.child_transactions) {
             auto cit = transactions_.find(child);
@@ -356,12 +377,12 @@ private:
     std::map<uint64_t, TxnRecord> transactions_;
     std::map<uint64_t, std::vector<uint64_t>> parent_child_map_;
     uint64_t global_timestamp_ = 0;
-    uint64_t next_handle_ = 1;   ///< 0 = invalid；上界 < 2^62
-    uint64_t next_issued_ = 1;   ///< 单调水位（A-20 三态判别）
+    uint64_t next_handle_ = 1; ///< 0 = invalid；上界 < 2^62
+    uint64_t next_issued_ = 1; ///< 单调水位（A-20 三态判别）
 
     bool enable_coarse_grained_ = true;
     bool enable_fine_grained_ = true;
     bool initialized_ = false;
 };
 
-#endif  // FRAMEWORK_TRANSACTION_TRACKER_HH
+#endif // FRAMEWORK_TRANSACTION_TRACKER_HH
