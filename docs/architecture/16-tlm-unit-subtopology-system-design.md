@@ -1,0 +1,222 @@
+# CppTLM 基于 TlmUnit 的业务系统拓扑构建架构
+
+> **版本**: 0.2（设计目标态 / Draft；0.1 → 0.2 修正 Packet 平面现状口径 + 复用既有装配路径）
+> **日期**: 2026-12-03
+> **状态**: 🟡 **设计目标**（非现状真相）。本文定义「如何用 `TlmUnit` 子类构建业务系统拓扑」；端口/装配/时序契约均为**待实施**；`TlmUnit` 自身仅 P1 契约层已落地（生产未接线）。
+> **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md` 目标形态与 `ADR-X.20` 决策，解决已作废 **BlueModule 计划**指向的「可复用子拓扑统一」问题。
+> **决策源**: `docs/adr/ADR-X.20`（Accepted）。本文不含新决策；凡需取舍处给推荐 + 备选，D2 前需签发的 ADR 见 §6。
+> **关联**: `15-tlm-unit-architecture.md`、`02-complex-topology-architecture.md`、`06-inter-module-network.md`、`02-transaction-architecture.md` §10、`ADR-X.15`（暴露端口）、`ADR-X.19`（`TLMModule` 清退）
+
+---
+
+## 1. 背景与问题
+
+### 1.1 现状调研（复用轴，读码核实）
+
+| # | 机制 | 载体 | 结构复用 | 复制 | 参数化 | 端口面 |
+|---|---|---|:---:|:---:|:---:|---|
+| R1 | JSON 内联嵌套 | `SimModule::simulate_instantiate`（`cfg["modules"]`） | — | ❌ | ✅ | `outputs`/`inputs` |
+| R2 | 蓝图 + 复制 N 份 | `ComputeCluster`（`cu_template`+`cu_count`，`src/tlm/cluster/compute_cluster.cc:39-73`） | ✅ | ✅ | ✅ | `outputs`/`inputs` |
+| R3 | 蓝图 + 单实例 | `CepMeshInterconnect`（`params.template`，`include/tlm/cep/cep_mesh_interconnect.hh:76-103`） | ✅ | ❌ | ✅ | `outputs`/`inputs` |
+| R4 | JSON 文件 include | `JsonIncluder`（`"include"` 键，key-merge） | 片段 | — | — | — |
+| R5 | 复合包装 / facade | `GpuInternalFabric`·`PcieControllerIP`·`PcieLinkPhyMuxTLM`·`PcieEndpointIP` | — | — | — | 自管 adapter |
+| R6 | 硬编码成员容器 | `StreamingMultiprocessorTLM`（12 个 `unique_ptr`） | — | — | ✅ | 自有 ChStream 端口 |
+| R7 | adapter 端口数 | `ChStreamAdapterFactory::port_count_[type]`（`include/framework/chstream_adapter_factory.hh:114`） | — | — | ❌ **类型级编译期** | — |
+
+现存 **8 份蓝图**（`configs/templates/` 3 + `configs/interconnect/` 2 + `configs/cep_templates/` 3），**0 份 schema、0 道契约闸**。
+
+### 1.2 三个真实缺口
+
+1. **R2/R3 逻辑重复**：`ComputeCluster` 与 `CepMeshInterconnect` 做同一件事（加载蓝图 → 校验非空 `modules` → `internal_factory->instantiateAll`），只是参数名、错误文案、蓝图契约不同。
+2. **R7 端口数不可实例级参数化**：`ChStreamAdapterFactory` 的 `port_count_` 是类型级 map ⇒ 「同一类型、不同实例、不同端口数」做不到。
+3. **蓝图无契约闸**：8 份蓝图无 schema、无校验；`JsonIncluder` 的 `"include"` 键合并语义与「挂载模块」语义混在同一套工具里。
+
+### 1.3 现有 Packet 装配路径与真实缺口（0.2 修正）
+
+**既有事实（读码）**：`include/core/master_port.hh:41-65` 与 `include/core/simple_port.hh:46-63` 的 `MasterPort`/`SlavePort`/`PortPair` **就是 `Packet*` 端口**；`SimplePort::send` 同步把 `Packet*` 递到对端 `recv`。`src/core/module_factory.cc:711-788`（Step 5/6）经 `ConnectionResolver` + `PortManager` + `findInternalPath` 解析 `connections[]` 并建 `PortPair`。`ChStreamInitiatorPort`/`ChStreamTargetPort` 只是 `MasterPort`/`SlavePort` 的**子类**（`include/core/chstream_port.hh:17,56`）。
+
+⇒ **「Packet 平面」已经存在**，就是既有 `connections[]` + Step 5/6。真正的缺口是：
+
+- **G1 静默容错**：Step 6 端点找不到时是 `DPRINTF(CONN, "[WARN] ...") + continue`（`module_factory.cc:781-785`），**不报错** ⇒ 拼写错误会静默断开。
+- **G2 latency 惰性**：`PortPair` 构造后 `src_port->setDelay(latency)`（`module_factory.cc:777`），但 `SimplePort::send` **同步投递、不读 `delay_cycles`**；`getDelay` 的唯一消费者是拓扑可视化（`include/utils/topology_dumper.hh:177`）⇒ **Packet 平面无时序建模**。
+- **G3 无事务边界语义**：Packet 平面上没有 `TxnBlock` fail-loud、没有 `payload_type` 校验、没有 `PacketPool` 所有权/回收点约定 ⇒ 事务可在链路上静默蒸发。
+- **G4 TlmUnit 未注册/未接线**：`TlmUnit`（`include/core/tlm_unit.hh`）无 `ModuleFactory` 注册、无生产装配；`attachChStreamLeaf` 仅 `CPPTLM_TESTING`；codec（`include/core/tlm_unit_codec.hh`）仅测试调用。
+
+### 1.4 与 BlueModule 计划的关系
+
+原 BlueModule 计划（`ADR-X.18`，从未签发）**已作废**，由 `TlmUnit` 体系承接（`ADR-X.20` Status Update 2026-12-03）。本文按用户 7 条目标形态重新给出**基于 `TlmUnit` 的解决方案**，不复用其命名或并行基类。
+
+---
+
+## 2. 设计原则
+
+1. **`TlmUnit` 是可复用子拓扑的单位**：后续业务拓扑一律由 `TlmUnit` 子类构成；不新增容器基类、不新增第三端口族。
+2. **组合优先于继承**：业务子类通过包含子 `TlmUnit` 成员与 `ChStreamModuleBase` 成员实现功能（两者是 `SimObject` 下兄弟，非虚菱形）。
+3. **单一外部端口面**：`TlmUnit` 外部只暴露 Packet 端口；`ChStreamModuleBase` 的 Bundle Stream **必须经 `TlmUnit` 才能对外**。
+4. **载荷隔离**：payload↔Bundle 编解码、`type_id`/`len`/`flags` 与事务身份字段只在 `TlmUnit` 边界 codec 处理。
+5. **事务保真**：`TxnBlock` 经 Packet → Bundle → Packet 往返**不丢失、不被静默改写**（fail-loud 优先于静默修正）。
+6. **复用既有装配、只补硬化**：Packet 平面复用 `connections[]` + Step 5/6 + `PortPair`；只补「严格解析 + 边界语义 + 时序/所有权契约」，不再造一套连接键。
+
+---
+
+## 3. 目标架构
+
+### 3.1 双端口平面（复用既有机制）
+
+| 平面 | 载体 | 谁可见 | 连接机制 |
+|---|---|---|---|
+| **Packet 平面**（外部） | `TlmUnit` 的 Packet 端口（`MasterPort`/`SlavePort` 薄子类） | 上层拓扑 / 兄弟 `TlmUnit` | **既有** `connections[]` + Step 5/6 + `PortPair` |
+| **ChStream 平面**（壳内） | `ChStreamModuleBase` 的 Bundle Stream | 仅 `TlmUnit` 内部 | `StreamAdapter` + ChStream 端口 |
+
+**边界规则**：任何 Bundle 类型的 Stream 不得直接出现在 `TlmUnit` 外部；跨 `TlmUnit` 边界一律是 Packet。壳负责 payload↔Bundle 编解码与 `TxnBlock` 保真。
+
+```
+外部 Packet ──▶ [TlmUnit 壳] ──encode──▶ [ChStreamModuleBase 叶子] (Bundle)
+                    │  ▲                          │
+             TxnBlock 保真 / 隔离          Bundle（只在壳内可见）
+                    └──decode──────────────────────┘
+```
+
+### 3.2 Packet 端口与装配（复用 + 硬化，**不新增 `packet_connections`**）
+
+**0.1 的教训**：既有 `connections[]` 已承载 Packet 连接，新造 `packet_connections` 会让可视化/校验/发射器（`topology_dumper.hh`、`cpptlm/visualization/topology.py`、`cpptlm/library/*`）对新键**失明**，制造两套真源。因此 **0.2 改为复用既有路径**：
+
+1. **端口实现**：`TlmUnit` 的外部 Packet 端口实现为 `MasterPort`/`SlavePort` 的**薄子类**（如 `TlmUnitPacketPort`），复用 `PortManager` 注册与 `PortPair` 绑定。⛔ 不新建与 `MasterPort`/`SlavePort` 平行的第三端口族。
+2. **连接**：兄弟 `TlmUnit` 之间、`TlmUnit` 与顶层 Packet 端点之间，一律走既有 `connections[]`；跨层引用复用 `findInternalPath`。
+3. **暴露**：宿主暴露子 `TlmUnit` 端口，复用既有 `outputs[].internal` / `inputs[].internal`（与 `ComputeCluster` 的 `tpc0.cu0.req_out` 跨层引用同构）。
+4. **硬化（新增，不改变既有 ChStream 行为；最终口径见 `ADR-X.21` D3/D3b/D7b）**：
+   - **G1 失败路径**：解析为/声明为 `TlmUnit` 的端点未解析（含裸名、拼错）⇒ **硬错误**，不落入 Step 6 wildcard；非 TlmUnit 端点保持 `WARN+continue`（零回归）。
+   - **G1b 成功路径**：任一端为 `TlmUnitPacketPort`、另一端为 `ChStream*Port`（含 Step 7a mirror 端口）⇒ **硬错误**（跨平面直连一律拒）。
+   - **G1c Step 7c 分流**：宿主 exposed 端点解析到子 `TlmUnit` 的 Packet 端口时，⛔ 不走「四后缀 + 顶层 ChStream 对端」，路由到 Packet 接线；判定复用 `classify_endpoint`（禁双实现）。
+   - **G3**：`TlmUnitPacketPort::send/recv` 执行 `TxnBlock` fail-loud 与 `payload_type` 校验；越界即抛 `TlmUnitBoundaryError`。
+   - **注册 API**：端口用 `mirrorExisting{Downstream,Upstream}Port` 注册既有成员（⛔ 禁用 `add*`，否则成员端口与注册端口成两个对象）；端点名禁纯数字。
+   - **G2/G4**：时序与所有权契约见 §3.5，D2 前钉死。
+
+> ⚠️ 0.1 曾提出 `packet_ports` + 独立 `packet_connections` 键；0.2 **删除该键**（既有 `connections[]` 已足够），避免双平面配置与工具链失明。该取舍是否升格 ADR 见 §6。
+
+### 3.3 可复用子拓扑（蓝图契约）
+
+可复用子拓扑 = **一个 `TlmUnit` 子类 + 一份蓝图 JSON**。蓝图描述内部组成与内部连接；**对外端口归宿主**。
+
+**蓝图 JSON 契约**（沿用 `ComputeCluster`/`CepMeshInterconnect` 既有约定）：
+
+```jsonc
+{
+  "modules":     [ ... ],   // ✅ 必填、非空
+  "connections":[ ... ],   // ✅ 可选（ChStream 或 Packet 端点，默认 []）
+  // ⛔ "outputs" / "inputs" 一律禁止 —— 对外端口归宿主，否则端口两个真源
+}
+```
+
+**装配 5 步（顺序不可颠倒）**：
+
+1. `SimModule::simulate_instantiate(cfg)` —— 幂等守卫 + 宿主 `outputs`/`inputs` 解析 + 宿主内联 `modules`
+2. `JsonIncluder::loadAndInclude(path)` —— 加载 + 展开 `include`
+3. `validate_blueprint(bp, path)` —— 契约校验，违例 ⇒ 抛错
+4. 复制 `count` 份：`<instance_prefix><i>` —— 名字规范化（泛化 `ComputeCluster` 写死的 `cu{i}`）
+5. `internal_factory->instantiateAll(merged)` —— 装配（含子 `TlmUnit` 递归激活）
+
+**宿主端口绑定**：宿主用既有 `outputs[].internal` / `inputs[].internal` 指向蓝图内子 `TlmUnit` 的端口路径，由 `findInternalPath` 解析（与 `ComputeCluster` 的跨层暴露同构）。⇒ 蓝图禁 `outputs`/`inputs` 不会造成「无处表达」，因为绑定在**宿主侧**、不在蓝图。
+
+### 3.4 实例级端口数（解 R7）
+
+**类型级 MAX + 实例级 ACTIVE**：类型注册时给 `MAX_N`；实例 `params.port_count = K ≤ MAX_N` 时只创建并绑定前 K 组端口。
+
+- 适用：同构 multi-port（`MultiPortStreamAdapter` / `BidirectionalPortAdapter`）；不适用 `DualPortStreamAdapter`（固定 2、两侧 bundle 异构）。
+- 三条契约：① 越界（`K<1` 或 `K>MAX_N`）⇒ 装配期**硬错误**；② 叶子须用 `active_port_count()` 判断不驱动未绑定端口；③ adapter 对未绑定端口加兜底告警。
+  - ⚠️ 契约③是「未绑定端口属声明内子集（`K ≤ MAX`）的可见性告警」，与原则 6 的 fail-loud 不冲突：**越界才 fail-loud，声明内子集只告警**。
+- 作用面：端口数参数化作用于**壳内 ChStream 叶子**；`TlmUnit` 自身走 Packet 平面，不受其影响。
+
+### 3.5 Packet 平面时序与所有权契约（D2 前必须钉死）
+
+- **时序**：现状 `SimplePort::send` 同步投递、`delay_cycles` 不参与调度（G2）。`TlmUnit` 边界**必须**明确：同步投递 vs 经 `EventQueue` 调度（对齐 `ADR-X.20` D5-R4「delay=0 推下一拍」）。**D2 不实现事件调度就必须在文档/schema 禁 `latency` 字段**，不得留下静默假承诺。
+- **背压**：`send` 返回 false 时谁重试、是否 `TlmUnitBoundaryError`。
+- **所有权**：`Packet*` 的 `PacketPool` 回收点（对照 `ADR-X.20` F-4 ChStream 侧秒回收）——跨 `TlmUnit` 边界是否 deep copy、谁负责 `release`。
+- 以上三项属 **D2 立项前置**；未定则 D2 不得立项。
+
+### 3.6 类型级蓝图注册表
+
+蓝图路径登记在**类型**上，实例只给覆盖参数。并入 `ModuleFactory`（不另造注册仪式），与既有静态 map 同形：`registerBlueprint(type, path)` / `getBlueprint(type)`。优先级：实例 `params.template` **覆盖**类型级默认。
+
+### 3.7 事务信息保真（复用 `ADR-X.20` / 真源 15）
+
+- 请求：`decode_external_request` → `encode_shell_request`（写 `TxnBlock` 到 Bundle 8 字段）。
+- 响应：叶子 Bundle → `decode_shell_response` → **壳强制覆写**身份字段 → 外部 Packet 带 `TxnBlock` extension。
+- 判据：`to_block`/`from_block` 往返逐字段相等；`handle`/`parent`/`sibling_*`/`completion`/`type_id`/`len`/`flags` 零丢失、零静默改写；缺身份/零 handle/回声不匹配 ⇒ `TlmUnitBoundaryError`。
+
+### 3.8 蓝图契约闸
+
+新增 `scripts/test/tlm_unit_blueprint_contract_check.sh`（ctest 注册）：蓝图含非空 `modules`（缺 ⇒ 红）· 不含 `outputs`/`inputs`（含 ⇒ 红）· 每个 `type` 在运行时注册表（复用 `--list-types --json`）。8 份现存蓝图补 `*.schema.json` 并先全绿。
+
+---
+
+## 4. 逐条解决 R1~R7
+
+| 原缺口 | `TlmUnit` 方案 | 对应本文 |
+|---|---|---|
+| R1 JSON 内联嵌套 | 沿用 `simulate_instantiate`（基线，不改） | §3.3 |
+| R2 蓝图 + 复制 N 份 | 蓝图契约 + `count`/`instance_prefix` + 每实例独立 `internal_factory`（状态隔离） | §3.3 |
+| R3 蓝图 + 单实例 | 同一契约（`count=1`）；`ComputeCluster`/`CepMeshInterconnect` 迁移为 `TlmUnit` 子类后共享实现 | §3.3 §5 |
+| R4 JsonIncluder | 沿用（作为蓝图加载步骤） | §3.3 |
+| R5 复合/facade | **D6 迁移目标**；`PcieEndpointIP` 走**冻结放开（独立治理，`ADR-X.20` D7/D8）**，非永久排除 | §5 §6 |
+| R6 硬编码成员容器（SM） | **不迁移**（多继承 + 跨仓 `IComputeDevice`），保持叶子 | §5 §6 |
+| R7 实例级端口数 | 类型级 MAX + 实例级 ACTIVE | §3.4 |
+
+**蓝图「宿主无 outputs」的取舍**：端口暴露归宿主拓扑，蓝图只描述内部组成 ⇒ 宿主与蓝图各一份真源，避免端口两个真源。宿主绑定复用 `outputs[].internal`（见 §3.3）。
+
+---
+
+## 5. 实施路径
+
+| 阶段 | 内容 | 前置 | 回滚 |
+|---|---|---|---|
+| D1 | 本文 + 蓝图 schema + 契约闸 | 无 | 纯文档/脚本 |
+| D2 | Packet 边界硬化（`TlmUnitPacketPort` + 严格解析 + 时序/所有权契约，§3.5） | `TlmUnit` P1 契约层 | additive，删代码即回滚 |
+| D3 | 可复用子拓扑基座（蓝图加载/校验/复制）+ 迁移 `ComputeCluster`/`CepMeshInterconnect` | D2 | 迁移子类可单独 revert |
+| D4 | 实例级端口数（类型级 MAX + 实例 ACTIVE，additive） | D2 | 不改既有类型时零影响 |
+| D5 | 类型级蓝图注册表 + 示例（同一蓝图实例化 ≥2 次、状态不串扰） | D3 | 纯新增静态 map |
+| D6 | 叶子壳化试点（Bundle 经 `TlmUnit` 对外）+ `TLMModule` 等 Legacy 清退 | D2/D3 | 分批 change |
+
+**D3 先于 D6 的理由（与真源 15 P5/P6 的对应）**：真源 15 §7 的 P5（叶子壳化）依赖 codec 成熟，P6（容器迁移）只依赖 Packet 平面。D3 迁移的是**容器级**（子 `TlmUnit` 之间走 Packet，不涉 Bundle 编解码）⇒ 可先于叶子壳化。对应关系：本文 D2→(P5 前置) Packet 平面，D3→P6 容器，D6→P5 叶子壳化 + Legacy 清退。**顺序差异已显式说明，非遗漏。**
+
+**纪律**：D1~D6 每段独立可验证、独立可 revert；⛔ 不得在 `TlmUnit` 生产装配就绪前宣称「业务拓扑已基于 TlmUnit」；⛔ 不得新增 `BlueModule` 命名或并行容器基类。
+
+---
+
+## 6. 风险与开放项
+
+- **G2 时序未定**：Packet 平面现状无事件调度（§3.5）⇒ D2 前必须钉死「同步 vs 调度」；否则 `latency` 是静默假承诺。
+- **G3 所有权未定**：`PacketPool` 回收点未约定 ⇒ UAF / 泄漏风险（对照 `ADR-X.20` F-4/F-5）。
+- **G1 严格解析的回归面**：Step 6 WARN+continue 对既有非 TlmUnit 路径必须保留 ⇒ 严格化只对 `TlmUnit` 端点生效（白名单/类型判定），否则破坏 V16-8 零回归。⚠️ 端点名**拼错且对端是 TlmUnit** 的判定洞由 `ADR-X.21` **D3** 封死（「连接任一端声明/解析为 `TlmUnit` ⇒ 整条 connection 硬错误」）。
+- **冻结面**：`pcie_endpoint_ip.hh` 的放开属独立治理（`ADR-DGPU-08` SU）；本设计不扩大冻结面。`PcieEndpointIP` 是 **D6 迁移目标（走冻结放开）**，**不是永久排除**（与 §4 / `ADR-X.20` D7/D8 一致）。
+- **R6 例外**：`StreamingMultiprocessorTLM` 保持叶子（多继承 + 跨仓 `IComputeDevice`）。
+- **需 ADR（D2 前签发）**：`ADR-X.21-tlm-unit-packet-plane-contract.md`（**Proposed**，oracle 2 轮 + critic 1 轮，0 BLOCKER）—— 复用 `connections[]` vs 新增键口径、`TlmUnit` 端点失败/成功双侧守卫（D3/D3b）、Step 7c 分流（D7b）、时序/所有权/背压（D4/D5/D6）、`mirrorExisting*` 注册 API（D7）。类型级 MAX 模板化（additive 可 revert）留 D4 change design，不必升 ADR。
+- **跨平面直连与 Step 7c 分流是硬约束**：`TlmUnit` Packet ↔ ChStream Bundle 直连（含 Step 7a mirror 端口）⇒ 硬错误；宿主 exposed 子 `TlmUnit` 端口必须走 Packet 接线而非四后缀规则。二者缺一则「Bundle 只在 TlmUnit 内部」不成立。
+- **未实施声明**：本文全部为设计目标；D2~D6 落地前任何「已实施」措辞均不成立。
+
+---
+
+## 7. Verification（可勾选验收判据，前瞻）
+
+- [ ] **V16-1**：`TlmUnit` 业务子类可包含子 `TlmUnit` 成员与 `ChStreamModuleBase` 成员，编译期证明无多继承菱形（`static_assert(!is_base_of<ChStreamModuleBase, TlmUnit>)`）。
+- [ ] **V16-2**：契约闸解析 `connections[]` 的端点类型，命中「`TlmUnit` Packet 端口 ↔ `ChStreamModuleBase` 的 Bundle Stream 任意直连」⇒ 红（不靠 grep 文本，靠端点类型解析；不只限宿主方向）。
+- [ ] **V16-3**：Packet 连接复用既有 `connections[]` + Step 5/6 成功绑定；`TlmUnit` 端点解析缺失 ⇒ 硬错误（非 TlmUnit 端点仍 WARN）。
+- [ ] **V16-4**：蓝图契约违例（空 `modules` / 含 `outputs`/`inputs`）⇒ 装配失败且错误含蓝图路径。
+- [ ] **V16-5**：`TxnBlock` 经 Packet → Bundle → Packet 往返逐字段相等（8 字段），无静默改写。
+- [ ] **V16-6**：同一蓝图实例化 ≥2 次，两实例内部状态互不串扰、端口各连各的。
+- [ ] **V16-7**：`port_count` 收缩生效（只绑前 K 组）；越界 ⇒ 硬错误；未给 ⇒ 与现状行为等价。
+- [ ] **V16-8**：不含新增语义的既有配置**零回归**（`[pcie]`/`[cep]`/`[dgpu_soc_timing]` 全绿）；Step 6 对非 TlmUnit 端点仍 WARN+continue。
+
+---
+
+## 8. 相关文档
+
+| 文档 | 关系 |
+|---|---|
+| `15-tlm-unit-architecture.md` | 事务层真源（§3.2 叶子形态 / §7 迁移 / §8 开放项） |
+| `ADR-X.20` | `TlmUnit` 决策源（Accepted）；D7/D8 冻结面与迁移目标 |
+| `02-complex-topology-architecture.md` | 复杂拓扑现状与既有 JSON 格式（Step 5/6 连接语义） |
+| `06-inter-module-network.md` | Bundle 与互联基线（L4 StreamAdapter / L3 ChStream） |
+| `02-transaction-architecture.md` | §10 演进方向（契约层已实施 / 生产未接线） |
+| `ADR-X.15` | SimModule 暴露端口数据通路（`outputs[].internal` + `findInternalPath`） |
+| `ADR-X.19` | `TLMModule` 等 Legacy 基类清退（D6） |
