@@ -327,7 +327,26 @@
 
 ---
 
-## 十 · 结论
+## 十 · 归档后验证（2026-12-03，合并 + 归档完成后）
+
+| 项 | 结果 |
+|---|---|
+| 合并 | 主仓 `main` fast-forward 至 `ebe90ec0`（`3735f9fd` 是分支祖先 ⇒ 无冲突合并） |
+| 归档 | `openspec archive cpptlm-tlm-unit-kernel --yes` ⇒ 目录迁至 `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/`；delta spec 合入 `openspec/specs/tlm-unit-kernel/spec.md`（+6 Requirements） |
+| 归档目录入库 | **force-add**（`.gitignore` 默认不入库，但 main spec / 第 4 层 plan / 2 份审稿报告**均引用该路径** ⇒ 不入库即断链；仓库既有先例：archive 下 374 个 tracked 文件） |
+| 路径同步 | 真源 15 状态行 · main spec 实施形态引用 · 第 4 层 plan 2 处 · archive 内 delta spec 自引用；2 份审稿报告加**归档注记**（历史措辞不改写） |
+| ADR 纪律 | `ADR-X.20` **正文零改动**，仅追加 `## Status Update`（记录 P1 实施事实 + 两处合规动作） |
+| **归档态守卫** | `[tlm_unit]` **45 cases / 715 断言绿**；`resolve_change_doc()` 实测命中 **`openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel/design.md`** ⇒ 归档后**不假红**（critic 第 2 轮建议的归档演练已实跑闭合） |
+| 全量回归 | **2580 cases / 886444 断言全绿**（归档后复跑） |
+| 统一入口 | `./test.sh --mode off` ⇒ **21 E2E passed / 0 failed** |
+| 闸门 | `openspec validate --specs --strict` ⇒ 新 spec **✓ spec/tlm-unit-kernel**（失败数 55 未变 = 既有 spec 的 placeholder Purpose，与本 change 无关）；`docs_sync_check --strict` ✓；`agents_md_lint --all --strict` ✓；`--list-types` 与基线逐行一致（64） |
+| Proposed KPI slot | active changes **0**（归档释放）；已归档 change 计数 184 |
+
+⚠️ 一处**已排除的假红**：归档同步过程中 `test_cep_tilelink_adapter.cc` 的冻结面守卫（`git diff --quiet HEAD -- docs/adr ...`）曾判红 —— 根因是**未提交**的 ADR `## Status Update` 追加让 `docs/adr` 有工作区 diff（该守卫按「工作区 == HEAD」判定，**冻结面本体零 diff**）⇒ 提交后即绿（复跑 2580 cases 全绿）。非本 change 引入的回归。
+
+---
+
+## 十一 · 结论
 
 **PASS —— A-1~A-31 全部满足，31/31，无 BLOCKER；架构设计目标对照审查亦达成（§九）。**
 
