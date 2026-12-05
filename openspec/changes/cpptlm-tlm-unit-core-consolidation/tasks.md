@@ -59,4 +59,4 @@
 - [ ] **T7.4** **双 ADR SU**：`ADR-X.18`（F-11/B-1/R2 后果：栈溢出→队列增长；E-1 仍有效）+ `ADR-X.21`（D4「投递同步/处理延后」口径；环义务 per-layer 已机判 / cross-layer 属 X.22 D7 范围外、生产壳无 watchdog 会 silent）。分述，⛔ 不写「环检测义务已落地」式过度概括。X.22 无需 SU（别名）。
 - [ ] **T7.5** 文档漂移：`poc_topology.hh:9-12` 注释（同步→入队）、`poc_unit.hh:77-78` 端口表、`include/core/AGENTS.md` 文件表。
 - [ ] **T7.6** critic（架构面，≤2 轮）+ verifier（逐 AC 取证；若独立角色不可用则登记降级）⇒ `.rddf/reviews/cpptlm-tlm-unit-core-consolidation-verify.md`。
-- [ ] **T7.7** 归档（`openspec archive`；M4/M5/M6 独立项，本 change 归档仅 M1~M3 面）。
+- [ ] **T7.7** 归档（`openspec archive cpptlm-tlm-unit-core-consolidation`）：本 change delta **只含 `tlm-unit-port-ownership-single-source`（M1~M3 已实现）** ⇒ 归档合并安全（⛔ 不含 M4/M5/M6 未实现义务——它们移出本 change）。
