@@ -75,3 +75,19 @@
 - `cpptlm-tlm-unit-json-assembly` 的 D2/D3b/D5（`on_assembled` / binder tag / `set_host`）**不在本 change**；
   但本 change 完成后，`TlmUnitPacketPort` 契约与所有权稳定，json-assembly 不再需要处理端口双实现。
 - kernel 的 `ShellOutstanding` 拆分与 tracker 全局态本 change 不碰。
+
+## 6. M1 启动发现（2026-12-05，细化 M1 与 M3 的耦合）
+
+M1 启动时读 `include/poc/poc_unit.hh` 的 `ChStreamLink`（`:88-164`）+ `poc_ports.hh` 后确认：**AC-1「删除 `class PacketInPort`/`PacketOutPort`」不只覆盖 5 个外部端口，还覆盖壳↔叶的 4 个端口**，而后者是 **ChStream 平面**、不是外部 Packet 平面：
+
+| 端口 | 现类型 | 平面 | M1 后的归属 |
+|---|---|---|---|
+| `ext_req_in_` / `ext_req_in2_` / `ext_resp_in_` | `PacketInPort`（回调） | 外部 Packet | → `TlmUnitPacketPortTarget`（`on_tick` 内 `hasRequest/drainRequest` 收请求、`hasResponse/drainResponse` 收响应） |
+| `ext_req_out_` / `ext_resp_out_` | `PacketOutPort` | 外部 Packet | → `TlmUnitPacketPortInitiator`（`send` 恒消费原包 + clone，调用方**不再**手 release —— 注意与 A1 的 `!ok` 释放分支冲突，需删） |
+| `shell_req_out_port_` / `shell_resp_out_port_` | `PacketOutPort` | **壳↔叶 ChStream**（`PortPair(shell_out, leaf_req_in_=ObservingTargetPort)`，`:114-115`） | → **M3 的 `ShellInletPort` 域**（壳→叶出向，非外部 Packet 平面） |
+| `shell_req_in_port_` / `shell_resp_in_port_` | `ShellInPort<BundleT>` | 壳↔叶 ChStream | → M3 `tlm_unit::ShellInletPort<BundleT>` 下沉 |
+
+**结论（修正 M1 的实施顺序）**：**M1 不能单独 big-bang** —— 删 `PacketIn/OutPort` 类定义会让壳↔叶 4 端口同时失去类型 ⇒ **M1 必须与 M2（`PacketReleaseGuard` 下沉）+ M3（`ShellInletPort` 下沉）作为一个连贯批次**落地，否则壳↔叶链断。⇒ 实施时按 **M1+M2+M3 同一 commit**（`poc_ports.hh` 一次性删除 `PacketInPort/PacketOutPort`，外部端口换 core、壳↔叶端口换 M3 下沉件）；M4/M5/M6 可后续独立 commit。
+
+⚠️ 另注：core `TlmUnitPacketPort*.send` 恒消费原包（clone 副本）⇒ `send_external_*` 里 A1 的 `if (!ok) PacketPool::release(pkt)` 分支在换 core 端口后成为**死代码**，迁移时**必须删除**（否则又变成「send 已消费 + 调用方再释放」的双释放）。这条正是 A1 的镜像陷阱，M1 落地时必须同步处理。
+
