@@ -10,7 +10,8 @@
 // ⚠️ 落点纪律（doc17 裁决 1）：
 //   - 本目录**不进** `cpptlm_core` / `cpptlm_emulator`（独立 target `cpptlm_poc`）
 //   - PoC 类**不进** `ModuleFactory` 注册表 ⇒ `--list-types` 与基线逐行一致
-//   - 允许**复用**既有生产对象（StreamAdapter / PortPair / PacketPool / 生产 ChStream 端口）
+//   - 允许**复用**既有生产对象（StreamAdapter / PortPair / PacketPool / 生产 ChStream 端口
+//     / `tlm_unit::PacketReleaseGuard` —— 入向释放守卫的**唯一真源在 `include/core/`**）
 #ifndef POC_POC_UNIT_HH
 #define POC_POC_UNIT_HH
 
@@ -18,6 +19,7 @@
 #include "core/packet_pool.hh"
 #include "core/tlm_unit.hh"
 #include "core/tlm_unit_codec.hh"
+#include "core/tlm_unit_packet_guard.hh"
 #include "framework/transaction_tracker.hh"
 #include "poc/poc_ports.hh"
 #include <cstdint>
@@ -27,17 +29,6 @@
 #include <vector>
 
 namespace poc {
-
-/// 入向 Packet 的 RAII 释放（`ADR-X.21` D5：入向原包由接收方释放）
-struct PacketReleaseGuard {
-    Packet* p = nullptr;
-    explicit PacketReleaseGuard(Packet* pkt) : p(pkt) {}
-    ~PacketReleaseGuard() {
-        if (p) PacketPool::get().release(p);
-    }
-    PacketReleaseGuard(const PacketReleaseGuard&) = delete;
-    PacketReleaseGuard& operator=(const PacketReleaseGuard&) = delete;
-};
 
 /**
  * @brief 外部 Packet 平面的**业务载荷**
@@ -344,7 +335,7 @@ protected:
         bool ok = false;
         // ⚠️ **所有权契约（2026-12-05 用户裁决 A1）**：一旦进入 `port->send(pkt)`，
         //    该 Packet 即由**接收方**拥有（`on_external_*_packet` 的
-        //    `PacketReleaseGuard` 在正常返回与异常展开时**都**会释放它）。
+        //    `tlm_unit::PacketReleaseGuard` 在正常返回与异常展开时**都**会释放它）。
         //    ⇒ 发送方 ⛔ **不得**在 catch 里再释放（那是二次释放 ⇒ 池 freelist
         //    出现重复指针 ⇒ `~PacketPool` 退出期 double-free）。
         //    `catch` 仅保留「已占通道槽」的语义由调用方处理，不在此释放 Packet。
@@ -368,7 +359,7 @@ protected:
         tlm_unit::encode_external_response(*pkt, block, cmd);
         bool ok = false;
         // ⚠️ 同 `send_external_request`：进入 `send` 即由接收方拥有
-        //    （`PacketReleaseGuard` 负责正常/异常两条路径）⇒ 发送方 ⛔ 不得在 catch 释放。
+        //    （`tlm_unit::PacketReleaseGuard` 负责正常/异常两条路径）⇒ 发送方 ⛔ 不得在 catch 释放。
         ok = port->send(pkt);
         if (!ok) {
             // 未投递 ⇒ 接收方从未接管 ⇒ 发送方释放
@@ -434,7 +425,7 @@ private:
     }
 
     void on_external_request_packet(Packet* pkt) {
-        PacketReleaseGuard guard(pkt);
+        tlm_unit::PacketReleaseGuard guard(pkt);
         const tlm_unit::TxnBlock block =
             tlm_unit::decode_external_request(pkt, tlm_unit::InboundMode::strict,
                                                unitName(), tracker());
@@ -447,7 +438,7 @@ private:
     }
 
     void on_external_response_packet(Packet* pkt) {
-        PacketReleaseGuard guard(pkt);
+        tlm_unit::PacketReleaseGuard guard(pkt);
         const tlm_unit::TxnBlock block =
             tlm_unit::decode_external_response(pkt, unitName(), tracker());
         const CmdType cmd = pkt->cmd;

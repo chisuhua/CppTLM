@@ -6,15 +6,17 @@
 
 ## 0 · 开工前置
 
-- [ ] **T0.1** `git status -sb` 确认基线（应 ahead 0；不照抄历史值）。
-- [ ] **T0.2** **实测基线拍数**：在 `poc_s15`/`poc_s02` 临时加诊断日志（`/tmp/opencode/`，用后清）测现状闭环拍数，作为 M1 后预算对比基准。
-- [ ] **T0.3** 落 `--list-types` 快照到 `/tmp/opencode/<name>/list-types.before`（编辑前取）。
+- [x] **T0.1** `git status -sb` 确认基线（`## main...origin/main`，ahead 0 —— 用户已 push）。
+- [x] **T0.2** **实测基线拍数**（2026-12-06，独立探针程序链接 `libcpptlm_poc.a`，**未改仓库测试文件**）：
+      **形态 A 单笔：`sent_at=2` → `recv_at=3`（在途窗口 = 1 拍），全链 3 拍**；看门狗阈值 6 拍（仅 outstanding 非空期间武装）⇒ M1 最多可加 ~5 拍外部平面延迟而不误触发看门狗。
+      ⚠️ 链路事实：**A→M→C 每一跳都走「外部 Packet 平面」**（ChStream 只用于「单元↔自己叶子」）⇒ M1 改注册队列后**每一跳**都变入队+drain。拓扑 tick 序 = A→A2→M→C ⇒ 正向（A→M→C）同拍可递送、**反向（C→M→A）跨拍** ⇒ 预计 `recv_at` 3→4（+1 拍）、在途窗口 1→2 拍。**M1 落地后须用同一探针复测并据此重设 `kWatchdogTicks` / `tick(N)`。**
+- [x] **T0.3** 落 `--list-types` 快照到 `/tmp/opencode/tlm-unit-core-consolidation/list-types.before`（64 行，编辑前取；⛔ 不固化进判据）。
 
 ## M2 · 所有权守卫下沉（独立 commit，行为中性）
 
-- [ ] **T2.1** 新建 `include/core/tlm_unit_packet_guard.hh`：`tlm_unit::PacketReleaseGuard`（原 `poc::PacketReleaseGuard` 迁入，不可拷贝）。
-- [ ] **T2.2** PoC 改引 `tlm_unit::PacketReleaseGuard`；`poc` 内不保留同义类。
-- [ ] **T2.3** 判据：`[tlm_unit][poc]` 保绿；`grep -rn "catch" -A2 include/poc/*.hh | grep -c release` == 0。
+- [x] **T2.1** 新建 `include/core/tlm_unit_packet_guard.hh`：`tlm_unit::PacketReleaseGuard`（原 `poc::PacketReleaseGuard` 迁入，不可拷贝）。
+- [x] **T2.2** PoC 改引 `tlm_unit::PacketReleaseGuard`；`poc` 内不保留同义类（`grep -rn "struct PacketReleaseGuard" include/` ⇒ 唯一定义在 core）。
+- [x] **T2.3** 判据：`[tlm_unit][poc]` 22/175 rc=0；`grep -rn "catch" -A2 include/poc/*.hh | grep -c release` == 0；旁证回归 `[poc_ledger]` 6/118、`[tlm_unit][packet-plane]` 25/72、`[tlm_unit]` 92/968、`[simmodule]` 44/184 全绿。
 
 ## M3 · 壳↔叶端口下沉（独立 commit，行为中性）
 
