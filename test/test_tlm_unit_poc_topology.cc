@@ -43,6 +43,18 @@ bool blocks_equal(const tlm_unit::TxnBlock& a, const tlm_unit::TxnBlock& b) {
            a.len == b.len && a.flags == b.flags;
 }
 
+/// AC-POC-02 探针端口：**空转拍**（未绑定）⇒ `send` 返 false **不得**抛。
+/// ⚠️ ⛔ 不能用 core `TlmUnitPacketPortInitiator`（其 `send` **恒消费**并抛 ⇒ 语义不符：
+///    「空转 false」与「不可投递」必须互斥 —— 这是 AC-POC-02 的判别力所在）。
+class ProbeOutPort : public MasterPort {
+public:
+    explicit ProbeOutPort(const std::string& n) : MasterPort(n) {}
+    bool recvResp(Packet*) override { return true; }
+    void tick() override {}
+    uint64_t getCurrentCycle() const override { return 0; }
+    SimObject* getOwner() override { return nullptr; }
+};
+
 }  // namespace
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -536,7 +548,7 @@ TEST_CASE("P-2.3/AC-POC-02/AC-X18-V19: send==false 的两种来源互斥（seria
     PacketPool& pool = PacketPool::get();
     const size_t before = pool.current_usage();
     cpptlm::OutputStreamAdapter<bundles::CacheReqBundle> out;
-    poc::PacketOutPort port("probe.out", nullptr);
+    ProbeOutPort port("probe.out");
     bool threw = false;
     bool sent = true;
     try {
@@ -644,10 +656,14 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
         raw->type = PKT_REQ;
         bool threw = false;
         try {
-            topo.passthrough()->ext_req_in()->recvReq(raw);   // 所有权移交端口
+            // ⚠️ **M1 判据迁移**：端口 `recvReq` 校验抛 ⇒ **未入队** ⇒ 所有权仍属调用方
+            //    （core 端口契约：所有权在**入队成功时**转移）
+            topo.passthrough()->ext_req_in()->recvReq(raw);
         } catch (const TlmUnitBoundaryError& e) {
             threw = true;
             REQUIRE(std::string(e.what()).find("poc.m") != std::string::npos);
+            // 未入队 ⇒ 调用方仍拥有 ⇒ **显式**释放（否则池泄漏）
+            PacketPool::get().release(raw);
         }
         REQUIRE(threw);
     }
@@ -661,8 +677,12 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
         b.len = 8;
         Packet* pkt = make_typed_packet(PKT_RESP, b, poc::PocWire{}, CMD_READ);
         bool threw = false;
+        // ⚠️ **M1 判据迁移**：端口 `recvReq` **只**校验 payload / 请求身份 ⇒ 响应包
+        //    **入队**（不抛）；「未知 handle」改在 **drain 点**（`tick()` 开头）抛出
+        //    ⇒ 判据从「收包点当场抛」迁移为「入队 + drain 点抛」（语义等价、位置可变）。
+        REQUIRE_NOTHROW(topo.traffic_gen()->ext_resp_in()->recvReq(pkt));
         try {
-            topo.traffic_gen()->ext_resp_in()->recvReq(pkt);
+            topo.traffic_gen()->tick();
         } catch (const TlmUnitBoundaryError& e) {
             threw = true;
             REQUIRE(std::string(e.what()).find("未知 handle") != std::string::npos);
@@ -776,7 +796,10 @@ TEST_CASE("P-5.7/P-5.8/V17-15: 看门狗当场报错 + 只读 backing 对拍必�
         topo.memory()->set_backing_view(backing, sizeof(backing));
         topo.passthrough()->forward_leaf()->set_forwarding_enabled(false);
         topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
-        REQUIRE_THROWS_WITH(topo.tick(8), Catch::Matchers::ContainsSubstring("看门狗"));
+        // ⚠️ **M1 预算重设**：外部 Packet 平面改「注册 + tick 开头 drain」⇒ M 的
+        //    「无进展」参考点（`last_progress_tick_`）由 1 拍后移到 2 拍 ⇒
+        //    **沉默窗口长度不变**（仍 7 拍 > 阈值 6），但**绝对触发拍号 +1**。
+        REQUIRE_THROWS_WITH(topo.tick(9), Catch::Matchers::ContainsSubstring("看门狗"));
     }
     // ② V17-15 的 referenceData 反向 fixture：只读 backing ⇒ 写后读回对拍必红
     {

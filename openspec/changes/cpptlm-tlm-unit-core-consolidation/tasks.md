@@ -29,16 +29,24 @@
 
 ## M1 · 外部 Packet 端口唯一化（最后 commit，不独立 revert）
 
-- [ ] **T1.1** 删 `include/poc/poc_ports.hh` 的 `PacketInPort`/`PacketOutPort`；外部 5 端口改 core：
-  - `ext_req_in_`/`ext_req_in2_`/`ext_resp_in_` → `TlmUnitPacketPortTarget`，**统一 `hasRequest()/drainRequest()`**（Target 无 `hasResponse/drainResponse`），`on_tick` 内**按 `pkt->type` 分派**到 `on_external_{request,response}_packet`。
+- [x] **T1.1** 删 `include/poc/poc_ports.hh` 的 `PacketInPort`/`PacketOutPort`；外部 5 端口改 core：
+  - `ext_req_in_`/`ext_req_in2_`/`ext_resp_in_` → `TlmUnitPacketPortTarget`，**统一 `hasRequest()/drainRequest()`**（Target 无 `hasResponse/drainResponse`），**按 `pkt->type` 分派**到 `on_external_{request,response}_packet`。
   - `ext_req_out_`/`ext_resp_out_` → `TlmUnitPacketPortInitiator`。
-  - **构造传 `owner=this`**（环检测 `getOwner()!=nullptr` 需要）；`unit_name` 传 `unitName()`（嵌套偏差见 T7.4 决策）。
-- [ ] **T1.2** `send_external_*`：删 A1 的 `if(!ok) release`（core send 恒消费原包），但 catch 重抛时**保留端口名**（`poc_s12:574-575` 要 `poc.a`+`req_out`）。
-- [ ] **T1.3** `~PocTlmUnit`：drain 队列（`while(hasRequest()) release(drainRequest())`；Initiator 侧 `drainResponse`）⇒ 池归零（`ADR-X.21` V-7）。
-- [ ] **T1.4** **drain 放 `tick()` 开头**（先于 children/leaf/on_tick）、drain-all、端口序 `[req_in,req_in2,resp_in]`（时序分析见 handoff §5）。
-- [ ] **T1.5** **判据迁移**：`poc_s14:647`（P-4.1）/`:665`（P-1.10，队列下不抛）改「入队 + drain 语义」或显式接管所有权；`poc_s11:539` 探针端口换型。P-1.10 的「收包点当场抛」迁移到 drain 点，登记入 main spec 判据集说明。
-- [ ] **T1.6** **预算重设**：据 T0.2 基线复测，重设 `kWatchdogTicks`（`poc_unit.hh:181`）与受影响 `tick(N)`（s02/s04/s06/s10/s12/s16/s18/s20/s21），确保正例不误触发看门狗。
-- [ ] **T1.7** 判据：AC-1/AC-2/AC-3；`grep -rn "class PacketInPort\|class PacketOutPort" include/poc/` == 0；`grep -n "shell_req_out_port_\|shell_resp_out_port_" include/poc/poc_unit.hh` 为具体 Master 类型。
+  - **构造传 `owner=this`**（环检测 `getOwner()!=nullptr` 需要）；`unit_name` 传 `unitName()`（**构造期冻结** ⇒ 嵌套单元错误消息丢父链 —— 已登记偏差，见 handoff §11#3）。
+  - ⚠️ **入向端口统一为 Target 的前提**：`ext_resp_in_` 收**响应**（经 `SlavePort::recv` → `recvReq`）⇒ 响应包在 Target 侧**只**校验 payload / 请求身份 ⇒ 方向与身份的解码判定**移至 drain 点**（见 T1.5）。
+- [x] **T1.2** `send_external_*`：删 A1 的 `if(!ok) release`（core `send` **恒消费**原包：成功 / 校验失败 / 投递失败三路径一致）；catch 重抛时**保留端口名 + 原始成因**（`poc_s12` 要 `poc.a` + `req_out`）⇒ 消息形态 `[TlmUnit:poc.a] 外部平面请求发送失败 | 端口=poc.a.req_out | 成因: …`。
+- [x] **T1.3** `~PocTlmUnit`：drain 队列（入向 `hasRequest/drainRequest` + 出向 `hasResponse/drainResponse`）⇒ 池归零（`ADR-X.21` V-7）。**异常路径同款**：`drain_external_inbound()` 的 catch 内 `discard_pending_inbound()` ⇒ 未消费入向包在异常抛出前释放 ⇒ 池计数恒平衡（`poc_s03` 断言成立）。
+- [x] **T1.4** **drain 放 `tick()` 开头**（先于 children/leaf/on_tick）、drain-all、端口序 `[req_in,req_in2,resp_in]`（时序分析见 handoff §5）。
+- [x] **T1.5** **判据迁移**（3 处）：
+  - `poc_s14` **P-4.1**（:647）：端口 `recvReq` 校验抛 ⇒ **未入队** ⇒ 所有权仍属调用方 ⇒ 测试**显式 release**（core 契约：所有权在**入队成功时**转移）。
+  - `poc_s14` **P-1.10**（:665）：响应包在 Target 侧**不抛**（只校验 payload/请求身份）⇒ 改为「**入队 + drain 点抛**」：先 `REQUIRE_NOTHROW(recvReq)`，再 `traffic_gen()->tick()` 在 drain 点抛「未知 handle」。
+  - `poc_s11`（:539）探针端口换型：`poc::PacketOutPort` → 测试内 `ProbeOutPort`（⛔ 不用 core Initiator —— 其 `send` **恒消费并抛** ⇒ 与 AC-POC-02「空转 false 不得抛」互斥）。
+  - P-1.10 的「收包点当场抛 → drain 点抛」属**位置迁移、语义不变**；判据集说明登记在本文件 T7.4 与 `tlm-unit-poc-verification` main spec 的 SU（收口时一并对齐）。
+- [x] **T1.6** **预算重设**（实测驱动）：M1 后实测 **`sent_at=2`（不变）/ `recv_at=4`（基线 3 ⇒ +1）/ 在途窗口 2 拍（基线 1）** —— 与 handoff §5 的预判**完全一致**（反向 C→M→A 跨拍；正向 A→M→C 同拍）。
+  - `kWatchdogTicks` **保持 6**（沉默窗口长度未变：仍 7 拍 > 6）。
+  - 受影响 `tick(N)`：**仅 `poc_s16` ① 由 8 → 9**（M 的「无进展」参考点由 `last_progress_tick_=1` 后移到 2 ⇒ **绝对触发拍号 +1**，窗口长度不变）；其余 `tick(N)` 无需改（实测全绿）。
+- [x] **T1.7** 判据：AC-1/AC-2/AC-3；`grep -rn "class PacketInPort\|class PacketOutPort" include/poc/` == 0（实测 0）；`poc_unit.hh` 引用 core 端口 23 处；`shell_req_out_port_`/`shell_resp_out_port_` = `poc::ShellOutletPort*`（具体 Master 类型）。
+  - 回归：`[tlm_unit][poc]` 22/176、`[poc_ledger]` 6/118、`[tlm_unit][packet-plane]` 25/72、`[tlm_unit]` 92/969、`[simmodule]` 44/184 全绿；**全量 2633 cases / 886856 assertions rc=0**；`--list-types` 与 T0.3 快照**逐行一致**（64 行）。
 
 ## M4 · 边界校验单一入口 + ingress 恢复（**升格独立 change**，不在本批）
 

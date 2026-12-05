@@ -22,53 +22,11 @@
 
 namespace poc {
 
-/**
- * @brief 外部 Packet 平面 · **入向**端口
- *
- * 把收到的 Packet 交给单元处理（**所有权移交单元**）⇒ 单元按
- * `ADR-X.21` D5 在解码后**释放入向 Packet**。
- */
-class PacketInPort : public SlavePort {
-public:
-    using Handler = std::function<void(Packet*)>;
-
-    PacketInPort(const std::string& n, EventQueue* eq, Handler h)
-        : SlavePort(n), eq_(eq), handler_(std::move(h)) {}
-
-    bool recvReq(Packet* pkt) override {
-        if (handler_) handler_(pkt);
-        return true;
-    }
-    void tick() override {}
-    uint64_t getCurrentCycle() const override { return eq_ ? eq_->getCurrentCycle() : 0; }
-    SimObject* getOwner() override { return nullptr; }
-
-private:
-    EventQueue* eq_;
-    Handler handler_;
-};
-
-/**
- * @brief 外部 Packet 平面 · **出向**端口
- *
- * ⚠️ 本 PoC 的出向端口**只发不收**；若被反向投递（不应发生）则释放并接受
- *    （避免静默泄漏；⛔ 不得在此处与发送方形成二次释放）。
- */
-class PacketOutPort : public MasterPort {
-public:
-    PacketOutPort(const std::string& n, EventQueue* eq) : MasterPort(n), eq_(eq) {}
-
-    bool recvResp(Packet* pkt) override {
-        if (pkt) PacketPool::get().release(pkt);
-        return true;
-    }
-    void tick() override {}
-    uint64_t getCurrentCycle() const override { return eq_ ? eq_->getCurrentCycle() : 0; }
-    SimObject* getOwner() override { return nullptr; }
-
-private:
-    EventQueue* eq_;
-};
+// ⚠️ **M1**：外部 Packet 平面的端口实现已**下沉 core**（`TlmUnitPacketPortInitiator/Target`，
+//    见 `include/core/tlm_unit_packet_port.hh`）⇒ 本目录**不再**保留
+//    `PacketInPort` / `PacketOutPort`（⛔ 第二套外部 Packet 平面实现）。
+//    下方只保留**壳侧 ChStream 平面**的端口（平面不同 ⇒ 不受该禁令约束，
+//    见 `ADR-X.21` D3b）。
 
 /**
  * @brief 壳侧 ChStream · **入向**端口（收叶子送来的 Bundle）

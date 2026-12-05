@@ -20,6 +20,7 @@
 #include "core/tlm_unit.hh"
 #include "core/tlm_unit_codec.hh"
 #include "core/tlm_unit_packet_guard.hh"
+#include "core/tlm_unit_packet_port.hh"
 #include "framework/transaction_tracker.hh"
 #include "poc/poc_ports.hh"
 #include <cstdint>
@@ -65,8 +66,8 @@ inline PocWire read_wire(const Packet* pkt) {
  * 端口对应（生产 `StreamAdapter` 的 4 个框架侧端口）：
  * | 方向 | 叶侧端口 | 壳侧端口 |
  * |---|---|---|
- * | 叶 → 壳（请求） | `leaf.req_out`  (Master) | `shell.req_in`  (ShellInPort) |
- * | 叶 → 壳（响应） | `leaf.resp_out` (Master) | `shell.resp_in` (ShellInPort) |
+ * | 叶 → 壳（请求） | `leaf.req_out`  (Master) | `shell.req_in`  (ShellInletPort) |
+ * | 叶 → 壳（响应） | `leaf.resp_out` (Master) | `shell.resp_in` (ShellInletPort) |
  * | 壳 → 叶（请求） | `shell.req_out` (Master) | `leaf.req_in`  (Slave) |
  * | 壳 → 叶（响应） | `shell.resp_out`(Master) | `leaf.resp_in` (Slave) |
  *
@@ -171,16 +172,24 @@ public:
     /// 活性看门狗阈值（连续 N 拍无进展 ⇒ fail-loud；P-5.7 / P-5.8）
     static constexpr int kWatchdogTicks = 6;
 
+    /// ⚠️ **外部 Packet 平面 = core 端口唯一实现**（M1）：入向 3 端口统一为
+    ///    `TlmUnitPacketPortTarget`（`recvReq` ⇒ **入队**；单元在 `tick()` 开头
+    ///    drain 后**按 `pkt->type` 分派**）；出向 2 端口为 `TlmUnitPacketPortInitiator`
+    ///    （`send` **恒消费**原包）。
+    /// ⚠️ `owner = this` ⇒ 环检测（`getOwner() != nullptr`）对本单元端口生效。
+    /// ⚠️ `unit_name` **构造期冻结**（core 端口 API 不持有 `TlmUnit*`）⇒ 嵌套单元的
+    ///    边界错误消息**丢父链**（已登记偏差，见 handoff §11#3）。
     explicit PocTlmUnit(const std::string& n, EventQueue* eq)
         : TlmUnit(n, eq), eq_(eq),
-          ext_req_in_(new poc::PacketInPort(n + ".req_in", eq,
-              [this](Packet* p) { on_external_request_packet(p); })),
-          ext_req_out_(new poc::PacketOutPort(n + ".req_out", eq)),
-          ext_resp_in_(new poc::PacketInPort(n + ".resp_in", eq,
-              [this](Packet* p) { on_external_response_packet(p); })),
-          ext_resp_out_(new poc::PacketOutPort(n + ".resp_out", eq)) {}
+          ext_req_in_(new cpptlm::TlmUnitPacketPortTarget(n + ".req_in", eq, this, unitName())),
+          ext_req_out_(new cpptlm::TlmUnitPacketPortInitiator(n + ".req_out", eq, this, unitName())),
+          ext_resp_in_(new cpptlm::TlmUnitPacketPortTarget(n + ".resp_in", eq, this, unitName())),
+          ext_resp_out_(new cpptlm::TlmUnitPacketPortInitiator(n + ".resp_out", eq, this, unitName())) {}
 
     ~PocTlmUnit() override {
+        // ⚠️ 析构前释放**全部未消费**的入向包 ⇒ 池归零（`ADR-X.21` V-7）
+        discard_pending_inbound();
+        discard_pending_responses();
         delete ext_req_in_;
         delete ext_req_in2_;
         delete ext_req_out_;
@@ -191,25 +200,29 @@ public:
     /// 推进一拍（拓扑的 tick 循环调用；⛔ 断言精确周期数 —— 时间层属真源 15 §6 P4）
     void tick() override {
         ++tick_count_;
+        // ① **外部 Packet 平面 drain**（先于 children/leaf/on_tick）：
+        //    组合投递（`send` 直调）⇒ 注册投递（入队 + 本拍消费）。
+        //    端口序固定 `[req_in, req_in2, resp_in]`，**drain-all**（每端口清空）。
+        drain_external_inbound();
         for (auto* child : children_) child->tick();
         if (leaf_) leaf_->tick();
         on_tick();
     }
 
-    // ── 外部 Packet 平面（手工接线用）──
-    poc::PacketInPort* ext_req_in() { return ext_req_in_; }
+    // ── 外部 Packet 平面（手工接线用；core 端口唯一实现）──
+    cpptlm::TlmUnitPacketPortTarget* ext_req_in() { return ext_req_in_; }
     /// **第二个**入向请求端口（多入一出汇聚；P-6.2）
-    poc::PacketInPort* ext_req_in2() { return ext_req_in2_; }
+    cpptlm::TlmUnitPacketPortTarget* ext_req_in2() { return ext_req_in2_; }
     /// 启用第二个入向端口（多入一出汇聚）
     void enable_second_req_in() {
         if (!ext_req_in2_) {
-            ext_req_in2_ = new poc::PacketInPort(getName() + ".req_in2", eq_,
-                [this](Packet* p) { on_external_request_packet(p); });
+            ext_req_in2_ = new cpptlm::TlmUnitPacketPortTarget(
+                getName() + ".req_in2", eq_, this, unitName());
         }
     }
-    poc::PacketOutPort* ext_req_out() { return ext_req_out_; }
-    poc::PacketInPort* ext_resp_in() { return ext_resp_in_; }
-    poc::PacketOutPort* ext_resp_out() { return ext_resp_out_; }
+    cpptlm::TlmUnitPacketPortInitiator* ext_req_out() { return ext_req_out_; }
+    cpptlm::TlmUnitPacketPortTarget* ext_resp_in() { return ext_resp_in_; }
+    cpptlm::TlmUnitPacketPortInitiator* ext_resp_out() { return ext_resp_out_; }
 
     // ── 壳内 ChStream 平面 ──
     ChStreamLink* link() { return link_.get(); }
@@ -327,25 +340,24 @@ protected:
 
     /// 外部平面：出向请求（`ADR-X.18` D3）
     void send_external_request(const tlm_unit::TxnBlock& block, CmdType cmd,
-                               const PocWire& wire, poc::PacketOutPort* port) {
+                               const PocWire& wire,
+                               cpptlm::TlmUnitPacketPortInitiator* port) {
         Packet* pkt = PacketPool::get().acquire();
         write_wire(pkt, wire);
         tlm_unit::encode_external_request(*pkt, block, unitName());
         pkt->cmd = cmd;
-        bool ok = false;
-        // ⚠️ **所有权契约（2026-12-05 用户裁决 A1）**：一旦进入 `port->send(pkt)`，
-        //    该 Packet 即由**接收方**拥有（`on_external_*_packet` 的
-        //    `tlm_unit::PacketReleaseGuard` 在正常返回与异常展开时**都**会释放它）。
-        //    ⇒ 发送方 ⛔ **不得**在 catch 里再释放（那是二次释放 ⇒ 池 freelist
-        //    出现重复指针 ⇒ `~PacketPool` 退出期 double-free）。
-        //    `catch` 仅保留「已占通道槽」的语义由调用方处理，不在此释放 Packet。
-        ok = port->send(pkt);
-        if (!ok) {
-            // 未投递（端口 pair 为空 ⇒ 接收方从未接管）⇒ 仍由发送方释放
-            PacketPool::get().release(pkt);
-            // D8：不可投递 ⇒ 抛（含**单元名 + PoC 侧具名端口串**；AC-POC-04）
+        // ⚠️ **所有权契约（M1 · A1 的镜像）**：core `TlmUnitPacketPortInitiator::send`
+        //    **恒消费**传入的包 —— 成功 / 校验失败 / 投递失败 **三路径一致**
+        //    （原包由 core 释放，投递副本由对端释放）⇒ 此处 ⛔ **不得**再 release
+        //    （否则又变成「send 已消费 + 调用方再释放」的双释放）。
+        try {
+            port->send(pkt);
+        } catch (const TlmUnitBoundaryError& e) {
+            // 追加**具名端口**（`poc_s12` 要求消息含单元名 + `req_out`）⇒ 保留原始成因
             throw TlmUnitBoundaryError(
-                unitName(), "send 失败（事务不得在链路上静默消失）: 端口=" + port->getName());
+                unitName(),
+                std::string("外部平面请求发送失败 | 端口=") + port->getName() +
+                    " | 成因: " + e.what());
         }
         ++num_sent_;
         note_progress();
@@ -353,19 +365,19 @@ protected:
 
     /// 外部平面：出向响应（`ADR-X.18` D3b + P-0.5）
     void send_external_response(const tlm_unit::TxnBlock& block, CmdType cmd,
-                                const PocWire& wire, poc::PacketOutPort* port) {
+                                const PocWire& wire,
+                                cpptlm::TlmUnitPacketPortInitiator* port) {
         Packet* pkt = PacketPool::get().acquire();
         write_wire(pkt, wire);
         tlm_unit::encode_external_response(*pkt, block, cmd);
-        bool ok = false;
-        // ⚠️ 同 `send_external_request`：进入 `send` 即由接收方拥有
-        //    （`tlm_unit::PacketReleaseGuard` 负责正常/异常两条路径）⇒ 发送方 ⛔ 不得在 catch 释放。
-        ok = port->send(pkt);
-        if (!ok) {
-            // 未投递 ⇒ 接收方从未接管 ⇒ 发送方释放
-            PacketPool::get().release(pkt);
+        // ⚠️ 同 `send_external_request`：core `send` **恒消费**原包 ⇒ 此处 ⛔ 不得 release。
+        try {
+            port->send(pkt);
+        } catch (const TlmUnitBoundaryError& e) {
             throw TlmUnitBoundaryError(
-                unitName(), "send 失败（事务不得在链路上静默消失）: 端口=" + port->getName());
+                unitName(),
+                std::string("外部平面响应发送失败 | 端口=") + port->getName() +
+                    " | 成因: " + e.what());
         }
         ++num_sent_;
         note_progress();
@@ -449,12 +461,69 @@ private:
         on_external_response(block, cmd, wire);
     }
 
+    // ── M1：外部 Packet 平面 = 注册（入队）+ drain（消费）──
+
+    /// **drain 全部入向队列**（端口序固定 `[req_in, req_in2, resp_in]`；drain-all）
+    void drain_external_inbound() {
+        try {
+            drain_target(ext_req_in_);
+            drain_target(ext_req_in2_);
+            drain_target(ext_resp_in_);
+        } catch (...) {
+            // ⚠️ 异常路径：释放**全部**未消费入向包 ⇒ 池计数平衡（fail-loud 语义不变）
+            discard_pending_inbound();
+            throw;
+        }
+    }
+
+    void drain_target(cpptlm::TlmUnitPacketPortTarget* port) {
+        if (!port) return;
+        while (port->hasRequest()) {
+            Packet* pkt = port->drainRequest();   // 所有权移交本单元
+            dispatch_external(pkt);
+        }
+    }
+
+    /// 按**包类型**分派（端口不再携带回调 ⇒ 请求/响应共用同一入向端口族）
+    void dispatch_external(Packet* pkt) {
+        if (pkt->isRequest()) {
+            on_external_request_packet(pkt);
+        } else {
+            on_external_response_packet(pkt);
+        }
+    }
+
+    /// 释放**全部**未消费的入向包（异常路径 / 析构）
+    void discard_pending_inbound() {
+        discard_target(ext_req_in_);
+        discard_target(ext_req_in2_);
+        discard_target(ext_resp_in_);
+    }
+    void discard_target(cpptlm::TlmUnitPacketPortTarget* port) {
+        if (!port) return;
+        while (port->hasRequest()) {
+            PacketPool::get().release(port->drainRequest());
+        }
+    }
+
+    /// 释放出向端口上**反向投递**的响应（正常链路恒空；core `recvResp` 只入队）
+    void discard_pending_responses() {
+        discard_responses(ext_req_out_);
+        discard_responses(ext_resp_out_);
+    }
+    void discard_responses(cpptlm::TlmUnitPacketPortInitiator* port) {
+        if (!port) return;
+        while (port->hasResponse()) {
+            PacketPool::get().release(port->drainResponse());
+        }
+    }
+
     EventQueue* eq_ = nullptr;
-    poc::PacketInPort* ext_req_in_ = nullptr;
-    poc::PacketInPort* ext_req_in2_ = nullptr;
-    poc::PacketOutPort* ext_req_out_ = nullptr;
-    poc::PacketInPort* ext_resp_in_ = nullptr;
-    poc::PacketOutPort* ext_resp_out_ = nullptr;
+    cpptlm::TlmUnitPacketPortTarget* ext_req_in_ = nullptr;
+    cpptlm::TlmUnitPacketPortTarget* ext_req_in2_ = nullptr;
+    cpptlm::TlmUnitPacketPortInitiator* ext_req_out_ = nullptr;
+    cpptlm::TlmUnitPacketPortTarget* ext_resp_in_ = nullptr;
+    cpptlm::TlmUnitPacketPortInitiator* ext_resp_out_ = nullptr;
     SimObject* leaf_ = nullptr;
     std::unique_ptr<SimObject> leaf_owner_;
     std::unique_ptr<cpptlm::StreamAdapterBase> leaf_adapter_;
