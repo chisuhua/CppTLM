@@ -36,6 +36,9 @@ target_link_libraries(cpptlm_tests PRIVATE cpptlm_core)
 # T-W3-2 (T-ae-3): link cpptlm_emulator SHARED 库让 19 forward ABI 符号在
 # 测试二进制中可解析 (test_cpptlm_emulator_abi.cc + test_cpptlm_emulator_registry.cc).
 target_link_libraries(cpptlm_tests PRIVATE cpptlm_emulator)
+# cpptlm-tlm-unit-poc: PoC 独立 target（doc17 裁决 1）⇒ 单向依赖
+#   （PoC 使用 cpptlm_core；cpptlm_core / cpptlm_emulator **不**链接 PoC）。
+target_link_libraries(cpptlm_tests PRIVATE cpptlm_poc)
 if(CPPTLM_WITH_PTX_EMU)
     # HSK-8 Phase 2 Step 6: cpptlm_tests 同样需要 PTX-EMU shared libs
     # (libptxemu_device.so / libptxsim.so / libcudart.so 提供 PTX-EMU 内部符号).
@@ -1156,3 +1159,52 @@ add_test(NAME cep_ssp_check
 # 标签 [tlm_unit]：事务边界契约（TxnBlock / fail-loud）+ 注册表判别力
 # + extension 生命周期 + clone_for_split + 冻结/范围守卫（钉基线，⛔ 非 git diff HEAD）。
 add_test(NAME tlm_unit_kernel COMMAND cpptlm_tests "[tlm_unit]" -r compact)
+
+# ── 2026-12-04(change cpptlm-tlm-unit-poc):**拓扑级 PoC 判据**（doc17 §6 P 组） ──
+# 逐 `TEST_CASE` 注册 ⇒ `ctest -R tlm_unit_poc` **恰好命中 N**（N 真源 = tasks.md「用例清单」）。
+# ⚠️ 对账用例**不**用该前缀（`poc_ledger_reconcile`），否则命中数被 +1 ⇒ V17-9 永远对不上。
+# 四维 LABELS（T7.1）：族 `family:poc` / 频率 / 强度 / 构建宿主。
+add_test(NAME tlm_unit_poc_s01 COMMAND cpptlm_tests "[poc_s01]" -r compact)
+add_test(NAME tlm_unit_poc_s02 COMMAND cpptlm_tests "[poc_s02]" -r compact)
+add_test(NAME tlm_unit_poc_s03 COMMAND cpptlm_tests "[poc_s03]" -r compact)
+add_test(NAME tlm_unit_poc_s04 COMMAND cpptlm_tests "[poc_s04]" -r compact)
+add_test(NAME tlm_unit_poc_s05 COMMAND cpptlm_tests "[poc_s05]" -r compact)
+add_test(NAME tlm_unit_poc_s06 COMMAND cpptlm_tests "[poc_s06]" -r compact)
+add_test(NAME tlm_unit_poc_s07 COMMAND cpptlm_tests "[poc_s07]" -r compact)
+add_test(NAME tlm_unit_poc_s08 COMMAND cpptlm_tests "[poc_s08]" -r compact)
+add_test(NAME tlm_unit_poc_s09 COMMAND cpptlm_tests "[poc_s09]" -r compact)
+add_test(NAME tlm_unit_poc_s10 COMMAND cpptlm_tests "[poc_s10]" -r compact)
+add_test(NAME tlm_unit_poc_s11 COMMAND cpptlm_tests "[poc_s11]" -r compact)
+add_test(NAME tlm_unit_poc_s12 COMMAND cpptlm_tests "[poc_s12]" -r compact)
+add_test(NAME tlm_unit_poc_s13 COMMAND cpptlm_tests "[poc_s13]" -r compact)
+add_test(NAME tlm_unit_poc_s14 COMMAND cpptlm_tests "[poc_s14]" -r compact)
+add_test(NAME tlm_unit_poc_s15 COMMAND cpptlm_tests "[poc_s15]" -r compact)
+add_test(NAME tlm_unit_poc_s16 COMMAND cpptlm_tests "[poc_s16]" -r compact)
+add_test(NAME tlm_unit_poc_s17 COMMAND cpptlm_tests "[poc_s17]" -r compact)
+add_test(NAME tlm_unit_poc_s18 COMMAND cpptlm_tests "[poc_s18]" -r compact)
+add_test(NAME tlm_unit_poc_s19 COMMAND cpptlm_tests "[poc_s19]" -r compact)
+add_test(NAME tlm_unit_poc_s20 COMMAND cpptlm_tests "[poc_s20]" -r compact)
+add_test(NAME tlm_unit_poc_s21 COMMAND cpptlm_tests "[poc_s21]" -r compact)
+add_test(NAME tlm_unit_poc_s22 COMMAND cpptlm_tests "[poc_s22]" -r compact)
+set_tests_properties(
+    tlm_unit_poc_s01 tlm_unit_poc_s02 tlm_unit_poc_s03 tlm_unit_poc_s04 tlm_unit_poc_s05
+    tlm_unit_poc_s06 tlm_unit_poc_s07 tlm_unit_poc_s08 tlm_unit_poc_s09 tlm_unit_poc_s10
+    tlm_unit_poc_s11 tlm_unit_poc_s12 tlm_unit_poc_s13 tlm_unit_poc_s14 tlm_unit_poc_s15
+    tlm_unit_poc_s16 tlm_unit_poc_s17 tlm_unit_poc_s18 tlm_unit_poc_s19 tlm_unit_poc_s20
+    tlm_unit_poc_s21 tlm_unit_poc_s22
+    PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        LABELS "family:poc;build:off;strength:exact")
+
+# 对账闸（Scenario→证据映射 / 命中数 N / 防陈旧行 / 范围守卫 / 结论登记）
+add_test(NAME poc_ledger_reconcile COMMAND cpptlm_tests "[poc_ledger]" -r compact)
+set_tests_properties(poc_ledger_reconcile PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        LABELS "family:poc;build:off;strength:exact")
+
+# 测试退役流水线对账闸（T7.4 / V17-11）：清单行数 == legacy 标签用例数（本 change 不迁移 ⇒ 0）
+add_test(NAME tlm_unit_migration_ledger_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/tlm_unit_migration_ledger_check.sh)
+set_tests_properties(tlm_unit_migration_ledger_check PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        LABELS "family:poc;build:off;strength:exact")

@@ -239,4 +239,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/traffic_main.cpp")
     target_link_libraries(cpptlm_traffic PRIVATE cpptlm_core)
 endif()
 
+# ==============================================================================
+# PoC 独立 target（doc17 裁决 1）
+# ==============================================================================
+# ⚠️ 位置要求：在 `cpptlm_core` / `cpptlm_emulator` **之后**声明 ⇒ 结构上保证
+#    「PoC 使用核心、核心不使用 PoC」的单向依赖（⛔ 不得反向链接）。
+add_subdirectory(poc)
+
 # 注：输出目录已在根 CMakeLists.txt 中设置

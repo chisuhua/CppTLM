@@ -85,6 +85,7 @@ test.sh                  # 统一测试入口
 | 改多层容器 / SM | `include/tlm/cluster/`（9 类 SimModule）· `include/tlm/gpu/streaming_multiprocessor_tlm.hh` · `include/tlm/gpu/sm/` |
 | 加 TLM 模块 / 注册宏 | `include/tlm/<name>_tlm.hh` + `include/chstream_register.hh`；宏体系表见 `include/AGENTS.md` |
 | 改模块工厂 / JSON 配置 | `src/core/module_factory.cc` · `configs/` · `include/utils/config_utils.hh` |
+| 改 TlmUnit 拓扑级 PoC | `include/poc/` + `src/poc/`（独立 STATIC target `cpptlm_poc`；判据 `test/test_tlm_unit_poc_topology.cc` + `test/test_tlm_unit_poc_verification.cc`） |
 | 跑构建 / 测试 | `./build.sh` · `./test.sh`（用法见 §COMMANDS；脚本索引见 `scripts/README.md`） |
 | 加 / 改契约闸 | `scripts/test/`（现役清单与三表划分见 `scripts/README.md` §CEP 契约守门脚本） |
 | 写 / 改 ADR | `docs/adr/`（索引 + 抽取契约 = `docs/adr/README.md` §7；⛔ 签发后正文不改，只追加 `## Status Update`） |

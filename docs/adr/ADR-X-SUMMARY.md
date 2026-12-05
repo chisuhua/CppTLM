@@ -1,35 +1,61 @@
 # ADR-X 系列议题决策汇总
 
-> **版本**: 6.0  
-> **日期**: 2026-05-05  
-> **状态**: Phase 3.1 已完成，Phase 3.2 待实施，**Phase 3.3 部分落地**（ADR-X.10 决策 4.6;其余待实施）  
+> **版本**: 7.0
+> **日期**: 2026-12-04
+> **状态**: 覆盖 `ADR-X.1` ~ `ADR-X.21` 共 **21 份**（v6.0 止于 X.13 + 旧 X.15，落后近 7 个月）。⚠️ **本文件是给人看的索引；状态词以各 ADR 自身 `## Status` 段为唯一真源**（可机读导出：`python3 scripts/docs/gen_adr_index.py --json`）。
+> **v6.0 → v7.0 变更**: ① 补齐 X.16/X.18/X.19/X.20/X.21；② 修正 **X.15 编号已易主**（原载条目移入 §历史条目）；③ 新增 **「被取代于」列**（索引词表无 Superseded 态，见 O-2）；④ 新增 **TlmUnit 事务层族** 与 **编号复用法则**。  
 > **关联**: 架构 v2.0, 交易处理架构 v1.0, 错误调试架构 v1.0, 复位检查点架构 v1.0, TGMS Phase 3+, ADR-X.9/X.10/X.11/X.12 v3.0/v2.0
 
 ---
 
 ## 📊 议题总览
 
-| ADR 编号 | 议题 | 状态 | 决策 |
-|---------|------|------|------|
-| **ADR-X.1** | 事务追踪 ID 分配 | ✅ 已确认 | 上游分配 + 分层 ID |
-| **ADR-X.2** | 错误处理策略 | ✅ 已确认 | 分层错误码 + TLM Extension + DebugTracker |
-| **ADR-X.3** | 复位策略 | ✅ 已确认 | 层次化复位 + 可选快照（分阶段） |
-| **ADR-X.4** | 插件系统 | ✅ 已确认 | v2.0 静态链接 + v2.1 可选动态库 |
-| **ADR-X.5** | 构建系统 | ✅ 已确认 | CMake+Ninja + ccache + 本地 SystemC |
-| **ADR-X.6** | TransactionContext 整合 | ✅ 已确认 | Extension 机制 + Packet 共存 |
-| **ADR-X.7** | 模块/框架职责划分 | ✅ 已确认 | 声明式虚方法 + 框架自动追踪 |
-| **ADR-X.8** | 细粒度分片处理 | ✅ 已确认 | TLM 智能处理 + RTL 简单透传 |
-| **ADR-X.9** | Phase 3+ 端口类型系统 | 📋 待实施 | nlohmann/json 序列化 + 端口索引定义 + 端口组 |
-| **ADR-X.17** | 模块参数「读取即声明」（内联加载 + 消费即登记，不使用宏）| 📝 Proposed | 待立 change;部分取代 ADR-X.10 决策 1 的「规则存放位置」维度 |
-| **ADR-X.10** | Phase 3+ 参数框架 | 🟡 部分实施 | nlohmann/json 序列化 + 双重验证 + ParamRule 统一验证（决策 4.6 已落地；4.5/5/6/7 未落地 —— 见该文件 §Status Update） |
-| **ADR-X.11** | 配置继承与缺陷修复策略 | ✅ 已实施 | 深合并 + 层级拓扑 + Credit Flow 扩展 |
-| **ADR-X.12** | Python 配置生成器 | 📋 提案 | Pydantic v2 + 可视化集成 + 版本管理 + 验证器 |
-| **ADR-X.13** | tlm_stub 多 Extension 升级 | ✅ 已实施 | `tlm_array<T>` + thread-safe API + SystemC TLM 2.0 等价 |
-| **ADR-X.14** | `coherence_domains` 字段 stub 标记 | ✅ 已确认 | `DPRINTF(PARSER, "[STUB] ...")` 警告 + 文档同步 |
-| **ADR-X.15** | cpptlm-v3-dgpu-extract（角色反转 + BREAKING bump + 11 项删除）| ✅ Accepted | 9 周 P0-P4 (W1-9); HSK-6 P0-1 门禁 ✅ `fa2b3ec` |
+图例：**✅ 已决/已落地** ｜ **🟢 Proposed**（已决未实施）｜ **📋 提案/待确认** ｜ **🟡 部分实施** ｜ ⚠️ = 已被取代（正文保留、效力让位）
+
+| ADR | 议题 | 状态 | 被取代于 | 决策要点 |
+|---|---|---|---|---|
+| **X.1** | 事务追踪 ID 分配 | ✅ 已实施 ⚠️ | → **X.20** D2 | 上游分配 + 分层 ID ⇒ 身份载体已让位给 `TxnBlock` 唯一投影 |
+| **X.2** | 错误处理策略 | ✅ 已确认 | — | 分层错误码 + TLM Extension + DebugTracker |
+| **X.3** | 复位策略 | 📋 **待确认** | — | 层次化复位 + 可选快照。⚠️ reset 叙述与 X.20/代码不符 → 见 O-1 |
+| **X.4** | 插件系统 | ✅ 已实施 | — | v2.0 静态链接 + v2.1 可选动态库。⚠️ 与 X.20 V-26「仅主 DSO 可分配 handle」相邻：`dlopen` 路径不共享注册表 |
+| **X.5** | 构建系统 | ✅ 已实施 | — | CMake+Ninja + ccache + 本地 SystemC 桩 |
+| **X.6** | TransactionContext 整合 | ✅ 已实施 ⚠️ | → **X.20** D2 | Extension 机制 + Packet 共存；身份四字段已退役（A-22①②） |
+| **X.7** | 模块/框架职责划分 | ✅ 已实施 ⚠️ | → **X.20** D2 | 声明式虚方法 + 框架自动追踪；`g_sub_tid{20000}` 第二分配器已退役 |
+| **X.8** | 细粒度分片处理 | ✅ 已确认 ⚠️ | → **X.20** D9（部分） | TLM 智能处理 + RTL 透传；事务级分片归 `sibling_*`，RTL 拍字段改名另立 change |
+| **X.9** | Phase 3+ 端口类型系统 | ✅ 已实施 | — | nlohmann/json 序列化 + 端口索引定义 + 端口组 |
+| **X.10** | Phase 3+ 参数框架 | 🟡 部分实施 | 部分 → **X.17** | 决策 4.6 已落地；4.5/5/6/7 未落地 |
+| **X.11** | 配置继承与缺陷修复 | ✅ 已实施 | — | 深合并 + 层级拓扑 + Credit Flow 扩展 |
+| **X.12** | Python 配置生成器 | 📋 提案 | — | Pydantic v2 + 可视化 + 版本管理 |
+| **X.13** | tlm_stub 多 Extension 升级 | ✅ 已实施 | — | `tlm_array<T>` + 线程安全 API。⚠️ 与 X.20「唯一线上投影」**不冲突**（见 O-4） |
+| **X.14** | `coherence_domains` 字段 stub 标记 | ✅ Accepted | — | `[STUB]` 警告 + 文档同步 |
+| **X.15** | **SimModule 暴露端口的真实数据通路接入** | ✅ Accepted | — | 暴露端口 + `findInternalPath`；**决策 2b** = `isBound()` 防 `PortPair` 静默覆盖；**仅支持单层 exposed** |
+| **X.16** | Router LOCAL 端口 terminal credit | ✅ Accepted | — | `has_credit(LOCAL,·)` 恒真 + 不扣减（等价无穷预算）+ stall 日志节流 |
+| **X.17** | 模块参数「读取即声明」 | 🟢 Proposed | — | 内联加载 + 消费即登记，不用宏 |
+| **X.18** | **TlmUnit 转发与方向契约** | 🟢 Proposed | — | `Packet::type` 承载方向 + 出向请求 codec 路径 + **出向响应打标** + `ShellOutstanding` 按配对通道分槽 + **V-25 判据形式收敛** |
+| **X.19** | 移除 Legacy 基类 `TLMModule` | 🟢 Proposed | — | 删除偏离实现、不否定能力；目标由 TlmUnit 体系承接 |
+| **X.20** | **TlmUnit 事务层内核** | ✅ Accepted | —（**取代 X.1/6/7/8**） | 唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock` + 三态水位 + 边界 codec。**P1 已实施（契约层 / 生产未接线）** |
+| **X.21** | **TlmUnit 外部 Packet 平面契约** | 🟢 Proposed | — | 复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` + 平面守卫 D3/D3b + D7b 分流 + 所有权/背压 |
+
+### ⚠️ 编号复用 = 本仓既有做法（非新发明）
+
+| 编号 | 原占用者 | 现占用者 |
+|---|---|---|
+| **X.15** | `cpptlm-v3-dgpu-extract` → 已归档至 `docs-archived/adr/` | `simmodule-exposed-port-data-path` |
+| **X.16** | `cpptlm-v05-redo` → 已归档至 `docs-archived/adr/` | `router-local-port-terminal-credit` |
+| **X.18** | *BlueModule 计划占位（**从未签发 ADR**、计划文件已删除；2026-12-03 曾登记「永久保留」）* | `tlm-unit-forward-direction-contract`（2026-12-04 用户裁决解除保留；`ADR-X.20` SU 已登记） |
+
+⇒ **引用纪律**：编号可复用 ⇒ 跨文档 / 跨会话引用 SHALL 以**文件名**为准，⛔ 不以裸编号「X.15」为准。本文件 v6.0 把 X.15 记成 `cpptlm-v3-dgpu-extract` 正是该陷阱的实例（旧条目移入 §历史条目）。
+
+### 已知不一致（本轮审查发现，均未在本轮修）
+
+| # | 不一致 | 处置建议 |
+|---|---|---|
+| **O-1** | `ADR-X.3-reset-strategy.md:330` 称 reset 会调 `TransactionTracker::instance().clear_all()` —— ⚠️ 该方法属 **`DebugTracker`**（`include/framework/debug_tracker.hh:254`）；`TransactionTracker` 实为 **`reset_for_testing_or_fail()`**（`include/framework/transaction_tracker.hh:304`，账本非空 ⇒ fail-loud，per X.20 A-24③(a)）⇒ X.3 叙述与 **X.20 裁定 + 代码现状双重不符** | X.3 是 **📋 待确认**（非已签发）⇒ 正文不受不可变纪律保护，**可直接修**；宜由 X.3 接手人一并校订 |
+| **O-2** | 索引器 `scripts/docs/gen_adr_index.py` 的 `VOCAB` 为**封闭 9 项、无 Superseded 态** ⇒ X.1/6/7/8 被取代后索引仍显示「✅ 已实施/已确认」⇒ **对读者误导**。⚠️ 但四者的 `## Status Update` 其实**已正确登记取代关系**（本轮实测确认） | 属治理层、影响全仓 70 份 ADR ⇒ 单开 improvement。本表已先用「被取代于」列 + ⚠️ 做**文档级缓解** |
+| **O-3** | X.18 / X.19 / X.21 **同为 🟢 Proposed** ⇒ TlmUnit「事务内核之外的一切」（外部平面 / 转发 / Legacy 清退）**目前无一份 Accepted** | 非缺陷，是时序事实 ⇒ 推进顺序见 §推进现状 |
+| **O-4** | X.13（多 extension 共存）与 X.20（唯一线上投影）表面冲突，实为**不同命题**：X.20 裁「**身份**只有一个载体」，非「payload 只能挂一个 extension」。✅ 实测可并存：`ErrorContextExt` 与 `TxnBlockExt` 同时活跃（`include/ext/error_context_ext.hh:180,198`），且 `replace_txn_block` 的 `delete p.set_extension(ext)` 按 SystemC 语义**只回收同类型旧指针** | ⛔ 不需修；**防误读登记**（后续若有人据 X.20 删多 extension 支持即违反 X.13） |
 
 ---
-
 ## ✅ 已确认议题详情
 
 ### ADR-X.1: 事务追踪 ID 分配
@@ -255,15 +281,26 @@ docs/adr/
 
 ---
 
-## 📈 完成度统计
+## 📈 完成度统计（2026-12-04 重算）
 
-| 类别 | 总数 | 已确认 | 待确认 | 完成率 |
-|------|------|--------|--------|--------|
-| **P0 级** | 4 | 4 | 0 | 100% |
-| **P1 级** | 5 | 5 | 0 | 100% |
-| **X 级** | 8 | 8 | 0 | **100%** ✅ |
-| **总计** | **17** | **17** | **0** | **100%** ✅ |
+| 分组 | 份数 | 说明 |
+|---|---:|---|
+| **总计在库** | **21** | @ADR-X.1@ ~ @ADR-X.21@（@docs/adr/@，实测 @ls | wc -l@） |
+| ✅ 已决且已落地 | **13** | 含 Accepted ×4（X.14/15/16/20）+ 已实施 + 已确认 |
+| ⚠️ 已决但**已被取代** | **4** | X.1 / X.6 / X.7 / X.8 → **X.20** 取代（四者 @## Status Update@ 均已登记取代关系，实测） |
+| 🟡 部分实施 | **1** | X.10（决策 4.6 已落地；4.5/5/6/7 未落地） |
+| 🟢 Proposed（已决**未实施**） | **4** | **X.17 / X.18 / X.19 / X.21** |
+| 📋 提案 / 待确认 | **2** | X.12（提案）· **X.3（待确认，且 reset 叙述与 X.20+代码不符 → O-1）** |
 
+⚠️ **分组故意不闭合（13+4+1+4+2 = 24 > 21）**：一份 ADR 可同时属「✅ 已实施」与「⚠️ 已被取代」（如 X.1）⇒ 本表**不是互斥统计**，权威口径是 @python3 scripts/docs/gen_adr_index.py --json@ 的逐条 status 与各 ADR 自身 @## Status@ 段。
+
+### 对 v6.0 原表的更正
+
+原表写「**总计 17 / 已确认 17 / 完成率 100% ✅**」—— 三处失真：
+
+1. **漏数**：实际 21 份，v6.0 少算 X.16 / X.18 / X.19 / X.20 / X.21（且 X.15 记成了已归档的旧条目）；
+2. **把「已决」当「已实施」**：X.18 / X.19 / X.21 是 **Proposed（未落地一行代码）**，计入「已确认 100%」会掩盖 TlmUnit 外部平面**全部未实施**的事实；
+3. **忽略取代关系**：X.1/6/7/8 计为「已确认」而不标注被 X.20 取代 ⇒ 读者会按已失效的身份模型施工（这正是 X.20 SU 需要专门登记取代关系的原因）。
 ---
 
 ## 🎯 核心架构决策汇总
@@ -473,7 +510,18 @@ config.save("configs/mesh_2x2.json")
 
 ---
 
-### ADR-X.15: cpptlm-v3-dgpu-extract (角色反转 + BREAKING bump + 11 项物理删除)
+### ADR-X.15: SimModule 暴露端口的真实数据通路接入（**现行** · ✅ Accepted）
+
+- **决策**：SimModule 经 @outputs[]@/@inputs[]@ 声明暴露端口 + @ExposedPortConfig@（JSON 键 @internal@/@external@）+ @findInternalPath@ 跨层解析，把内部子模块端口接成真实数据通路；@SimplePort::isBound()@ 用于**防 @PortPair@ 静默覆盖**（决策 2b）。
+- **⛔ 硬边界**：**仅支持单层 exposed**（内部路径直指同层子模块端口）；**嵌套容器暴露一律硬错误**。⇒ 这是 doc16 §3.3「孙层再暴露无已批准路径」的机制根因。
+- **文档**: @ADR-X.15-simmodule-exposed-port-data-path.md@
+- ⚠️ **与旧 X.15 无关**：本编号曾属 @cpptlm-v3-dgpu-extract@（已归档 @docs-archived/adr/@，见下一节 §历史条目）。
+
+---
+
+### ADR-X.15（历史条目）: cpptlm-v3-dgpu-extract (角色反转 + BREAKING bump + 11 项物理删除)
+
+> ⚠️ **该 ADR 已不在 @docs/adr/@**，编号 @X.15@ 已被上节重新占用。以下为**历史指认**（原文件见 @docs-archived/adr/ADR-X.15-cpptlm-v3-dgpu-extract.md@），⛔ 不得再作为现行决策引用。
 
 **决策**: 4 个核心决策
 - **D1 角色反转**: CppTLM 从"桥接层"转变为"被驱动 dGPU 板卡"（PCIe 设备语义：CFG + BAR0 MMIO + Doorbell SQ tail + CQ）
@@ -501,6 +549,37 @@ config.save("configs/mesh_2x2.json")
 
 ---
 
+### ADR-X.16: Router LOCAL 端口 terminal credit（✅ Accepted）
+
+- **决策**：`has_credit(LOCAL, vc)` 恒返回真、`consume_credit(LOCAL, vc)` 不扣减（等价于 LOCAL 的 credit 预算为无穷）+ `note_credit_stall` 诊断日志按 `(port, vc)` 每 16 cycles 节流。
+- **与 X.18 的关系**：X.18 **D8** 明文「`TlmUnit` 边界上 `send` 返 false **只**表示不可投递」⇒ 本仓信用耗尽的正确表达是**排队 + stall 观测**（`src/tlm/router_tlm.cc:510-520`），⛔ 不是 `send` 返 false。⚠️ 但 `include/ext/credit_stream.hh:16-23` 存在**以 false 表示信用耗尽**的另一套语义 ⇒ 见 X.18 D8/V-19。
+- **文档**: `ADR-X.16-router-local-port-terminal-credit.md`（⚠️ 编号曾属 `cpptlm-v05-redo`，已归档）
+
+---
+
+## 🧩 TlmUnit 事务层族（2026-12 新增 · 跨 4 份 ADR + 3 份真源）
+
+| 层 | 载体 | 内容 | 状态 |
+|---|---|---|---|
+| **决策** | `ADR-X.20` | 事务内核：唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock`（8 字段）+ 三态水位 + 边界 codec + I1~I5 不变式 | ✅ Accepted · **P1 已实施（契约层 / 生产未接线）** |
+| **决策** | `ADR-X.21` | 外部 **Packet 平面**契约：复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` = `MasterPort`/`SlavePort` 薄子类 + 失败路径 D3 / 成功路径 D3b 双侧守卫 + D7b Step 7c 分流 + D5 所有权 / D6 发送失败 | 🟢 Proposed · **未实施** |
+| **决策** | `ADR-X.18` | **转发与方向**契约：方向由 `Packet::type` 承载（⛔ 不给 `TxnBlock` 加字段）+ D2 边界双向校验方向 + D3 出向请求路径 + **D3b 出向响应打标** + D4 按配对通道分槽（**回声驱动选腿**）+ D5 收敛 V-25 判据形式 + D6 转发者身份禁令 + D8 `send` false 语义收窄 | 🟢 Proposed · **未实施** |
+| **决策** | `ADR-X.19` | 移除 Legacy 基类 `TLMModule`（删除偏离实现、不否定能力）；目标由 TlmUnit 体系承接 | 🟢 Proposed |
+| **真源 1** | `docs/architecture/15-tlm-unit-architecture.md` | 事务层架构（四层 / §3.2 三形态叶子 A·B·C / §4.3 关联流程**已扩为七步** / §7 阶段 P0~P6 / §8 开放项） | 🟡 P1 契约层已实施 / 生产未接线 |
+| **真源 1** | `docs/architecture/16-tlm-unit-subtopology-system-design.md` | 业务系统拓扑构建（双端口平面 / 蓝图契约 / 实例级端口数 / Packet 装配） | 🟡 设计目标（未实施） |
+| **验证方案** | `docs/architecture/17-tlm-unit-poc-verification.md` | **PoC 验证方案**：3 单元 tick 驱动拓扑（发起→透传→接收）判据集 P-0~P-6（45 条）+ `src/poc/` 落点裁决 + gem5 范式提取 + 业务测试「四维分层 / 打标 / 入库清单 / 对账闸」退役流水线（⛔ 不删除） | 🟡 设计目标（未实施） |
+
+### 该族的依赖与推进现状
+
+`方向：真源/决策 → 验证方案 → change 立项 → 实施`，当前卡在第 3 步之前。
+
+1. **P1 已闭环**：change `cpptlm-tlm-unit-kernel` 已归档，A-1~A-31 **31/31 PASS**（`.rddf/reviews/cpptlm-tlm-unit-kernel-verify.md`）⇒ 但形态是**单单元 loopback**，⛔ 不是端到端数据流（见 doc17 §1 的 E-1~E-5）。
+2. **X.18 已 Proposed，但其 14 条实施判据全未勾选** ⇒ `encode_external_request`、响应打标、`ShellOutstanding` 分槽**均未落码**。
+3. **X.21 仍 Proposed 且未实施** ⇒ `TlmUnitPacketPort` / 装配守卫 / 环检测（本轮由 X.18 V-14 追加义务）**均无代码**。
+4. ⚠️ **整个族目前没有一份 Accepted 覆盖「外部平面 + 转发」**（O-3）⇒ 若要推进实施，建议顺序：**立项 doc17 的 PoC change（P0 节已解除 gate）→ 以 PoC 证据推 X.18 转 Accepted → 再推 X.21 D2**。
+
+---
+
 ## Status Update (2026-06-10)
 
 **脚本路径重构**: `scripts/` 在 2026-06-08（commit `a8e5c43`）从扁平结构改为 5 子目录（build/、test/、pipeline/、topology/、stats/）。本 ADR 中提及的旧路径（`scripts/build.sh`、`scripts/test.sh`、`scripts/ci_e2e_test.sh`）已**不再适用**。当前路径：
@@ -518,5 +597,5 @@ config.save("configs/mesh_2x2.json")
 **未替代（已删除）**: `scripts/linter.py`、`scripts/test.sh` (旧版) — 重构后由 `scripts/topology/topology_validator.py` 与 `scripts/test/test.sh` 分别取代。
 
 详细脚本组织见 `scripts/README.md` 与 AGENTS.md "STRUCTURE" 节。  
-**最后更新**: 2026-05-05  
+**最后更新**: 2026-12-04（v7.0）  
 **状态**: **Phase 3.1 已完成，Phase 3.2 待实施，Phase 3.3 部分落地（ADR-X.10 决策 4.6），ADR-X.9/X.10/X.11/X.12 已与架构对齐**

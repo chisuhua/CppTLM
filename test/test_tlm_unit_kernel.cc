@@ -1506,6 +1506,9 @@ TEST_CASE("A-31③: createSubTransaction 的子事务 handle 可被账本识别�
 
     // ③ 该子事务响应经边界解码**不被误判为孤儿**（BLOCKER 危害 ① 的可证伪回归）
     Packet* resp = PacketPool::get().acquire();
+    // ⚠️ ADR-X.18 D2：响应解码入口要求 `PKT_RESP`；包池复用的包默认 `PKT_REQ`
+    //    （`Packet::reset()`）⇒ 此处**手工打标**（与本文件既有 8 处打标同口径）。
+    resp->type = PKT_RESP;
     tlm_unit::replace_txn_block(*resp->payload, child_block);
     REQUIRE_NOTHROW(tlm_unit::decode_external_response(resp, "sub_txn_host", tracker));
 

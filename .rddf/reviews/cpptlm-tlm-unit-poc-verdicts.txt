@@ -1,0 +1,15 @@
+# cpptlm-tlm-unit-poc —— 判定结论登记（AC-POC-05 / V17-10）
+#
+# 格式：`[x][VERDICT] <case> = <PASS|FAIL> UNTIL=<token>`
+# 语义（doc17 裁决 6 · 红绿分离）：
+#   - 「判据实现退化」⇒ ctest 红（本文件不登记）
+#   - 「判定结论为红」⇒ ctest 仍绿，结论在此登记为交付物
+#
+# ⚠️ UNTIL = 该结论的有效期（条件变化后须重设）。
+
+[x][VERDICT] P-6.2a = PASS UNTIL=multi-inbound-not-supported(ADR-X.18 B-5)
+[x][VERDICT] P-5.6 = PASS UNTIL=time-layer-P4(event-queue-tick-leak-not-fixed)
+[x][VERDICT] AC-POC-03 = PASS UNTIL=single-link-4port-adapter(revise-if-two-links-introduced)
+[x][VERDICT] P-6.2b = PASS UNTIL=single-outstanding-detection(core-check-not-removable)
+[x][VERDICT] P-5.5 = PASS UNTIL=single-inbound-only(reset-before-second-inbound-port)
+[x][VERDICT] P-5.8 = PASS UNTIL=single-transaction-single-outstanding

@@ -163,3 +163,10 @@ D1~D7b 全为**新增/硬化**（新端口子类 + 新增检查 + Step 6/7c 扩�
 ## Status Update
 
 - 2026-12-03 起草；oracle 一审 REJECT（BLOCK-1 跨平面成功路径无守卫 / BLOCK-2 Step 7c 判死宿主 exposed 子 TlmUnit）⇒ 修订新增 D3b/D7b + V-3e/V-3f + D5 入向/出向所有权 + D4 检查点；oracle 复审 APPROVE_WITH_CONDITIONS（D4 措辞已修 + V-3g）；critic APPROVE_WITH_CONDITIONS · 0 BLOCKER ⇒ SHOULD_FIX/NITS 逐条处置（详见 `.rddf/reviews/ADR-X.21.md`），Status 推进为 Proposed。
+- **2026-12-04 · 登记装配期环检测义务（由 `ADR-X.18` V-14 触发；本 ADR 正文不改）**：
+  - **缺口**：本 ADR 的 D3/D3b 只裁决「端点**能否解析**」与「两端**是否同平面**」，**未**裁决「`TlmUnit` 出向图**是否成环**」。⇒ 结合本 ADR **D4** 定 Packet 平面为**同步投递**（`include/core/simple_port.hh:57-63` 的 `send` 直调对端 `recv`、`delay_cycles` 不参与调度），一旦 `connections[]` 里出现 `unitA → unitB → unitA`，一笔事务会**无界递归至栈溢出崩溃**，⛔ **不是 fail-loud**、不可诊断（与 D6「`send` false ⇒ `TlmUnitBoundaryError`」的意图直接背离：事务静默消失变成了进程静默崩溃）。
+  - **义务（本 ADR 的 D2 change 必含项）**：装配期 SHALL 对**解析为 `TlmUnit` Packet 端点的出向图**做**环检测**，命中 ⇒ **硬错误**并输出环路径。判定复用 `classify_endpoint`（D3 的唯一实现），⛔ 不得另起一套 `TlmUnit` 识别逻辑（违反 D3「禁双实现」）。
+  - **归属**：属**装配面**，故落在本 ADR 的 D2 change design，⛔ 不在 `ADR-X.18`（codec 面）实施；`ADR-X.18` 的 B-1 只负责**提出**该义务并以其 V-14 作收口闸。
+  - **过渡纪律**：D2 落地前，PoC 的 3 单元手工接线拓扑 SHALL 经**人工确认无环**并记入审稿报告（依据：PoC 不经 `ModuleFactory`，见 doc17 裁决 1）。
+  - ⛔ **不采纳运行时深度守卫**（`Packet::hop_count` 阈值）作为替代：其理由与**重新考虑的条件**登记在 `ADR-X.18`「范围排除与取舍记录」E-1 —— 简言之：合法深拓扑与环在「跳数」单维度上不可区分，且阈值取值本身需独立裁决。⇒ ⚠️ 若将来拓扑装配开放给用户自写 JSON，该备选 SHALL 重议。
+  - ⚠️ **不改变**：本 ADR D1~D8 的决策内容、Verification V-1~V-8 判据集合、Proposed 定位与其既有回滚路径。

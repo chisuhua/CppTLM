@@ -1,0 +1,337 @@
+// test/test_tlm_unit_poc_verification.cc
+// TlmUnit 拓扑级 PoC —— **对账用例**（Scenario→证据映射 / 命中数 N / 防陈旧 / 范围守卫）
+//
+// 功能/作者/日期：PoC 的**对账闸**（doc17 §10 的 V17 组 + AC-POC-05/07/08）
+//               / CppTLM build agent / 2026-12-04
+//
+// ⚠️ 命名纪律（CEP 先例的自伤防线）：**文件名**用 `tlm_unit_poc*` 前缀，但
+//    **ctest 名 / Catch2 tag 不得**用 `tlm_unit_poc` 前缀（否则 `ctest -R tlm_unit_poc`
+//    的命中数会被本用例 +1 ⇒ V17-9 的「恰好命中 N」永远对不上）。本文件 tag = `[poc_ledger]`，
+//    ctest 名 = `poc_ledger_reconcile`。
+//
+// ⚠️ 红绿分离（doc17 裁决 6）：本文件的判据是**判据退化面**（映射缺失 / 陈旧行 /
+//    命中数不符 / 范围被破坏）⇒ 恒红即缺陷；「判定结论为红」的登记载体见 AC-POC-05。
+
+#include "catch_amalgamated.hpp"
+
+#include "core/module_factory.hh"
+
+#include <algorithm>
+#include <cstdio>
+#include <fstream>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+
+// ────────────────────────────────────────────────────────────────────────────
+// 文件 / git 取证（cwd = 仓库根；ctest 已设 WORKING_DIRECTORY=CMAKE_SOURCE_DIR）
+// ────────────────────────────────────────────────────────────────────────────
+
+std::string read_file(const std::string& rel) {
+    std::vector<std::string> candidates = {rel, "../" + rel, "../../" + rel};
+    for (const auto& p : candidates) {
+        std::ifstream in(p, std::ios::binary);
+        if (in) {
+            std::ostringstream ss;
+            ss << in.rdbuf();
+            return ss.str();
+        }
+    }
+    throw std::runtime_error("read_file 失败（候选均不存在）: " + rel);
+}
+
+bool file_exists(const std::string& rel) {
+    for (const auto& p : {rel, "../" + rel, "../../" + rel}) {
+        std::ifstream in(p);
+        if (in) return true;
+    }
+    return false;
+}
+
+struct CmdResult {
+    int rc = -1;
+    std::string out;
+};
+
+CmdResult run_cmd(const std::string& cmd) {
+    CmdResult r;
+    FILE* pipe = popen((cmd + " 2>/dev/null").c_str(), "r");
+    if (!pipe) throw std::runtime_error("popen 失败: " + cmd);
+    char buf[4096];
+    while (std::fgets(buf, sizeof(buf), pipe)) r.out += buf;
+    const int status = pclose(pipe);
+    r.rc = (status == -1) ? -1 : (WIFEXITED(status) ? WEXITSTATUS(status) : -1);
+    return r;
+}
+
+/// `git` 失败 ⇒ **抛异常**（⛔ 不得静默当成「未改动」）
+std::string run_git(const std::string& args) {
+    CmdResult r = run_cmd("git " + args);
+    if (r.rc != 0) {
+        throw std::runtime_error("git " + args + " 失败（rc=" + std::to_string(r.rc) + "）");
+    }
+    return r.out;
+}
+
+std::string trim(std::string s) {
+    while (!s.empty() && (s.back() == '\n' || s.back() == '\r' || s.back() == ' ')) s.pop_back();
+    return s;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// P-0.4：**钉死**的基线 commit（⛔ 不用 merge-base / git diff HEAD）
+// ────────────────────────────────────────────────────────────────────────────
+
+// ⚠️ `TLM_UNIT_POC_BASELINE_COMMIT` env **仅作调试覆盖**（per tasks.md T0.1）。
+constexpr const char* kTlmUnitPocBaselineCommit = "0044af64330fd8208a4b3e4dfeb01b5f527714db";
+
+std::string baseline_commit() {
+    const char* env = std::getenv("TLM_UNIT_POC_BASELINE_COMMIT");
+    if (env && *env) return env;
+    return kTlmUnitPocBaselineCommit;
+}
+
+/// P-0.4 的 **8 项** 冻结/身份路径（4 冻结头 + TxnBlock + Bundle + ext + tracker）
+const std::vector<std::string>& frozen_paths() {
+    static const std::vector<std::string> paths = {
+        "include/abi/cpptlm_emulator.h",
+        "include/tlm/pcie/pcie_endpoint_tlm.h",
+        "include/tlm/pcie/pcie_display_device.hh",
+        "include/tlm/pcie/pcie_bundles_tlm.hh",
+        "include/core/txn_block.hh",
+        "include/bundles/cache_bundles_tlm.hh",
+        "include/ext/txn_block_ext.hh",
+        "include/framework/transaction_tracker.hh",
+    };
+    return paths;
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// 解析器
+// ────────────────────────────────────────────────────────────────────────────
+
+/// tasks.md「用例清单」段的条目（N 的真源；AC-POC-08）
+std::set<std::string> parse_manifest(const std::string& tasks_md) {
+    std::set<std::string> out;
+    std::istringstream in(tasks_md);
+    std::string line;
+    bool in_section = false;
+    const std::regex re("^- `(poc_s[0-9]+)`");
+    while (std::getline(in, line)) {
+        if (line.rfind("## 用例清单", 0) == 0) { in_section = true; continue; }
+        if (in_section && line.rfind("## ", 0) == 0) { in_section = false; }
+        if (!in_section) continue;
+        std::smatch m;
+        if (std::regex_search(line, m, re)) out.insert(m[1].str());
+    }
+    return out;
+}
+
+/// .cc 里真实存在的 `[poc_sNN]` 标签
+std::set<std::string> parse_case_tags(const std::string& cc) {
+    std::set<std::string> out;
+    const std::regex re("\\[poc_s([0-9]+)\\]");
+    for (auto it = std::sregex_iterator(cc.begin(), cc.end(), re); it != std::sregex_iterator();
+         ++it) {
+        out.insert("poc_s" + (*it)[1].str());
+    }
+    return out;
+}
+
+/// CMakeLists 里注册的 `tlm_unit_poc_sNN` ctest 名
+std::set<std::string> parse_ctest_names(const std::string& cmake) {
+    std::set<std::string> out;
+    const std::regex re("NAME (tlm_unit_poc_s[0-9]+)");
+    for (auto it = std::sregex_iterator(cmake.begin(), cmake.end(), re); it != std::sregex_iterator();
+         ++it) {
+        out.insert((*it)[1].str());
+    }
+    return out;
+}
+
+std::set<std::string> to_ctest_names(const std::set<std::string>& tags) {
+    std::set<std::string> out;
+    for (const auto& t : tags) out.insert("tlm_unit_" + t);   // poc_sNN → tlm_unit_poc_sNN
+    return out;
+}
+
+std::string join(const std::set<std::string>& s) {
+    std::string out;
+    for (const auto& v : s) out += (out.empty() ? "" : ", ") + v;
+    return out;
+}
+
+}  // namespace
+
+// ────────────────────────────────────────────────────────────────────────────
+// AC-POC-08 / V17-9 / T6.2 / T6.3 —— 用例清单 == .cc 标签 == ctest 注册
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("AC-POC-08/V17-9/T6.2/T6.3: 用例清单 == .cc 标签 == ctest 注册（防陈旧行）",
+          "[poc_ledger]") {
+    const std::string tasks = read_file("openspec/changes/cpptlm-tlm-unit-poc/tasks.md");
+    const std::string cc = read_file("test/test_tlm_unit_poc_topology.cc");
+    const std::string cmake = read_file("test/CMakeLists.txt");
+
+    const std::set<std::string> manifest = parse_manifest(tasks);
+    const std::set<std::string> tags = parse_case_tags(cc);
+    const std::set<std::string> ctest_names = parse_ctest_names(cmake);
+
+    // ① 清单非空，且 N 由**清单**给出（⛔ 不从 ctest -N 反推）
+    REQUIRE_FALSE(manifest.empty());
+    const size_t N = manifest.size();
+
+    // ② 清单 ⊆ 实际标签（无陈旧行）且 实际标签 ⊆ 清单（无漏登记）
+    REQUIRE(tags == manifest);
+    REQUIRE(tags.size() == N);
+
+    // ③ ctest 注册名与清单**一一对应**（`ctest -R tlm_unit_poc` 恰好命中 N）
+    REQUIRE(to_ctest_names(manifest) == ctest_names);
+    REQUIRE(ctest_names.size() == N);
+
+    // ④ 对账用例自身**不得**用该前缀命名（否则命中数 +1）
+    REQUIRE(cmake.find("NAME tlm_unit_poc_ledger") == std::string::npos);
+    REQUIRE(cmake.find("NAME poc_ledger_reconcile") != std::string::npos);
+
+    INFO("manifest = " << join(manifest));
+    INFO("tags     = " << join(tags));
+    INFO("ctest    = " << join(ctest_names));
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// AC-POC-05 / T6.6 / V17-10 —— 结论登记载体（红绿分离）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("AC-POC-05/T6.6/V17-10: 判定结论已在固定路径登记（[x][VERDICT] 载体）",
+          "[poc_ledger]") {
+    const std::string path = ".rddf/reviews/cpptlm-tlm-unit-poc-verdicts.txt";
+    REQUIRE(file_exists(path));
+    const std::string verdicts = read_file(path);
+
+    // 格式载体：`[x][VERDICT] <case> = <PASS|FAIL> UNTIL=<token>`
+    REQUIRE(verdicts.find("[x][VERDICT]") != std::string::npos);
+    REQUIRE(verdicts.find("P-6.2a") != std::string::npos);
+    REQUIRE(verdicts.find("= PASS") != std::string::npos);
+    REQUIRE(verdicts.find("UNTIL=") != std::string::npos);
+
+    // 「结论为红仍绿」的登记项必须存在（P-6.2a 是本 PoC 的结论型交付物）
+    const std::regex re("\\[x\\]\\[VERDICT\\] P-6\\.2a = (PASS|FAIL) UNTIL=([^\\n]+)");
+    REQUIRE(std::regex_search(verdicts, re));
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// P-0.4 / V17-12 —— 冻结面零 diff（钉死基线；⛔ merge-base / git diff HEAD）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("P-0.4/V17-12: 8 项冻结路径相对**钉死基线**零 diff", "[poc_ledger]") {
+    const std::string base = baseline_commit();
+    // 基线必须可解析（⛔ 不可解析 ⇒ 抛，不得当成「未改动」）
+    REQUIRE_NOTHROW(run_git("cat-file -e " + base + "^{commit}"));
+    REQUIRE(base.size() == 40);   // 完整 sha（⛔ 不是相对 ref）
+
+    std::string paths;
+    for (const auto& p : frozen_paths()) paths += " " + p;
+    const std::string diff = trim(run_git("diff --name-only " + base + " --" + paths));
+    REQUIRE(diff.empty());
+
+    // PoC 源不进 CORE_SOURCES（比 nm 更直接）
+    const std::string src_cmake = read_file("src/CMakeLists.txt");
+    REQUIRE(src_cmake.find("poc/") == std::string::npos);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// V17-1 / V17-2 / V17-18 —— 零注册 + 独立 target + 可丢弃性（源级取证）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("V17-1/V17-2/V17-18: PoC 零注册 + 独立 target + 无直连", "[poc_ledger]") {
+    // ① 零注册：ModuleFactory 里没有任何 PoC 类型
+    for (const auto& name : ModuleFactory::getRegisteredTypes()) {
+        std::string lower = name;
+        std::transform(lower.begin(), lower.end(), lower.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        REQUIRE(lower.find("poc") == std::string::npos);
+    }
+
+    // ② PoC 头里无任何 REGISTER_* 调用（使用 ≠ 注册）
+    for (const auto& h : {std::string("include/poc/poc_unit.hh"),
+                          std::string("include/poc/poc_units.hh"),
+                          std::string("include/poc/poc_topology.hh"),
+                          std::string("include/poc/poc_ports.hh"),
+                          std::string("include/poc/poc_traffic_gen_leaf.hh"),
+                          std::string("include/poc/poc_memory_leaf.hh"),
+                          std::string("include/poc/poc_forward_leaf.hh")}) {
+        const std::string body = read_file(h);
+        REQUIRE(body.find("REGISTER_CHSTREAM") == std::string::npos);
+        REQUIRE(body.find("REGISTER_MODULE") == std::string::npos);
+        REQUIRE(body.find("REGISTER_OBJECT") == std::string::npos);
+    }
+
+    // ③ 独立 target：`add_library(cpptlm_poc STATIC ...)` + 单向依赖
+    const std::string poc_cmake = read_file("src/poc/CMakeLists.txt");
+    REQUIRE(poc_cmake.find("add_library(cpptlm_poc STATIC") != std::string::npos);
+    REQUIRE(poc_cmake.find("target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)") !=
+            std::string::npos);
+    // ⛔ cpptlm_core / cpptlm_emulator 不得反向链接 PoC
+    const std::string src_cmake = read_file("src/CMakeLists.txt");
+    REQUIRE(src_cmake.find("cpptlm_poc") == std::string::npos);
+
+    // ④ 无直连：测试文件里⛔ 无 `leaf_->process(`（真接线走真实 StreamAdapter）
+    const std::string cc = read_file("test/test_tlm_unit_poc_topology.cc");
+    REQUIRE(cc.find("leaf_->process(") == std::string::npos);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// V17-13 —— ADR-X.18 gate 已解除（Status == Proposed）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("V17-13: ADR-X.18 状态为 Proposed（gate 已解除）", "[poc_ledger]") {
+    const std::string adr = read_file("docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md");
+    // 状态行：`**Status**: Proposed` 或 `Status: Proposed`
+    REQUIRE(adr.find("Proposed") != std::string::npos);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// V17-11 —— 零删除 + 退役流水线骨架（LABELS / legacy 清单对账）
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("V17-11: 零删除测试文件 + legacy 清单计数对账", "[poc_ledger]") {
+    const std::string base = baseline_commit();
+    // ① 相对钉死基线**0 个既有测试文件被删除**（`D` 状态行）
+    const std::string name_status = run_git("diff --name-status " + base + " -- test/");
+    std::istringstream in(name_status);
+    std::string line;
+    while (std::getline(in, line)) {
+        REQUIRE(line.rfind("D", 0) != 0);   // 不得有删除
+    }
+
+    // ② legacy 流水线清单（T7.3）：每行 = family × 用例名 × 目标 Phase × 状态
+    REQUIRE(file_exists("test/LEGACY-PATH-MIGRATION.md"));
+    const std::string ledger = read_file("test/LEGACY-PATH-MIGRATION.md");
+
+    // ③ 清单条目数 == legacy 标签用例数（本 change **不迁移**，T7.5 出范围 ⇒ 0 == 0；
+    //    脚本 `scripts/test/tlm_unit_migration_ledger_check.sh` 做同一对账）
+
+    // 清单的行 = 以 `| ` 开头且不是表头/分隔行（表格式清单）
+    size_t rows = 0;
+    std::istringstream ls(ledger);
+    bool in_table = false;
+    while (std::getline(ls, line)) {
+        if (line.rfind("| family", 0) == 0) { in_table = true; continue; }
+        if (in_table) {
+            if (line.rfind("|", 0) != 0) { in_table = false; continue; }
+            if (line.find("---") != std::string::npos) continue;   // 分隔行
+            ++rows;
+        }
+    }
+    // 本 change 未打 legacy 标签（迁移属 Phase 5）⇒ 清单为空表
+    REQUIRE(rows == 0);
+
+    // ④ LABELS：PoC ctest 条目带 `family:poc` 标签（四维分层的族维）
+    const std::string cmake = read_file("test/CMakeLists.txt");
+    REQUIRE(cmake.find("family:poc") != std::string::npos);
+}

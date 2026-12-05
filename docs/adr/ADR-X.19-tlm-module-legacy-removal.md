@@ -176,3 +176,8 @@ Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic
 - **2026-12-01 · 与 `ADR-X.20` 的口径对齐**：`ADR-X.20` D6 引入框架层 `TxnBoundary` 做**机械拆分/重组**（新设计，非复活 `FragmentBuffer`）。本条「本仓无事务分片统一重组器」应读作「**当前**不存在」；`ADR-X.20` 是**未来**机制，不改变本 ADR D1/D3 的删除结论。
 - **2026-12-03 · D5 改写：BlueModule 计划作废，目标由 `TlmUnit` 承接（D5 表述变更，D1~D4 决策不变）**：原 BlueModule 计划（`ADR-X.18`，未签发）已作废（`ADR-X.20` Status Update 2026-12-03），可复用子拓扑目标由 `TlmUnit` 体系承接。D5 标题与正文由「与 BlueModule change 的关系：独立、串行、零技术耦合」改为「与 `TlmUnit` 体系的关系：删除独立、目标承接、逐步清退」；删除范围（D1~D4）、Verification 判据均未变更。相邻 change 引用同步更新为 `cpptlm-tlm-unit-kernel`。
   - ⚠️ **清退时序**：`TLMModule` 的删除动作可在 `TlmUnit` P1 契约层落地后**独立执行**（无需等 P5/P6 生产接线），但**新增业务代码不得**在两者并存的窗口期新增 `TLMModule` 派生（真源 `15-tlm-unit-architecture.md` §7 实施路径纪律）。
+- **2026-12-04 · `ADR-X.18` 编号复用后的序号陈述更正（无决策变更）**：
+  - ⚠️ 本 ADR 的 Metadata「序号说明」（`:14`）与 D5 相关段（`:100`）曾写「`ADR-X.18` 为已被取代的 BlueModule 计划**保留**（未签发）」/「原 BlueModule 计划（`ADR-X.18`，未签发）已作废」。⇒ **自 2026-12-04 起该「保留」表述不再准确**：编号 `X.18` 已由 **`ADR-X.18-tlm-unit-forward-direction-contract.md`（TlmUnit 转发与方向契约）占用**；`ADR-X.20` 的 `## Status Update` 2026-12-04 条目已同步解除该占位登记。
+  - **仍然成立的历史事实**（本条不推翻）：BlueModule 计划**从未签发 ADR**、其计划文件 `.rddf/plans/20261201-blueprint-module-unification.md` **已删除**、其「可复用子拓扑」目标由 `TlmUnit` 体系承接。⇒ 读上述两处时，「`ADR-X.18`」应理解为「**原拟编号占位（从未落地）**」，而当前 `X.18` 号文件是另一份 ADR。
+  - **对本 ADR 决策的影响**：**无**。D1~D4 的 `TLMModule` 删除范围、D5 的「清退时序 = `TlmUnit` P1 契约层落地后可独立执行」、Verification 判据集合均不变。
+  - ⚠️ **对下游规划的提醒**：本 ADR 仍是 **Proposed** 且 Legacy 清退正在规划中 ⇒ 若清退工作引用「X.18」，SHALL 以**文件名**而非编号为准（`ADR-X.18-tlm-module-legacy-removal.md` 不存在；X.19 是本文件，X.18 是转发契约）。
