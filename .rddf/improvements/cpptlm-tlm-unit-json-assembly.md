@@ -34,6 +34,12 @@ roadmap_ref:
 > **范围声明（关键）**：本 change = `ADR-X.22` 的 **D1~D8 + B-1~B-7 中归「本 change」的项**，即「`TlmUnit` 壳的 JSON 装配面」。
 > 它**不**包含 Packet 平面契约本身（`TlmUnitPacketPort` / 平面守卫 / 环检测 / 所有权）—— 那是 `cpptlm-tlm-unit-subtopology`。
 
+> **交叉引用（2026-12-05 build agent 补记，无决策变更）**：`cpptlm-tlm-unit-core-consolidation` 已立项
+> （`openspec/changes/cpptlm-tlm-unit-core-consolidation/`），负责**外部 Packet 端口唯一化 + 所有权单一契约 + 边界校验单入口 + `payload_type` 注册强制**。
+> 与本 change **无范围重叠**（本 change 仍不碰端口实现/所有权），但本 change 的 **AC-14（生产壳的 Packet 往返）** 以一个稳定、单实现的外部 Packet 端口为前提
+> ⇒ 建议 **core-consolidation 先于或并行于本 change 的 M（AC-14）阶段**落地；D3b 的 binder tag / 二次绑定断言与本 change 同源，不受影响。
+> `cpptlm-tlm-unit-poc`（PoC，代码已在工作树 59/65）为端口/所有权契约的**验证载体**，其 22 个 `[tlm_unit][poc]` 用例是 core-consolidation 的回归护栏。
+
 ## 架构依据
 
 | 依据 | 来源（一手） | 要点 |
