@@ -1,7 +1,11 @@
 # tlm-unit-packet-plane Specification
 
 ## Purpose
-TBD - created by archiving change cpptlm-tlm-unit-subtopology. Update Purpose after archive.
+
+定义 TlmUnit 壳在 JSON 装配框架 Packet 平面上的契约：外部 Packet 端口由业务模块在构造期创建并以
+`mirrorExisting*` 注册，装配器仅在端点解析为 TlmUnit Packet 端口时套用本组规则（四值端点分类），
+壳间连接一律经 TlmUnit 中转。本能力同时约束跨平面直连拒绝、latency==0 校验、包所有权与副本语义、
+exposed 引用深度上限与装配期环检测，使 TlmUnit 可嵌入 SimModule 层级拓扑而不与 ChStream 平面混淆。
 
 ## Requirements
 
