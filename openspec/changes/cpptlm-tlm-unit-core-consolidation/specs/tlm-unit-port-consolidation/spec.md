@@ -3,8 +3,9 @@
 ### Requirement: tlm-unit-port-ownership-single-source
 
 跨 `TlmUnit` 外部 Packet 端口的所有权 SHALL 只有**一条**契约，由 `include/core/` 的端口实现承载：
-入向原包由接收方用统一 RAII 守卫释放；出向 `send()` 一经调用即**消费原包**（成功 / 校验失败 / 发送失败三路径一致），
-仅「未投递」（端口未绑定）由发送方释放。⛔ SHALL NOT 存在第二套 Packet 端口实现（含 `include/poc/`）；
+入向原包由接收方用统一 RAII 守卫释放（所有权在**入队成功时**转移——`recvReq` 抛异常 ⇒ 调用方仍拥有）；
+出向 `send()` 一经调用即**消费原包**（成功 / 校验失败 / 发送失败三路径一致），
+仅「未投递」（端口未绑定）由发送方释放。⛔ SHALL NOT 存在第二套**外部 Packet 平面**端口实现（含 `include/poc/`）；
 ⛔ 调用方 SHALL NOT 在 `catch` 中释放已进入 `send` 的包。
 
 #### Scenario: POR-01 —— 异常展开不二次释放
@@ -17,7 +18,8 @@
 
 - **WHEN** 扫描 `include/poc/` 与 `include/core/`
 - **THEN** `grep -rn "class PacketInPort\|class PacketOutPort" include/poc/` SHALL 为 0
-- **AND** PoC 单元的外部 Packet 端口 SHALL 是 `TlmUnitPacketPortInitiator/Target` 的实例
+- **AND** PoC 单元的**外部 Packet 平面**端口 SHALL 是 `TlmUnitPacketPortInitiator/Target` 的实例
+- **AND** 壳↔叶 **ChStream 平面**端口 SHALL 用 `ChStream*Port` / `ShellInletPort` / `ShellOutletPort`（不在本禁令内——平面不同，见 `ADR-X.21` D3b）
 
 ### Requirement: tlm-unit-boundary-single-source
 
@@ -32,11 +34,13 @@
 - **THEN** 边界 SHALL 自动分配 handle 并登记，事务 SHALL 成功（不抛）
 - **AND** 同一输入在 `strict` 模式下 SHALL 抛 `TlmUnitBoundaryError`
 
-#### Scenario: POR-04 —— 非事务类型包措辞正确
+#### Scenario: POR-04 —— 非事务类型包措辞正确（类型优先，可达）
 
-- **WHEN** `PKT_CREDIT_RETURN` / `PKT_STREAM_DATA` 到达边界
-- **THEN** SHALL 报「非事务类型包（type=<名>）」
+- **WHEN** **不带 payload** 的 `PKT_CREDIT_RETURN` / `PKT_STREAM_DATA` 到达边界（credit 包本就有意不带 payload，`packet.hh:245`）
+- **THEN** 边界 SHALL **先按类型分派**（`is_transaction_type(pkt->type)`）⇒ 报「非事务类型包（type=<名>）」
 - **AND** ⛔ SHALL NOT 落入「缺失 payload」类误导措辞
+- **AND** 校验顺序 SHALL 为 **类型类别（四值分派）→ payload 存在性 → 方向 → 身份**（修正 `ADR-X.18` D2 现文「payload 存在性 → 方向类别 → 身份」与本 Scenario 的自相矛盾；见 `ADR-X.18:55-56` ↔ V-18）
+- **AND** 该修正的代码落点为 `decode_external_*` 把 `is_transaction_type` 检查前移到 `!pkt->payload` 检查**之前**（当前 `tlm_unit_codec.hh:119-122,149-151` 是 payload-first ⇒ 本 Scenario 不可达）
 
 ### Requirement: tlm-unit-payload-type-registration
 

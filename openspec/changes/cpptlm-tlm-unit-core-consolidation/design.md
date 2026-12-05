@@ -76,18 +76,35 @@
   但本 change 完成后，`TlmUnitPacketPort` 契约与所有权稳定，json-assembly 不再需要处理端口双实现。
 - kernel 的 `ShellOutstanding` 拆分与 tracker 全局态本 change 不碰。
 
-## 6. M1 启动发现（2026-12-05，细化 M1 与 M3 的耦合）
+## 6. M1 启动发现（2026-12-05，经 metis+oracle+critic 三审修订 v2）
 
-M1 启动时读 `include/poc/poc_unit.hh` 的 `ChStreamLink`（`:88-164`）+ `poc_ports.hh` 后确认：**AC-1「删除 `class PacketInPort`/`PacketOutPort`」不只覆盖 5 个外部端口，还覆盖壳↔叶的 4 个端口**，而后者是 **ChStream 平面**、不是外部 Packet 平面：
+> ⚠️ **v1 的错误已在本节订正**：① `TlmUnitPacketPortTarget` **没有** `hasResponse/drainResponse`（只在 Initiator，`tlm_unit_packet_port.hh:85-93`）⇒ 入向统一 `drainRequest`；② 壳→叶出向**不能**用 core `TlmUnitPacketPortInitiator`（ChStream 包无 `TxnBlockExt` ⇒ `validate_outbound` 必抛）；③ 改为 **M2→M3→M1 三 commit**（非同一 commit）；④ 同步→队列改「后果」非「义务」。
 
-| 端口 | 现类型 | 平面 | M1 后的归属 |
+| 端口 | 现类型 | 平面 | 改成 |
 |---|---|---|---|
-| `ext_req_in_` / `ext_req_in2_` / `ext_resp_in_` | `PacketInPort`（回调） | 外部 Packet | → `TlmUnitPacketPortTarget`（`on_tick` 内 `hasRequest/drainRequest` 收请求、`hasResponse/drainResponse` 收响应） |
-| `ext_req_out_` / `ext_resp_out_` | `PacketOutPort` | 外部 Packet | → `TlmUnitPacketPortInitiator`（`send` 恒消费原包 + clone，调用方**不再**手 release —— 注意与 A1 的 `!ok` 释放分支冲突，需删） |
-| `shell_req_out_port_` / `shell_resp_out_port_` | `PacketOutPort` | **壳↔叶 ChStream**（`PortPair(shell_out, leaf_req_in_=ObservingTargetPort)`，`:114-115`） | → **M3 的 `ShellInletPort` 域**（壳→叶出向，非外部 Packet 平面） |
-| `shell_req_in_port_` / `shell_resp_in_port_` | `ShellInPort<BundleT>` | 壳↔叶 ChStream | → M3 `tlm_unit::ShellInletPort<BundleT>` 下沉 |
+| `ext_req_in_` / `ext_req_in2_` / `ext_resp_in_` | `PacketInPort`（回调） | 外部 Packet | `TlmUnitPacketPortTarget`（`on_tick` 内 **按 `pkt->type` 分派** `hasRequest()/drainRequest()`——Target 只此两方法） |
+| `ext_req_out_` / `ext_resp_out_` | `PacketOutPort` | 外部 Packet | `TlmUnitPacketPortInitiator`（`send` 恒消费原包+clone ⇒ 删 A1 `!ok` 释放，但保留端口名） |
+| `shell_req_out_port_` / `shell_resp_out_port_` | `PacketOutPort`（Master） | 壳→叶 ChStream | `poc::ShellOutletPort : cpptlm::ChStreamInitiatorPort`（⛔ 非 core Initiator；覆写 `recvResp` 释放+计数、`getCurrentCycle` null 守卫） |
+| `shell_req_in_port_` / `shell_resp_in_port_` | `ShellInPort<BundleT>` | 壳↔叶 ChStream | `using ShellInPort = tlm_unit::ShellInletPort<B>;`（**别名**，不删/不继承造第二类） |
 
-**结论（修正 M1 的实施顺序）**：**M1 不能单独 big-bang** —— 删 `PacketIn/OutPort` 类定义会让壳↔叶 4 端口同时失去类型 ⇒ **M1 必须与 M2（`PacketReleaseGuard` 下沉）+ M3（`ShellInletPort` 下沉）作为一个连贯批次**落地，否则壳↔叶链断。⇒ 实施时按 **M1+M2+M3 同一 commit**（`poc_ports.hh` 一次性删除 `PacketInPort/PacketOutPort`，外部端口换 core、壳↔叶端口换 M3 下沉件）；M4/M5/M6 可后续独立 commit。
+**M2→M3→M1 顺序的理由（替代 v1 的「必须同批/同一 commit」）**：M2（guard 下沉）、M3（`ShellInletPort` + `ShellOutletPort` + 别名）都是**行为中性、可独立编译/revert**；M1 依赖 M3 提供的 `ShellOutletPort` 类型 ⇒ M1 排最后、**且 M1 不独立 revert**。⛔ 「M1+M2+M3 必须同批」是**伪必要性**（outlet 类型一定，M1 即可独立编译）。
 
-⚠️ 另注：core `TlmUnitPacketPort*.send` 恒消费原包（clone 副本）⇒ `send_external_*` 里 A1 的 `if (!ok) PacketPool::release(pkt)` 分支在换 core 端口后成为**死代码**，迁移时**必须删除**（否则又变成「send 已消费 + 调用方再释放」的双释放）。这条正是 A1 的镜像陷阱，M1 落地时必须同步处理。
+**回滚表（替代 v1「M1~M3 可单独回滚」——该表述在 3-commit 下不成立）**：
+
+| 提交 | 独立 revert | 备注 |
+|---|:--:|---|
+| M2 | ✅ | 纯加法 |
+| M3 | ✅ | 纯加法；`ShellInPort` 别名保住 X.22:72 引用解析 |
+| M1 | ❌ | 依赖 M3 的 `ShellOutletPort`；M1 revert 需**连同** M3（或先做临时 outlet 桩） |
+
+**同步→队列的影响定性（oracle 裁定 1）**：改的是「后果描述」不是「义务」。环检测义务（per-layer）已由 `module_factory.cc:1940-1995` + main spec PPR-13/14 落地；`SimplePort::send→recv` 投递仍同步（`simple_port.hh:57-63`）⇒ `ADR-X.21` D4「同步投递」口径不变。被改的是 `ADR-X.18` F-11/B-1/R2 的后果（栈溢出→队列增长/livelock）⇒ **M1 收口追加 X.18 + X.21 双 SU**（分述 per-layer/cross-layer；cross-layer 属 X.22 D7 范围外、生产壳无 watchdog 会 silent）。
+
+**A1 镜像 + 保端口名**：core `send` 恒消费原包、永不返 false ⇒ 删 `if (!ok) release`；但 `poc_s12:574-575` 要求消息含 `poc.a`+`req_out` ⇒ catch 重抛时拼 `端口=<name>`（catch 内无 release）。
+
+**drain 时序（oracle 裁定 4 + 用户时序分析）**：外部 Packet 平面由组合（`send→recv` 直调）改**注册**（入队 + tick drain）。drain 放 **`tick()` 开头**、drain-all、端口序 `[req_in,req_in2,resp_in]`：正向（A→M→C，拓扑序对齐）同迭代不增拍；反向（C→M→A）+2 拍。**动手前实测基线拍数**再重设 `kWatchdogTicks`/`tick(N)`。⛔ 备选「Target.recvReq 内同步调 handler」复活 A1 双释放根因。
+
+**owner / unit_name（oracle 裁定 1 附）**：core 端口构造必须传 `owner=this`（环检测 `getOwner()!=nullptr` 需要，否则 JSON 装配静默漏检环）；`unit_name` 构造期冻结 ⇒ 嵌套丢父链（列为待裁决项）。
+
+**POR-04 契约矛盾（critic BLOCKER-2，详见 handoff §6）**：codec `decode_external_*` payload-first（`tlm_unit_codec.hh:119-122,149-151`）+ credit 包天然无 payload（`packet.hh:245`）⇒ 「非事务类型包」措辞不可达，与 `ADR-X.18:55-56`（payload-first 顺序）↔ V-18 自相矛盾。**修法=类型优先**，归 **M4/M5 或独立小修**，不在 M1；`ADR-X.18` D2 顺序句须 architect SU 更正。delta 的 POR-04 已改为类型优先的可达形式。
+
 

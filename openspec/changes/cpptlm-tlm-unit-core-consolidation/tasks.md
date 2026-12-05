@@ -1,62 +1,62 @@
 # Tasks — cpptlm-tlm-unit-core-consolidation
 
-> 纪律：每个 M 阶段一个 commit；每阶段先跑该 stage 的判据再前进。
-> 基线（派生自本次审查）：`[tlm_unit][poc]` 22 cases / 174 assertions；`[tlm_unit]` 92 cases / 968 assertions；
-> `[tlm_unit][packet-plane]` 25 cases / 72 assertions；`--list-types` 行数现取（⛔ 不固化）。
+> 纪律：**M2 → M3 → M1 各一个 commit**（M1 依赖 M3 的 outlet 类型，排最后、不独立 revert）；每步先跑该 stage 判据再前进。
+> 基线**现取**（⛔ 不固化计数）：`[tlm_unit][poc]` / `[poc_ledger]` / `[tlm_unit][packet-plane]` / `[tlm_unit]` 均 rc=0。
+> 三审（metis+oracle+critic）已据此重排：v1 的「同一 commit / Target 有 drainResponse / 壳出向用 core Initiator」均已修正，见 `design.md §6` 与 `.rddf/handoffs/2026-12-05-...M1-M3.md` v2。
 
-## M1 · 外部 Packet 端口唯一化
+## 0 · 开工前置
 
-- [ ] **T1.1** core 端口补齐 PoC 所需能力：`TlmUnitPacketPortInitiator/Target` 暴露
-  `hasRequest/Response` + `drainRequest/Response`（已存在）；PoC 单元改在 `on_tick()` drain。
-- [ ] **T1.2** 删除 `include/poc/poc_ports.hh` 的 `PacketInPort` / `PacketOutPort`；
-  `PocTlmUnit` 的 `ext_*` 成员改为 core 端口；`PocTopology::build_*` 的接线改绑 core 端口。
-- [ ] **T1.3** 判据：AC-1 / AC-2 / AC-3；`grep -rn "poc::PacketInPort\|poc::PacketOutPort" include test src` == 0。
+- [ ] **T0.1** `git status -sb` 确认基线（应 ahead 0；不照抄历史值）。
+- [ ] **T0.2** **实测基线拍数**：在 `poc_s15`/`poc_s02` 临时加诊断日志（`/tmp/opencode/`，用后清）测现状闭环拍数，作为 M1 后预算对比基准。
+- [ ] **T0.3** 落 `--list-types` 快照到 `/tmp/opencode/<name>/list-types.before`（编辑前取）。
 
-## M2 · 所有权守卫下沉
+## M2 · 所有权守卫下沉（独立 commit，行为中性）
 
-- [ ] **T2.1** 新 `include/core/tlm_unit_packet_guard.hh`：`tlm_unit::PacketReleaseGuard`
-  （原 `poc::PacketReleaseGuard` 迁入；含不可拷贝）。
-- [ ] **T2.2** PoC 引用改为 `tlm_unit::PacketReleaseGuard`；`poc` 内不保留同义类。
-- [ ] **T2.3** 判据：AC-3（含 `grep -rn "catch" -A2 include/poc/*.hh | grep release` == 0）。
+- [ ] **T2.1** 新建 `include/core/tlm_unit_packet_guard.hh`：`tlm_unit::PacketReleaseGuard`（原 `poc::PacketReleaseGuard` 迁入，不可拷贝）。
+- [ ] **T2.2** PoC 改引 `tlm_unit::PacketReleaseGuard`；`poc` 内不保留同义类。
+- [ ] **T2.3** 判据：`[tlm_unit][poc]` 保绿；`grep -rn "catch" -A2 include/poc/*.hh | grep -c release` == 0。
 
-## M3 · 壳↔叶端口下沉
+## M3 · 壳↔叶端口下沉（独立 commit，行为中性）
 
-- [ ] **T3.1** 新 `include/core/tlm_unit_shell_port.hh`：`tlm_unit::ShellInletPort<BundleT>`
-  （= 现 `poc::ShellInPort`：`adapter->process(pkt)` 后释放；保留「内部释放」注释）。
-- [ ] **T3.2** PoC 的 `ShellInPort` 改为继承/别名；`ObservingTargetPort` 的观测钩子留在 poc（测试专用）。
-- [ ] **T3.3** 判据：AC-2 / AC-7。
+- [ ] **T3.1** 新建 `include/core/tlm_unit_shell_port.hh`：`tlm_unit::ShellInletPort<BundleT>`（入向 `adapter->process(pkt)` 后释放）。**adapter 用模板参数/duck-typed，不 `#include framework/stream_adapter.hh`**（避免新增 core→framework 边）。
+- [ ] **T3.2** 新建 `poc::ShellOutletPort : cpptlm::ChStreamInitiatorPort`（壳→叶出向，约 6 行）：覆写 `recvResp` 为「释放+计数」（防 `ChStreamInitiatorPort` 入队后 PoC 不 drain 的静默泄漏）、`getCurrentCycle()` 加 null 守卫。⛔ 不用 core `TlmUnitPacketPortInitiator`。
+- [ ] **T3.3** PoC `ShellInPort` 改 **`using` 别名**（`template<class B> using ShellInPort = tlm_unit::ShellInletPort<B>;`），⛔ 不删、不继承造第二类（保 `ADR-X.22:72` 引用解析、保 M1 可 revert）。
+- [ ] **T3.4** 判据：`[tlm_unit][poc]` 保绿；`ObservingTargetPort` 观测钩子留 poc。
 
-## M4 · 边界校验单一入口 + ingress 恢复
+## M1 · 外部 Packet 端口唯一化（最后 commit，不独立 revert）
 
-- [ ] **T4.1** 端口类删除 payload / `get_txn_block` / 方向校验，仅保留投递与所有权。
-- [ ] **T4.2** 入向解码统一走 `decode_external_*`；模式由 `TlmUnit::inboundMode()` 提供；
-  PoC/测试子类显式传 mode。
-- [ ] **T4.3** 非事务类型包措辞统一（复用 codec 的 `require_direction`）。
-- [ ] **T4.4** 新增用例：`ingress` 缺 handle ⇒ 自动分配通过；`strict` ⇒ 抛（POR-03）。
-- [ ] **T4.5** 判据：AC-4；`grep -c "get_txn_block\|validate_block" include/core/tlm_unit_packet_port.hh` == 0。
+- [ ] **T1.1** 删 `include/poc/poc_ports.hh` 的 `PacketInPort`/`PacketOutPort`；外部 5 端口改 core：
+  - `ext_req_in_`/`ext_req_in2_`/`ext_resp_in_` → `TlmUnitPacketPortTarget`，**统一 `hasRequest()/drainRequest()`**（Target 无 `hasResponse/drainResponse`），`on_tick` 内**按 `pkt->type` 分派**到 `on_external_{request,response}_packet`。
+  - `ext_req_out_`/`ext_resp_out_` → `TlmUnitPacketPortInitiator`。
+  - **构造传 `owner=this`**（环检测 `getOwner()!=nullptr` 需要）；`unit_name` 传 `unitName()`（嵌套偏差见 T7.4 决策）。
+- [ ] **T1.2** `send_external_*`：删 A1 的 `if(!ok) release`（core send 恒消费原包），但 catch 重抛时**保留端口名**（`poc_s12:574-575` 要 `poc.a`+`req_out`）。
+- [ ] **T1.3** `~PocTlmUnit`：drain 队列（`while(hasRequest()) release(drainRequest())`；Initiator 侧 `drainResponse`）⇒ 池归零（`ADR-X.21` V-7）。
+- [ ] **T1.4** **drain 放 `tick()` 开头**（先于 children/leaf/on_tick）、drain-all、端口序 `[req_in,req_in2,resp_in]`（时序分析见 handoff §5）。
+- [ ] **T1.5** **判据迁移**：`poc_s14:647`（P-4.1）/`:665`（P-1.10，队列下不抛）改「入队 + drain 语义」或显式接管所有权；`poc_s11:539` 探针端口换型。P-1.10 的「收包点当场抛」迁移到 drain 点，登记入 main spec 判据集说明。
+- [ ] **T1.6** **预算重设**：据 T0.2 基线复测，重设 `kWatchdogTicks`（`poc_unit.hh:181`）与受影响 `tick(N)`（s02/s04/s06/s10/s12/s16/s18/s20/s21），确保正例不误触发看门狗。
+- [ ] **T1.7** 判据：AC-1/AC-2/AC-3；`grep -rn "class PacketInPort\|class PacketOutPort" include/poc/` == 0；`grep -n "shell_req_out_port_\|shell_resp_out_port_" include/poc/poc_unit.hh` 为具体 Master 类型。
 
-## M5 · payload_type 注册校验
+## M4 · 边界校验单一入口 + ingress 恢复（**升格独立 change**，不在本批）
 
-- [ ] **T5.1** `payload_type_registry` 增加 `contains(type_id)`（或复用 `lookup` 反查）。
-- [ ] **T5.2** 边界入口（`decode_external_*` / `encode_external_*`）校验 `type_id` 已注册。
-- [ ] **T5.3** 新增正反用例（POR-05 / POR-06）。
-- [ ] **T5.4** 判据：AC-5。
+> critic：M4 的「端口只投递」违反 main spec `tlm-unit-packet-plane:24`（recv/send MUST validate）⇒ M4 须带 `tlm-unit-packet-plane` MODIFIED delta + `ADR-X.21` SU，**另立 change**。本批只交付端口唯一化，不改校验 locus。
+> 下列保留作 M4 change 的输入（不在本批勾）：
+- [ ] T4.1 端口去 payload/`get_txn_block`/方向校验，仅投递+所有权。
+- [ ] T4.2 入向解码统一 `decode_external_*` + `inboundMode()` 生产消费点（需 `TlmUnit*`/`std::function`）。
+- [ ] T4.3 **codec 类型优先修正**（`is_transaction_type` 前移到 payload 检查前）+ `ADR-X.18` D2 顺序句 SU（处置 :55-56↔V-18 矛盾）。
+- [ ] T4.4 ingress 正反例（POR-03）。
 
-## M6 · 小债清理
+## M5 · payload_type 注册校验（不在本批）
+- [ ] T5.x 同前（`payload_type_registry` 校验 + 正反例）。
 
-- [ ] **T6.1** `TlmUnit::tick()` → `SimModule::tick(); on_tick();`（断言 `on_tick` 恰一次）。
-- [ ] **T6.2** `txn_block.hh` 的 `narrow8/narrow16` 改抛 `TlmUnitBoundaryError`。
-- [ ] **T6.3** `encode_external_response` 缺 payload 改 fail-loud。
-- [ ] **T6.4** `TlmUnit` 的 4 个测试探针 virtual 移入 `#ifdef CPPTLM_TESTING`。
-- [ ] **T6.5** 判据：AC-6。
+## M6 · 小债清理（不在本批）
+- [ ] T6.x 同前（tick 复用/narrow 异常/response fail-loud/测试探针隔离）。
 
-## 收口
+## 收口（本批 M1~M3 收口项）
 
-- [ ] **T7.1** 全量回归：`[tlm_unit]` / `[simmodule]` / `[tlm_unit][poc]` / `[tlm_unit][packet-plane]`；
-  5 份具名配置 `rc=0`；`--list-types` 行数与改动前快照一致（现取，⛔ 不固化）。
-- [ ] **T7.2** `build-asan`（Debug + `-DUSE_ASAN=ON`）跑 `[tlm_unit][poc]` + `[packet-plane]`：
-  0 条 `heap-use-after-free` / `double-free` / `buffer-overflow`（LSan 的 pool 留存另记）。
-- [ ] **T7.3** 文档：`include/core/AGENTS.md` 补端口所有权 + core/poc 边界；
-  `ADR-X.21` 追加 `## Status Update`（D2 payload_type 落地）。
-- [ ] **T7.4** critic（架构面，≤2 轮）+ verifier（逐 AC 取证）⇒ `.rddf/reviews/cpptlm-tlm-unit-core-consolidation-verify.md`。
-- [ ] **T7.5** 归档（`openspec archive`）。
+- [ ] **T7.1** 全量回归：`[tlm_unit]`/`[simmodule]`/`[tlm_unit][poc]`/`[poc_ledger]`/`[tlm_unit][packet-plane]` rc=0；5 份具名配置 rc=0；`--list-types` 与 T0.3 快照逐行一致（现取，⛔ 不固化）。
+- [ ] **T7.2** `[tlm_unit][poc]` 收口后 `PacketPool::current_usage()` teardown 归零断言（扩 poc_s03/07/19 异常路径）。
+- [ ] **T7.3** `include/core/AGENTS.md` 补端口所有权 + core/poc 边界 + 2 个新 core 头（若 T3.1 未用模板则登记 core→framework 第 3 条边）。
+- [ ] **T7.4** **双 ADR SU**：`ADR-X.18`（F-11/B-1/R2 后果：栈溢出→队列增长；E-1 仍有效）+ `ADR-X.21`（D4「投递同步/处理延后」口径；环义务 per-layer 已机判 / cross-layer 属 X.22 D7 范围外、生产壳无 watchdog 会 silent）。分述，⛔ 不写「环检测义务已落地」式过度概括。X.22 无需 SU（别名）。
+- [ ] **T7.5** 文档漂移：`poc_topology.hh:9-12` 注释（同步→入队）、`poc_unit.hh:77-78` 端口表、`include/core/AGENTS.md` 文件表。
+- [ ] **T7.6** critic（架构面，≤2 轮）+ verifier（逐 AC 取证；若独立角色不可用则登记降级）⇒ `.rddf/reviews/cpptlm-tlm-unit-core-consolidation-verify.md`。
+- [ ] **T7.7** 归档（`openspec archive`；M4/M5/M6 独立项，本 change 归档仅 M1~M3 面）。
