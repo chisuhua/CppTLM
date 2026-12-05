@@ -91,8 +91,8 @@
 
 ## 7 · 契约面（critic BLOCKER 的处置，写进 tasks 收口项）
 
-- **BLOCKER-1（delta）**：change delta **必须**加 `tlm-unit-packet-plane ## MODIFIED`，**重述**（不删）校验义务至新 locus（端口只投递、codec 单入口，但边界仍 SHALL 校验、越界 ⇒ `TlmUnitBoundaryError`），并补一条**可判** Scenario（见 delta spec）。ora critic 已写入本批 spec（§9 已落）。
-- **BLOCKER-2（POR-04）**：delta 的 POR-04 已改为**可达形式**（类型优先判定），并把 codec 类型优先修正列为 M4 任务 + `ADR-X.18` SU 处置矛盾（§6-4）。
+- ~~**BLOCKER-1（delta）**：change delta 必须加 `tlm-unit-packet-plane ## MODIFIED`…~~ **〔历史处置，已被 §7:96/:100 取代〕**：本 change 收敛为 M1~M3，delta **只留 ownership、不再加 MODIFIED**（M1~M3 不碰校验 locus）。
+- ~~**BLOCKER-2（POR-04）**：delta 的 POR-04 已改为可达形式…~~ **〔历史处置，已被取代〕**：POR-04 / `ADR-X.18:55-56↔V-18` 已归 **M4 独立 change**（本批 delta 无 POR-04）。
 - **M4/M5/M6 移出本 change（2026-12-05 已定）**：oracle+critic 共识 + 用户目标「把 poc 移入 core」= M1~M3 ⇒ **M4（边界单入口/ingress）、M5（payload_type）、M6（小债）作为后续独立 change**。M4 须带 `tlm-unit-packet-plane ## MODIFIED` + `ADR-X.21` SU（否则违反 main spec:24）；M5 属边界；M6 债务独立。**本 change delta 只含 `tlm-unit-port-ownership-single-source`（M1~M3 已实现能力）**。
 - **同步→队列 = 改「后果」非「义务」**：环检测义务（per-layer PPR-13/14）已由 `module_factory.cc:1940-1995` 落地，不变；被改的是 `ADR-X.18` F-11/B-1/R2 的**后果描述**（栈溢出→队列增长/livelock）。须在 M1 收口追加 **`ADR-X.18` + `ADR-X.21` 双 `## Status Update`**（分述 per-layer 已机判 / cross-layer 仍属 X.22 D7 范围外、且生产壳无 watchdog 会 silent）；D4「同步投递」口径不变（改的是 recvReq 内部入队，投递仍在同一 send 调用）；E-1 仍有效（显式声明）。**写进 tasks，否则 SU 永不发生**。
 - **X.22 无需 SU**（别名让 `ShellInPort<BundleT>` 引用解析）。
@@ -112,7 +112,7 @@
 见 `openspec/changes/cpptlm-tlm-unit-core-consolidation/`：
 - `design.md §6`：已修 Target API / ShellOutletPort / 3-commit 顺序 / 回滚表 / POR-04 类型优先 / drain 位置 / owner=this。
 - `tasks.md`：已重排 **M2→M3→M1** + 补判据迁移/预算重设/teardown/测试写集/双 SU/delta MODIFIED。
-- `specs/tlm-unit-port-consolidation/spec.md`：POR-02 限定「外部 Packet 平面」；POR-04 改可达；新增 `tlm-unit-packet-plane ## MODIFIED`（重述校验义务至新 locus）。
+- `specs/tlm-unit-port-consolidation/spec.md`：POR-01 两路径（recv 校验抛 ⇒ 发送方释放 / drain 处理抛 ⇒ guard 释放）；POR-02 限定「外部 Packet 平面」（壳↔叶 ChStream 端口豁免）。**本 change 无 `tlm-unit-packet-plane ## MODIFIED`**（M1~M3 不碰校验 locus）。
 
 ## 10 · 命令
 
@@ -131,7 +131,7 @@ grep -n "shell_req_out_port_\|shell_resp_out_port_" include/poc/poc_unit.hh  # �
 ## 11 · 待用户/architect 裁决（开工前需明确，否则按推荐默认）
 
 1. **M4/M5/M6 = 后续独立 change（已定，见 §7）**——不再待裁决。本 change 只 M1~M3。
-2. **POR-04 / ADR-X.18:55-56↔V-18**：推荐「codec 类型优先 + X.18 SU 更正 D2 顺序句」；备选「收窄 POR-04 到事务类型包」。（动 ADR ⇒ 严格属 architect。）
+2. **（→ M4 独立 change / architect）POR-04 / ADR-X.18:55-56↔V-18**：推荐「codec 类型优先 + X.18 SU 更正 D2 顺序句」；备选「收窄 POR-04 到事务类型包」。**不属本批 M1~M3 门**（本 change delta 无 POR-04）；动 ADR 严格属 architect，随 M4 change 一并处置。
 3. **嵌套 unit_name**：接受「core 端口构造期冻结 ⇒ 嵌套错误消息丢父链」的偏差并登记，还是让 core 端口持有 `TlmUnit*`/`std::function<InboundMode()/unitName()>` 动态取（core API 变更）。
 4. **drain 位置**：推荐 `tick()` 首（保预算）；备选 `on_tick` 内（保 v1 措辞但 +1 拍/跳）。
 5. **回调模型（选项 B）作为「判据零改动」备选**：是否需正式记录否决理由（oracle 已否决，理由=同步重入是 A1 根因）。

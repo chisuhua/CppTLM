@@ -10,8 +10,10 @@
 
 #### Scenario: POR-01 —— 异常路径不二次释放（recv 校验抛 / drain 处理抛 两路径）
 
-- **WHEN** 入向包在**端口 `recvReq` 校验**阶段抛（缺 payload / 方向/身份违例）**或**在单元 **`on_tick` drain 处理**阶段抛（业务对拍失败 / 通道违例）
-- **THEN** 该入向包 SHALL 只被释放一次（`recvReq` 抛 ⇒ 校验方释放；drain 处理抛 ⇒ 接收方 `PacketReleaseGuard` 释放）
+- **WHEN** 入向包在**端口 `recvReq` 校验**阶段抛（`nullptr` / 缺 payload / `isRequest && handle==0`——端口层只做这三项，不含方向/身份）**或**在单元 **`on_tick` drain 处理**阶段抛（方向/身份违例 `require_direction` / 业务对拍失败 / 通道违例）
+- **THEN** 该入向包 SHALL 只被释放一次：
+  - `recvReq` 抛 ⇒ 包**未入队**、所有权仍在**发送方**（其 `send` 的 catch 释放副本）——端口层抛前**不** release
+  - drain 处理抛 ⇒ 包**已入队**、所有权已转移接收方 ⇒ 由 `tlm_unit::PacketReleaseGuard` 释放
 - **AND** 进程退出时 `~PacketPool` SHALL NOT 报告 `double free`（池 freelist 无重复指针）
 
 #### Scenario: POR-02 —— 只有 core 的外部 Packet 端口实现

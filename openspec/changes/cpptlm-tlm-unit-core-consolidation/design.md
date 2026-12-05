@@ -55,20 +55,19 @@
 |:--:|---|---|
 | M1 | core 端口补齐 PoC 所需能力（drain/观测）+ PoC 改用它；删除 `poc::Packet*Port` | AC-1 / AC-2 / AC-3 |
 | M2 | `PacketReleaseGuard` 下沉 `include/core/tlm_unit_packet_guard.hh` | AC-3 |
-| M3 | `ShellInletPort<BundleT>` 下沉 `include/core/tlm_unit_shell_port.hh`；PoC 继承 | AC-2 / AC-7 |
-| M4 | 端口去校验、codec 单入口、ingress 恢复 | AC-4 |
-| M5 | payload_type 注册校验 | AC-5 |
-| M6 | 小债清理 | AC-6 |
+| M3 | `ShellInletPort<BundleT>` 下沉 `include/core/tlm_unit_shell_port.hh` + `poc::ShellOutletPort:ChStreamInitiatorPort`；PoC `ShellInPort` 用**别名**（⛔ 不继承） | AC-2 / AC-7 |
+| ~~M4~~ | ~~端口去校验、codec 单入口、ingress 恢复~~ | **→ 后续独立 change**（需 `tlm-unit-packet-plane ## MODIFIED` + `ADR-X.21` SU） |
+| ~~M5~~ | ~~payload_type 注册校验~~ | **→ 后续独立 change**（属边界校验） |
+| ~~M6~~ | ~~小债清理~~ | **→ 后续独立 change**（tick 复用 / narrow 异常 / response fail-loud / 测试探针） |
 
 ⚠️ **不做整目录搬迁**：`PocTopology` / 三形态叶子 / 变异 setter 是夹具，按 `ADR-X.22 D6` 留在 `include/poc/`，
 且新生产类型名**不得含 `poc` 子串**。本 change 的「移入 core」= **可复用件**下沉，不是把夹具改名。
 
 ## 4. 风险与回滚
 
-- R1：PoC 改队列模型后 tick 时序变化 ⇒ 用 22 个既有用例 + `poc_s15`（≤12 拍闭环）与 `poc_s19`（多入向检测）护栏。
-- R2：`payload_type` 强制后既有配置/测试的 `type_id` 注册缺失 ⇒ 先扫描全部 `replace_txn_block` 调用点（测试内自造块），补齐注册或标注测试豁免。
-- R3：`ingress` 恢复后 strict 路径行为变化 ⇒ AC-4 正反双例锁定。
-- 回滚：M1~M3 可单独回滚（恢复 poc 端口类，保留 core 端口）；M4/M5 回滚需保留 fail-loud 断言，避免静默退化。
+- R1：PoC 改队列模型后 tick 时序变化 ⇒ 用 22 个既有用例 + `poc_s15`（≤12 拍闭环）与 `poc_s19`（多入向检测）护栏；动手前实测基线拍数再重设 `kWatchdogTicks`/`tick(N)`。
+- ~~R2 / R3~~：~~`payload_type` 强制 / `ingress` 恢复~~ —— 属 M4/M5，**已移出本 change**，其风险与回滚由后续独立 change 管理。
+- 回滚：**M2/M3 可独立 revert（纯加法）**；**M1 不独立 revert**（依赖 M3 的 `ShellOutletPort`；revert M1 需连 M3 一起，或先做临时 outlet 桩）。详见 §6 回滚表。
 
 ## 5. 与后继 change 的边界
 

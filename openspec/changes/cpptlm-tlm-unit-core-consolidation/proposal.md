@@ -48,15 +48,17 @@ PoC 是当前 `TlmUnit` **唯一**带外部 Packet 端口的实现，但它与 c
 
 ## Capabilities
 
+> 本 change（M1~M3）只交付「外部 Packet 端口唯一化 + 所有权单源 + 壳端口下沉」；下列标 → 的属 M4/M5/M6，**已移出为后续独立 change**。
+
 - 外部 Packet 端口只有一个实现（core），PoC 与未来生产壳共用；所有权契约只有一条。
-- 边界校验只有一个入口（codec），`ingress` 模式可用、错误措辞一致。
-- `payload_type` 从「文档声称」变成「机判强制」。
+- （→ 后续独立 change，M4）边界校验只有一个入口（codec），`ingress` 模式可用、错误措辞一致。
+- （→ 后续独立 change，M5）`payload_type` 从「文档声称」变成「机判强制」。
 
 ## Impact
 
-- 触及 `include/core/` 4 个头 + `include/poc/` 7 个头 + `test/test_tlm_unit_poc_*.cc` + `src/poc/`（若有）。
-- 行为变化：非法 `type_id` 由「静默通过」变 fail-loud；PoC 异常路径不再二次释放；
-  `TlmUnitPacketPortTarget` 不再无条件 strict。
+- 触及 `include/core/` 新增 2 头（`tlm_unit_packet_guard.hh` / `tlm_unit_shell_port.hh`）+ `tlm_unit_packet_port.hh` + `include/poc/` + `test/test_tlm_unit_poc_*.cc`（+ `src/poc/` 若有）。
+- 行为变化（仅 M1~M3）：外部 Packet 平面由组合投递改**注册队列 + tick drain**；PoC 异常路径不再二次释放（所有权单源）。
+- （→ M4/M5）非法 `type_id` 变 fail-loud、`Target` 不再无条件 strict —— **不在本 change**。
 - 回滚：**M2/M3 可独立 revert（纯加法）**；**M1 不独立 revert**（依赖 M3 的 `ShellOutletPort`；revert M1 需连 M3 一起，或先做临时 outlet 桩）。详见 `design.md §6` 回滚表。
 
 ## Acceptance
