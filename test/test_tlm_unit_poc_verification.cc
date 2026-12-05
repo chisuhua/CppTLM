@@ -174,7 +174,15 @@ std::string join(const std::set<std::string>& s) {
 
 TEST_CASE("AC-POC-08/V17-9/T6.2/T6.3: 用例清单 == .cc 标签 == ctest 注册（防陈旧行）",
           "[poc_ledger]") {
-    const std::string tasks = read_file("openspec/changes/cpptlm-tlm-unit-poc/tasks.md");
+    // 用例清单：归档前位于活跃目录，归档后位于 archive/ ⇒ 解析实际存在路径（V17-9 防陈旧）
+    std::string tasks_path = "openspec/changes/cpptlm-tlm-unit-poc/tasks.md";
+    if (!file_exists(tasks_path)) {
+        const std::string hit =
+            trim(run_cmd("ls openspec/changes/archive/*-cpptlm-tlm-unit-poc/tasks.md 2>/dev/null").out);
+        REQUIRE_FALSE(hit.empty());   // 活跃与归档两处都没有 ⇒ 真缺陷
+        tasks_path = hit;
+    }
+    const std::string tasks = read_file(tasks_path);
     const std::string cc = read_file("test/test_tlm_unit_poc_topology.cc");
     const std::string cmake = read_file("test/CMakeLists.txt");
 
