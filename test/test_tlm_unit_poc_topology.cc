@@ -123,21 +123,28 @@ TEST_CASE("P-1.1/P-1.2/P-1.3/P-1.9: 形态 A 读写闭环 + 写后读回对拍",
 
 TEST_CASE("P-1.2 反向: 不注入 backing ⇒ 读回 0xDEADBEEF ⇒ 判据失去判别力",
           "[tlm_unit][poc][poc_s03]") {
-    EventQueue eq;
-    poc::PocTopology topo(&eq);
-    topo.build_form_a();
-    // ⛔ **不**调用 set_backing_view ⇒ 叶子无 backing ⇒ 写不落 + 读回 0xDEADBEEF
-    constexpr uint64_t kAddr = 0x40;
-    // ⚠️ 必须是「写 + 读」序列 ⇒ 写事务更新参考表 ⇒ 读回 0xDEADBEEF ⇒ 对拍失败
-    topo.traffic_gen()->configure(make_write_then_read(kAddr, 0xABCD));
+    // ⚠️ **T7.2**：用**相对水位**（非绝对 0）断言 teardown 归零 ⇒ 不引入测试顺序依赖
+    const size_t pool_before = PacketPool::get().current_usage();
+    {
+        EventQueue eq;
+        poc::PocTopology topo(&eq);
+        topo.build_form_a();
+        // ⛔ **不**调用 set_backing_view ⇒ 叶子无 backing ⇒ 写不落 + 读回 0xDEADBEEF
+        constexpr uint64_t kAddr = 0x40;
+        // ⚠️ 必须是「写 + 读」序列 ⇒ 写事务更新参考表 ⇒ 读回 0xDEADBEEF ⇒ 对拍失败
+        topo.traffic_gen()->configure(make_write_then_read(kAddr, 0xABCD));
 
-    // 无 backing ⇒ 读回值 != 0 ⇒ 发起端的对拍必然失败 ⇒ 判红
-    const size_t usage_before = PacketPool::get().current_usage();
-    REQUIRE_THROWS(topo.tick(12));
-    // ⚠️ **A1 回归（2026-12-05 用户裁决）**：异常路径的所有权必须只释放**一次**。
-    //    发送方若在 catch 里再 release（接收方 `PacketReleaseGuard` 已释放）
-    //    ⇒ 池 freelist 出现重复指针 ⇒ `~PacketPool` 退出期 double-free。
-    REQUIRE(PacketPool::get().current_usage() == usage_before);
+        // 无 backing ⇒ 读回值 != 0 ⇒ 发起端的对拍必然失败 ⇒ 判红
+        const size_t usage_before = PacketPool::get().current_usage();
+        REQUIRE_THROWS(topo.tick(12));
+        // ⚠️ **A1 回归（2026-12-05 用户裁决）**：异常路径的所有权必须只释放**一次**。
+        //    发送方若在 catch 里再 release（接收方 `PacketReleaseGuard` 已释放）
+        //    ⇒ 池 freelist 出现重复指针 ⇒ `~PacketPool` 退出期 double-free。
+        REQUIRE(PacketPool::get().current_usage() == usage_before);
+    }
+    // ⚠️ **T7.2 teardown 归零**：拓扑析构后**不得**残留任何包 ⇒ 池回到场景前水位
+    //    （异常路径的未消费入向包必须已在 `drain_external_inbound()` 的 catch 内释放）。
+    REQUIRE(PacketPool::get().current_usage() == pool_before);
 }
 
 TEST_CASE("P-1.4/P-1.5/P-1.6/P-1.7/P-1.8: 身份跨 3 单元逐字段不变",
@@ -233,31 +240,36 @@ TEST_CASE("P-6.1: 形态 B 拓扑例 —— 身份与边界语义同样成立", 
 
 TEST_CASE("P-6.2a: 多入一出汇聚 —— 歧义探针恒绿 + 结论机器可读登记",
           "[tlm_unit][poc][poc_s07]") {
-    EventQueue eq;
-    poc::PocTopology topo(&eq);
-    topo.build_multi_inbound();
+    const size_t pool_before = PacketPool::get().current_usage();   // T7.2
+    {
+        EventQueue eq;
+        poc::PocTopology topo(&eq);
+        topo.build_multi_inbound();
 
-    uint8_t backing[256] = {0};
-    topo.memory()->set_backing_view(backing, sizeof(backing));
-    topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
-    // ⚠️ 必须让**第二个入向源**也发一笔 ⇒ 才构造出「同一下游、两入向」
-    topo.traffic_gen2()->configure({poc::PocReqSpec{0x80, 8, false, 0}});
+        uint8_t backing[256] = {0};
+        topo.memory()->set_backing_view(backing, sizeof(backing));
+        topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
+        // ⚠️ 必须让**第二个入向源**也发一笔 ⇒ 才构造出「同一下游、两入向」
+        topo.traffic_gen2()->configure({poc::PocReqSpec{0x80, 8, false, 0}});
 
-    // ⚠️ 本用例**恒绿**（结论型）：无论结论是「检出歧义」还是「未检出」，
-    //    都必须**成功跑完**并把结论登记为机器可读行（AC-POC-05）。
-    std::string verdict;
-    try {
-        topo.tick(12);
-        verdict = "multi_inbound_no_ambiguity";
-    } catch (const std::exception& e) {
-        // 检出歧义 ⇒ 同样是**预期结论**，不是判据退化
-        verdict = std::string("multi_inbound_ambiguous: ") + e.what();
+        // ⚠️ 本用例**恒绿**（结论型）：无论结论是「检出歧义」还是「未检出」，
+        //    都必须**成功跑完**并把结论登记为机器可读行（AC-POC-05）。
+        std::string verdict;
+        try {
+            topo.tick(12);
+            verdict = "multi_inbound_no_ambiguity";
+        } catch (const std::exception& e) {
+            // 检出歧义 ⇒ 同样是**预期结论**，不是判据退化
+            verdict = std::string("multi_inbound_ambiguous: ") + e.what();
+        }
+        REQUIRE_FALSE(verdict.empty());
+        // 结论以机器可读形式登记（AC-POC-05 的格式）
+        REQUIRE(verdict.rfind("multi_inbound", 0) == 0);
+        // 本 PoC 的多入向歧义由「同一配对通道第二笔在途」的检测暴露（⛔ 非 handle 反查）
+        REQUIRE(verdict.find("同一配对通道") != std::string::npos);
     }
-    REQUIRE_FALSE(verdict.empty());
-    // 结论以机器可读形式登记（AC-POC-05 的格式）
-    REQUIRE(verdict.rfind("multi_inbound", 0) == 0);
-    // 本 PoC 的多入向歧义由「同一配对通道第二笔在途」的检测暴露（⛔ 非 handle 反查）
-    REQUIRE(verdict.find("同一配对通道") != std::string::npos);
+    // ⚠️ **T7.2 teardown 归零**：多入向 + 异常路径 ⇒ 池须回到场景前水位
+    REQUIRE(PacketPool::get().current_usage() == pool_before);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -924,20 +936,25 @@ TEST_CASE("P-1.4/P-1.6 变异判别力: 中间单元重分配 handle / 改写 pa
 
 TEST_CASE("P-6.2b: 多入一出汇聚 ⇒ 检测**承重**（特定检查真的响）",
           "[tlm_unit][poc][poc_s19]") {
-    EventQueue eq;
-    poc::PocTopology topo(&eq);
-    topo.build_multi_inbound();
-    uint8_t backing[256] = {0};
-    topo.memory()->set_backing_view(backing, sizeof(backing));
-    topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
-    topo.traffic_gen2()->configure({poc::PocReqSpec{0x80, 8, false, 0}});
+    const size_t pool_before = PacketPool::get().current_usage();   // T7.2
+    {
+        EventQueue eq;
+        poc::PocTopology topo(&eq);
+        topo.build_multi_inbound();
+        uint8_t backing[256] = {0};
+        topo.memory()->set_backing_view(backing, sizeof(backing));
+        topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
+        topo.traffic_gen2()->configure({poc::PocReqSpec{0x80, 8, false, 0}});
 
-    // ⚠️ 实施分歧（登记）：本 PoC **不承诺多入向汇聚**（`ADR-X.18` B-5），
-    //    也不做「按 handle 反查入向端口」——多入向歧义由**同一配对通道第二笔在途**
-    //    的检查暴露（`ADR-X.18` D4/D5）。P-6.2b 的判别力 = **该特定检查真的响**
-    //    （⛔ 不是「删核心检查」—— 删它属 core 写集、越出本 change）。
-    REQUIRE_THROWS_WITH(topo.tick(12),
-                        Catch::Matchers::ContainsSubstring("同一配对通道"));
+        // ⚠️ 实施分歧（登记）：本 PoC **不承诺多入向汇聚**（`ADR-X.18` B-5），
+        //    也不做「按 handle 反查入向端口」——多入向歧义由**同一配对通道第二笔在途**
+        //    的检查暴露（`ADR-X.18` D4/D5）。P-6.2b 的判别力 = **该特定检查真的响**
+        //    （⛔ 不是「删核心检查」—— 删它属 core 写集、越出本 change）。
+        REQUIRE_THROWS_WITH(topo.tick(12),
+                            Catch::Matchers::ContainsSubstring("同一配对通道"));
+    }
+    // ⚠️ **T7.2 teardown 归零**：多入向 + 异常路径 ⇒ 池须回到场景前水位
+    REQUIRE(PacketPool::get().current_usage() == pool_before);
 }
 
 // ────────────────────────────────────────────────────────────────────────────

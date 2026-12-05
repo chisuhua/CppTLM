@@ -170,3 +170,14 @@ D1~D7b 全为**新增/硬化**（新端口子类 + 新增检查 + Step 6/7c 扩�
   - **过渡纪律**：D2 落地前，PoC 的 3 单元手工接线拓扑 SHALL 经**人工确认无环**并记入审稿报告（依据：PoC 不经 `ModuleFactory`，见 doc17 裁决 1）。
   - ⛔ **不采纳运行时深度守卫**（`Packet::hop_count` 阈值）作为替代：其理由与**重新考虑的条件**登记在 `ADR-X.18`「范围排除与取舍记录」E-1 —— 简言之：合法深拓扑与环在「跳数」单维度上不可区分，且阈值取值本身需独立裁决。⇒ ⚠️ 若将来拓扑装配开放给用户自写 JSON，该备选 SHALL 重议。
   - ⚠️ **不改变**：本 ADR D1~D8 的决策内容、Verification V-1~V-8 判据集合、Proposed 定位与其既有回滚路径。
+- **2026-12-06 · 外部 Packet 平面改「注册投递」（`cpptlm-tlm-unit-core-consolidation` M1 落地；**本条只更新「后果」与口径细化，不改 D1~D8 决策内容**）**：
+  - **D4 口径保持（关键消歧）**：D4 定的 Packet 平面为**同步投递**，指的是**投递动作**本身仍在**同一 `send` 调用**内完成（`SimplePort::send` → 对端 `recv` → `recvReq` **即时入队**）；本次变更延后的只是**处理**（消费发生在接收方**下一拍**的 `tick()` 开头）⇒ **D4 的「同步投递」语义不变**，D4 的 `latency != 0` fail-loud 检查点（分类后、去重前）亦**不变**。
+  - **成环「后果」更新**：本 ADR 2026-12-04 SU 登记的「同步投递 ⇒ 成环无界递归 ⇒ **栈溢出**」这一**后果**描述**不再成立** ⇒ 成环改为**队列增长 / livelock**（可诊断）。⛔ **环检测义务本身不变**（2026-12-04 SU 登记的「D2 change 必含项」原样保留）。
+  - **环检测的覆盖范围（分述，⛔ 不作过度概括 —— 不得写成「义务已落地」）**：
+    - **机制**：`src/core/module_factory.cc` 的装配期三色 DFS 已实现（节点 = 端口 `getOwner()`；边 = `port_pairs_` 中含 `TlmUnitPacketPort*` 一侧、且**两端 owner 均非空**的 `PortPair`；命中回边 ⇒ `fail_hard` + 确定性环路径）。
+    - **覆盖**：该机制只对「**经 `ModuleFactory` 装配**」且「其 `TlmUnitPacketPort*` 由具体子类创建且 `getOwner()` 非空」的拓扑**生效**。⚠️ 实测：core 的 `TlmUnit` 基类**不创建**任何 `TlmUnitPacketPort*`（工厂只从 `PortManager` 取**已注册**端口），全仓唯一的 `TlmUnit` 派生类是 `poc::PocTlmUnit` ⇒ 当前**无**经工厂装配的 `TlmUnit` Packet 边可供该检测遍历。
+    - **PoC 不在覆盖内**：PoC 走**手工 `PortPair`**、不经 `ModuleFactory`、其类不进注册表 ⇒ 2026-12-04 SU 的**过渡纪律「PoC 拓扑 SHALL 经人工确认无环」对 PoC 仍然有效**（已记于 `.rddf/reviews/15-tlm-unit-architecture.md`）。
+    - **M1 的 `owner=this`**：PoC 端口构造时传 `owner=this` ⇒ 使其**具备**被该机制纳入的前置条件；⛔ 但 PoC 不经工厂 ⇒ **当前不改变覆盖范围**（不得据此声称覆盖已扩展）。
+    - ⚠️ **生产壳无活性看门狗**：PoC 的看门狗（`PocTlmUnit::kWatchdogTicks`）是**夹具内**机制 ⇒ 未被环检测覆盖的成环在生产中表现为**静默的队列增长**（不 fail-loud）—— 这正是 D2 change 必须带上环检测的理由。
+  - **D5 所有权口径保持 + 转移时点细化**：入向原包由**接收方**释放（core `tlm_unit::PacketReleaseGuard`，唯一真源）；出向一律 `clone_for_split()` 副本；`send` **恒消费**原包（成功 / 校验失败 / 投递失败**三路径一致**）⇒ 调用方 ⛔ 不得再 release。⚠️ **所有权在「入队成功时」转移** ⇒ 端口 `recvReq` 校验抛（**未入队**）时，包**仍属发送方**（由发送方释放）；此为**时点细化**，不改 D5 的入向/出向分离口径。
+  - ⛔ **不改变**：本 ADR D1~D8 的决策内容、Verification V-1~V-8 判据集合、Proposed 定位与既有回滚路径。

@@ -219,4 +219,11 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
   - **AC 回填**：立项后 change AC 编号已回填为 `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-poc/proposal.md` 的 `## Acceptance`（`P-0.1/P-0.2/P-0.3/P-0.5/P-4.3/P-5.4/P-5.4b/P-5.5/P-6.1` 等，1:1 对应 doc17 §6）。
   - **未落面（不在 poc 范围）**：D3b 的「单靠 `isBound()` 不足 ⇒ binder tag + 二次绑定断言」核心实现归 `ADR-X.22` 的 json-assembly change（poc 只在 PoC 本地接线加守卫，见 P-4.5）；`payload_type` 注册强制归 `cpptlm-tlm-unit-core-consolidation` M5。
   - ⚠️ **本 ADR 仍为 Proposed**：转 Accepted 需 architect 签批（build agent 不改签批状态）。
+- **2026-12-06 · 外部 Packet 平面改「注册投递」（`cpptlm-tlm-unit-core-consolidation` M1 落地；**本条只更新「后果」描述，不改 D1~D13 决策内容**）**：
+  - **变更面**：`TlmUnit` 外部 Packet 平面的**投递时机**由「组合投递」（`SimplePort::send` 直调对端 `recv` ⇒ 同步处理）改为「注册投递」（`recvReq` **入队** ⇒ 接收方在 `tick()` 开头 drain 消费）。落点：`include/core/tlm_unit_packet_port.hh`（`TlmUnitPacketPortTarget::recvReq` ⇒ 入队）+ `include/poc/poc_unit.hh`（`drain_external_inbound()`：drain-all，端口序 `[req_in, req_in2, resp_in]`）。
+  - **F-11 / B-1 / R2 的「后果」描述随之更新**：「同步投递 ⇒ 成环即无界递归 ⇒ **栈溢出，不可诊断**」**不再成立** —— 成环改为**队列增长 / livelock**（可诊断、无栈溢出）。⛔ **改的是后果，不是义务**：装配期环检测义务（`ADR-X.21` 2026-12-04 SU / 本 ADR V-14）**原样保留**（覆盖范围见该 SU 的分述，⛔ 不得写成「义务已落地」）。
+  - **E-1 仍有效**：「不采纳运行时 `Packet::hop_count` 深度守卫」的理由（合法深拓扑与环在跳数单维度上不可区分）与**重新考虑的条件**（拓扑装配开放给用户自写 JSON 时 SHALL 重议）**均不变** ⇒ 注册投递不改变该结论。
+  - **D4 口径保持**（详见 `ADR-X.21` 2026-12-06 SU）：**投递**仍在同一 `send` 调用内完成（对端 `recvReq` 即时入队）；延后的只是**处理**（消费在接收方下一拍）。
+  - **实测**（形态 A 单笔闭环，独立探针）：`sent_at=2` → `recv_at=4`（组合投递基线 `recv_at=3` ⇒ **+1 拍**；在途窗口 1 → 2 拍）。活性看门狗阈值 6 **保持不变**（**沉默窗口长度未变**，仅参考点后移 1 拍）⇒ `poc_s16` 预算 `tick(8)` → `tick(9)`。
+  - ⛔ **不改变**：本 ADR D1~D13 的决策内容、Verification 判据集合、Proposed 定位与既有回滚路径。
 

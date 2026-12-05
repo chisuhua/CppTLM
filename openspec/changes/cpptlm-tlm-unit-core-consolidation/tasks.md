@@ -65,10 +65,16 @@
 
 ## 收口（本批 M1~M3 收口项）
 
-- [ ] **T7.1** 全量回归：`[tlm_unit]`/`[simmodule]`/`[tlm_unit][poc]`/`[poc_ledger]`/`[tlm_unit][packet-plane]` rc=0；5 份具名配置 rc=0；`--list-types` 与 T0.3 快照逐行一致（现取，⛔ 不固化）。
-- [ ] **T7.2** `[tlm_unit][poc]` 收口后 `PacketPool::current_usage()` teardown 归零断言（扩 poc_s03/07/19 异常路径）。
-- [ ] **T7.3** `include/core/AGENTS.md` 补端口所有权 + core/poc 边界 + 2 个新 core 头（若 T3.1 未用模板则登记 core→framework 第 3 条边）。
-- [ ] **T7.4** **双 ADR SU**：`ADR-X.18`（F-11/B-1/R2 后果：栈溢出→队列增长；E-1 仍有效）+ `ADR-X.21`（D4「投递同步/处理延后」口径；环义务 per-layer 已机判 / cross-layer 属 X.22 D7 范围外、生产壳无 watchdog 会 silent）。分述，⛔ 不写「环检测义务已落地」式过度概括。X.22 无需 SU（别名）。
-- [ ] **T7.5** 文档漂移：`poc_topology.hh:9-12` 注释（同步→入队）、`poc_unit.hh:77-78` 端口表、`include/core/AGENTS.md` 文件表。
-- [ ] **T7.6** critic（架构面，≤2 轮）+ verifier（逐 AC 取证；若独立角色不可用则登记降级）⇒ `.rddf/reviews/cpptlm-tlm-unit-core-consolidation-verify.md`。
+- [x] **T7.1** 全量回归：`[tlm_unit]`/`[simmodule]`/`[tlm_unit][poc]`/`[poc_ledger]`/`[tlm_unit][packet-plane]` rc=0；5 份具名配置 rc=0；`--list-types` 与 T0.3 快照逐行一致（现取，⛔ 不固化）。
+      ⇒ 实测：`[tlm_unit][poc]` 22/179、`[poc_ledger]` 6/118、`[tlm_unit][packet-plane]` 25/72、`[tlm_unit]` 92/969、`[simmodule]` 44/184 全绿；**全量 2633 cases / 886859 assertions rc=0**；5 配置（`cache_chstream_test` / `cpu_tlm_test` / `crossbar_test` / `mesh_2x2_tlm` / `apu_soc_v1`）rc=0；`--list-types` 64 行**逐行一致**。
+- [x] **T7.2** `[tlm_unit][poc]` 收口后 `PacketPool::current_usage()` **teardown 归零**断言（扩 `poc_s03`/`poc_s07`/`poc_s19`）。
+      ⇒ 实现：**相对水位**断言（场景前水位 ⇒ 析构后同水位）⇒ 捕获「拓扑泄漏」且**不引入测试顺序依赖**（⛔ 不用绝对 0）。+3 断言 ⇒ 179。
+- [x] **T7.3** `include/core/AGENTS.md`：文件表登记 **2 个新 core 头**（`tlm_unit_packet_guard.hh` / `tlm_unit_shell_port.hh`）+ 新增「**core ↔ poc 边界**」表（4 行唯一真源映射）+ 登记**第三条 core→framework 名义依赖边**（前向声明级 + 实例化约束）。
+- [x] **T7.4** **双 ADR SU**（append-only，决策内容零改动）：
+  - `ADR-X.18` 2026-12-06 条：F-11/B-1/R2 **后果**（栈溢出⇒**队列增长/livelock**）+ E-1 仍有效 + D4 口径保持 + 实测拍数（`recv_at` 3→4）。
+  - `ADR-X.21` 2026-12-06 条：D4「投递同步 / **处理**延后」口径保持（投递仍在同一 `send` 调用内）+ 成环**后果**更新 + **环检测覆盖范围分述**（机制在 `module_factory.cc`；⛔ 全仓唯一 `TlmUnit` 派生类是 `PocTlmUnit` 且**不经工厂** ⇒ PoC **不在覆盖内** ⇒ 过渡纪律「人工确认无环」对 PoC 仍有效）+ 生产壳无看门狗 ⇒ 成环为静默队列增长 + D5 所有权**转移时点**细化（入队成功时）。
+  - ⛔ **未**写「环检测义务已落地」式过度概括；`ADR-X.22` 无需 SU（别名，`ShellInPort<BundleT>` 引用仍解析）。
+- [x] **T7.5** 文档漂移：`poc_topology.hh` 头部「无环纪律」段（同步⇒无界递归 ⇒ **注册⇒队列增长/livelock**）+ `poc_unit.hh` 端口表（`ShellInletPort`）+ `include/core/AGENTS.md` 文件表。
+- [ ] **T7.6** critic（架构面）+ verifier（逐 AC 取证）⇒ `.rddf/reviews/cpptlm-tlm-unit-core-consolidation-verify.md`。
+- [ ] **T7.7** 归档（`openspec archive cpptlm-tlm-unit-core-consolidation`）：delta 只含 `tlm-unit-port-ownership-single-source`（M1~M3 已实现）⇒ 合并安全。
 - [ ] **T7.7** 归档（`openspec archive cpptlm-tlm-unit-core-consolidation`）：本 change delta **只含 `tlm-unit-port-ownership-single-source`（M1~M3 已实现）** ⇒ 归档合并安全（⛔ 不含 M4/M5/M6 未实现义务——它们移出本 change）。
