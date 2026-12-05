@@ -1,0 +1,249 @@
+# ADR-X.22: TlmUnit 装配面契约（端口注册时机 / 装配后接线 / 连接引用分层）
+
+## Status
+
+2026-12-04 · 双审完成，问题项全闭 · 待立项 — Proposed
+
+## Metadata
+
+- **Author**: architect（build agent · architect mode）
+- **Parent**: `ADR-X.21`（TlmUnit 外部 Packet 平面契约 · Proposed）。本 ADR **只补** X.21 未覆盖的两面（端口注册时机与装配后接线 / 连接引用分层与端点判定），⛔ **不重裁** X.21 的 D1~D8。
+- **关联 change**: `backlog: cpptlm-tlm-unit-json-assembly`（待 planner 立项；本文为其前置，⛔ 不含实施）。
+- **AC 映射**: V22-1~V22-23 为前瞻判据；立项后回填 change AC 编号。
+- **审稿报告**: `.rddf/reviews/ADR-X.22.md`（oracle → critic；审查者只读，由 architect 誊写）。
+- **前置依赖**: `ADR-X.21` 的 **D2 change**（`TlmUnitPacketPort` 落地）。在此之前 V22-1/V22-2/V22-3/V22-12 是**前瞻判据、不可执行**（见 D6）。
+
+---
+
+## Context（背景与问题）
+
+### 事实基础（读码实测，2026-12-04）
+
+| # | 事实 | 位置 |
+|:--:|---|---|
+| F-1 | `instantiateAll` 步骤序：Step 2 建实例 → Step 4 `set_config` → **Step 4.5 `simulate_instantiate`（内嵌整个内层 `instantiateAll`，含内层 Step 6/7/9）** → Step 5/6 连接解析建 pair → Step 7 建 ChStream 端口并 mirror 进模块自身 `PortManager` → Step 7b/7c → Step 9 对每个本 factory 的 `module_instances` 调 `incorporate_parent(nullptr)` | `src/core/module_factory.cc:375-425, 481, 559-588, 711-788, 818-915, 1368-1620, 1634-1641` |
+| F-2 | **Step 6 对 SimModule 自身 `PortManager` 端口不可达**：`module_instances` 命中后**只走 `findInternalPath`**、无 else 回退 ⇒ 非 exposed 时 `src_port=nullptr` ⇒ `[WARN] Source port not found` **静默丢弃整条连接** | `module_factory.cc:711-738, 742-767, 781-785` |
+| F-3 | **`classify_endpoint` 现状完全无类型判定**：只有 `findInternalPath` → `getOutput/InputConfigs()` 非空 → 硬错误①；它是 **Step 7c** 的 exposed 分类器，不是主解析器 | `module_factory.cc:1400-1432` |
+| F-4 | `mirrorExisting*` 只写 `label→map`，**不入 vector**、同名 **静默覆盖**（注释明写「不入 vector 是**有意设计**」：ChStream 端口由 adapter 驱动，避免 `tick` 碰空 VC）⇒ `topology_dumper` 遍历 vector，**看不见** mirror 端口 | `include/core/port_manager.hh:193-207`、`include/utils/topology_dumper.hh:58,165,208` |
+| F-6/F-7 | ① `ModuleFactory` **从不调用** `init()`（仅 board/SoC 显式调用，基实现**无幂等守卫**）；② `incorporate_parent` 默认**递归**子 SimModule ⇒ 嵌套被调两次（内层 Step 9 传 `nullptr` + 外层递归传 `this`），`parent==nullptr` **无法区分**「本层 factory 顶层」与「全局顶层」 | `src/tlm/gpu/dgpu_board_shell.cc:175`、`src/abi/cpptlm_emulator.cc:169`、`include/core/sim_object.hh:99-101`、`include/core/sim_module.hh:225-231` |
+| F-8 | `instantiateAll` **零** `add_child`/`set_parent` ⇒ JSON 装配**不建 parent 链** ⇒ `unitName()` 退化、层次 `reset()` 不递归 | `include/core/tlm_unit.hh:38-44`、`include/core/sim_object.hh:135-141, 199-213` |
+| F-9 | `ChStreamModuleBase` 只有纯虚 `set_stream_adapter`，**无 getter**；adapter 归 factory 的 `stream_adapters_` | `include/core/chstream_module.hh:38`、`module_factory.cc:907` |
+| F-10 | Step 7a 对 `ChStreamAdapterFactory` 未知类型 = `DPRINTF(ERROR)+continue` ⇒ **Release 静默**且 `instantiateAll` 仍返 true；0.3 预扫描只查类型注册表、**不查** adapter 工厂 | `module_factory.cc:821-825, 345-373` |
+| F-11 | 所有失败早退都在 `instances = std::move(object_instances)` **之前** `return false`；`~ModuleFactory` 的清理只遍历**成员** `instances`（此时为空）；`ModuleGroup::clearAllGroups()` **只清 groups、不清 instance 登记表** | `module_factory.cc:163-1250, 127-136, 1643`、`include/utils/module_group.hh:50-52` |
+| F-12 | **`set_config` 是条件调用**：仅当 module entry 含 `params` 键 **或** 类型在 `param_admission` 白名单内；否则**整段跳过** | `module_factory.cc:449-491`、`include/core/param_admission.hh:70-116` |
+| F-13 | `ModuleFactory` **无宿主指针**（仅 `EventQueue* event_queue`）；`SimModule` ctor 自建 `internal_factory` ⇒ 内层 factory 不知道该 `add_child` 给谁 | `include/core/module_factory.hh:39-47`、`include/core/sim_module.hh:76-79` |
+| F-14 | `ModuleGroup` 全局 instance 登记表：每层都 `registerInstance(name, obj)`（`[name]=obj` **覆盖**）；`unregisterInstance` 会 **`delete`** | `module_factory.cc:492-498`、`include/utils/module_group.hh:20-44` |
+| F-15 | Step 9 迭代 `module_instances` 的 `SimModule*`；`add_child` **非拥有**且**不去重**；`~SimObject() = default` | `module_factory.cc:1634-1641`、`include/core/sim_object.hh:199-203` |
+| F-16 | `simulate_instantiate` 仅当 cfg 内联非空 `modules` 时调 `internal_factory->instantiateAll` ⇒ **父自身不在内层 factory** ⇒ 父 inline `connections` 只能表达 child↔child | `include/core/sim_module.hh:127-150` |
+| F-17 | `kCompositeOnly` 在**每层** Step 2 无条件拒 ⇒ 嵌套 `modules` 内同样被拒，无法表达「仅可嵌套」 | `module_factory.cc:395-408` |
+| F-18 | **两组冻结头不同**：`ADR-DGPU-08` §2.4 的 4 头 **vs** `INV-CEP-07-IC5` 的 4 头（后者含 `include/tlm/pcie/pcie_endpoint_ip.hh`）+ ABI 头 | `test/test_cep_engine_and_numbering_contract.cc:219-233` |
+| F-19 | PoC 判据对**全部注册类型名**做 `"poc"` 子串（大小写不敏感）断言 | `test/test_tlm_unit_poc_verification.cc:251-258` |
+
+### 问题
+
+X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**未裁决装配面本身**。四处留白：
+
+1. **端口何时注册**。X.21 D7 定「类型级 C++ + `mirrorExisting*`」，未定时机。F-2 表明端口必须早于**任何** factory 的 Step 6；而 F-12 表明最自然的 `set_config()` 承载点**会随 JSON 是否写 `params` 而失效**。
+2. **接线何时发生**。F-6（`init()` 在 JSON 路径不执行）、F-7（`incorporate_parent` 双调用 + 歧义 + `ADR-INC-01` 软失败）与 X.21 D3 的硬错误语义三条互斥。
+3. **连接引用怎么分层**。F-2 + F-3 + F-16 共同导致 `module.label` 有三种可能语义，且现状会**静默丢弃**（F-2）或**误杀**（F-3 硬错误①）。
+4. **既有缺口必须登记而非当成新引入**：F-8/F-9/F-10/F-11/F-13/F-14/F-17 各自独立。
+
+---
+
+## Decision（决策）
+
+**单一决策：TlmUnit 壳的装配面契约。** D1~D8 是该决策的子条款（⛔ 不是八个独立决策）。
+
+### D1 — 端口声明与注册时机
+
+- 端口由**业务单元**（`TlmUnit` 派生类）以**类型级 C++ 声明**，用 `mirrorExisting*` 注册（X.21 D7 引用，本文不重裁）。⛔ 无 JSON 端口声明键（X.21 D1/D7 禁第二真源）；⛔ 不用 `add{Up,Down}streamPort`（会建第二对象 ⇒ 边界校验落空）。
+- **注册时机 = 构造期**（唯一无条件执行的时机）。`set_config()` 仅可作**补充**，且必须幂等。
+- **端口集依赖配置** ⇒ 该类型 **MUST** 进 `param_admission` 白名单，否则 F-12 会让 `set_config` 整段跳过。⛔ **不得**让「JSON 是否写 `params`」决定端口存在（这是 F-2 静默丢弃的翻版）。
+- 漏注册的后果由 **X.21 D3**（TlmUnit 端点未解析 ⇒ 硬错误）兜底 ⇒ ⛔ 不在本 ADR 另造检测机制。
+- 端口标识 = **非空、非纯数字**字符串标签；同标签多端口用 `label[i]`（X.21 D2 消歧）。基类 `TlmUnit` **不预置**固定端口集。
+
+### D2 — 装配后钩子
+
+- 新增 `virtual void on_assembled()`，声明在 **`TlmUnit`**（⛔ 不声明在 `SimModule`：F-15 的迭代集合是 9+ 个既有容器类，回归面差一个量级）。Step 9 对 `module_instances` 做 `dynamic_cast<TlmUnit*>` 过滤后**每层各调一次**。
+- **per-level 语义**：只要求**本层 factory** 完成 ⇒ ⛔ 不需要「全局装配完成」信号，也不引入跨 factory 全局状态。
+- **幂等**：同一壳被调 2 次 ⇒ pair 数 / `isBound()` / 计数均不变。F-15 的 `add_child` 不去重，故守卫必须有。
+- **失败通道**：Step 9 **SHALL** `try/catch (const std::exception&)` ⇒ `return false` + stderr 含壳实例名与组件名（范式见 Step 4 `module_factory.cc:486-490`）。⛔ **异常不穿出**：`src/main.cpp:150-153` 无 catch，穿出即未定义展开（`factory` 栈对象析构可能被跳过）。
+- **两种异常义务不混**：装配期由 `on_assembled()` 抛出的异常被吞并转装配失败；**运行期** `TlmUnitBoundaryError`（从 `send()` 抛出）**仍抛穿到调用方**，本条不改其语义。
+- 钩子**不泛化接线**：`ShellInPort<BundleT>` 是 Bundle 类型级模板 ⇒ 基类只给**时序 + 不变量 + 失败语义**，具体接线是子类职责。
+- ⛔ 不复用 `init()`（F-6）与 `incorporate_parent`（F-7 + `ADR-INC-01` 软失败 vs X.21 D3 硬错误）。
+
+### D3 — 连接引用分层（四形态 + 两条禁令）
+
+| 层 | 引用形态 | 语义 | 解析位置 |
+|:--:|---|---|---|
+| L1 | `module.label` | 该模块**自身**的端口 | 同层 Step 6（需补 fallback，F-2；**仅在端点类型判定为 TlmUnit 时启用**） |
+| L2 | `parent.exposed_label` | 父命名空间引用**子**端口（X.15 / X.21 D7） | **单层**（shell→leaf）走 Step 6；**多层**（shell→shell→leaf）只能走 Step 7c，且受 X.15 D6② 单层限制 |
+| L3 | 父 module entry 的 inline `connections` | 该父的**子命名空间内**，只覆盖 **child↔child**（F-16） | 内层 factory |
+| L4 | `module.<纯数字>` | **Step 7b** ChStream 端口索引（既有语义） | Step 7b |
+
+- **不可表达形态（显式登记）**：`parent.child.label`（跨层引用子的**自身**端口）**无法用现语法表达** —— `parsePortSpec` 只切第一个点（`module_factory.cc:139-145`），深度 2 的自身端口只能靠 exposed，而 exposed 必然解析到子的对象。⇒ 深度 2 的**自身端口**引用天然落在 D3b 的绑定冲突面上。
+- **层数口径**：`TlmUnit` Packet 分支的层数由 **X.21 的 D2 change design** 定义（X.21 D7 末段已声明不承诺多层）⇒ 本 ADR ⛔ 不代裁层数。
+- **禁令①**：同一条 link ⛔ 不得既出现在 L3、又出现在 L2 + 外层 `connections`（唯一真源）。
+- **禁令②**：⛔ 不新增第二套连接键（X.21 D1）；⛔ L3 嵌套 **≠** 多层 exposed（X.15 D6② 不变）。
+- **唯一性**：exposed external label **跨顶层模块全局唯一**；同模块内 exposed label 与自身端口标签**不得同名**。违例 ⇒ 装配期硬错误（`findInternalPath` 先命中先返回、无歧义检测，`sim_module.hh:199-210`）。
+
+### D3b — 绑定来源可判定（D2 × D3 的衔接，补禁令①的检出能力）
+
+- 壳 `on_assembled()` 已绑定的端口集合，与任何 exposed 路径可达的端口集合 **MUST 互斥**（否则内层 Step 9 先绑定 ⇒ 外层 7c 的 `isBound()` 守卫把**合法**拓扑判成硬错误）。
+- ⛔ **不得**用 `isBound()` 单布尔承载禁令①：它不区分绑定来源（壳自接 vs 外层双写）⇒ 语义不足以判定「唯一真源」。
+- 实施 MUST 二选一（ADR 不写函数名）：① 给 `SimplePort` 加**最小可诊断字段**（binder tag / peer 名）；② 约定「被 `on_assembled()` 绑定的端口 ⛔ 不得同时经 `outputs/inputs` 暴露」。⚠️ ① 只是补可诊断字段，**不加新禁令**。
+- **不代裁层数**：孙层再暴露是否合法、层数上限 ⇒ 归 **X.21 的 D2 change design**（X.21 D7 末段明写「宿主允许再暴露孙层」+「层数由 D2 定义、本 ADR 不承诺多层」）⇒ 本 ADR 只裁「同一端口 ⛔ 不得既内接又外露」。
+- 用户裁决「leaf↔leaf 一律经壳中转」落成**判定规则**：外层引用 `mid.pkt_in` 时，该端口 ⛔ 不得已被壳内接。
+
+### D4 — 端点判定（作用域：**仅 TlmUnit 端点**）
+
+- **现状订正**：`classify_endpoint` 目前**没有任何类型判定**（F-3）⇒ 本条是**引入**类型判定，⛔ 不是「改顺序」。
+- 新顺序：**① 类型判定（TlmUnit 端点，X.21 D3）→ ② 自身 `PortManager` 标签 → ③ exposed 路径 → ④ 硬错误①**。
+- **作用域限定**：新顺序**仅适用于被判定为 TlmUnit 端点的分支**；**非 TlmUnit 端点保持现状零变化**（X.21 D3 零回归）。⛔ 全局适用会翻转既有语义（见下条）。
+- **理据独立**：X.21 D2 管的是「类型判定先于**后缀/索引解释**」（另一根轴）；本条管「类型判定先于**自身标签 vs exposed 路径**」。⛔ 不拿 X.21 D2 当授权。
+- **登记行为翻转**：今日「声明过 exposed + 连接引用**它自己的** PortManager 标签」= 硬错误①（`module_factory.cc:1421-1428`）；改后 = 自身命中。该翻转**必须**逐条登记并全量回归既有 exposed 配置。
+- **三个调用点的可见标签集不同**：mirror 端口在 Step 7a 才产生 ⇒ Step 5/6 时不可见、Step 7c 可见。⇒ ② 分支**只认** ctor/`set_config` 注册的标签；⛔ 把「判据唯一」误读成「三点结果恒等」。
+
+### D5 — parent 链 / tick / reset
+
+- JSON 装配**MUST** 建立 parent 链。归属 = **宿主 SimModule 经其 `internal_factory`**：新增 `ModuleFactory::set_host(SimObject*)`，由 `SimModule` 构造后设置（F-13 的落点；⛔ 不靠 `ModuleGroup` 全局表反查宿主 —— F-14 可被同名覆盖）。
+- 挂点 = `ModuleFactory::instantiateAll` 内（Step 4.5 之后为子实例 `add_child`）。⛔ **不得**挂 `SimModule::simulate_instantiate`：9+ 类覆写会绕过，且 `pcie_endpoint_ip.hh` 属 `INV-CEP-07-IC5` 冻结头（F-18）。
+- 所有权：`add_child` **非拥有** + `~SimObject()=default`（F-15）⇒ 无双删；**但必须幂等**（重复装配不得把同一 child push 两次）。
+- tick：壳 `tick()` 驱动**内层 factory** 的 leaf；PoC 的自有 `children_` 覆写属**PoC 局部形态**，⛔ 不进生产契约。reset：层次递归覆盖 leaf。
+
+### D6 — 实施对象边界与前序依赖
+
+- 实施对象 = **新的生产 `TlmUnit` 派生类族**（进 `cpptlm_core`；壳注册 `ModuleFactory`，leaf 另需注册 `ChStreamAdapterFactory`）。⛔ PoC 类保持零注册 + 手工夹具（doc17 裁决 1 不变）。
+- **命名约束**：新生产类型名 ⛔ **不得含 `poc` 子串**（否则 F-19 的现绿断言因命名失误变红）。
+- **前序依赖**：本 ADR 的判据以 X.21 的 **D2 change**（`TlmUnitPacketPort` 存在）为前提 ⇒ 在其落地前，V22-1/V22-2/V22-3/V22-12 标注为**前瞻判据、不可执行**。
+- `--list-types` 在生产语境**必然变化** ⇒ 与 PoC 的「逐行不变」是**不同语境**，⛔ 不得互相套用。现有闸只做「config type ⊆ registry」与「无 poc 子串」，新增类型不触发红。
+
+### D7 — 环检测：per-layer 必做，跨层显式范围外
+
+- **per-layer**：X.21 `## Status Update`（2026-12-04）登记的装配期环检测义务**必须覆盖每一层 factory 的出向图**（⛔ 不得默认「已被覆盖」而漏掉嵌套层）。
+- **图模型口径**：出向图 = `connections[]` 建成的 `PortPair` 边（含 mirror 注册的 TlmUnit Packet 端口）；⛔ 不含 `on_assembled()` 内的代码级转发调用。
+- **跨层环（声明为范围外）**：形如 `top → mid.exposed → mid 内 leaf → 出向 → top` 的环在**每层各自出向图**上都无环 ⇒ per-layer 检测**结构性漏检**。本 ADR 显式声明该形态**不在本契约面内**，理由：全局检测需要「装配完成」时点 + **端口枚举与 peer 访问能力**（`SimplePort::pair` 是 `protected`、无 `getPeer()`；mirror 端口不入 vector），两者都属新 core API，超出装配面契约。
+- **归属**：跨层环检测归 X.21 的 D2 change design，若其不承担 ⇒ 立独立 backlog（附上述两项新 core 义务）；并按 `ADR-X.18` E-1（装配开放给用户自写 JSON ⇒ 深度守卫 **SHALL** 独立立项重议）并置登记。
+- **过渡纪律**：跨层环检测落地前，**嵌套壳 + 跨层回边**的组合 ❌ 禁用。执行层级 = **文档级禁令**（本 ADR 不含实施；实施 change 须显式选择「机判拒绝」或「文档级并登记」，⛔ 不得默认已有机判）。
+
+### D8 — PoC `attach_*` 的退役时点（承载「倾向移除」裁决）
+
+- PoC 的唯一接线机制是 `attach_leaf` + `ChStreamLink`（`include/poc/poc_unit.hh:88-127,239-246`），且 PoC 不经 JSON 装配。
+- 退役时点 = **生产装配路径可替代其全部接线能力之后**。在此之前 `attach_*` 与 `PocTopology` 夹具**并存保留**。
+- ⛔ 不在本 change 移除 `attach_*`：那会连带摘掉 X.20/X.21 的既有判据（V17-*）。
+
+### 已知缺口与实施义务（登记，不进 Decision 主条）
+
+| # | 缺口 | 归属 |
+|:--:|---|---|
+| B-1/B-2 | ① mirror 端口不入 vector ⇒ `topology_dumper` 看不到 TlmUnit Packet 连接（F-4）。**是有意设计**（避免 tick 碰空 VC）⇒ ⛔ 不得把 mirror 塞进 vector（会崩）；本 change 只义务「限定 X.21 F-10『可视化零改动可见』的适用范围」。② `getOwner()==nullptr` 时 dumper 的 `side_b->getOwner()->getName()` 有空指针风险 ⇒ 本 change 修 | 本 change + X.21 Status Update |
+| B-3 | leaf 类型未注册 `ChStreamAdapterFactory` ⇒ Release 静默且仍返 true（F-10）⇒ 装配期**必须硬错误** | 本 change |
+| B-4 | 失败路径在 `ModuleGroup` 全局 instance 表留悬垂裸指针，`unregisterInstance` 会 `delete` 它（double-free 面）（F-11/F-14）⇒ **本 change 只做「失败时撤销本层 `registerInstance`」**（`ModuleGroup::eraseInstance` 已存在），全量修复归本项 | 本 change（部分）+ 独立 backlog（全量） |
+| B-5/B-8 | ① `~ModuleFactory` 调**全局** `clearAllGroups()` ⇒ 嵌套 factory 析构抹掉外层 group 定义（F-11）；② `kCompositeOnly` 每层无条件拒（F-17）⇒ 无法表达「仅可嵌套」 | 独立义务（不在本 ADR 实施） |
+| B-6 | 子类覆写 `simulate_instantiate` 后二次 `instantiateAll` ⇒ `instances = std::move(...)` 丢第一批实例、`port_pairs_` 累积、`ModuleGroup` 覆盖 ⇒ TlmUnit 子类 ⛔ 不得同时用基类 inline `modules` + 自建装配 | 本 change（纪律） |
+| B-7 | `ModuleGroup` instance 表**跨层同名覆盖**（F-14）⇒ 两个壳内同名 leaf ⇒ `group:` 连接跨壳错连 ⇒ 装配期「同一装配内跨层同名 ⇒ 硬错误」 | 本 change |
+
+---
+
+## 选项对比
+
+| 选项 | 结论 | 理由 |
+|---|---|---|
+| **A. 构造期注册 + `TlmUnit::on_assembled()`（per-factory Step 9）+ L1~L4 分层 + 判定顺序仅作用于 TlmUnit 端点 + `set_host` 建 parent 链 + 跨层环显式范围外** | ✅ **采用** | 构造期不受 F-12 影响；新钩子避开 F-6/F-7；判定作用域收窄保 X.21 D3 零回归；`set_host` 是内层 factory 唯一可实施落点；跨层环的范围外声明使契约闭合而非停在中间态 |
+| B. 复用 `incorporate_parent` | ❌ | F-6/F-7 双调用 + `parent==nullptr` 歧义；`ADR-INC-01` 软失败与 X.21 D3 硬错误冲突；语义是「父已就位」而非「装配完成」 |
+| C. 复用 `init()` | ❌ | F-6/F-7：工厂从不调用 ⇒ JSON 路径不执行；board 已调 + 无幂等守卫 |
+| D. 全局「装配完成」信号 | ❌ 为**端口注册**引入 | 过晚（外层 Step 6 已过）；跨 factory 全局状态与 F-11 的全局擦除叠加。⚠️ 环检测另议（D7） |
+| E. parent 链挂 `SimModule::simulate_instantiate` | ❌ | 9+ 覆写绕过（`pcie_endpoint_ip.cc:161`、`apu_soc.cc:51`、4 个 cluster）；`pcie_endpoint_ip.hh` 属冻结头 |
+| F. 让内层 factory 用 `ModuleGroup` 全局表反查宿主 | ❌ | 全局表可被同名覆盖（F-14）⇒ 把正确性押在已知缺陷上 |
+| G/H. 只保留 exposed（禁 L3）／只保留 inline（禁 L2） | ❌ 两者皆否 | 前：废掉用户诉求的嵌套 inline；后：F-16 父↔子不可用 L3 表达 ⇒ 功能缺口 |
+| I. 端口注册放钩子 + 把 Step 6 移到 Step 9 之后 | ❌ | Step 6 结果被 7a mirror / 7b / 7c 依赖（`processed_connections` 跨阶段共享）⇒ 同时改三段输入序 |
+| J. 用 `isBound()` 单布尔做禁令①的检出器 | ❌ | 不区分绑定来源（D3b）；`pair` 为 `protected` 且无 peer 访问器 |
+
+---
+
+## Consequences（后果 / 代价）
+
+### 正面
+
+- 端口注册不再依赖「JSON 写没写 `params`」⇒ 同一类在任何拓扑下行为一致。
+- 业务单元自持端口 ⇒ 类型声明与运行时对象同源（X.21 D7 目标），用户可按业务命名端口。
+- 判定顺序单一且**作用域收窄** ⇒ TlmUnit 连接「要么正确解析、要么硬错误」，非 TlmUnit 零变化。
+- per-factory 钩子 ⇒ 无跨 factory 全局状态；嵌套无双调用；失败统一为「装配失败」。
+- parent 链补齐 ⇒ `unitName()` 恢复装配路径、层次 `reset()` 递归、`TlmUnitBoundaryError` 消息含路径。
+- 跨层环**显式声明为范围外 + 过渡纪律** ⇒ 契约闭合，不留不可实施的中间态。
+
+### 负面 / 代价
+
+- 触及 `module_factory.cc` 的 Step 4.5/6/9 与 7c（核心热文件）⇒ 回归面大。
+- 新钩子引入**第三种**生命周期（`init()` / `incorporate_parent` / `on_assembled()`）⇒ 以「职责分离」压住。
+- `set_host` 是对 `ModuleFactory` 的**新增公开接口**；`add_child` 需幂等，属新不变量。
+- L2 依赖 X.21 D7b；判据依赖 X.21 D2 change ⇒ 实施顺序被上游锁住。
+- parent 链 / tick / reset 口径把范围从「连接解析」扩到「层次语义」。
+
+### 风险
+
+| # | 风险 | 缓解 |
+|:--:|---|---|
+| R1 | D4 的行为翻转（误杀→自身命中）改掉既有配置语义 | V22-13 逐条登记 + 全量 exposed 配置回归 + 作用域限定 |
+| R2 | 端口注册仍落在条件调用上 ⇒ 重演静默丢弃 | D1 构造期 + V22-2（有/无 `params` 双拓扑同结果） |
+| R3 | 钩子非幂等 ⇒ 嵌套壳 pair 翻倍 + 静默覆盖 | D2 幂等 + V22-5（变异） |
+| R4 | 钩子异常穿出 ⇒ `ModuleGroup` 悬垂 | D2 try/catch + V22-6/V22-7 |
+| R5 | 壳已绑定端口被外层 exposed 再引用 ⇒ 合法拓扑被判死 | D3b 互斥 + 可诊断字段 + V22-14 |
+| R6 | 跨层环漏检 | D7 范围外声明 + 过渡纪律 + V22-19 |
+| R7 | 跨层同名 leaf ⇒ `group:` 错连 | B-7 硬错误 + V22-21 |
+| R8 | 实施者把 PoC 判据套到生产路径（或新类型名含 `poc`） | D6 语境 + 命名约束 + V22-17 |
+| R9 | leaf adapter 缺失 ⇒ Release 静默 + 壳无链路 | B-3 硬错误 + V22-18 |
+
+### 回滚路径
+
+**有行为变化的四项各自独立**（⛔ 不可写成「只有 D4」）：
+
+| 回滚单元 | 内容 | 可独立 revert？ |
+|---|---|---|
+| U1 | D4 引入类型判定 + D3 的 L1 fallback | ❌ 两者**同 commit**（否则半装配） |
+| U2 | D2 的 `on_assembled()`（新生命周期，限 `TlmUnit` 家族） | ✅ |
+| U3 | D5 的 `set_host` + parent 链（**影响既有 JSON 装配**的 `unitName()` / 层次 `reset()`） | ✅ 但须先过 V22-23 |
+| U4 | B-3（leaf adapter 缺失 → 硬错误）、B-7（跨层同名 → 硬错误）、D3b（内接+外露 ⇒ 硬错误） | ✅ 各自独立 |
+
+无数据迁移；⛔ 不得把 U3/U4 与 U1 合并回滚（会掩盖语义变化）。
+
+---
+
+## Verification（可勾选验收判据）
+
+> 编号 `V22-<n>` 独立，⛔ 不覆盖、不重编号 X.21 的 V-1~V-8。⭐ 附**决定性变异**。V22-1/2/3/12 在 X.21 D2 change 落地前为**前瞻判据**（D6）。
+
+- [ ] **V22-1**（D1）：端口类型级 C++ 声明 + `mirrorExisting*`；⛔ 无 JSON 端口键；⛔ 无 `add{Up,Down}streamPort`。
+- [ ] **V22-2**（D1 ⭐）：同一类分别在**有 `params`** 与**无 `params`** 且未准入的两份拓扑下装配 ⇒ 端口注册结果**相同**；**变异**：改为只在 `set_config` 注册 ⇒ 无 `params` 那份必红。
+- [ ] **V22-3**（D1）：标签非空且非纯数字；纯数字 ⇒ 装配期硬错误。
+- [ ] **V22-4**（D2）：`on_assembled()` 对每个 factory 的顶层 **`TlmUnit`** 恰好一次（计数器）；嵌套壳不被调 2 次；非 `TlmUnit` 的 `SimModule` 不被调用。
+- [ ] **V22-5**（D2 ⭐）：幂等 —— 调 2 次后 pair 数 / `isBound()` / 计数不变；**变异**：去守卫 ⇒ 必红。
+- [ ] **V22-6**（D2 ⭐）：钩子失败 ⇒ `instantiateAll` 返回 **false** + stderr 含壳名与组件名；进程不崩；**变异**：去掉 Step 9 的 `catch` ⇒ 必红。
+- [ ] **V22-7**（D2/B-4）：失败路径**撤销本层 `registerInstance`**（`eraseInstance`）；重跑合法配置仍成功。⚠️ 全量悬垂修复归 B-4，⛔ 不作本 change 判据。
+- [ ] **V22-8**（D2）：JSON 拓扑下接线**不依赖** `init()`（工厂不调 `init()` ⇒ 接线仍成立）。
+- [ ] **V22-9**（D3）：L1/L2/L3/L4 分工；父 inline `connections` 引用**父自身** ⇒ 装配期硬错误；`parent.child.label` 不可表达 ⇒ 有明确报错。
+- [ ] **V22-10**（D3 ⭐）：同一 link 同时走 L3 与 L2+外层 ⇒ 硬错误；**变异**：去校验 ⇒ 必红（静默覆盖）。
+- [ ] **V22-11**（D3）：exposed label 跨顶层全局唯一；同模块内 exposed label ≠ 自身标签；违例 ⇒ 硬错误；既有配置零新增报错（同批取证）。
+- [ ] **V22-12**（D4 ⭐）：判定顺序 = 类型 → 自身 → exposed，且**仅 TlmUnit 端点**生效；**变异**：恢复旧顺序 ⇒ 必红；**负例**：非 TlmUnit 端点引用自身标签仍 `WARN` 静默丢弃（Step 6 fallback 不启用）。
+- [ ] **V22-13**（D4）：行为翻转清单（「声明过 exposed + 引用自身标签」硬错误① ⇒ 自身命中）逐条登记；既有 exposed 配置（`cep_mesh_e2e` / `cep_ssp_e2e` / `dgpu_board_v1` / `example_simmodule_nested_2level` / `..._3level_static`）+ `test_simmodule_exposed_port_wiring.cc` 全量回归。
+- [ ] **V22-14**（D3b）：壳 `on_assembled()` 绑定集 ∩ exposed 可达集 = ∅；绑定来源可区分（binder tag 或「已内接不得外露」判定）；⛔ 单靠 `isBound()`；孙层再暴露**不受本 ADR 禁止**（归 X.21 D2）；既有配置零新增报错（同批取证）。
+- [ ] **V22-15**（D5）：JSON 装配后 `unitName()` 含父链全路径；`TlmUnitBoundaryError` 含该路径；`reset()` 递归覆盖 leaf 且**不双复位**（`children_` 递归与 `internal_factory` 两条路径幂等）；重复装配不重复 `add_child`。
+- [ ] **V22-16**（D5）：壳 `tick()` 驱动内层 leaf（计数递增）。
+- [ ] **V22-17**（D6）：PoC 零注册断言保持绿（F-19）；新生产类型名**不含 `poc` 子串**；`--list-types` 在 `cpptlm_sim` 与 `cpptlm_tests` **两二进制分别取证**。
+- [ ] **V22-18**（B-3 ⭐）：leaf 类型未注册 `ChStreamAdapterFactory` ⇒ 装配期硬错误；**变异**：还原 Step 7a `DPRINTF+continue` ⇒ 必红；既有配置零新增报错（同批取证）。
+- [ ] **V22-19**（D7）：per-layer 环检测覆盖每层；跨层环形态有**显式报错或文档禁令**（⛔ 不得静默栈溢出）；过渡纪律可 grep 到。
+- [ ] **V22-20**（冻结面 ⭐）：**两组**冻结头零 diff —— `ADR-DGPU-08` §2.4 组 + `INV-CEP-07-IC5` 组；**真实路径** = `include/abi/cpptlm_emulator.h`、`include/tlm/gpu/pcie_endpoint_tlm.h`、`include/bundles/pcie_bundles_tlm.hh`、`include/tlm/gpu/pcie_display_device.hh`、`include/tlm/pcie/pcie_endpoint_ip.hh`；`simulate_instantiate` 签名不变（锁源 = `include/core/sim_module.hh:104-107`，`pcie_endpoint_ip.hh` 的 `override` 属 IC5）；**变异**：签名改 `bool` ⇒ 编译必红。⚠️ 现有 IC5 载体（`test_cep_engine_and_numbering_contract.cc:229-231`）里的 `include/tlm/pcie/pcie_bundles_tlm.hh` 与 `include/tlm/gpu/pcie_endpoint_ip.hh` **磁盘不存在** ⇒ 该两条 `file_modified` 断言恒真（假绿），⛔ 不得引用为证据。
+- [ ] **V22-21**（B-7）：同一装配内跨层同名实例 ⇒ 硬错误（`group:` 连接不得跨壳错连）；既有配置零新增报错（同批取证）。
+- [ ] **V22-22**（B-6）：TlmUnit 子类同时用基类 inline `modules` + 自建装配 ⇒ 被拒（或文档禁令可 grep）。
+- [ ] **V22-23**（D5 ⭐）：既有 JSON 装配在 parent 链落地**前后**，`reset(hierarchical)` / `tick()` 行为一致（`configs/dgpu_board_v1.json`、`example_simmodule_nested_2level.json`、`..._3level_static.json` + `apu_soc`/cluster 系），差异项逐条登记；**变异**：去掉 `set_host` ⇒ 必红。
+
+---
+
+## 关联
+
+- **承接（不重裁）**：`ADR-X.21`（D1~D8 + `## Status Update` 2026-12-04 的环检测义务）；**前置依赖 = X.21 的 D2 change**（`TlmUnitPacketPort`）。
+- **复用（不改）**：`ADR-X.15`（exposed 端口 + `findInternalPath` + `isBound()` + **单层限制 D6②**）、`ADR-X.17`（参数 read-declares / `param_admission`）。
+- **相邻**：`ADR-X.20`（事务层内核；A-18③ 装配路径）、`ADR-X.18`（转发方向）、`ADR-INC-01`（`incorporate_parent` 既有语义，⛔ 不改）。
+- **冻结面**：`ADR-DGPU-08` §2.4 组 与 `INV-CEP-07-IC5` 组（两组不同，F-18）。
+- **设计目标（未实施）**：`docs/architecture/16-tlm-unit-subtopology-system-design.md` §3.3；`docs/architecture/17-tlm-unit-poc-verification.md`（doc17：PoC ⛔ 不实现 `TlmUnitPacketPort`、⛔ 不改 `ModuleFactory` 装配）。
+- **真源**：`docs/architecture/15-tlm-unit-architecture.md`。

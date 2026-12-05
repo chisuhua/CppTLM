@@ -58,6 +58,37 @@ public:
         return instance;
     }
 
+    /// 析构：释放 freelist 中**仍被池持有**的 Packet / payload。
+    ///
+    /// ⚠️ 此前**无析构** ⇒ 进程退出时 freelist 里的对象全部泄漏 ⇒
+    ///    ASan（`detect_leaks=1`）在**任何**用到包的测试上都会报 leak。
+    ///    本析构是 change `cpptlm-tlm-unit-subtopology` 的 **AC-8**
+    ///    （「ASan 无 UAF/泄漏报告」）的前置条件 —— 边界路径本身不泄漏，
+    ///    但池的**进程退出滞留**会让 ASan 报告失真 ⇒ 判据不可执行。
+    ///
+    /// 安全性：池独占 freelist 中的对象（`release()` 已把 payload 移交 payload
+    /// freelist 并把 `pkt->payload` 置空）⇒ 析构时逐个 `delete` 无双重释放。
+    ///
+    /// ⚠️ **本析构引入的新约束**：**静态期对象**（static / 全局 / 命名空间作用域）
+    ///    ⛔ 不得在其析构函数里调用 `PacketPool::get()`。
+    ///    原因：池是 `get()` 内的函数局部静态 ⇒ 若某静态对象**早于**池构造，
+    ///    其析构就**晚于**池 ⇒ 访问已析构的 `m_mutex` / freelist ⇒ UB。
+    ///    现状核查（2026-12-05）：全仓唯一在析构里触碰池的是
+    ///    `src/rtl/hybrid_cache_wrapper.cc` 的 `HybridCacheWrapperImpl::~…`，
+    ///    它由 `HybridCacheWrapper::impl_`（`unique_ptr`）**堆持有**、
+    ///    且该 TU 仅 `BUILD_RTL=ON` 编译 ⇒ 非静态期，约束成立。
+    ~PacketPool() {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        while (!m_packet_freelist.empty()) {
+            delete m_packet_freelist.front();
+            m_packet_freelist.pop();
+        }
+        while (!m_payload_freelist.empty()) {
+            delete m_payload_freelist.front();
+            m_payload_freelist.pop();
+        }
+    }
+
     // --- 获取资源 ---
     Packet* acquire() {
         std::lock_guard<std::mutex> lock(m_mutex);

@@ -86,3 +86,29 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cpptlm-tlm-unit-kernel](improvements/cpptlm-tlm-unit-kernel.md) | P1 | `ADR-X.20`（Proposed）· 取代 BlueModule 计划 · metis 1 轮 18 条 | 2026-12-02 |
+
+## 2026-12-04 · TlmUnit 拓扑级 PoC 验证（1 份）
+
+> **来源**：决策源 `docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md`（**Proposed** · oracle 2 轮 + critic 1 轮 · 0 BLOCKER）· 判据真源 `docs/architecture/17-tlm-unit-poc-verification.md` v0.3 §6（**45 条 P 判据**，⛔ 不重新发明）· 载体 `docs/architecture/15-tlm-unit-architecture.md` §7 **P1.5 行**。
+> **性质**：🟢 已起草 · 框架层拓扑取证（`include/core/tlm_unit_codec.hh` 改 + `include/poc/` + `src/poc/` **独立 target `cpptlm_poc`** + 2 个测试文件）· **零生产污染**。
+> ⚠️ **范围纪律**：`ADR-X.21` **D2**（`TlmUnitPacketPort` / `ModuleFactory` 装配 / `classify_endpoint` 守卫）**不在本 change 内**（装配面独立 change）⇒ 本 change **手工接线**真实端口对象但**不建装配语义**（doc17 §9 R4）；⛔ 不做时间层（P4）· ⛔ 不删任何既有测试文件 · ⛔ 不改 `TxnBlock` 字段集 / Bundle 结构体 / 4 个冻结头。
+> ⚠️ **三条实施期硬约束已写入 AC**：① `ADR-X.18` **D2 与 D3b 必须同批**（只上 D2 ⇒ 响应继承 `PKT_REQ` ⇒ 合法响应全被误拒）；② **通道腿选择 SHALL 回声驱动**（⛔ 禁 recency；双通道 awaiting 且 `handle == 0` ⇒ 歧义抛）；③ **P-4.5 显式二选一 = PoC 本地接线守卫**（⛔ 不改核心 `PortPair`；⚠️ 登记与 gem5 `OverwriteConnection` 的有意分歧）。
+> ⚠️ **红绿分离**：照抄 CEP 先例修订② —— 「判定结论为红」ctest **仍绿**且结论登记为交付物；**仅**「判据实现退化」才红。⇒ 不分会级联阻塞 KPI slot。
+> ⚠️ **⛔ 零固化计数**（`[tlm_unit]` 断言数随提交漂移 ⇒ 一律用命令取数）· ⚠️ **测试命名一律 `tlm_unit_poc*` 前缀**（⛔ 不用 `poc_*`）。
+> ⚠️ **metis 1 轮处置**：逐条见 improvement 的「## metis 结论」段。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-poc](improvements/cpptlm-tlm-unit-poc.md) | P1 | `ADR-X.18`（Proposed）+ doc17 §6 的 45 条 P 判据 · metis 1 轮已处置 | 2026-12-04 |
+
+## 2026-12-04 · TlmUnit 装配面批次（2 份）
+
+> **来源**：`ADR-X.21`（Proposed，`TlmUnit` 外部 Packet 平面）+ `ADR-X.22`（Proposed，Parent = X.21；oracle 2 轮 + critic 2 轮 · 最终 PASS / mergeable yes / scope_exceeded false）。
+> **顺序（user 拍板 2026-12-04）**：`subtopology`（P0）先落地 ⇒ `json-assembly`（P1）才可开工 —— 后者的 V22-1/V22-2/V22-3/V22-12 以 `TlmUnitPacketPort` 为前提。
+> **审查轨迹**：ADR 层已完成 oracle + critic（⛔ 不在 improvement 层重复）；improvement 层的 metis 1 轮覆盖两份，逐份清单见各自「## metis 结论」段。
+> **范围纪律**：`subtopology` ⛔ 不含 JSON 装配面；`json-assembly` ⛔ 不含 Packet 平面本体与跨层环检测。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-subtopology](improvements/cpptlm-tlm-unit-subtopology.md) | **P0** | `ADR-X.21`（Proposed）+ 其 2026-12-04 SU 环检测义务 · 范围 = D1~D8 + D7b + 层数上限 | 2026-12-04 |
+| [cpptlm-tlm-unit-json-assembly](improvements/cpptlm-tlm-unit-json-assembly.md) | P1 · 🔴 阻塞 | `ADR-X.22`（Proposed，Parent X.21）· 前置 = subtopology | 2026-12-04 |

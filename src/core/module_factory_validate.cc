@@ -31,6 +31,7 @@
  */
 
 #include <algorithm>
+#include <cstdio>
 #include <fstream>
 #include <set>
 #include "bundles/cache_bundles_tlm.hh"
@@ -214,6 +215,21 @@ bool ModuleFactory::validateConfig(const json& config) {
     if (!config["connections"].is_array()) {
         DPRINTF(MODULE, "[CONFIG ERROR] Field 'connections' must be an array\n");
         return false;
+    }
+
+    // ⛔ **第二套连接键禁令**（spec `tlm-unit-packet-connection-reuse` / PPR-01）：
+    //    TlmUnit 外部 Packet 平面的连接**复用** `connections[]` ⇒ 不得引入
+    //    `packet_connections`（或任何 `packet_` 前缀的连接键）。
+    //    ⚠️ 必须走 **stderr**（非 DPRINTF）—— DPRINTF 仅 Debug 生效 ⇒ Release 下
+    //    等于静默放行，正是本条要消灭的形态。
+    for (const auto& forbidden : {"packet_connections", "packet_ports"}) {
+        if (config.contains(forbidden)) {
+            std::fprintf(stderr,
+                         "[ModuleFactory] 配置含被禁键 '%s'：TlmUnit Packet 平面复用 "
+                         "connections[]，⛔ 不引入第二套连接/端口键\n",
+                         forbidden);
+            return false;
+        }
     }
 
     // version 字段可选，缺失时警告

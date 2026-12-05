@@ -38,6 +38,7 @@ SimObject (基类 — 所有仿真模块)
 | `tlm_unit.hh` | — | `TlmUnit : SimModule` 事务边界基类（`on_tick()`；`ADR-X.20` D1） |
 | `tlm_unit_codec.hh` | — | 边界 codec（Packet payload ↔ Bundle，`ADR-X.20` D2/D9）；**唯一 core→bundles 依赖点** |
 | `tlm_unit_error.hh` | — | `TlmUnitBoundaryError` 边界异常 |
+| `tlm_unit_packet_port.hh` | — | `TlmUnitPacketPortInitiator/Target`（外部 Packet 平面薄端口；`ADR-X.21` D2 / `ADR-X.22` D1）|
 | `payload_type_registry.hh` | — | payload `type_id` 注册表（单一定义单元） |
 
 ## 约定

@@ -44,9 +44,11 @@
 #include <cstring>
 #include <format>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <set>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "bundles/cache_bundles_tlm.hh"
 #include "bundles/noc_bundles_tlm.hh"
@@ -62,6 +64,8 @@
 #include "core/plugin_loader.hh"
 #include "core/port_compatibility.hh"
 #include "core/port_types.hh"
+#include "core/tlm_unit.hh"
+#include "core/tlm_unit_packet_port.hh"
 #include "core/topology_parser.hh"
 #include "framework/chstream_adapter_factory.hh"
 #include "framework/protocol_bridge.hh"
@@ -587,6 +591,150 @@ bool ModuleFactory::instantiateAll(const json& config) {
         }
     }
 
+    // 端口标签是否为**纯数字**（Step 7b 的 ChStream 端口索引语法）
+    //    ⇒ TlmUnit 端点的纯数字标签一律硬错误（PPR-03），⛔ 不解释为端口索引。
+    auto is_all_digits = [](const std::string& label) -> bool {
+        return !label.empty() && std::all_of(label.begin(), label.end(),
+                                             [](unsigned char c) { return std::isdigit(c) != 0; });
+    };
+
+    // ── TlmUnit 端点分类（唯一实现；Step 5/6/7c 共用，⛔ 禁双实现）──
+    //
+    // 返回值：
+    //   -1 = 硬错误 ①（端点未解析）
+    //    0 = 非 exposed 端点（既有 ChStream 语义）
+    //    1 = exposed 端点（X.15）
+    //    2 = TlmUnit **自身**端口（L1 · ADR-X.22 D3）
+    //
+    // ⚠️ ADR-X.22 D4 的判定顺序**仅对 TlmUnit 端点生效**：
+    //    ① 类型判定 → ② 自身 PortManager 标签 → ③ exposed 路径 → ④ 硬错误 ①。
+    //    非 TlmUnit 端点走既有分支 ⇒ **零变化**（X.21 D3 零回归）。
+    //    ⚠️ `report=false` ⇒ **纯类型探测**（Step 5 用）：⛔ 不打印任何报错
+    //    ⇒ 既有 exposed 拼写错误的**报错存在性不变**（仍由 Step 7c 打印，AC-6b）。
+    auto classify_endpoint = [&](const std::string& full, SimModule*& container,
+                                 std::string& internal_path, std::string& peer_module,
+                                 std::string& peer_port, bool report = true) -> int {
+        auto [mod_name, port_name] = parsePortSpec(full);
+        peer_module = mod_name;
+        peer_port = port_name;
+        container = nullptr;
+        internal_path.clear();
+
+        if (port_name.empty())
+            return 0;
+        auto it = module_instances.find(mod_name);
+        if (it == module_instances.end() || !it->second)
+            return 0;
+
+        // ① 类型判定（TlmUnit 端点）
+        if (dynamic_cast<TlmUnit*>(it->second) != nullptr) {
+            // 附加守卫（PPR-03）：纯数字标签 ⇒ 硬错误（⛔ 不解释为 Step 7b 端口索引）
+            if (is_all_digits(port_name)) return -1;
+            // ② 自身 PortManager 标签（L1：业务单元声明并注册的 Packet 端口）
+            auto& tlm_pm = it->second->getPortManager();
+            if (tlm_pm.getDownstreamPort(port_name) || tlm_pm.getUpstreamPort(port_name)) {
+                return 2;
+            }
+            // ③ exposed 路径（TlmUnit 内部暴露的子端口）
+            const std::string tlm_ip = it->second->findInternalPath(port_name);
+            if (!tlm_ip.empty()) {
+                container = it->second;
+                internal_path = tlm_ip;
+                return 1;
+            }
+            // ④ 硬错误①：TlmUnit 端点未解析 ⇒ 绝不落 wildcard 默认端口 / 四后缀路径
+            //    ⚠️ 本处**不打印**：TlmUnit 端点的报错唯一归属 = Step 6 的 `fail_hard`
+            //    （含完整连接上下文）⇒ 避免 Step 5/6/7c 三处重复输出。
+            return -1;
+        }
+
+        // ── 非 TlmUnit 端点：既有语义零变化 ──
+        const std::string ip = it->second->findInternalPath(port_name);
+        if (!ip.empty()) {
+            container = it->second;
+            internal_path = ip;
+            return 1;
+        }
+        // ⚠️ 该 SimModule **声明过** exposed 端口 ⇒ 本连接引用的标签未声明 ⇒ 拼写错误
+        if (!it->second->getOutputConfigs().empty() || !it->second->getInputConfigs().empty()) {
+            if (report) {
+                std::fprintf(stderr,
+                             "[ModuleFactory] SimModule '%s' 声明过暴露端口，但连接引用了未声明的"
+                             "暴露标签 '%s'（连接 %s）\n",
+                             mod_name.c_str(), port_name.c_str(), full.c_str());
+            }
+            return -1;
+        }
+        // 未声明 exposed ⇒ 自身 PortManager 上的普通端口（既有语义，零影响）
+        return 0;
+    };
+
+    // ── 端口类型判定（唯一实现；Step 7c 分流 / 7d 平面守卫 / 环检测共用）──
+    auto is_tlm_pkt_port = [](SimplePort* p) {
+        return p != nullptr &&
+               (dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(p) != nullptr ||
+                dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(p) != nullptr);
+    };
+
+    // 装配期失败标志（Step 5 的 TlmUnit 检查即可能置位 ⇒ 声明前移）
+    bool connection_failed = false;
+
+    // ── 装配期硬错误唯一通道（ADR-X.21：connection_failed + stderr + 返回 false）──
+    auto fail_hard = [&connection_failed](const std::string& msg) {
+        std::fprintf(stderr, "[ModuleFactory] %s\n", msg.c_str());
+        connection_failed = true;
+    };
+
+    // ── 端点是否属于 TlmUnit Packet 平面（Step 5 只做类型探测；失败语义按调用点门控）──
+    auto endpoint_is_tlm_packet = [&](const std::string& full) -> bool {
+        SimModule* container = nullptr;
+        std::string internal_path, peer_module, peer_port;
+        // ⚠️ `report=false` ⇒ 纯类型探测（⛔ 不打印 ⇒ 既有报错存在性不变，AC-6b）
+        const int kind =
+            classify_endpoint(full, container, internal_path, peer_module, peer_port, false);
+        // 硬错误端点（未解析）⇒ **不**走 Packet 平面的 latency 判定
+        //    （该连接已由 Step 6 / Step 7c 报硬错误；此处再叠加 latency 报错属噪声）。
+        if (kind < 0) return false;
+        auto as_tlm = [&](const std::string& name) -> bool {
+            auto it = module_instances.find(name);
+            if (it == module_instances.end() || !it->second) return false;
+            return dynamic_cast<TlmUnit*>(it->second) != nullptr;
+        };
+        if (kind == 0) {
+            auto [m, p] = parsePortSpec(full);
+            return as_tlm(m);
+        }
+        // kind == 2 ⇒ TlmUnit **自身**端口（L1）⇒ 必属 Packet 平面
+        if (kind == 2) return true;
+        // exposed（kind == 1）：解析内部端口 ⇒ owner 是 TlmUnit 或端口本身是 Packet 端口
+        //    ⚠️ exposed 的 owner 可能是**嵌套**实例（不在本层 module_instances）⇒
+        //    须经 container 解析（与 Step 7c 同一路径）。
+        if (kind == 1 && container) {
+            auto [owner, port] = parsePortSpec(internal_path);
+            SimObject* obj = container->getInternalInstance(owner);
+            if (obj && dynamic_cast<TlmUnit*>(obj) != nullptr) return true;
+            auto* mp = container->getInternalOutputPort(internal_path);
+            auto* sp = container->getInternalInputPort(internal_path);
+            return dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(mp) != nullptr ||
+                   dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(sp) != nullptr;
+        }
+        return false;
+    };
+
+    // ── spec 的模块部分是否指向 TlmUnit 实例（L1 判定的唯一入口）──
+    //    ⚠️ dotted spec（`unit.pkt_out`）在 Step 6 的**通配展开**里会被吞掉
+    //    （既有 `Wildcard::match("*", spec)` 参数序问题 ⇒ 恒真 ⇒ 只有裸名能命中实例名）
+    //    ⇒ TlmUnit 端点必须**直通**，否则壳自身端口永远解析不到。
+    //    作用域限定：仅当模块部分**确实是 TlmUnit 实例**时直通 ⇒ 非 TlmUnit 零回归。
+    auto is_tlm_unit_spec = [&](const std::string& spec) -> bool {
+        auto [m, p] = parsePortSpec(spec);
+        if (p.empty()) return false;
+        auto it = module_instances.find(m);
+        return it != module_instances.end() && it->second &&
+               dynamic_cast<TlmUnit*>(it->second) != nullptr;
+    };
+
+
     // ========================
     // 5. 使用 ConnectionResolver 处理 connections
     // ========================
@@ -600,6 +748,16 @@ bool ModuleFactory::instantiateAll(const json& config) {
             continue;
         std::string conn_key =
             conn["src"].get<std::string>() + "->" + conn["dst"].get<std::string>();
+
+        // TlmUnit packet connection：latency 必须为 0（检查原始条目 ⇒ 去重副本不能逃逸）
+        if (endpoint_is_tlm_packet(conn["src"].get<std::string>()) ||
+            endpoint_is_tlm_packet(conn["dst"].get<std::string>())) {
+            if (conn.value("latency", 0) != 0) {
+                fail_hard("TlmUnit packet connection 的 latency 必须为 0: " + conn_key);
+                continue;
+            }
+        }
+
         if (seen_connections.count(conn_key)) {
             int existing_latency = connection_latencies[conn_key];
             int this_latency = conn.value("latency", 0);
@@ -689,6 +847,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
                     src_names.push_back(name);
                 }
             }
+            // TlmUnit 端点（L1）直通：dotted spec 指向壳**自身**的 Packet 端口
+            if (is_tlm_unit_spec(src_spec) &&
+                std::find(src_names.begin(), src_names.end(), src_spec) == src_names.end()) {
+                src_names.push_back(src_spec);
+            }
         } else {
             src_names.push_back(src_spec);
         }
@@ -701,6 +864,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
                     dst_names.push_back(name);
                 }
             }
+            // TlmUnit 端点（L1）直通：dotted spec 指向壳**自身**的 Packet 端口
+            if (is_tlm_unit_spec(dst_spec) &&
+                std::find(dst_names.begin(), dst_names.end(), dst_spec) == dst_names.end()) {
+                dst_names.push_back(dst_spec);
+            }
         } else {
             dst_names.push_back(dst_spec);
         }
@@ -712,6 +880,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
             auto [src_module_name, src_port_name] = parsePortSpec(src_full);
 
             MasterPort* src_port = nullptr;
+            bool src_hard_fail = false;
             if (auto mod_it = module_instances.find(src_module_name);
                 mod_it != module_instances.end() && !src_port_name.empty()) {
                 std::string internal_path = mod_it->second->findInternalPath(src_port_name);
@@ -723,24 +892,53 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         src_port = dynamic_cast<MasterPort*>(
                             obj_it->second->getPortManager().getDownstreamPort(internal_port));
                     }
+                } else if (auto* tlm = dynamic_cast<TlmUnit*>(mod_it->second)) {
+                    // ── L1（TlmUnit 自身 Packet 端口；ADR-X.22 D3 · F-2 fallback）──
+                    //    业务单元在**构造期**用 mirrorExisting*Port 注册的端口。
+                    if (is_all_digits(src_port_name)) {
+                        // PPR-03：纯数字标签 ⇒ 硬错误（⛔ 不解释为 Step 7b 端口索引）
+                        fail_hard("TlmUnit 端口标签不得为纯数字（⛔ 不作 ChStream 端口索引）: " +
+                                  src_full);
+                        src_hard_fail = true;
+                    } else {
+                        src_port = tlm->getPortManager().getDownstreamPort(src_port_name);
+                        if (!src_port) {
+                            // 硬错误：TlmUnit 端点未解析 ⇒ ⛔ 不落 wildcard 默认端口
+                            fail_hard("TlmUnit 端点未解析（端口标签不存在）: " + src_full);
+                            src_hard_fail = true;
+                        }
+                    }
                 }
             } else if (!src_port_name.empty()) {
                 if (auto obj_it = object_instances.find(src_module_name);
                     obj_it != object_instances.end() && obj_it->second) {
                     src_port = dynamic_cast<MasterPort*>(
                         obj_it->second->getPortManager().getDownstreamPort(src_port_name));
+                    if (!src_port && dynamic_cast<TlmUnit*>(obj_it->second.get())) {
+                        fail_hard("TlmUnit 端点未解析（端口标签不存在）: " + src_full);
+                        src_hard_fail = true;
+                    }
                 }
             } else if (auto obj_it = object_instances.find(src_module_name);
                        obj_it != object_instances.end() && obj_it->second) {
-                // Wildcard/group expansion: create default downstream port
-                src_port = obj_it->second->getPortManager().addDownstreamPort(
-                    obj_it->second.get(), {4}, {}, src_module_name);
+                // PPR-15：通配 / group 展开命中 TlmUnit ⇒ 硬错误，⛔ 不建默认端口
+                if (dynamic_cast<TlmUnit*>(obj_it->second.get())) {
+                    fail_hard("通配/group 展开命中 TlmUnit 实例（未指定端口标签）: " +
+                              src_module_name);
+                    src_hard_fail = true;
+                } else {
+                    // Wildcard/group expansion: create default downstream port
+                    src_port = obj_it->second->getPortManager().addDownstreamPort(
+                        obj_it->second.get(), {4}, {}, src_module_name);
+                }
             }
+            if (src_hard_fail) continue;
 
             for (const std::string& dst_full : dst_names) {
                 auto [dst_module_name, dst_port_name] = parsePortSpec(dst_full);
 
                 SlavePort* dst_port = nullptr;
+                bool dst_hard_fail = false;
                 if (auto mod_it = module_instances.find(dst_module_name);
                     mod_it != module_instances.end() && !dst_port_name.empty()) {
                     std::string internal_path = mod_it->second->findInternalPath(dst_port_name);
@@ -752,19 +950,45 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             dst_port = dynamic_cast<SlavePort*>(
                                 obj_it->second->getPortManager().getUpstreamPort(internal_port));
                         }
+                    } else if (auto* tlm = dynamic_cast<TlmUnit*>(mod_it->second)) {
+                        // ── L1（TlmUnit 自身 Packet 端口；ADR-X.22 D3 · F-2 fallback）──
+                        if (is_all_digits(dst_port_name)) {
+                            // PPR-03：纯数字标签 ⇒ 硬错误（⛔ 不解释为 Step 7b 端口索引）
+                            fail_hard("TlmUnit 端口标签不得为纯数字（⛔ 不作 ChStream 端口索引）: " +
+                                      dst_full);
+                            dst_hard_fail = true;
+                        } else {
+                            dst_port = tlm->getPortManager().getUpstreamPort(dst_port_name);
+                            if (!dst_port) {
+                                fail_hard("TlmUnit 端点未解析（端口标签不存在）: " + dst_full);
+                                dst_hard_fail = true;
+                            }
+                        }
                     }
                 } else if (!dst_port_name.empty()) {
                     if (auto obj_it = object_instances.find(dst_module_name);
                         obj_it != object_instances.end() && obj_it->second) {
                         dst_port = dynamic_cast<SlavePort*>(
                             obj_it->second->getPortManager().getUpstreamPort(dst_port_name));
+                        if (!dst_port && dynamic_cast<TlmUnit*>(obj_it->second.get())) {
+                            fail_hard("TlmUnit 端点未解析（端口标签不存在）: " + dst_full);
+                            dst_hard_fail = true;
+                        }
                     }
                 } else if (auto obj_it = object_instances.find(dst_module_name);
                            obj_it != object_instances.end() && obj_it->second) {
-                    // Wildcard/group expansion: create default upstream port
-                    dst_port = obj_it->second->getPortManager().addUpstreamPort(
-                        obj_it->second.get(), {4}, {}, dst_module_name);
+                    // PPR-15：通配 / group 展开命中 TlmUnit ⇒ 硬错误，⛔ 不建默认端口
+                    if (dynamic_cast<TlmUnit*>(obj_it->second.get())) {
+                        fail_hard("通配/group 展开命中 TlmUnit 实例（未指定端口标签）: " +
+                                  dst_module_name);
+                        dst_hard_fail = true;
+                    } else {
+                        // Wildcard/group expansion: create default upstream port
+                        dst_port = obj_it->second->getPortManager().addUpstreamPort(
+                            obj_it->second.get(), {4}, {}, dst_module_name);
+                    }
                 }
+                if (dst_hard_fail) continue;
 
                 if (src_port && dst_port) {
                     auto conn_key = std::make_pair(src_full, dst_full);
@@ -1270,7 +1494,6 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
     // 7b. 创建 PortPairs（支持端口索引语法：xbar.0 → xbar.req_in[0]）
     // DEF-02: 使用同一个 processed_connections 集合去重（Step 6 已填充）
-    bool connection_failed = false;
     for (auto& conn : final_config["connections"]) {
         if (!conn.contains("src") || !conn.contains("dst"))
             continue;
@@ -1396,39 +1619,6 @@ bool ModuleFactory::instantiateAll(const json& config) {
             return ExposedSuffix::Unknown;
         };
 
-        // 端点分类：0 = 非 exposed 端点；1 = exposed 端点；-1 = 硬错误 ①
-        auto classify_endpoint = [&](const std::string& full, SimModule*& container,
-                                     std::string& internal_path, std::string& peer_module,
-                                     std::string& peer_port) -> int {
-            auto [mod_name, port_name] = parsePortSpec(full);
-            peer_module = mod_name;
-            peer_port = port_name;
-            container = nullptr;
-            internal_path.clear();
-
-            if (port_name.empty())
-                return 0;
-            auto it = module_instances.find(mod_name);
-            if (it == module_instances.end() || !it->second)
-                return 0;
-
-            const std::string ip = it->second->findInternalPath(port_name);
-            if (!ip.empty()) {
-                container = it->second;
-                internal_path = ip;
-                return 1;
-            }
-            // ⚠️ 该 SimModule **声明过** exposed 端口 ⇒ 本连接引用的标签未声明 ⇒ 拼写错误
-            if (!it->second->getOutputConfigs().empty() || !it->second->getInputConfigs().empty()) {
-                std::fprintf(stderr,
-                             "[ModuleFactory] SimModule '%s' 声明过暴露端口，但连接引用了未声明的"
-                             "暴露标签 '%s'（连接 %s）\n",
-                             mod_name.c_str(), port_name.c_str(), full.c_str());
-                return -1;
-            }
-            // 未声明 exposed ⇒ 自身 PortManager 上的普通端口（既有语义，零影响）
-            return 0;
-        };
 
         for (auto& conn : final_config["connections"]) {
             if (!conn.contains("src") || !conn.contains("dst"))
@@ -1462,6 +1652,94 @@ bool ModuleFactory::instantiateAll(const json& config) {
             // 两端都非 exposed ⇒ 不属本阶段（纯 ChStream 路径，零变化）
             if (src_kind == 0 && dst_kind == 0)
                 continue;
+
+            // ── D7b：TlmUnit Packet 接线分流（SHALL 先于硬错误 ④/⑤ · PPR-11）──
+            //
+            // 触发条件：任一端解析为 TlmUnit Packet 端口
+            //   · kind 2 = TlmUnit **自身**端口（L1 · ADR-X.22 D3）
+            //   · kind 1 = exposed 路径，解析后命中 TlmUnitPacketPort
+            // 命中 ⇒ 走 Packet 接线（不落四后缀 / 顶层对端规则）。
+            {
+                // ── 层数上限（单层）──
+                //    口径：**exposed 引用深度** = internal_path 的点号数（「<child>.<port>」= 1）。
+                //    ⚠️ 仅对「exposed 的 owner 是 TlmUnit」的端点生效 ⇒ 非 TlmUnit 的
+                //    多层 exposed 保持既有语义（硬错误②）⇒ 零回归。
+                auto depth_of = [](const std::string& p) {
+                    size_t d = 0;
+                    for (char c : p) {
+                        if (c == '.') ++d;
+                    }
+                    return d;
+                };
+                auto exposed_owner_is_tlm = [&](int kind, SimModule* container,
+                                                const std::string& internal_path) -> bool {
+                    if (kind != 1 || !container) return false;
+                    auto [owner, port] = parsePortSpec(internal_path);
+                    SimObject* obj = container->getInternalInstance(owner);
+                    return obj != nullptr && dynamic_cast<TlmUnit*>(obj) != nullptr;
+                };
+                if ((src_kind == 1 && exposed_owner_is_tlm(src_kind, src_container, src_internal) &&
+                     depth_of(src_internal) > 1) ||
+                    (dst_kind == 1 && exposed_owner_is_tlm(dst_kind, dst_container, dst_internal) &&
+                     depth_of(dst_internal) > 1)) {
+                    fail_hard("TlmUnit exposed 引用超过层数上限（单层）: " + src_full + " -> " +
+                              dst_full);
+                    continue;
+                }
+
+                // 端点 → 实际端口（TlmUnit Packet 接线用）
+                auto tlm_pkt_port = [&](int kind, SimModule* container,
+                                        const std::string& internal_path,
+                                        const std::string& peer_module,
+                                        const std::string& peer_port,
+                                        bool want_master) -> SimplePort* {
+                    if (kind == 2) {
+                        auto mit = module_instances.find(peer_module);
+                        if (mit == module_instances.end() || !mit->second) return nullptr;
+                        if (dynamic_cast<TlmUnit*>(mit->second) == nullptr) return nullptr;
+                        auto& pm = mit->second->getPortManager();
+                        return want_master
+                                   ? static_cast<SimplePort*>(pm.getDownstreamPort(peer_port))
+                                   : static_cast<SimplePort*>(pm.getUpstreamPort(peer_port));
+                    }
+                    if (kind == 1 && container) {
+                        return want_master
+                                   ? static_cast<SimplePort*>(
+                                         container->getInternalOutputPort(internal_path))
+                                   : static_cast<SimplePort*>(
+                                         container->getInternalInputPort(internal_path));
+                    }
+                    return nullptr;
+                };
+                SimplePort* src_pkt = tlm_pkt_port(src_kind, src_container, src_internal,
+                                                   src_peer_mod, src_peer_port, true);
+                SimplePort* dst_pkt = tlm_pkt_port(dst_kind, dst_container, dst_internal,
+                                                   dst_peer_mod, dst_peer_port, false);
+                const bool src_is_tlm_pkt = is_tlm_pkt_port(src_pkt);
+                const bool dst_is_tlm_pkt = is_tlm_pkt_port(dst_pkt);
+
+                if (src_is_tlm_pkt || dst_is_tlm_pkt) {
+                    // 跨平面直连 ⇒ 硬错误（PPR-06 / PPR-07）
+                    if (!src_is_tlm_pkt || !dst_is_tlm_pkt) {
+                        fail_hard("跨平面连接被拒（TlmUnit Packet 端口 ↔ 非 TlmUnit 端口）: " +
+                                  src_full + " -> " + dst_full);
+                        continue;
+                    }
+                    // isBound 守卫（防 PortPair 静默覆盖既有绑定）
+                    if (src_pkt->isBound() || dst_pkt->isBound()) {
+                        fail_hard("TlmUnit Packet 端口已被绑定，拒绝静默覆盖既有 PortPair: " +
+                                  src_full + " -> " + dst_full);
+                        continue;
+                    }
+                    processed_connections.insert(conn_key);
+                    port_pairs_.push_back(std::make_unique<PortPair>(src_pkt, dst_pkt));
+                    // TlmUnit packet connection 的 latency 恒为 0（Step 5 已 fail-loud 拦截）
+                    src_pkt->setDelay(0);
+                    DPRINTF(CONN, "[TlmUnit] Connected %s <-> %s\n", src_full.c_str(),
+                            dst_full.c_str());
+                    continue;
+                }
+            }
 
             // 硬错误 ⑤：两端都是 exposed —— 本阶段仅支持「一端 exposed + 一端顶层 ChStream」
             if (src_kind == 1 && dst_kind == 1) {
@@ -1626,6 +1904,28 @@ bool ModuleFactory::instantiateAll(const json& config) {
     }
 
     // ========================
+    // 7d. TlmUnit 平面守卫 + 装配期环检测（ADR-X.22 D3b / X.21 SU 2026-12-04）
+    // ========================
+    //
+    // ⚠️ **跨平面守卫的评估点在 Step 7a mirror 之后**（spec PPR-06）：mirror 端口
+    //    彼时才存在 ⇒ 守卫必须晚于 Step 7a（此处晚于 7a 与 7c，覆盖全部 pair）。
+    //
+    // ⚠️ **环检测按层执行**（X.21 SU）：本函数只覆盖**本层** factory 的出向图；
+    //    嵌套壳的内层 factory 各自跑一次（⛔ 不假定外层已覆盖）。
+    {
+        // ── 跨平面守卫：任一端是 TlmUnitPacketPort ⇒ 另一端也必须是 ──
+        for (auto& pp : port_pairs_) {
+            if (!pp) continue;
+            const bool a = is_tlm_pkt_port(pp->side_a);
+            const bool b = is_tlm_pkt_port(pp->side_b);
+            if (a != b) {
+                fail_hard("跨平面连接被拒（TlmUnit Packet 端口 ↔ 非 TlmUnit 端口）");
+                break;
+            }
+        }
+    }
+
+    // ========================
     // 9. P1: 触发 SimModule::incorporate_parent late-binding
     //    对每个顶层 SimModule 调用一次, parent 传 nullptr
     //    ApuSoC 等会重写 incorporate_parent 完成跨域 wiring
@@ -1635,6 +1935,63 @@ bool ModuleFactory::instantiateAll(const json& config) {
         if (!mod)
             continue;
         mod->incorporate_parent(nullptr);
+    }
+
+    // ── 装配期环检测（Step 9 之后重跑，覆盖装配后新增的 pair）──
+    //    节点 = 实例指针（⛔ 不按名字）；边 = port_pairs_ 中含 TlmUnit Packet 端口的 pair。
+    //    ⛔ 不含代码级转发边（on_assembled 内的转发不建 PortPair ⇒ 不在图内）。
+    {
+        std::unordered_map<SimObject*, std::vector<SimObject*>> graph;
+        for (auto& pp : port_pairs_) {
+            if (!pp) continue;
+            if (!is_tlm_pkt_port(pp->side_a) && !is_tlm_pkt_port(pp->side_b)) continue;
+            SimObject* from = pp->side_a->getOwner();
+            SimObject* to = pp->side_b->getOwner();
+            if (!from || !to) continue;
+            graph[from].push_back(to);
+        }
+
+        // 三色 DFS（0=未访问 · 1=在栈 · 2=已完成）
+        std::unordered_map<SimObject*, int> color;
+        std::vector<SimObject*> stack;
+        std::function<bool(SimObject*)> dfs = [&](SimObject* u) -> bool {
+            color[u] = 1;
+            stack.push_back(u);
+            auto g_it = graph.find(u);
+            if (g_it != graph.end()) {
+                for (SimObject* v : g_it->second) {
+                    if (color[v] == 1) {
+                        // 回边 ⇒ 拼出环路径（节点序列）
+                        std::string path;
+                        auto pos = std::find(stack.begin(), stack.end(), v);
+                        if (pos != stack.end()) {
+                            for (auto it = pos; it != stack.end(); ++it) {
+                                if (!path.empty()) path += " -> ";
+                                path += (*it)->getName();
+                            }
+                        }
+                        if (!path.empty()) path += " -> ";
+                        path += v->getName();
+                        fail_hard("TlmUnit 装配期检测到环: " + path);
+                        return true;
+                    }
+                    if (color[v] == 0 && dfs(v)) return true;
+                }
+            }
+            stack.pop_back();
+            color[u] = 2;
+            return false;
+        };
+        // 节点按名排序 ⇒ 环路径**确定性**（判据断言稳定的节点序列）
+        std::vector<SimObject*> nodes;
+        nodes.reserve(graph.size());
+        for (auto& [node, _] : graph) nodes.push_back(node);
+        std::sort(nodes.begin(), nodes.end(), [](SimObject* a, SimObject* b) {
+            return a->getName() < b->getName();
+        });
+        for (SimObject* node : nodes) {
+            if (color[node] == 0 && dfs(node)) break;
+        }
     }
 
     // 保存所有实例。unique_ptr 非可拷贝, 必须 std::move 触发 move-assign

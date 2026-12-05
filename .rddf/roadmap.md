@@ -75,3 +75,34 @@
 同日 **归档** ⇒ slot 已释放,per 台账 Entry #471;`cpptlm-nictlm-credit-flit-filter` 于 2026-11-17 **立项** ⇒ 占 1 slot,per 台账 Entry #466;`cpptlm-router-local-port-credit-exhaustion` 于 2026-11-17 **归档** ⇒ slot 已释放,per 台账 Entry #464;`cpptlm-router-credit-flit-leak-to-consumer` 于 2026-11-16 **归档** ⇒ slot 已释放,per 台账 Entry #457;`cpptlm-simmodule-exposed-port-wiring` + `cpptlm-cep-mesh-interconnect-submodule` 于 2026-11-16 **归档** ⇒ slot 已释放,per 台账 Entry #451;此前二者于 2026-11-16 **立项** ⇒ 各占 1 slot,per 台账 Entry #450;此前 `cpptlm-cep-mesh-e2e-carrier` 于 2026-11-16 **归档** ⇒ slot 已释放,per 台账 Entry #449;此前该 change 于 2026-11-16 **立项**并占 1 slot,per 台账 Entry #448;此前 `cpptlm-spec-purpose-batch3` 于 2026-11-16 **归档** ⇒ slot 已释放,per 台账 Entry #445;此前 `cpptlm-spec-purpose-batch1` 于 2026-11-15 **归档** ⇒ slot 已释放,per 台账 Entry #442;此前 `cpptlm-spec-scenario-level-fix` 于 2026-11-15 **归档** ⇒ slot 已释放,per 台账 Entry #439;此前 
 `cep-responder-bitmap-expansion` 于 2026-11-14 **归档** ⇒ slot 已释放,per 台账 Entry #424）（档 2 `cep-evidence-tier2-minimal-slice` 于 2026-11-14 **归档** ⇒ slot 已释放,per 台账 Entry #412; `cep-evidence-tier2-minimal-slice` 于 2026-11-13 **立项** ⇒ 占 1 slot,per 台账 Entry #410;C8 `cep-evidence-tier-declaration` 于 2026-11-13 **归档** ⇒ slot 已释放,per 台账 Entry #405;C7 `cpptlm-cep-full-green-run-evidence` 于 2026-11-13 **归档** ⇒ slot 已释放,per 台账 Entry #398;C6 `cpptlm-cep-b3b2-archive-form` 于 2026-11-13 归档 ⇒ slot 已释放,per 台账 Entry #386;C5 `cpptlm-cep-iag-gate-execution-arm` 于 2026-11-12 归档 ⇒ slot 已释放,per 台账 Entry #381;C4 `cpptlm-cep-dod-reading-consistency` 于 2026-11-12 归档 ⇒ slot 已释放,per 台账 Entry #375;`cpptlm-cep-invariant-gate-teeth`(C3)于 2026-11-12 归档 ⇒ slot 已释放,per 台账 Entry #367;`cpptlm-cep-transport-vc-consistency`(C2)于 2026-11-12 归档 ⇒ slot 已释放,per 台账 Entry #354（`cpptlm-cep-transport-vc-consistency`(C2 传输层 VC 
 语义一致性判据落地)于 2026-11-12 立项 ⇒ 占 1 个 slot,per 台账 Entry #345;此前 `cpptlm-cep-bridge-reattach-guard`(R-3 装配路径关口)已归档 ⇒ slot 已释放,per 台账 Entry #320;**活口径**:逐次 KPI 变更的**归档流水**见 objective `obj-cep-platform.md` §11 台账(Entry #28 ~ #311 的 KPI 条目)⇒ **本行不堆历史快照**;⚠️ `docs_sync_check` 的KPI 断言只抓「当前/现行/真实」限定的当前态 ⇒ 历史叙述不影响校验）**单一时钟真源**: `ADR-CEP-00 §2 Decision 3`(per oracle v0.4 路线图评审 B1 修订)
+
+<!-- AUTO-SPRINT-START -->
+## Current Sprint: sprint-2026-12
+
+| Project | Phase | Priority | Feedback | Proposal |
+|---------|-------|----------|----------|----------|
+| Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台 | phase-10 | P2 | none | cep-litmus-falsifier-naming-disambiguation |
+| Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台 | phase-10 | P1 | none | cep-ssp-config-surface |
+| Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台 | phase-10 | P1 | none | cep-ssp-cp-q1b-landing |
+| Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台 | phase-10 | P1 | none | cep-ssp-e2e-demo |
+| Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台 | phase-10 | P1 | none | cep-ssp-l3-judgeability |
+| Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台 | phase-10 | P1 | none | cep-ssp-l3-wiring |
+| 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成 | phase-1 | P1 | none | cpptlm-tlm-unit-json-assembly |
+| 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成 | phase-1 | P1 | none | cpptlm-tlm-unit-kernel |
+| 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成 | phase-1 | P1 | none | cpptlm-tlm-unit-poc |
+| 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成 | phase-1 | P0 | none | cpptlm-tlm-unit-subtopology |
+
+### Unmapped (76)
+- cep-archforge-ci-failclosed
+- cep-b4-evidence-device
+- cep-d1-archive-verify-backfill
+- cep-doc-hygiene-kpi-and-impl-state
+- cep-evidence-tier-declaration
+- cep-evidence-tier2-minimal-slice
+- cep-fence-consistency-effect-derivation
+- cep-freeze-lexicon-pointers
+- cep-hop-timing-capability-declaration
+- cep-invariant-modeling-batch1
+- ... and 66 more
+
+<!-- AUTO-SPRINT-END -->
