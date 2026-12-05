@@ -20,10 +20,12 @@
 
 ## M3 · 壳↔叶端口下沉（独立 commit，行为中性）
 
-- [ ] **T3.1** 新建 `include/core/tlm_unit_shell_port.hh`：`tlm_unit::ShellInletPort<BundleT>`（入向 `adapter->process(pkt)` 后释放）。**adapter 用模板参数/duck-typed，不 `#include framework/stream_adapter.hh`**（避免新增 core→framework 边）。
-- [ ] **T3.2** 新建 `poc::ShellOutletPort : cpptlm::ChStreamInitiatorPort`（壳→叶出向，约 6 行）：覆写 `recvResp` 为「释放+计数」（防 `ChStreamInitiatorPort` 入队后 PoC 不 drain 的静默泄漏）、`getCurrentCycle()` 加 null 守卫。⛔ 不用 core `TlmUnitPacketPortInitiator`。
-- [ ] **T3.3** PoC `ShellInPort` 改 **`using` 别名**（`template<class B> using ShellInPort = tlm_unit::ShellInletPort<B>;`），⛔ 不删、不继承造第二类（保 `ADR-X.22:72` 引用解析、保 M1 可 revert）。
-- [ ] **T3.4** 判据：`[tlm_unit][poc]` 保绿；`ObservingTargetPort` 观测钩子留 poc。
+- [x] **T3.1** 新建 `include/core/tlm_unit_shell_port.hh`：`tlm_unit::ShellInletPort<BundleT>`（入向 `adapter->process(pkt)` 后释放）。**adapter 用模板参数/duck-typed，不 `#include framework/stream_adapter.hh`**（避免新增 core→framework 边）。
+      → 实现：`template <typename BundleT, typename AdapterT = cpptlm::InputStreamAdapter<BundleT>>`；`cpptlm::InputStreamAdapter` 仅**前向声明**；释放走 `tlm_unit::PacketReleaseGuard`（M2 件）⇒ `process` 抛异常时原包亦被释放（原实现为泄漏）。
+- [x] **T3.2** 新建 `poc::ShellOutletPort : cpptlm::ChStreamInitiatorPort`（壳→叶出向）：覆写 `recvResp` 为「释放+计数」（防生产基类入队后 PoC 不 drain 的静默泄漏）、`getCurrentCycle()` 加 null 守卫。⛔ 不用 core `TlmUnitPacketPortInitiator`。
+- [x] **T3.3** PoC `ShellInPort` 改 **`using` 别名**（`template<class B> using ShellInPort = tlm_unit::ShellInletPort<B>;`），⛔ 不删、不继承造第二类（保 `ADR-X.22:72` 引用解析）。→ 引用仍解析（`docs/adr/ADR-X.22-...md:72` 的 `ShellInPort<BundleT>` 指名有效）。
+- [x] **T3.4** 判据：`[tlm_unit][poc]` 22/175 rc=0；`ObservingTargetPort` 观测钩子留 poc（2 处引用）；**拍数复核 = 基线（sent_at=2 / recv_at=3 / 窗口 1 拍）⇒ 行为中性**；旁证回归 `[poc_ledger]` 6/118、`[tlm_unit][packet-plane]` 25/72、`[tlm_unit]` 92/968、`[simmodule]` 44/184 全绿。
+- [x] **T3.5**（增补）`include/core/AGENTS.md`：文件表登记新头 + **登记第三条 core→framework 名义依赖边**（前向声明级，非 include 级）+ 记「实例化点须见 adapter 完整定义」的约束。
 
 ## M1 · 外部 Packet 端口唯一化（最后 commit，不独立 revert）
 

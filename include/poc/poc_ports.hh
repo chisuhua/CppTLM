@@ -13,6 +13,7 @@
 #include "core/master_port.hh"
 #include "core/packet_pool.hh"
 #include "core/slave_port.hh"
+#include "core/tlm_unit_shell_port.hh"
 #include "core/txn_block.hh"
 #include "framework/stream_adapter.hh"
 #include <functional>
@@ -72,28 +73,44 @@ private:
 /**
  * @brief 壳侧 ChStream · **入向**端口（收叶子送来的 Bundle）
  *
- * 与生产 `ChStreamTargetPort` **同口径**：`process` 之后**内部即 release**
- * ⇒ 调用方 ⛔ 不得二次 release（`P-3.3`）。
+ * ⛔ **core 下沉件的别名**（M3）：实现真源在 `include/core/tlm_unit_shell_port.hh`
+ *    的 `tlm_unit::ShellInletPort<BundleT>`；此处**只保留别名**，⛔ 不删、不继承
+ *    造第二类 —— 目的：让 `ADR-X.22:72` 的 `ShellInPort<BundleT>` 引用继续解析。
  */
 template <typename BundleT>
-class ShellInPort : public SlavePort {
-public:
-    ShellInPort(const std::string& n, EventQueue* eq,
-                cpptlm::InputStreamAdapter<BundleT>* in)
-        : SlavePort(n), eq_(eq), in_(in) {}
+using ShellInPort = tlm_unit::ShellInletPort<BundleT>;
 
-    bool recvReq(Packet* pkt) override {
-        if (in_) in_->process(pkt);
-        PacketPool::get().release(pkt);   // 与 ChStreamTargetPort 同口径
+/**
+ * @brief 壳侧 ChStream · **出向**端口（发往叶子）
+ *
+ * 底座取生产 `cpptlm::ChStreamInitiatorPort`（与叶侧 `ChStreamTargetPort` 对称）
+ * —— ⛔ **不用** core 的 `TlmUnitPacketPortInitiator`（ChStream 包无 `TxnBlockExt`
+ * ⇒ `validate_outbound` 必抛）。
+ *
+ * ⚠️ 两处覆写的理由：
+ *   - `recvResp`：**生产基类把包入队**，而本端口的响应方向由「叶→壳」独立端口承担
+ *     ⇒ 此处**永不**被调用；真被调用（误接线）则**释放 + 计数**，避免静默泄漏
+ *   - `getCurrentCycle`：生产基类**无 null 守卫**（`eq_->getCurrentCycle()`）⇒ 补守卫
+ */
+class ShellOutletPort : public cpptlm::ChStreamInitiatorPort {
+public:
+    explicit ShellOutletPort(const std::string& n, EventQueue* eq)
+        : cpptlm::ChStreamInitiatorPort(n, eq), eq_(eq) {}
+
+    bool recvResp(Packet* pkt) override {
+        ++reverse_delivered_count_;
+        if (pkt) PacketPool::get().release(pkt);
         return true;
     }
-    void tick() override {}
+
     uint64_t getCurrentCycle() const override { return eq_ ? eq_->getCurrentCycle() : 0; }
-    SimObject* getOwner() override { return nullptr; }
+
+    /// 反向投递次数（正常链路恒为 0 —— 误接线取证）
+    uint64_t reverse_delivered_count() const { return reverse_delivered_count_; }
 
 private:
     EventQueue* eq_;
-    cpptlm::InputStreamAdapter<BundleT>* in_;
+    uint64_t reverse_delivered_count_ = 0;
 };
 
 /**

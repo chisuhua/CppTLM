@@ -40,6 +40,7 @@ SimObject (基类 — 所有仿真模块)
 | `tlm_unit_error.hh` | — | `TlmUnitBoundaryError` 边界异常 |
 | `tlm_unit_packet_port.hh` | — | `TlmUnitPacketPortInitiator/Target`（外部 Packet 平面薄端口；`ADR-X.21` D2 / `ADR-X.22` D1）|
 | `tlm_unit_packet_guard.hh` | — | `tlm_unit::PacketReleaseGuard`（入向 Packet 的 RAII 释放守卫；**所有权单一真源**；`ADR-X.21` D5） |
+| `tlm_unit_shell_port.hh` | — | `tlm_unit::ShellInletPort<BundleT>`（壳↔叶 ChStream 入向端口：交付适配器后释放原包；`ADR-X.22` D6） |
 | `payload_type_registry.hh` | — | payload `type_id` 注册表（单一定义单元） |
 
 ## 约定
@@ -100,5 +101,9 @@ core/packet.hh
 
 - `core/packet.hh` → `framework/transaction_tracker.hh`（身份 helper 的 `record_hop`）
 - `core/tlm_unit_codec.hh` → `bundles/*_bundles_tlm.hh` + `framework/`
+
+⚠️ **第三条例外边（2026-12-06，M3 登记）**：`core/tlm_unit_shell_port.hh` → `framework/stream_adapter.hh`（`cpptlm::InputStreamAdapter<BundleT>`）——
+本文件**只做前向声明**（⛔ 不 `#include` framework）⇒ **不产生 include 级依赖边**；但默认模板参数**指名**了该 framework 类型 ⇒ 属**名义依赖**，按纪律登记于此。
+⚠️ 由此产生的**实例化约束**：`ShellInletPort<BundleT, AdapterT = cpptlm::InputStreamAdapter<BundleT>>` 的 `recvReq` 是**虚函数** ⇒ 类实例化即实例化其体 ⇒ **实例化点须能见到 `AdapterT` 的完整定义**（即须引 `framework/stream_adapter.hh`）。调用方自带 adapter 类型时可显式给出第二模板参数以解除该约束。
 
 ⚠️ 新增 core 文件仍按上一条原则优先落 `ext/`；只有边界 codec 这类「core 层定义的转换契约」才允许直接引 bundles，且必须在此登记。

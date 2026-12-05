@@ -92,8 +92,8 @@ public:
         leaf_adapter_->bind_ports(leaf_req_out_, leaf_resp_in_, leaf_resp_out_, leaf_req_in_);
 
         // ── 壳侧 4 个端口 ──
-        shell_req_out_port_ = new poc::PacketOutPort(unit_name + ".shell.req_out", eq);
-        shell_resp_out_port_ = new poc::PacketOutPort(unit_name + ".shell.resp_out", eq);
+        shell_req_out_port_ = new poc::ShellOutletPort(unit_name + ".shell.req_out", eq);
+        shell_resp_out_port_ = new poc::ShellOutletPort(unit_name + ".shell.resp_out", eq);
         shell_req_in_port_ = new poc::ShellInPort<bundles::CacheReqBundle>(
             unit_name + ".shell.req_in", eq, &shell_req_in_);
         shell_resp_in_port_ = new poc::ShellInPort<bundles::CacheRespBundle>(
@@ -148,8 +148,8 @@ private:
     cpptlm::ChStreamInitiatorPort* leaf_resp_out_ = nullptr;
     poc::ObservingTargetPort* leaf_req_in_ = nullptr;
     poc::ObservingTargetPort* leaf_resp_in_ = nullptr;
-    poc::PacketOutPort* shell_req_out_port_ = nullptr;
-    poc::PacketOutPort* shell_resp_out_port_ = nullptr;
+    poc::ShellOutletPort* shell_req_out_port_ = nullptr;
+    poc::ShellOutletPort* shell_resp_out_port_ = nullptr;
     poc::ShellInPort<bundles::CacheReqBundle>* shell_req_in_port_ = nullptr;
     poc::ShellInPort<bundles::CacheRespBundle>* shell_resp_in_port_ = nullptr;
     cpptlm::OutputStreamAdapter<bundles::CacheReqBundle> shell_req_out_;
