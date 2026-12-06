@@ -247,3 +247,18 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
 - **冻结面**：`ADR-DGPU-08` §2.4 组 与 `INV-CEP-07-IC5` 组（两组不同，F-18）。
 - **设计目标（未实施）**：`docs/architecture/16-tlm-unit-subtopology-system-design.md` §3.3；`docs/architecture/17-tlm-unit-poc-verification.md`（doc17：PoC ⛔ 不实现 `TlmUnitPacketPort`、⛔ 不改 `ModuleFactory` 装配）。
 - **真源**：`docs/architecture/15-tlm-unit-architecture.md`。
+
+## Status Update
+
+- **2026-12-07 · 补 D7 的方向维度（由「装配期环检测方向性」缺陷触发；**本 ADR 正文不改**，D7 原文仍有效）**：
+  - **缺口（本 ADR 的留白，非错误）**：D7 的「图模型口径」写「出向图 = `connections[]` 建成的 `PortPair` 边」——「出向」二字**预设了方向**，而 D7 通篇**未定义方向从哪来** ⇒ 方向在 D7 面属**留白**。实现侧对应物 `src/core/module_factory.cc:1942-1999`（三色 DFS）**不区分方向**：边方向 = `PortPair` 的 `side_a→side_b`，而 5 个建 pair 点（`:1000/1568/1580/1735/1898`）**一律**把 src / master / initiator 放 `side_a` ⇒ 任何「A 请求给 M + M 响应回 A」的**合法**双向单元对被合成 `A→M→A` 的 2-环 ⇒ **误拒**。
+  - **裁决（补 D7，不改 D1~D8）**：装配期环检测 SHALL **按方向子图分别进行** —— 出向图先按方向分类，再在**各方向子图内分别判环**；「方向」SHALL 为**显式声明**（端口级 C++ 方向属性，见下条）⇒ ⛔ 不得由**端口名后缀**推导（`ADR-X.18` 选项 C 已否决命名承载）、⛔ 不得由 **Master/Slave 角色**推导（角色 ≠ 方向语义）、⛔ 不得由 **pair 结构或端点标签形态**推导（合法双向对与真·请求 2-环在端口 C++ 类型 / 端口身份 / pair 拓扑上**同构** ⇒ 结构性不可推导）。
+  - **方向来源 = 端口级 C++ 方向属性**：`TlmUnitPacketPortInitiator` / `TlmUnitPacketPortTarget` 构造期（或模板参数）声明该端口只承载请求或只承载响应 ⇒ 装配期**不可省、不可拼错**（漏标 = 编译错或构造期抛）。与 `ADR-X.21` D7「端口声明 = 类型级 C++」**同构** ⇒ 方向归 C++ 端口声明面，⛔ 不落 JSON、⛔ 不改 `connections[]` 形状 ⇒ `ADR-X.21` D1「⛔ 无第二套连接键」**不受影响**。
+  - **属性的用途限定（关键）**：该属性**仅**作装配期结构标注（喂环检测）⇒ ⛔ **绝不用于推导、覆盖或校验 `Packet::type`**（`ADR-X.18` D1 的唯一运行时真源）⇒ 端口属性与 `Packet::type` 不是「同一事实两套真源」，而是「端口**承载**哪类方向」（结构事实）与「这一笔**事务**是请求还是响应」（实例事实）之别，后者不被前者决定。`ADR-X.18` 已就此追加**窄口径豁免**（见其 2026-12-07 SU）。
+  - **义务口径 = 健全但不精确（显式接受残余误拒）**：方向分解消掉「合法双向单元对」这类误判，**消不掉**「运行时被应答单元截断的环」（环 `A→B→C→D→A` 中若 `A` 是应答方 ⇒ 运行时不转发 ⇒ 无 livelock，但请求子图仍是 4-环 ⇒ 被拒）。「某单元转发还是终止」是 codec 运行时行为，**不是**端口属性 ⇒ 装配期不可知 ⇒ ⇒ 义务口径写成「拦截**结构性**成环」，残余误拒**显式接受**为已接受代价（⛔ 不得按「精确判环」审这条判据）。
+  - **spec 面（binding，SU 不够）**：`openspec/specs/tlm-unit-packet-plane/spec.md` 的 `tlm-unit-assembly-cycle-detection` requirement 与 **PPR-13**（WHEN「`connections[]` 形成 `A → B → A`」）**必须 `## MODIFIED`** —— WHEN 收窄为「**同方向** `A → B → A`」，并新增正例场景「合法双向单元对 ⇒ 装配**成功**」。⚠️ `openspec/specs/**` 不在 architect 的可写范围 ⇒ 该 MODIFIED 落 **`cpptlm-tlm-unit-json-assembly` 的 delta spec**（`specs/tlm-unit-packet-plane/spec.md`），由归档合并进 main spec；⛔ 不得只改实现而留下契约与实现互相矛盾。
+  - **附带（既存 spec↔实现漂移，决策 = 修）**：requirement 要求「判定 SHALL 复用 `classify_endpoint`」，实现用的是另一谓词 `is_tlm_pkt_port`（`src/core/module_factory.cc:673-677`，纯 `dynamic_cast`）⇒ 覆盖面不同（后者不含「模块是 `TlmUnit` 但端口非 `TlmUnitPacketPort*`」）⇒ 一个用裸 `MasterPort` 的 `TlmUnit` 派生类，其边**既不进环检测、也不进跨平面守卫** ⇒ 实现**对齐 spec**（复用 `classify_endpoint`），落同一 change。
+  - **判据可执行化**：环检测 SHALL 抽为 **`public static` 纯函数**（入参 = 边表，出参 = `optional<string>` 环路径），用**合成边表**直接测正/反例 ⇒ 不依赖「生产 `TlmUnit` 经工厂装配」这一当前**不存在**的前置（全仓唯一 `TlmUnit` 派生类是 `poc::PocTlmUnit`，不进注册表 ⇒ 当前**无**经工厂装配的 `TlmUnit` Packet 边可供遍历）。先例：`include/core/module_factory.hh:344-351`（`validate_bridge_metadata` / `check_bridge_id_collision` 同为 public static，理由明写「判据逻辑不可只存在于装配流程的局部变量里」）。
+  - **判据补充（不改 V22-19 原文）**：V22-19 的 **per-layer** 口径**不变**；方向维度的补充判据 = **V22-19b** —— ① 合法双向单元对 ⇒ 装配**成功**；② 同方向 `A→B→A` ⇒ 硬错误 + stderr 含环路径；③ 判定 SHALL 复用 `classify_endpoint`；④ 判据逻辑 SHALL 存在于 `public static` 纯函数且可由合成边表直接断言。
+  - ⛔ **不改变**：本 ADR D1~D8 正文、V22-1~V22-23 判据集合、Proposed 定位与既有回滚路径（U1~U4）；D7 的「跨层环显式范围外」与过渡纪律**不变**（本次只补 per-layer 面内的方向维度）；B-1~B-8 缺口表**不变**。
+  - **关联**：`ADR-X.18`（2026-12-07 SU · 选项 C 窄豁免 + E-1 重议结论）、`ADR-X.21`（2026-12-07 SU · 方向属端口声明 = D7 延伸）、`ADR-X.23`（端口所有权与生命周期，独立议题）。
