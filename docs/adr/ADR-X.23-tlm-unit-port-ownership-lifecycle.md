@@ -39,6 +39,7 @@
 | F-13 | `add*Port` 同标签**静默覆盖**（`upstream_map[label] = port`）⇒ 被覆盖端口仍在 vector（标签不可达但对象存活）⇒ 加属主后**不产生**提前释放 | `include/core/port_manager.hh:173,190,205` |
 | F-14 | `[simmodule]` 泄漏含**另一根因**：`SimObject::initiate_tick` ⇒ `event_queue->schedule(new TickEvent(this), 1)`，而 `EventQueue` **不 delete** `TickEvent` ⇒ 与本缺陷**不同根因**，须分域记账（PoC 已有 P-5.6 观察项） | `include/core/sim_object.hh:112`；`include/core/event_queue.hh`；`test/test_tlm_unit_poc_topology.cc:1055` |
 | F-15 | 9 份仓库配置使用 `outputs`/`inputs`（exposed ⇒ Step 7c ⇒ `add*Port`）⇒ 本缺陷是**生产路径常态**，非边缘情形 | `configs/cep_mesh_e2e.json` 等（`grep -rl '"outputs"' configs/ examples/` = 9） |
+| F-16 | `add{Up,Down}streamPort` 是**模板**方法（`Owner` 可变）⇒ 属主 vector 的元素类型**不能**是 `UpstreamPort<Owner>` / `DownstreamPort<Owner>` 实例 ⇒ 必须是**基类** `unique_ptr<SlavePort>` / `unique_ptr<MasterPort>`；`SimplePort` 有**虚析构** ⇒ 类型擦除删除安全 | `include/core/port_manager.hh:18,78`（`struct UpstreamPort : public SlavePort` / `DownstreamPort : public MasterPort`）；`include/core/simple_port.hh:40`（`virtual ~SimplePort() = default`）；`include/core/slave_port.hh:59`、`include/core/master_port.hh:69` |
 
 ### 问题
 
@@ -57,6 +58,7 @@
 
 **D2 — 归属实现 = 双 vector；对外签名零变更。**
 新增 `std::vector<std::unique_ptr<T>>` 作**属主**，既有 `std::vector<T*>` 保留为**只读视图**；`get{Up,Down}streamPorts()` / `get{Up,Down}streamPort(id)` 签名**一字不改**（F-7）。**不变量：视图与属主同长同序** ⇒ `id` 索引语义不变 ⇒ `topology_dumper`（3 处）与 6 个 `add*Port` 调用点**零 diff**（F-7/F-8）。
+⚠️ **属主元素类型 = 基类**（F-16）：属主 vector 的元素类型**必须**是 `std::unique_ptr<SlavePort>` / `std::unique_ptr<MasterPort>`，⛔ **不是** `UpstreamPort<Owner>` / `DownstreamPort<Owner>` 的模板实例 ⇒ ① `add*Port` 是**模板**方法（`Owner` 可变），模板实例化类型在类作用域**不可用**；② 一个 `PortManager` 因此可同时持有**不同 `Owner`** 的端口；③ 删除走 `SimplePort` 的**虚析构**（F-16）⇒ 类型擦除安全。
 
 **D3 — `PortManager` 显式 `= delete` 拷贝与移动。**
 「属主唯一」从「无人拷贝」的**隐式事实**（F-9）升为**编译期事实**。
@@ -126,7 +128,7 @@ D1~D3 为**局部可逆**（改动集中在 `include/core/port_manager.hh` 一�
 ## Verification（可勾选验收判据）
 
 - [ ] **V23-1**（D1/D2）：`add*Port` 创建的端口在属主 `PortManager` 析构后**已释放**（ASan：F-3 作用域泄漏 = 0）。
-- [ ] **V23-2**（D2）：视图与属主**同长同序**（`getUpstreamPort(id)` / `getDownstreamPort(id)` 的 `id` 语义不变；断言两 vector 等长且逐位相等）。
+- [ ] **V23-2**（D2）：视图与属主**同长同序**（`getUpstreamPort(id)` / `getDownstreamPort(id)` 的 `id` 语义不变；断言两 vector 等长且逐位相等）；且属主元素类型为**基类** `SlavePort` / `MasterPort`（F-16）⇒ 同一 `PortManager` 可持有**不同 `Owner`** 的端口并正确析构。
 - [ ] **V23-3**（D1/D5）：`mirrorExisting*` 注册的端口**不被** `PortManager` 释放（外部拥有语义不变；其外部属主存活期间 ASan 不报泄漏）。
 - [ ] **V23-4**（D4）：ASan（`detect_leaks=1`）下 `[tlm_unit]` / `[tlm_unit][packet-plane]` / `[tlm_unit][poc]` / `[simmodule]` 四组 **0 UAF**。
 - [ ] **V23-5**（D2/D8）：`get{Up,Down}streamPorts()` 签名**零变更**；`include/utils/topology_dumper.hh` **零 diff**；6 个 `add*Port` 调用点**零 diff**；5 份具名配置（`cache_chstream_test` / `cpu_tlm_test` / `crossbar_test` / `mesh_2x2_tlm` / `apu_soc_v1`）rc=0。
