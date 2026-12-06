@@ -79,4 +79,5 @@
       ⇒ critic 第 4 轮：**APPROVE_WITH_CONDITIONS · mergeable:yes · 0 BLOCKER**（第 3 轮 SHOULD_FIX 全闭合；5 个实施 commit 未引入新 BLOCKER）。
       ⇒ verifier：**PASS · 0 失败**（AC-1/2/3/7/8 + POR-01/02 逐条有工具证据；遗留清扫 0 尾巴）。
       ⇒ 处置 critic 的 SHOULD_FIX/NIT：design.md POR-04 陈旧句、handoff §9 旧表述、tasks.md T7.7 重复行、delta 所有权措辞（**「仅未投递由发送方释放」与 core 实现相反 ⇒ 改为「全部路径调用方永不释放」**，并把 POR-01 的「发送方释放」精确化为「直接调用 `recvReq` 者仍拥有 / 经 `send` 投递的副本由 core 释放」）。
-- [ ] **T7.7** 归档（`openspec archive cpptlm-tlm-unit-core-consolidation`）：本 change delta **只含 `tlm-unit-port-ownership-single-source`（M1~M3 已实现）** ⇒ 归档合并安全（⛔ 不含 M4/M5/M6 未实现义务——它们移出本 change）。
+- [x] **T7.7** 归档（`openspec archive cpptlm-tlm-unit-core-consolidation`）：本 change delta **只含 `tlm-unit-port-ownership-single-source`（M1~M3 已实现）** ⇒ 归档合并安全（⛔ 不含 M4/M5/M6 未实现义务——它们移出本 change）。
+      ⇒ 实测：`archivedAs = 2026-12-06-cpptlm-tlm-unit-core-consolidation`；`specsUpdated=true`；`added:1 / modified:0 / removed:0 / renamed:0`；新 main spec `openspec/specs/tlm-unit-port-consolidation/spec.md`（Purpose 已按惯例补全）；`openspec list` ⇒ **0 active**；归档目录被 `.gitignore:64` 排除 ⇒ 须 `git add -f` 入库（历史 384 个归档文件同此先例）。
