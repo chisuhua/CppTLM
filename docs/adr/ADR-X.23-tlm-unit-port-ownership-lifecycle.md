@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-07 · 起草中（oracle 一审 REJECT ⇒ 计划已按 3 项翻转条件修订；双审结论待回填）
+2026-12-07 · oracle 一审 REJECT ⇒ 修订 · oracle 复审 APPROVE（0 BLOCKER；6 SHOULD_FIX + 4 NIT 已逐条处置）· critic 待审 — 起草中
 
 > ⚠️ **状态行书写约束**（机械闸 `scripts/docs/gen_adr_index.py`）：状态源 = `## Status` 之后首个非空行，判定取该行中词表命中的**最后一个** ⇒ 状态词必须放在行尾；后续说明不得再出现 `Accepted`/`Proposed`/`已签发`/`已实施`/`已确认`/`起草中`/`部分实施`/`提案`/`待确认` 等词。
 
@@ -40,6 +40,9 @@
 | F-14 | `[simmodule]` 泄漏含**另一根因**：`SimObject::initiate_tick` ⇒ `event_queue->schedule(new TickEvent(this), 1)`，而 `EventQueue` **不 delete** `TickEvent` ⇒ 与本缺陷**不同根因**，须分域记账（PoC 已有 P-5.6 观察项） | `include/core/sim_object.hh:112`；`include/core/event_queue.hh`；`test/test_tlm_unit_poc_topology.cc:1055` |
 | F-15 | 9 份仓库配置使用 `outputs`/`inputs`（exposed ⇒ Step 7c ⇒ `add*Port`）⇒ 本缺陷是**生产路径常态**，非边缘情形 | `configs/cep_mesh_e2e.json` 等（`grep -rl '"outputs"' configs/ examples/` = 9） |
 | F-16 | `add{Up,Down}streamPort` 是**模板**方法（`Owner` 可变）⇒ 属主 vector 的元素类型**不能**是 `UpstreamPort<Owner>` / `DownstreamPort<Owner>` 实例 ⇒ 必须是**基类** `unique_ptr<SlavePort>` / `unique_ptr<MasterPort>`；`SimplePort` 有**虚析构** ⇒ 类型擦除删除安全 | `include/core/port_manager.hh:18,78`（`struct UpstreamPort : public SlavePort` / `DownstreamPort : public MasterPort`）；`include/core/simple_port.hh:40`（`virtual ~SimplePort() = default`）；`include/core/slave_port.hh:59`、`include/core/master_port.hh:69` |
+| F-17 | 端口内部的 VC 缓冲是 `std::queue<Packet*>` ⇒ 端口析构只毁**队列结构**、**不释放**元素 ⇒ VC 内残留 `Packet*` 属**第三类根因**（与 F-3 无关） | `include/core/virtual_channel.hh:14,57` |
+| F-18 | 测试侧存在**裸 `new PortPair`**（其余测试用 `make_unique`）⇒ 测试自身泄漏，非生产根因 | `test/test_stats_accuracy.cc:25` |
+| F-19 | Step 6 通用路径建 pair **无** `isBound()` 守卫（仅 TlmUnit Packet 路径 `:1728-1733` 与 Step 7c 有）⇒ 同一端口可被**两个** pair 绑定、第二次 `bind()` 静默覆盖 ⇒ 第一个 pair 成「孤儿」但仍在 `port_pairs_`、仍被环检测读 ⇒ 属主只释放一次（**无** double-free） | `src/core/module_factory.cc:993-1004` vs `:1728-1733` |
 
 ### 问题
 
@@ -65,6 +68,7 @@
 
 **D4 — 端口寿命边界 = 属主模块寿命；新增 teardown 不变量。**
 `PortManager` 随 `SimObject` 析构 ⇒ 端口随之释放（F-10/F-11）。**新不变量**：模块析构后，⛔ 任何代码**不得解引用**指向其端口的 `PortPair` 或对端 `SimplePort*`（F-11 的 teardown 顺序允许「短暂悬垂」，但**禁止解引用**）。
+⚠️ **新增的寿命收缩**：`SimModule::getInternal{Input,Output}Port()`（`include/core/sim_module.hh:182-196`）返回的指针，今天「随工厂长存」，改后寿命 = **内层模块寿命**（**仅**对 `add*Port` 创建的端口；mirror 的 ChStream 端口属工厂 `ch_*_ports_`，**不受影响**）⇒ 调用方**不得**缓存该指针越过内层模块寿命（V23-8）。
 
 **D5 — mirror 面语义零变更。**
 `mirrorExisting*` 的注册行为、查找行为、生命周期责任**全部不变**（F-2/F-6）；本 ADR **不**修也不恶化 `ADR-X.22` B-1（mirror 端口不入 vector ⇒ `topology_dumper` 看不见 TlmUnit Packet 连接）。
@@ -72,8 +76,17 @@
 **D6 — 既有 `P0 D.1` 注释必须改写。**
 加属主后「`PortManager` 是非拥有型注册表（无析构函数, 已存在的事实）」成为**假陈述**（而它正是后人判断 mirror 端口归属的依据）⇒ 改为「**非拥有型仅就 mirror 面成立**；自建端口由本类持有」。
 
-**D7 — 验收口径按根因分域。**
-本 ADR 的泄漏判据只覆盖 **F-3 作用域**（`add*Port` 创建的端口及其内部容器）；F-14 的 `EventQueue`/`TickEvent` 根因**独立登记**、⛔ 不得混记、⛔ 不得以「整体 0 泄漏」作判据（否则判据不可达成 ⇒ 长期红灯）。
+**D7 — 验收口径按根因分域（穷举 4 类）。**
+本 ADR 的泄漏判据只覆盖 **F-3 作用域**（`add*Port` 创建的端口对象及其容器**结构**）；其余根因**独立记账**、⛔ 不得混记、⛔ 不得以「整体 0 泄漏」作判据（否则判据不可达成 ⇒ 长期红灯）：
+
+| 类 | 根因 | 归属 |
+|:--:|---|---|
+| ① **F-3 作用域** | `add*Port` 创建的端口对象 + 其容器**结构** | **本 ADR**（判据 = 归零） |
+| ② F-14 | `EventQueue` 不 delete `TickEvent`（`include/core/event_queue.hh` + `include/core/sim_object.hh:112`）⇒ **无界**泄漏（每 tick 一个） | 独立 backlog **`cpptlm-eventqueue-tickevent-ownership`**（具名） |
+| ③ F-17 | VC 队列内残留 `Packet*`（`include/core/virtual_channel.hh:14,57`）⇒ 端口析构只毁结构不释放元素 | 独立 backlog（**具名待 planner 立项**） |
+| ④ F-18 | 测试侧裸 `new PortPair`（`test/test_stats_accuracy.cc:25`） | 测试自身（独立修） |
+
+⛔ **类②③ 不纳入本 ADR**：根因与修法无耦合（事件面与端口面不相交）；纳入会把 `event_queue.hh`（被 `sim_object.hh` / `sim_core.hh` 全量 include）拉进改动面 ⇒ 与 D8「局部可逆」冲突；且类② 的判据（**全量** 0 泄漏 + 事件语义不变）与本 ADR 的判据**不同层** ⇒ 塞进来会让 V23-1/V23-6 的可达性依赖它。
 
 **D8 — 范围与冻结。**
 ⛔ 不改 `ADR-X.21` D1~D8 / `ADR-X.22` D1~D8 正文；⛔ 不改 `get{Up,Down}streamPorts()` 签名；⛔ 不修 `ModuleGroup::unregisterInstance`（F-12，latent）；⛔ 不修 `EventQueue`（F-14，独立 backlog）；⛔ 不动 `ADR-X.22` B-1（D5）。
@@ -106,8 +119,9 @@
 - `PortManager` 多两个 vector ⇒ 每端口多一次间接 + 一份 `unique_ptr` 控制块（构造期一次性成本）。
 - 「视图与属主同长同序」是**须维护的不变量**（D2）⇒ 由 `add*Port` 单点封装（机器不可绕过），但代码审查仍需留意是否绕过封装直接 push。
 - `= delete` 拷贝/移动（D3）⇒ 若将来需要拷贝 `PortManager`，须显式设计复制语义（当前无需求，F-9）。
-- **已接受债务**：F-14（`EventQueue` 不 delete `TickEvent`）**不在本 ADR 范围**（D7）⇒ `[simmodule]` 的**整体**泄漏数**不会**因本 ADR 归零；判据必须按 F-3 作用域取（D7 / V23-6）。
-- **已接受债务**：F-12（`unregisterInstance` 的 `delete`）为 latent 面，本 ADR 不修 ⇒ 若将来启用该路径，须先补 D4 不变量的机械校验。
+- **已接受债务**：D7 的类②③④（F-14 `EventQueue`/`TickEvent` · F-17 VC 残留 `Packet*` · F-18 测试侧裸 `new PortPair`）**不在本 ADR 范围** ⇒ 全量泄漏数**不会**因本 ADR 归零；判据必须按 F-3 作用域取（D7 / V23-6）。
+- **已接受债务**：F-12（`unregisterInstance` 的 `delete`）为 latent 面，本 ADR 不修 ⇒ 若将来启用该路径，须先补 D4 不变量的机械校验（V23-9）。
+- **已知既存债务（登记，不修）**：F-19 —— Step 6 通用路径建 pair **无** `isBound()` 守卫 ⇒ 同一端口可被**两个** pair 绑定、第二次 `bind()` 静默覆盖 ⇒ 第一个 pair 成「孤儿」但仍在 `port_pairs_`、仍被环检测读 ⇒ 属主只释放一次（**无** double-free）⇒ 归属改动**不新增**该风险，但**不修**它（修它属装配面纪律，归 `ADR-X.22` B-* 族）。
 
 ### 风险
 
@@ -127,14 +141,15 @@ D1~D3 为**局部可逆**（改动集中在 `include/core/port_manager.hh` 一�
 
 ## Verification（可勾选验收判据）
 
-- [ ] **V23-1**（D1/D2）：`add*Port` 创建的端口在属主 `PortManager` 析构后**已释放**（ASan：F-3 作用域泄漏 = 0）。
+- [ ] **V23-1**（D1/D2/D7）：`add*Port` 创建的**端口对象 + 其容器结构**在属主 `PortManager` 析构后**已释放**（ASan：F-3 作用域泄漏 = 0）。⚠️ **范围界定**：VC 队列内**残留的 `Packet*`**（F-17）属类③，**不**在本判据内（端口析构不释放队列元素是既有语义）。
 - [ ] **V23-2**（D2）：视图与属主**同长同序**（`getUpstreamPort(id)` / `getDownstreamPort(id)` 的 `id` 语义不变；断言两 vector 等长且逐位相等）；且属主元素类型为**基类** `SlavePort` / `MasterPort`（F-16）⇒ 同一 `PortManager` 可持有**不同 `Owner`** 的端口并正确析构。
 - [ ] **V23-3**（D1/D5）：`mirrorExisting*` 注册的端口**不被** `PortManager` 释放（外部拥有语义不变；其外部属主存活期间 ASan 不报泄漏）。
-- [ ] **V23-4**（D4）：ASan（`detect_leaks=1`）下 `[tlm_unit]` / `[tlm_unit][packet-plane]` / `[tlm_unit][poc]` / `[simmodule]` 四组 **0 UAF**。
+- [ ] **V23-4**（D4）：**全量 ctest（Debug + ASan，`detect_leaks=1`）0 UAF** —— ASan **错误**报告（`heap-use-after-free` / `heap-buffer-overflow` 等）中**不得**出现任何条目；⚠️ **LSan 泄漏报告允许存在**，但须**仅含已登记根因**（D7 的类②③④，见 V23-6）⇒ **不**以「整体 0 泄漏」作判。覆盖说明：归属改动命中**全部** `add*Port` 消费面（工厂 6 个调用点 `src/core/module_factory.cc:790/792/811/815/931/987` + 9 份 exposed 配置 + 相关测试组 `[chstream]` / `[phase6]` / `[crossbar]` / `[valid_ready]` / `[valid_only]` / `[stats_accuracy]` / `[response_path]` / `[virtual_channel]` / `test_connection_resolution` / `test_config_inheritance`）⇒ 4 组标签经验覆盖**不足**，故取全量 ctest。
 - [ ] **V23-5**（D2/D8）：`get{Up,Down}streamPorts()` 签名**零变更**；`include/utils/topology_dumper.hh` **零 diff**；6 个 `add*Port` 调用点**零 diff**；5 份具名配置（`cache_chstream_test` / `cpu_tlm_test` / `crossbar_test` / `mesh_2x2_tlm` / `apu_soc_v1`）rc=0。
-- [ ] **V23-6**（D7）：F-3 作用域泄漏归零后，`[simmodule]` 的**剩余**泄漏仅含 F-14 根因（`event_queue.hh` / `TickEvent`）⇒ 判据按**根因**分类，不以「整体 0 泄漏」作判。
+- [ ] **V23-6**（D7）：F-3 作用域泄漏归零后，剩余泄漏**逐条归入** D7 的类②③④（`EventQueue`/`TickEvent` · VC 残留 `Packet*` · 测试侧裸 `new PortPair`）⇒ 判据按**根因**分类；**不得**出现第 5 类（未登记根因）⇒ 该条即「分域穷举」的可机判形式。
 - [ ] **V23-7**（D3）：`static_assert(!std::is_copy_constructible_v<PortManager> && !std::is_move_constructible_v<PortManager>)` 成立。
-- [ ] **V23-8**（D6/D4）：`port_manager.hh` 的「非拥有型注册表」注释已改写为「仅就 mirror 面成立」，且四条不变量（属主唯一 / 视图与属主同长同序 / 端口寿命 = 属主模块寿命 / 模块析构后禁解引用其端口的 `PortPair` 与对端 `SimplePort*`）写入该文件。
+- [ ] **V23-8**（D6/D4）：`port_manager.hh` 的「非拥有型注册表」注释已改写为「仅就 mirror 面成立」，且**五条**不变量（属主唯一 / 视图与属主同长同序 / 端口寿命 = 属主模块寿命 / 模块析构后禁解引用其端口的 `PortPair` 与对端 `SimplePort*` / **`getInternal{Input,Output}Port()` 返回指针的寿命 = 内层模块寿命，不得缓存越过**）写入该文件。
+- [ ] **V23-9**（D4 ⭐ 机检面）：**可 grep** 的静态判据 —— 全仓**无**任何 `~Foo()` 体内出现 `getPortManager()` 或端口指针解引用（`getUpstreamPort` / `getDownstreamPort` / `getUpstreamPorts` / `getDownstreamPorts` 的返回值被解引用）⇒ ASan 只抓「跑到的路径」，本条覆盖**未跑到**的路径（判定可脚本化，纳入 change 的契约闸）。
 
 ---
 
@@ -148,4 +163,15 @@ D1~D3 为**局部可逆**（改动集中在 `include/core/port_manager.hh` 一�
 
 ## Status Update
 
-- 2026-12-07 起草。oracle 一审 **REJECT**（驳**计划**不驳方向：Q2 ① 采纳，但须补 3 项 —— ① 编译破坏面 3 处（`topology_dumper` 的 `for (auto* p : ...)` + getter 返回内部存储引用）② 「泄漏」被升级为「潜在 UAF」⇒ AC 须扩为「0 泄漏 **且** 0 UAF」③ `PortManager` 须显式 `= delete` 拷贝/移动）⇒ 本稿按 3 项修订：采用**双 vector**（属主 + 只读视图）⇒ 编译破坏面归零（F-7/F-8）；D4 新增「模块析构后禁解引用」不变量；D3 显式 `= delete`；D7 按根因分域（F-14 `TickEvent` 独立记账）。oracle 复审与 critic 结论待回填。
+- 2026-12-07 起草。oracle 一审 **REJECT**（驳**计划**不驳方向：Q2 ① 采纳，但须补 3 项 —— ① 编译破坏面 3 处（`topology_dumper` 的 `for (auto* p : ...)` + getter 返回内部存储引用）② 「泄漏」被升级为「潜在 UAF」⇒ AC 须扩为「0 泄漏 **且** 0 UAF」③ `PortManager` 须显式 `= delete` 拷贝/移动）⇒ 本稿按 3 项修订：采用**双 vector**（属主 + 只读视图）⇒ 编译破坏面归零（F-7/F-8）；D4 新增「模块析构后禁解引用」不变量；D3 显式 `= delete`；D7 按根因分域（F-14 `TickEvent` 独立记账）。
+- 2026-12-07 · **oracle 复审 APPROVE**（0 BLOCKER · 6 SHOULD_FIX + 4 NIT）⇒ 逐条处置：
+  - **SF-1（载体指派错误 ⇒ 义务无活载体）已修**：`.rddf/improvement-suggestions.md:109` + `cpptlm-tlm-unit-json-assembly` 草稿 Out of Scope **显式排除** Packet 平面本体与 per-layer 环检测，而前置 `cpptlm-tlm-unit-subtopology` **已归档** ⇒ 本 ADR 的义务**原载体（json-assembly）无效** ⇒ 已在 `ADR-X.22` 的 SU 把载体改为**新建** change `cpptlm-tlm-unit-assembly-cycle-direction`（json-assembly 降为**前置依赖**）。⚠️ `.rddf/improvement-suggestions.md` 与 improvement 草稿属 **planner** 写集（不在 architect 写集）⇒ 登记动作列为**交接项**。
+  - **SF-2（方向属性归属面 + 边分类规则未决）已修**：`ADR-X.22` SU 定死 4 条 —— 落点（仅 `TlmUnitPacketPort*`）、语义（在**其唯一 pair** 上**发起**的是请求还是响应；物理 pair 仍双向可流）、边分类（pair 方向 = **`side_a`（initiator/master）侧**属性；每 pair 只进**一个**子图；前提「一端口一 pair」由 `module_factory.cc:1728-1733` 的 `isBound()` 守卫保证）、缺失行为（**fail-loud**；「两端不一致」态不存在）；并新增「**裸端口 TlmUnit 端点 ⇒ 装配期硬错误**」⇒ 机制上排除「有边无方向」。
+  - **SF-3（V23-4 覆盖面不足）已修**：V23-4 扩为「**全量 ctest（Debug+ASan）0 UAF**；LSan 泄漏报告允许存在但须仅含已登记根因」+ 列出 `add*Port` 全部消费面；**新增 V23-9**（D4 的**可 grep 机检**：无 `~Foo()` 体内解引用端口/其 `PortManager`）以覆盖 ASan 抓不到的路径。
+  - **SF-4（D7 分域清单不完整）已修**：D7 扩为**穷举 4 类**（F-3 作用域 / F-14 `TickEvent` / F-17 VC 残留 `Packet*` / F-18 测试侧裸 `new PortPair`）；F-14 具名 backlog **`cpptlm-eventqueue-tickevent-ownership`**；V23-1 补范围界定（端口对象 + 容器结构归零；VC 残留另记账）；V23-6 改为「剩余泄漏**逐条归入** 4 类 ⇒ 不得出现第 5 类」。
+  - **SF-5（`ADR-X.18` SU 自相矛盾）已修**：「重议条件**已触发**」⇒ 更正为「条件**尚未**触发（json-assembly 未实施）⇒ 本次**提前**（保守）重议 ⇒ 结论：维持否决；条件真正触发时 SHALL 再确认一次」。
+  - **SF-6（方向属性措辞与端口物理双向性冲突）已修**：见 SF-2 的「语义」条 —— 属性不再写「只承载请求或只承载响应」，改为「在其唯一 pair 上**发起**的是请求还是响应」+ 明写物理 pair 仍双向可流。
+  - **NIT-1 不成立**：`ls docs/adr/ADR-X*.md | wc -l` = **24**（含 `ADR-X-SUMMARY.md`）；oracle 用的 `ADR-X.*.md` glob = 23 ⇒ **漏计 SUMMARY** ⇒ 索引与生成器的「X 系列 24 份 / 合计 72 份」**正确**（§7.4 口径亦含 SUMMARY）⇒ 不改。
+  - **NIT-2 已修**：D4 新增「`getInternal{Input,Output}Port()` 返回指针的寿命收缩」；V23-8 的不变量清单由 4 条扩为 5 条。
+  - **NIT-3 已登记**：F-19（Step 6 无 `isBound()` 守卫 ⇒ 孤儿 pair）写入「已知既存债务」（登记不修；归属 `ADR-X.22` B-* 族）。
+  - **NIT-4 部分闭合**：审稿报告 `.rddf/reviews/ADR-X.23.md` 已落盘（见该文件）；improvement 草稿登记属 **planner** 职责 ⇒ 交接项（`ADR-X.23` 元数据的 `backlog:` 占位**已满足** ADR 契约的「已登记」要件）。
