@@ -16,7 +16,7 @@
 |------|------|---------|
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
 | **DGPU 系列**（dGPU 应用架构） | 15 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 · 📋 提案 10 |
-| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 24 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 4 · 🟢 Proposed 5 · 🟡 起草中 1 · 🟡 部分实施 1 · 📋 提案 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
+| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 24 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 4 · 🟢 Proposed 6 · 🟡 部分实施 1 · 📋 提案 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
 | **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 6 | ✅ 已实施 3 · ✅ 已确认 3 |
 | **合计** | **72** | — |
 
@@ -108,7 +108,7 @@
 | [ADR-X.20-tlm-unit-transaction-kernel.md](./ADR-X.20-tlm-unit-transaction-kernel.md) | TlmUnit 事务层内核（Packet 边界 + 单元内事务账本 + 分层时序） | ✅ Accepted |
 | [ADR-X.21-tlm-unit-packet-plane-contract.md](./ADR-X.21-tlm-unit-packet-plane-contract.md) | TlmUnit 外部 Packet 平面契约（复用装配 + 边界硬化） | 🟢 Proposed |
 | [ADR-X.22-tlm-unit-assembly-surface-contract.md](./ADR-X.22-tlm-unit-assembly-surface-contract.md) | TlmUnit 装配面契约（端口注册时机 / 装配后接线 / 连接引用分层） | 🟢 Proposed |
-| [ADR-X.23-tlm-unit-port-ownership-lifecycle.md](./ADR-X.23-tlm-unit-port-ownership-lifecycle.md) | 端口所有权与生命周期契约（`PortManager` 自建端口归属 + 端口寿命边界） | 🟡 起草中 |
+| [ADR-X.23-tlm-unit-port-ownership-lifecycle.md](./ADR-X.23-tlm-unit-port-ownership-lifecycle.md) | 端口所有权与生命周期契约（`PortManager` 自建端口归属 + 端口寿命边界） | 🟢 Proposed |
 | [ADR-X.3-reset-strategy.md](./ADR-X.3-reset-strategy.md) | 复位策略 | 📋 待确认 |
 | [ADR-X.4-plugin-system.md](./ADR-X.4-plugin-system.md) | 插件系统 | ✅ 已实施 |
 | [ADR-X.5-build-system.md](./ADR-X.5-build-system.md) | 构建系统 | ✅ 已实施 |

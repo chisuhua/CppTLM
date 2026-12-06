@@ -80,6 +80,18 @@
 
 ⚠️ **架构面已闭合**（oracle 2 轮 APPROVE + critic 1 轮）⇒ **planner 无需再就「方向来源 / 所有权模型」重开决策**，只做立项与草稿。
 
+### 机读清单（供 planner / 脚本解析；⚠️ 状态机真源 `.rddf/state/.arch-handoff.json` 仍是 2026-12-04 旧快照 —— 该文件由 `rdd-arch` stage-exit 写，**不在 architect 写集**）
+
+| field | C1 | C2 |
+|---|---|---|
+| `change` | `cpptlm-legacy-port-ownership-hardening` | `cpptlm-tlm-unit-assembly-cycle-direction` |
+| `adr` | `docs/adr/ADR-X.23-tlm-unit-port-ownership-lifecycle.md` | `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md`（2026-12-07 SU） |
+| `priority` | **P0**（CI ASan 腿红因） | P1（C1 之后） |
+| `criteria` | `V23-1` … `V23-9` | `V22-19` + `V22-19b` |
+| `spec_delta` | 无 | `tlm-unit-packet-plane` **## MODIFIED**（PPR-13 WHEN 收窄 + 合法双向对正例 + 边两端必为 `TlmUnitPacketPort*` + `classify_endpoint` 模块级归属） |
+| `files`（预计） | `include/core/port_manager.hh` + 新测试 + `include/core/AGENTS.md` | `src/core/module_factory.cc`（方向判定 + 公开 static 环检测 + 端口级类型判定）+ `include/core/tlm_unit_packet_port.hh`（方向属性）+ 测试 |
+| `blocked_by` | — | C1（无硬依赖，但 CI 绿门以 C1 为先） |
+
 ---
 
 ## 五、现状取证（builder 侧，供 AC 对账）

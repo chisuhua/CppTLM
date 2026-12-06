@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-07 · oracle 一审 REJECT ⇒ 修订 · oracle 复审 APPROVE（0 BLOCKER；6 SHOULD_FIX + 4 NIT 已逐条处置）· critic 待审 — 起草中
+2026-12-07 · oracle 2 轮（REJECT → APPROVE）· critic 1 轮（APPROVE_WITH_CONDITIONS · mergeable yes · 0 BLOCKER）· findings 逐条处置 · 审稿报告 `.rddf/reviews/ADR-X.23.md` — Proposed
 
 > ⚠️ **状态行书写约束**（机械闸 `scripts/docs/gen_adr_index.py`）：状态源 = `## Status` 之后首个非空行，判定取该行中词表命中的**最后一个** ⇒ 状态词必须放在行尾；后续说明不得再出现 `Accepted`/`Proposed`/`已签发`/`已实施`/`已确认`/`起草中`/`部分实施`/`提案`/`待确认` 等词。
 
@@ -77,7 +77,7 @@
 **D6 — 既有 `P0 D.1` 注释必须改写。**
 加属主后「`PortManager` 是非拥有型注册表（无析构函数, 已存在的事实）」成为**假陈述**（而它正是后人判断 mirror 端口归属的依据）⇒ 改为「**非拥有型仅就 mirror 面成立**；自建端口由本类持有」。
 
-**D7 — 验收口径按根因分域（穷举 4 类）。**
+**D7 — 验收口径按根因分域（4 类泄漏 + 1 类 ASan 错误）。**
 本 ADR 的泄漏判据只覆盖 **F-3 作用域**（`add*Port` 创建的端口对象及其容器**结构**）；其余根因**独立记账**、⛔ 不得混记、⛔ 不得以「整体 0 泄漏」作判据（否则判据不可达成 ⇒ 长期红灯）：
 
 | 类 | 根因 | 归属 |
@@ -147,12 +147,12 @@ D1~D3 为**局部可逆**（改动集中在 `include/core/port_manager.hh` 一�
 - [ ] **V23-1**（D1/D2/D7）：`add*Port` 创建的**端口对象 + 其容器结构**在属主 `PortManager` 析构后**已释放**（ASan：F-3 作用域泄漏 = 0）。⚠️ **范围界定**：VC 队列内**残留的 `Packet*`**（F-17）属类③，**不**在本判据内（端口析构不释放队列元素是既有语义）。⚠️ **取法**：须在**不含 D7 类⑤**（F-20 的 overflow）的过滤集上取 —— 全量跑命中该错误即 abort、LSan 不产出泄漏报告；建议 `[tlm_unit]` + `[tlm_unit][packet-plane]` + `[simmodule]` 三组（当前分别为 1808 B/8 处 → 应为 0、同上、19 块 → 应为 0）。
 - [ ] **V23-2**（D2）：视图与属主**同长同序**（`getUpstreamPort(id)` / `getDownstreamPort(id)` 的 `id` 语义不变；断言两 vector 等长且逐位相等）；且属主元素类型为**基类** `SlavePort` / `MasterPort`（F-16）⇒ 同一 `PortManager` 可持有**不同 `Owner`** 的端口并正确析构。
 - [ ] **V23-3**（D1/D5）：`mirrorExisting*` 注册的端口**不被** `PortManager` 释放（外部拥有语义不变；其外部属主存活期间 ASan 不报泄漏）。
-- [ ] **V23-4**（D4/D7）：**ASan 错误集合 ⊆ 基线集合，且其中不含 `heap-use-after-free` / `double-free`** —— 命令 = 全量 `cpptlm_tests`（Debug + ASan，`detect_leaks=1`）；「基线」= **本 change 实施前**同一命令的 ASan 错误清单（当前基线 = **1 条**：F-20 的测试侧 `heap-buffer-overflow`，见 D7 类⑤）⇒ 判据 = **不新增**任何 ASan 错误**且** UAF/double-free 归零。⚠️ **不以「全量 0 泄漏」作判**（全量命中错误即 abort，LSan 不产出；泄漏判据见 V23-1/V23-6 的过滤集口径）。覆盖说明：归属改动命中**全部** `add*Port` 消费面（工厂 6 个调用点 `src/core/module_factory.cc:790/792/811/815/931/987` + 9 份 exposed 配置 + 相关测试组 `[chstream]` / `[phase6]` / `[crossbar]` / `[valid_ready]` / `[valid_only]` / `[stats_accuracy]` / `[response_path]` / `[virtual_channel]` / `test_connection_resolution` / `test_config_inheritance`）⇒ 4 组标签经验覆盖**不足**，故取全量。
+- [ ] **V23-4**（D4/D7）：**主判据（分组，不受类⑤ 干扰）** —— 对 `add*Port` 消费面涉及的测试组**逐组**跑（Debug + ASan，`detect_leaks=1`），每组 **ASan 错误 = 0**（含 `heap-use-after-free` / `double-free`）；**辅判据（全量，基线差分）** —— 全量 `cpptlm_tests` 的 ASan 错误集合 **⊆ 基线集合**（基线 = 本 change 实施前同命令的清单；当前基线 = **1 条** F-20，见 D7 类⑤）。⚠️ **前置**：全量命中类⑤ 即 abort，须先确认该错误**稳定命中同一处**（连跑 2 次比对），否则「集合 ⊆ 基线」不可比 ⇒ 此时以**分组判据**为唯一判据。⚠️ **不以「全量 0 泄漏」作判**（abort 后 LSan 不产出；泄漏判据见 V23-1/V23-6 的过滤集口径）。覆盖说明：归属改动命中**全部** `add*Port` 消费面（工厂 6 个调用点 `src/core/module_factory.cc:790/792/811/815/931/987` + 9 份 exposed 配置 + 相关测试组 `[chstream]` / `[phase6]` / `[crossbar]` / `[valid_ready]` / `[valid_only]` / `[stats_accuracy]` / `[response_path]` / `[virtual_channel]` / `test_connection_resolution` / `test_config_inheritance`）⇒ 4 组标签经验覆盖**不足**。
 - [ ] **V23-5**（D2/D8）：`get{Up,Down}streamPorts()` 签名**零变更**；`include/utils/topology_dumper.hh` **零 diff**；6 个 `add*Port` 调用点**零 diff**；5 份具名配置（`cache_chstream_test` / `cpu_tlm_test` / `crossbar_test` / `mesh_2x2_tlm` / `apu_soc_v1`）rc=0。
-- [ ] **V23-6**（D7）：F-3 作用域泄漏归零后，**剩余泄漏逐条归入** D7 的泄漏类②③④（`EventQueue`/`TickEvent` · VC 残留 `Packet*` · 测试侧裸 `new PortPair`）⇒ 判据按**根因**分类；**不得**出现第 5 类（未登记泄漏根因）⇒ 该条即「分域穷举」的可机判形式（特征帧：`event_queue.hh` / `virtual_channel.hh` / `test_stats_accuracy.cc`）。⚠️ 类⑤（F-20）是 **ASan 错误**而非泄漏，不入本判据（见 V23-4 的基线集合口径）。
+- [ ] **V23-6**（D7）：**取证面与 V23-1 同一过滤集**（`[tlm_unit]` + `[tlm_unit][packet-plane]` + `[simmodule]`）；F-3 作用域泄漏归零后，**剩余泄漏逐条归入** D7 的泄漏类②③④（`EventQueue`/`TickEvent` · VC 残留 `Packet*` · 测试侧裸 `new PortPair`）⇒ 判据按**根因**分类；「**第 5 类**」的定义 = **本 change 实施后新增的**未登记泄漏根因 ⇒ 该条即「分域穷举」的可机判形式（特征帧：`event_queue.hh` / `virtual_channel.hh` / `test_stats_accuracy.cc`）。⚠️ 类⑤（F-20）是 **ASan 错误**而非泄漏，不入本判据（见 V23-4 的主判据）。⚠️ **既有**未登记根因（若在过滤集内出现）不算违例，但须**当场登记**进 D7 后重跑。
 - [ ] **V23-7**（D3）：`static_assert(!std::is_copy_constructible_v<PortManager> && !std::is_move_constructible_v<PortManager>)` 成立。
 - [ ] **V23-8**（D6/D4）：`port_manager.hh` 的「非拥有型注册表」注释已改写为「仅就 mirror 面成立」，且**五条**不变量（属主唯一 / 视图与属主同长同序 / 端口寿命 = 属主模块寿命 / 模块析构后禁解引用其端口的 `PortPair` 与对端 `SimplePort*` / **`getInternal{Input,Output}Port()` 返回指针的寿命 = 内层模块寿命，不得缓存越过**）写入该文件。
-- [ ] **V23-9**（D4 ⭐ 机检面）：**可 grep** 的静态判据 —— 全仓**无**任何 `~Foo()` 体内出现 `getPortManager()` 或端口指针解引用（`getUpstreamPort` / `getDownstreamPort` / `getUpstreamPorts` / `getDownstreamPorts` 的返回值被解引用）⇒ ASan 只抓「跑到的路径」，本条覆盖**未跑到**的路径（判定可脚本化，纳入 change 的契约闸）。
+- [ ] **V23-9**（D4 ⭐ 机检面）：**可脚本化**的静态判据 —— 全仓**无**任何 `~Foo()` 体内出现 `getPortManager()` 或端口指针解引用（`getUpstreamPort` / `getDownstreamPort` / `getUpstreamPorts` / `getDownstreamPorts` 的返回值被解引用）。⚠️ **实现口径**：需按**函数体花括号边界**匹配（`grep` 单行无法界定 `~Foo()` 体 ⇒ 用脚本/`clang-tidy` 级实现）；⚠️ **覆盖边界**：**经辅助函数间接解引用**的路径**不在**本判据内（R1 的残余盲区 ⇒ 由 V23-4 的运行期判据兜底）。
 
 ---
 
@@ -178,3 +178,14 @@ D1~D3 为**局部可逆**（改动集中在 `include/core/port_manager.hh` 一�
   - **NIT-2 已修**：D4 新增「`getInternal{Input,Output}Port()` 返回指针的寿命收缩」；V23-8 的不变量清单由 4 条扩为 5 条。
   - **NIT-3 已登记**：F-19（Step 6 无 `isBound()` 守卫 ⇒ 孤儿 pair）写入「已知既存债务」（登记不修；归属 `ADR-X.22` B-* 族）。
   - **NIT-4 部分闭合**：审稿报告 `.rddf/reviews/ADR-X.23.md` 已落盘（见该文件）；improvement 草稿登记属 **planner** 职责 ⇒ 交接项（`ADR-X.23` 元数据的 `backlog:` 占位**已满足** ADR 契约的「已登记」要件）。
+- 2026-12-07 · **critic 1 轮 APPROVE_WITH_CONDITIONS**（`mergeable: yes` · `scope_exceeded: true` · **0 BLOCKER**）⇒ 逐条处置：
+  - **SF-1（方向属性措辞未传播 ⇒ 三份 ADR 对同一决策给出相反陈述）已修**：`ADR-X.18` / `ADR-X.21` 的 SU 原仍写「只承载请求或只承载响应」（单向语义，与物理事实冲突）⇒ 已统一改为**正口径**「**initiator/master 侧**端口在其唯一 `PortPair` 上**发起**的是请求还是响应；物理 pair **仍双向可流**，属性**只**决定该 pair 的边进哪个方向子图」⇒ 三份 ADR 一致。
+  - **SF-2（X.22 方向属性 4 条第 1 条与第 2/4 条二义）已修**：第 1 条原写「仅定义在 `TlmUnitPacketPortInitiator` / `TlmUnitPacketPortTarget` 上」与第 2/4 条「target/slave 侧**不**携带方向属性」矛盾 ⇒ 已改为「**仅** `TlmUnitPacketPortInitiator`；⚠️ `Target` **不携带方向参数**」。
+  - **SF-3（「裸端口 ⇒ 硬错误」的机制与落点不自洽）已修**（**实质技术问题**，已读码核实）：现状 = `classify_endpoint`（`src/core/module_factory.cc:614-670`）是**模块级**分类且**已含** ① 类型判定（`:630`），但 ② 分支（`:635`）**命中 TlmUnit 自身端口即 `return 2`、不做端口级判定** ⇒ 已注册的**裸** `MasterPort` 同样返回 2 而**不抛错**；`is_tlm_pkt_port`（`:673-677`）也不拒「模块是 TlmUnit 但端口非 `TlmUnitPacketPort*`」⇒ **两个既有机制都不产生该硬错误** ⇒ SU 已改写：必须**新增**端口级类型判定；**落点 = 端点分类阶段**（Step 5/6），⛔ **不是**环检测图构造（否则「TlmUnit + 裸端口连非 TlmUnit 模块」结构性漏检）；并写明 spec 的「复用 `classify_endpoint`」只指**模块级归属**，端口级判定是**新增能力**（⛔ 不得混称复用）。
+  - **SF-4（F-3/D4 事实前提已过期）—— `scope_exceeded: true`，按纪律不进返工队列**：⛔ **不改** `ADR-X.22` D4/F-3 既有正文（改它 = 重开已闭环评审）⇒ 记 backlog；**但**该问题的实质（实施方会把「已有模块级类型判定」误读为「无类型判定」）已由 SF-3 的新条文**消解**（SU 明写 `classify_endpoint` 的**当前真实状态**：模块级有类型判定 / 端口级缺）。
+  - **SF-5（V23-6 取证面未界定）已修**：V23-6 明确「取证面 = 与 V23-1 **同一过滤集**」；「第 5 类」定义为「**本 change 实施后新增的**未登记泄漏根因」（既有未登记根因出现时须当场登记后重跑，不算违例）。
+  - **SF-6（V23-9 机检覆盖被高估）已修**：表述改为「**可脚本化**」（须按函数体花括号边界匹配，单行 `grep` 不足）+ 显式登记「**经辅助函数间接解引用**的路径**不在**覆盖内（由 V23-4 运行期判据兜底）」。
+  - **SF-7（载体链未落状态机真源）—— 不在 architect 写集**：`.rddf/state/.arch-handoff.json` 由 `rdd-arch` stage-exit 写，`architect` 只能写 `.rddf/config/*` + `.rddf/reviews` ⇒ ⛔ 不手写状态文件；已在**交接材料**补「机读清单」段（change 名 / 优先级 / ADR 指针 / 判据），并明确「`.arch-handoff.json` 仍为 2026-12-04 旧快照 ⇒ planner 须以 ADR 的 SU + 交接材料为入口，或由 rdd-arch stage-exit 刷新」。
+  - **NIT-1 已修**：D7 标题「穷举 4 类」→「**4 类泄漏 + 1 类 ASan 错误**」（与 5 行表格一致）。
+  - **NIT-2 已修**：`## Status` 行更新为 critic 结论并推进为 `Proposed`（受 `gen_adr_index.py` 状态词行尾约束）。
+  - **采纳 critic 的 V23-4 基线稳定性建议**：主判据改为**分组跑**（每组 ASan 错误 = 0，不受类⑤ abort 干扰），全量基线差分降为**辅判据**并加前置「须先确认类⑤ 稳定命中同一处」。⚠️ **critic 的验证建议属推断**（其自述「未验证」）⇒ 由 change 实施期取证。
