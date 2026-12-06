@@ -39,7 +39,7 @@
 - **V23-6**：F-3 作用域泄漏归零后，剩余泄漏**逐条归入** D7 的 4 类（① F-3 端口对象+容器结构 / ② F-14 `EventQueue`·`TickEvent` / ③ F-17 VC 队列残留 `Packet*` / ④ F-18 测试侧裸 `new PortPair`）⇒ **不得出现第 5 类**。
 - **V23-9**（机检面）：全仓**无**任何 `~Foo()` 体内出现 `getPortManager()` 或端口指针解引用 ⇒ 覆盖 ASan 抓不到的路径。
 
-**实施顺序建议**：**C1 先于 C2** —— C1 是 **CI 绿门的前置**（CI 的 Debug+ASan 腿今天为红，见 §四），且改动面局限在 `include/core/port_manager.hh` 一个文件。
+**实施顺序建议**：**C1 先于 C2** —— C1 是 **CI 绿门的前置**（CI 的 Debug+ASan 腿今天为红，红因 = 泄漏；见 §五 取证），且改动面局限在 `include/core/port_manager.hh` 一个文件。
 
 **须同步的文档**：`include/core/AGENTS.md`（登记 `ADR-X.23` + `port_manager.hh` 的新契约面）。
 
@@ -89,7 +89,8 @@
 | `[tlm_unit]`（CI 同款过滤，**无** `ASAN_OPTIONS`） | **rc=1**（LSan 泄漏红）· 1808 B / 8 处 |
 | `[tlm_unit][poc]` | rc=0 · 0 泄漏 |
 | `[simmodule]` | rc=23 · **62560 B / 1260 处 / 23 块**（19 块 = `add*Port`；4 块 = `EventQueue` 不 delete `TickEvent`） |
-| CI | `.github/workflows/ci.yml:21` matrix `use-asan:[OFF,ON]`（**未**设 `ASAN_OPTIONS`）+ `test/CMakeLists.txt:1161` 已注册 `tlm_unit_kernel` = `cpptlm_tests "[tlm_unit]"` ⇒ **该腿今天为红** |
+| CI | `.github/workflows/ci.yml:21` matrix `use-asan:[OFF,ON]`（**未**设 `ASAN_OPTIONS`）+ `test/CMakeLists.txt:1161` 已注册 `tlm_unit_kernel` = `cpptlm_tests "[tlm_unit]"` ⇒ **该腿今天为红**（红因 = 泄漏） |
+| ⚠️ 全量 ASan 另发现 **1 个 `heap-buffer-overflow`**（**既存 · 测试侧** · 与端口所有权无关）：`test_vram_controller_tlm.cc:167` ← `VramControllerTLM::tick()` ← `MemoryTLM::tick()` 的 `std::memcpy(&val, backing_view_ + addr, …)` 读**未注入**的 backing（`include/tlm/memory_tlm.hh:319`）⇒ **ctest 未注册任何 vram 测试**（`grep -n vram test/CMakeLists.txt` 为空）⇒ **不进 CI** ⇒ 不影响「CI ASan 腿绿」。⚠️ 它**进 V23-4 的基线集合**（判据 = 不新增 ASan 错误），且**不**进泄漏判据（全量命中错误即 abort、LSan 不产出 ⇒ 泄漏判据须在过滤集上取） |
 | 已登记的既存债务（**不在**两 change 范围） | F-12（`unregisterInstance` 会 `delete`，但**无任何生产调用点** ⇒ latent）· F-19（Step 6 通用路径建 pair 无 `isBound()` 守卫 ⇒ 孤儿 pair 仍被环检测读；属主只释放一次 ⇒ 无 double-free）· F-17（VC 队列残留 `Packet*`）· F-18（测试侧裸 `new PortPair`） |
 
 ---

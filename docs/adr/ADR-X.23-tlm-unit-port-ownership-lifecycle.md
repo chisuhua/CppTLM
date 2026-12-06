@@ -43,6 +43,7 @@
 | F-17 | 端口内部的 VC 缓冲是 `std::queue<Packet*>` ⇒ 端口析构只毁**队列结构**、**不释放**元素 ⇒ VC 内残留 `Packet*` 属**第三类根因**（与 F-3 无关） | `include/core/virtual_channel.hh:14,57` |
 | F-18 | 测试侧存在**裸 `new PortPair`**（其余测试用 `make_unique`）⇒ 测试自身泄漏，非生产根因 | `test/test_stats_accuracy.cc:25` |
 | F-19 | Step 6 通用路径建 pair **无** `isBound()` 守卫（仅 TlmUnit Packet 路径 `:1728-1733` 与 Step 7c 有）⇒ 同一端口可被**两个** pair 绑定、第二次 `bind()` 静默覆盖 ⇒ 第一个 pair 成「孤儿」但仍在 `port_pairs_`、仍被环检测读 ⇒ 属主只释放一次（**无** double-free） | `src/core/module_factory.cc:993-1004` vs `:1728-1733` |
+| F-20 | **全量** Catch2（Debug+ASan）实测 **1 个 `heap-buffer-overflow`**：`std::memcpy(&val, backing_view_ + addr, ...)` 读**未注入**的 backing ⇒ 栈 = `test_vram_controller_tlm.cc:167` ← `VramControllerTLM::tick()` ← `MemoryTLM::tick()` ⇒ **测试侧缺陷**（未注入 backing 即 tick），与端口所有权**无关**；⚠️ **ctest 未注册任何 vram 测试**（`grep -n vram test/CMakeLists.txt` 为空 ⇒ 该 overflow **不进 CI**）⇒ **CI 的 ASan 腿只**因泄漏红 | `include/tlm/memory_tlm.hh:319`；`include/tlm/vram_controller_tlm.hh:205`；`test/test_vram_controller_tlm.cc:150,167` |
 
 ### 问题
 
@@ -85,8 +86,10 @@
 | ② F-14 | `EventQueue` 不 delete `TickEvent`（`include/core/event_queue.hh` + `include/core/sim_object.hh:112`）⇒ **无界**泄漏（每 tick 一个） | 独立 backlog **`cpptlm-eventqueue-tickevent-ownership`**（具名） |
 | ③ F-17 | VC 队列内残留 `Packet*`（`include/core/virtual_channel.hh:14,57`）⇒ 端口析构只毁结构不释放元素 | 独立 backlog（**具名待 planner 立项**） |
 | ④ F-18 | 测试侧裸 `new PortPair`（`test/test_stats_accuracy.cc:25`） | 测试自身（独立修） |
+| ⑤ F-20 | **ASan 错误类**（非泄漏）：测试侧 `heap-buffer-overflow`（未注入 backing 即 tick，`include/tlm/memory_tlm.hh:319`） | 测试自身（独立修）；**不进 CI**（ctest 未注册 vram 测试） |
 
 ⛔ **类②③ 不纳入本 ADR**：根因与修法无耦合（事件面与端口面不相交）；纳入会把 `event_queue.hh`（被 `sim_object.hh` / `sim_core.hh` 全量 include）拉进改动面 ⇒ 与 D8「局部可逆」冲突；且类② 的判据（**全量** 0 泄漏 + 事件语义不变）与本 ADR 的判据**不同层** ⇒ 塞进来会让 V23-1/V23-6 的可达性依赖它。
+⚠️ **类⑤ 是 ASan「错误」而非「泄漏」** ⇒ 判据形态不同：全量 ASan 一旦命中错误即 abort，**LSan 不产出泄漏报告**（实测：全量跑时泄漏块 = 0，因 overflow 先命中）⇒ ⇒ **泄漏判据（V23-1/V23-6）必须在「不含类⑤ 的过滤集」上取**（分组过滤），而「0 UAF / 不新增 ASan 错误」用**全量**（V23-4）。这是判据的**可达成性约束**，⛔ 不得写成「全量同时 0 错误且 0 泄漏」。
 
 **D8 — 范围与冻结。**
 ⛔ 不改 `ADR-X.21` D1~D8 / `ADR-X.22` D1~D8 正文；⛔ 不改 `get{Up,Down}streamPorts()` 签名；⛔ 不修 `ModuleGroup::unregisterInstance`（F-12，latent）；⛔ 不修 `EventQueue`（F-14，独立 backlog）；⛔ 不动 `ADR-X.22` B-1（D5）。
@@ -141,12 +144,12 @@ D1~D3 为**局部可逆**（改动集中在 `include/core/port_manager.hh` 一�
 
 ## Verification（可勾选验收判据）
 
-- [ ] **V23-1**（D1/D2/D7）：`add*Port` 创建的**端口对象 + 其容器结构**在属主 `PortManager` 析构后**已释放**（ASan：F-3 作用域泄漏 = 0）。⚠️ **范围界定**：VC 队列内**残留的 `Packet*`**（F-17）属类③，**不**在本判据内（端口析构不释放队列元素是既有语义）。
+- [ ] **V23-1**（D1/D2/D7）：`add*Port` 创建的**端口对象 + 其容器结构**在属主 `PortManager` 析构后**已释放**（ASan：F-3 作用域泄漏 = 0）。⚠️ **范围界定**：VC 队列内**残留的 `Packet*`**（F-17）属类③，**不**在本判据内（端口析构不释放队列元素是既有语义）。⚠️ **取法**：须在**不含 D7 类⑤**（F-20 的 overflow）的过滤集上取 —— 全量跑命中该错误即 abort、LSan 不产出泄漏报告；建议 `[tlm_unit]` + `[tlm_unit][packet-plane]` + `[simmodule]` 三组（当前分别为 1808 B/8 处 → 应为 0、同上、19 块 → 应为 0）。
 - [ ] **V23-2**（D2）：视图与属主**同长同序**（`getUpstreamPort(id)` / `getDownstreamPort(id)` 的 `id` 语义不变；断言两 vector 等长且逐位相等）；且属主元素类型为**基类** `SlavePort` / `MasterPort`（F-16）⇒ 同一 `PortManager` 可持有**不同 `Owner`** 的端口并正确析构。
 - [ ] **V23-3**（D1/D5）：`mirrorExisting*` 注册的端口**不被** `PortManager` 释放（外部拥有语义不变；其外部属主存活期间 ASan 不报泄漏）。
-- [ ] **V23-4**（D4）：**全量 ctest（Debug + ASan，`detect_leaks=1`）0 UAF** —— ASan **错误**报告（`heap-use-after-free` / `heap-buffer-overflow` 等）中**不得**出现任何条目；⚠️ **LSan 泄漏报告允许存在**，但须**仅含已登记根因**（D7 的类②③④，见 V23-6）⇒ **不**以「整体 0 泄漏」作判。覆盖说明：归属改动命中**全部** `add*Port` 消费面（工厂 6 个调用点 `src/core/module_factory.cc:790/792/811/815/931/987` + 9 份 exposed 配置 + 相关测试组 `[chstream]` / `[phase6]` / `[crossbar]` / `[valid_ready]` / `[valid_only]` / `[stats_accuracy]` / `[response_path]` / `[virtual_channel]` / `test_connection_resolution` / `test_config_inheritance`）⇒ 4 组标签经验覆盖**不足**，故取全量 ctest。
+- [ ] **V23-4**（D4/D7）：**ASan 错误集合 ⊆ 基线集合，且其中不含 `heap-use-after-free` / `double-free`** —— 命令 = 全量 `cpptlm_tests`（Debug + ASan，`detect_leaks=1`）；「基线」= **本 change 实施前**同一命令的 ASan 错误清单（当前基线 = **1 条**：F-20 的测试侧 `heap-buffer-overflow`，见 D7 类⑤）⇒ 判据 = **不新增**任何 ASan 错误**且** UAF/double-free 归零。⚠️ **不以「全量 0 泄漏」作判**（全量命中错误即 abort，LSan 不产出；泄漏判据见 V23-1/V23-6 的过滤集口径）。覆盖说明：归属改动命中**全部** `add*Port` 消费面（工厂 6 个调用点 `src/core/module_factory.cc:790/792/811/815/931/987` + 9 份 exposed 配置 + 相关测试组 `[chstream]` / `[phase6]` / `[crossbar]` / `[valid_ready]` / `[valid_only]` / `[stats_accuracy]` / `[response_path]` / `[virtual_channel]` / `test_connection_resolution` / `test_config_inheritance`）⇒ 4 组标签经验覆盖**不足**，故取全量。
 - [ ] **V23-5**（D2/D8）：`get{Up,Down}streamPorts()` 签名**零变更**；`include/utils/topology_dumper.hh` **零 diff**；6 个 `add*Port` 调用点**零 diff**；5 份具名配置（`cache_chstream_test` / `cpu_tlm_test` / `crossbar_test` / `mesh_2x2_tlm` / `apu_soc_v1`）rc=0。
-- [ ] **V23-6**（D7）：F-3 作用域泄漏归零后，剩余泄漏**逐条归入** D7 的类②③④（`EventQueue`/`TickEvent` · VC 残留 `Packet*` · 测试侧裸 `new PortPair`）⇒ 判据按**根因**分类；**不得**出现第 5 类（未登记根因）⇒ 该条即「分域穷举」的可机判形式。
+- [ ] **V23-6**（D7）：F-3 作用域泄漏归零后，**剩余泄漏逐条归入** D7 的泄漏类②③④（`EventQueue`/`TickEvent` · VC 残留 `Packet*` · 测试侧裸 `new PortPair`）⇒ 判据按**根因**分类；**不得**出现第 5 类（未登记泄漏根因）⇒ 该条即「分域穷举」的可机判形式（特征帧：`event_queue.hh` / `virtual_channel.hh` / `test_stats_accuracy.cc`）。⚠️ 类⑤（F-20）是 **ASan 错误**而非泄漏，不入本判据（见 V23-4 的基线集合口径）。
 - [ ] **V23-7**（D3）：`static_assert(!std::is_copy_constructible_v<PortManager> && !std::is_move_constructible_v<PortManager>)` 成立。
 - [ ] **V23-8**（D6/D4）：`port_manager.hh` 的「非拥有型注册表」注释已改写为「仅就 mirror 面成立」，且**五条**不变量（属主唯一 / 视图与属主同长同序 / 端口寿命 = 属主模块寿命 / 模块析构后禁解引用其端口的 `PortPair` 与对端 `SimplePort*` / **`getInternal{Input,Output}Port()` 返回指针的寿命 = 内层模块寿命，不得缓存越过**）写入该文件。
 - [ ] **V23-9**（D4 ⭐ 机检面）：**可 grep** 的静态判据 —— 全仓**无**任何 `~Foo()` 体内出现 `getPortManager()` 或端口指针解引用（`getUpstreamPort` / `getDownstreamPort` / `getUpstreamPorts` / `getDownstreamPorts` 的返回值被解引用）⇒ ASan 只抓「跑到的路径」，本条覆盖**未跑到**的路径（判定可脚本化，纳入 change 的契约闸）。
