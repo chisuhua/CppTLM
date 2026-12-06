@@ -1,6 +1,17 @@
 # Session Handoff: TlmUnit core-consolidation — M2→M3→M1（修订 v2，经 metis+oracle+critic）
 
-> **本文件即下一轮会话的开场提示词（v2）**。v1 经 metis + oracle + critic 三审，**均 REJECT**（对象=计划可执行性/契约一致性；M1~M3 代码方向不被否）⇒ 本 v2 据三审修订。三审报告要点见 §2。
+> ## ✅ **本批已交付（2026-12-06）—— 本文件不再是「下一轮执行计划」，而是实施记录**
+>
+> - **change 已归档**：`cpptlm-tlm-unit-core-consolidation` ⇒ `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/`；delta 已合并为新 main spec `openspec/specs/tlm-unit-port-consolidation/spec.md`（`openspec list` ⇒ **0 active**）。
+> - **实施 commit**：`447b03e5`（M2）· `5981c97a`（M3）· `3f2c2ed8`（M1）· `b00b90fd`（收口 T7.1~T7.5 + 双 ADR SU）· `387074de`（验收报告）· `437e9d42`（critic 第4轮处置）· `b6c331d0`（归档）。
+> - **审查**：critic **第 4 轮**（归档前增量复审，用户批准预算）= **APPROVE_WITH_CONDITIONS · mergeable:yes · 0 BLOCKER**；verifier = **PASS · 0 失败** ⇒ `.rddf/reviews/cpptlm-tlm-unit-core-consolidation-verify.md`。
+> - **实测**：全量 **2633 cases / 886859 assertions rc=0**；`[tlm_unit][poc]` 22/179 · `[tlm_unit]` 92/972 · `[poc_ledger]` 6/118 · `[tlm_unit][packet-plane]` 25/72 · `[simmodule]` 44/184 全绿；5 份具名配置 rc=0；`--list-types` 逐行一致。
+> - **拍数实测**：形态 A 单笔 `sent_at=2` → `recv_at=4`（组合投递基线 `recv_at=3` ⇒ **+1 拍**；在途窗口 1→2 拍）；看门狗阈值 6 **保持不变** ⇒ `poc_s16` 预算 `tick(8)`→`tick(9)`。
+> - **不在本批**（后续独立 change）：M4（边界单入口 / `ingress` / codec **类型优先**修 + `ADR-X.18` D2 顺序句 SU）· M5（`payload_type` 强制）· M6（小债）。
+> - **遗留 advisory**（见验收报告 §五）：F-1 = 工厂装配期环检测**不区分方向** ⇒ 双向单元对会被判 2-环（归属 D2/D7 json-assembly change）；F-2 = `ADR-X.21` 2026-12-04 SU 要求的「PoC 人工确认无环」已在验收报告补记。
+> - ⚠️ **下文 §0 的「开场白」与 §5/§6 的实施指引已过期** —— 保留仅为追溯；**以本状态块为准**。
+
+> **本文件原为下一轮会话的开场提示词（v2）**。v1 经 metis + oracle + critic 三审，**均 REJECT**（对象=计划可执行性/契约一致性；M1~M3 代码方向不被否）⇒ 本 v2 据三审修订。三审报告要点见 §2。
 > 生成：2026-12-05 ｜ 上会话交付见 §1。
 
 ## 0 · 贴给下个会话的开场白（可直接复制）
