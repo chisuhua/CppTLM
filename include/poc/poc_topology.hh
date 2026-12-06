@@ -37,12 +37,27 @@ namespace poc {
  * ⚠️ **与 gem5 的有意分歧**：gem5 `Port::bind` **允许**覆盖并静默解绑旧对端
  *    （`src/sim/port.test.cc:107-127` 的 `OverwriteConnection` 正是断言这个行为）
  *    ⇒ 我们把二次绑定判为**错误** ⇒ ⛔ 实施者不得拿 gem5 当「可以覆盖」的依据。
+ *
+ * ⚠️ **所有权（2026-12-06 ASan 修）**：`PortPair` 是**连接登记对象**（2 个指针），
+ *    **不拥有**端口 ⇒ 必须在端口之后销毁 ⇒ 由调用方通过 `owner` 持有
+ *    （照抄框架侧惯例：`module_factory.hh:47` 的
+ *    `std::vector<std::unique_ptr<PortPair>> port_pairs_`）。
+ *    ⛔ 此前用 `new PortPair(...)` 且**从不 delete** ⇒ 每条绑定泄漏 16 字节
+ *    （ASan 实测：整个 `[tlm_unit][poc]` 标签组 336 处 / 5376 字节）。
+ *    ⇒ `owner` **必填**（⛔ 无默认值）⇒ 编译期保证每条绑定都有归属。
  */
-inline void bind_pair_once(SimplePort* a, SimplePort* b, const std::string& what) {
+inline PortPair* bind_pair_once(SimplePort* a, SimplePort* b, const std::string& what,
+                                std::vector<std::unique_ptr<PortPair>>* owner) {
+    if (!owner) {
+        throw std::runtime_error("bind_pair_once 缺少 PortPair 归属（owner 必填）：" + what);
+    }
     if (a->isBound() || b->isBound()) {
         throw std::runtime_error("端口二次绑定（PoC 本地守卫）：" + what);
     }
-    new PortPair(a, b);
+    auto pp = std::make_unique<PortPair>(a, b);
+    PortPair* raw = pp.get();
+    owner->push_back(std::move(pp));
+    return raw;
 }
 
 /**
@@ -89,8 +104,12 @@ public:
 
 private:
     EventQueue* eq_ = nullptr;
-    // ⚠️ 成员声明顺序 ⇒ 析构顺序相反：`bare_` 先于 `bare_parent_` 声明
-    //    ⇒ 父壳先析构、子壳后析构（父的 children_ 不会悬垂）。
+    // ⚠️ **成员声明顺序 ⇒ 析构顺序相反**：`pairs_` **最先声明** ⇒ **最后析构**
+    //    ⇒ `PortPair`（连接登记对象）**晚于**它所绑定的端口销毁 ⇒ 端口的
+    //    `pair` 裸指针在其存活期内始终有效（框架侧同惯例：
+    //    `module_factory.hh:47` 的 `port_pairs_` 亦先于实例表声明）。
+    std::vector<std::unique_ptr<PortPair>> pairs_;
+    // ⚠️ `bare_` 先于 `bare_parent_` 声明 ⇒ 父壳先析构、子壳后析构（父的 children_ 不会悬垂）。
     std::vector<std::unique_ptr<PocBareUnit>> bare_;
     std::unique_ptr<PocBareUnit> bare_parent_;
     std::unique_ptr<PocTrafficGenUnit> traffic_gen_;

@@ -129,7 +129,15 @@ protected:
 
         auto it_spec = inflight_.find(block.handle);
         if (it_spec != inflight_.end()) {
-            const PocReqSpec& spec = it_spec->second;
+            // ⚠️ **值拷贝**（2026-12-06 · ASan 修）：原为 `const PocReqSpec& spec =
+            //    it_spec->second;` ⇒ 紧接的 `inflight_.erase(it_spec)` **释放该 map 节点**
+            //    ⇒ 随后的 `spec.addr` / `spec.value` 读的是**已释放内存**
+            //    （ASan 实测：heap-use-after-free @ `poc_units.hh`，栈见
+            //    `drain_target → dispatch_external → on_external_response_packet`）。
+            //    ⇒ 读值前先**拷贝**（`PocReqSpec` 仅 24 字节 ⇒ 拷贝成本可忽略）。
+            //    ⚠️ 该缺陷**先于** M1~M3 存在（`poc_units.hh` 自 `1095710a` 起未改）
+            //    ⇒ 与「组合投递 → 注册投递」的时序变更**无关**。
+            const PocReqSpec spec = it_spec->second;
             inflight_.erase(it_spec);
             if (cmd == CMD_WRITE) {
                 reference_[spec.addr] = spec.value;   // 写事务 ⇒ 更新参考表

@@ -101,10 +101,14 @@ public:
             unit_name + ".shell.resp_in", eq, &shell_resp_in_);
 
         // ── 4 个 PortPair（真实绑定）──
-        new PortPair(leaf_req_out_, shell_req_in_port_);    // 叶 → 壳（请求）
-        new PortPair(leaf_resp_out_, shell_resp_in_port_);  // 叶 → 壳（响应）
-        new PortPair(shell_req_out_port_, leaf_req_in_);    // 壳 → 叶（请求）
-        new PortPair(shell_resp_out_port_, leaf_resp_in_);  // 壳 → 叶（响应）
+        // ⚠️ **所有权（2026-12-06 ASan 修）**：`PortPair` 是连接登记对象（2 指针），
+        //    **不拥有**端口 ⇒ 必须**晚于**端口销毁 ⇒ 由本类持有
+        //    （`~ChStreamLink` 的函数体先删端口，随后成员 `pairs_` 才析构 ⇒ 顺序正确）。
+        //    ⛔ 此前用 `new PortPair(...)` 且从不 delete ⇒ 每条绑定泄漏 16 字节。
+        pairs_.push_back(std::make_unique<PortPair>(leaf_req_out_, shell_req_in_port_));    // 叶 → 壳（请求）
+        pairs_.push_back(std::make_unique<PortPair>(leaf_resp_out_, shell_resp_in_port_));  // 叶 → 壳（响应）
+        pairs_.push_back(std::make_unique<PortPair>(shell_req_out_port_, leaf_req_in_));    // 壳 → 叶（请求）
+        pairs_.push_back(std::make_unique<PortPair>(shell_resp_out_port_, leaf_resp_in_));  // 壳 → 叶（响应）
     }
 
     ~ChStreamLink() {
@@ -145,6 +149,9 @@ public:
 private:
     EventQueue* eq_;
     cpptlm::StreamAdapterBase* leaf_adapter_;
+    /// `PortPair` 连接登记对象的归属（⛔ 不得 `new` 后丢弃 —— 泄漏 16 字节/条；
+    ///    声明在端口**之前** ⇒ 析构在端口**之后** ⇒ 端口的 `pair` 裸指针始终有效）
+    std::vector<std::unique_ptr<PortPair>> pairs_;
     cpptlm::ChStreamInitiatorPort* leaf_req_out_ = nullptr;
     cpptlm::ChStreamInitiatorPort* leaf_resp_out_ = nullptr;
     poc::ObservingTargetPort* leaf_req_in_ = nullptr;

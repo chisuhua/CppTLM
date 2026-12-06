@@ -625,10 +625,12 @@ TEST_CASE("P-4.5/AC-POC-04/V17-22: 二次 PortPair 绑定 ⇒ 当场抛（PoC �
     topo.build_form_a();
 
     // 已绑定的端口再次 `bind_pair_once` ⇒ 当场抛（含具名端口串 + 单元名）
+    // ⚠️ `owner` 必填（PortPair 归属；⛔ `new` 后丢弃 ⇒ 泄漏 16 字节/条）
+    std::vector<std::unique_ptr<PortPair>> pairs;
     bool threw = false;
     try {
         poc::bind_pair_once(topo.passthrough()->ext_req_out(), topo.memory()->ext_req_in(),
-                            "M.req_out ⇄ C.req_in");
+                            "M.req_out ⇄ C.req_in", &pairs);
     } catch (const std::exception& e) {
         threw = true;
         const std::string msg = e.what();

@@ -23,20 +23,20 @@ void PocTopology::build_form_a(bool bind_mid_link) {
     memory_->attach_memory_leaf();
 
     bind_pair_once(traffic_gen_->ext_req_out(), passthrough_->ext_req_in(),
-                   "A.req_out ⇄ M.req_in");
+                   "A.req_out ⇄ M.req_in", &pairs_);
     if (bind_mid_link) {
         bind_pair_once(passthrough_->ext_req_out(), memory_->ext_req_in(),
-                       "M.req_out ⇄ C.req_in");
+                       "M.req_out ⇄ C.req_in", &pairs_);
     }
     bind_pair_once(memory_->ext_resp_out(), passthrough_->ext_resp_in(),
-                   "C.resp_out ⇄ M.resp_in");
+                   "C.resp_out ⇄ M.resp_in", &pairs_);
     bind_pair_once(passthrough_->ext_resp_out(), traffic_gen_->ext_resp_in(),
-                   "M.resp_out ⇄ A.resp_in");
+                   "M.resp_out ⇄ A.resp_in", &pairs_);
 }
 
 void PocTopology::repair_mid_link() {
     bind_pair_once(passthrough_->ext_req_out(), memory_->ext_req_in(),
-                   "M.req_out ⇄ C.req_in（修复）");
+                   "M.req_out ⇄ C.req_in（修复）", &pairs_);
 }
 
 void PocTopology::build_isolated_pair(bool bind) {
@@ -51,9 +51,9 @@ void PocTopology::build_isolated_pair(bool bind) {
 
 void PocTopology::repair_isolated_pair() {
     bind_pair_once(traffic_gen_->ext_req_out(), memory_->ext_req_in(),
-                   "A.req_out ⇄ C.req_in（隔离对）");
+                   "A.req_out ⇄ C.req_in（隔离对）", &pairs_);
     bind_pair_once(memory_->ext_resp_out(), traffic_gen_->ext_resp_in(),
-                   "C.resp_out ⇄ A.resp_in（隔离对）");
+                   "C.resp_out ⇄ A.resp_in（隔离对）", &pairs_);
 }
 
 void PocTopology::build_form_b() {
@@ -65,13 +65,13 @@ void PocTopology::build_form_b() {
     memory_->attach_memory_leaf();
 
     bind_pair_once(traffic_gen_->ext_req_out(), packet_unit_->ext_req_in(),
-                   "A.req_out ⇄ M.req_in");
+                   "A.req_out ⇄ M.req_in", &pairs_);
     bind_pair_once(packet_unit_->ext_req_out(), memory_->ext_req_in(),
-                   "M.req_out ⇄ C.req_in");
+                   "M.req_out ⇄ C.req_in", &pairs_);
     bind_pair_once(memory_->ext_resp_out(), packet_unit_->ext_resp_in(),
-                   "C.resp_out ⇄ M.resp_in");
+                   "C.resp_out ⇄ M.resp_in", &pairs_);
     bind_pair_once(packet_unit_->ext_resp_out(), traffic_gen_->ext_resp_in(),
-                   "M.resp_out ⇄ A.resp_in");
+                   "M.resp_out ⇄ A.resp_in", &pairs_);
 }
 
 void PocTopology::build_multi_inbound() {
@@ -83,7 +83,7 @@ void PocTopology::build_multi_inbound() {
     traffic_gen2_->attach_traffic_gen_leaf();
     passthrough_->enable_second_req_in();
     bind_pair_once(traffic_gen2_->ext_req_out(), passthrough_->ext_req_in2(),
-                   "A2.req_out ⇄ M.req_in2（汇聚）");
+                   "A2.req_out ⇄ M.req_in2（汇聚）", &pairs_);
 }
 
 void PocTopology::build_form_c() {
