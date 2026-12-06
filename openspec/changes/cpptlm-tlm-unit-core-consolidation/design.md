@@ -104,6 +104,6 @@
 
 **owner / unit_name（oracle 裁定 1 附）**：core 端口构造必须传 `owner=this`（环检测 `getOwner()!=nullptr` 需要，否则 JSON 装配静默漏检环）；`unit_name` 构造期冻结 ⇒ 嵌套丢父链（列为待裁决项）。
 
-**POR-04 契约矛盾（critic BLOCKER-2，详见 handoff §6）**：codec `decode_external_*` payload-first（`tlm_unit_codec.hh:119-122,149-151`）+ credit 包天然无 payload（`packet.hh:245`）⇒ 「非事务类型包」措辞不可达，与 `ADR-X.18:55-56`（payload-first 顺序）↔ V-18 自相矛盾。**修法=类型优先**，归 **M4/M5 或独立小修**，不在 M1；`ADR-X.18` D2 顺序句须 architect SU 更正。delta 的 POR-04 已改为类型优先的可达形式。
+**POR-04 契约矛盾（critic BLOCKER-2，详见 handoff §6）**：codec `decode_external_*` payload-first（`tlm_unit_codec.hh:119-122,149-151`）+ credit 包天然无 payload（`packet.hh:245`）⇒ 「非事务类型包」措辞不可达，与 `ADR-X.18:55-56`（payload-first 顺序）↔ V-18 自相矛盾。**修法=类型优先**，归 **M4 独立 change**（不在 M1）；`ADR-X.18` D2 顺序句须 architect SU 更正。⚠️ **本 change 的 delta 无 POR-04**（已收敛为仅 `tlm-unit-port-ownership-single-source`）。
 
 

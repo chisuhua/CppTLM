@@ -68,7 +68,7 @@
 
 | 判据 | 证据 |
 |---|---|
-| 标签组全绿 | `[tlm_unit][poc]` 22/179 · `[poc_ledger]` 6/118 · `[tlm_unit][packet-plane]` 25/72 · `[tlm_unit]` 92/969 · `[simmodule]` 44/184 —— 均 rc=0 |
+| 标签组全绿 | `[tlm_unit][poc]` 22/179 · `[poc_ledger]` 6/118 · `[tlm_unit][packet-plane]` 25/72 · `[tlm_unit]` 92/972 · `[simmodule]` 44/184 —— 均 rc=0 |
 | 全量回归 | `./build/bin/cpptlm_tests -r compact` ⇒ **2633 cases / 886859 assertions，rc=0**（首次全量跑有 1 条红，系 `test_cep_tilelink_adapter.cc:760` 的「工作区 == HEAD」冻结面守卫命中**本报告提交前**未提交的 ADR SU 改动 ⇒ 提交 `b00b90fd` 后复跑 `[cep]` 14345/659 绿） |
 | 5 份具名配置 rc=0 | `cache_chstream_test`(100) / `cpu_tlm_test`(200) / `crossbar_test`(100) / `mesh_2x2_tlm`(200) / `apu_soc_v1`(100) ⇒ 全部 rc=0 |
 | `--list-types` 与改动前快照逐行一致 | `diff list-types.before list-types.after` ⇒ **无差异**（64 行；poc 类不进注册表 ⇒ 预期） |

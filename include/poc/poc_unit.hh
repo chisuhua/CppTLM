@@ -347,8 +347,9 @@ protected:
         tlm_unit::encode_external_request(*pkt, block, unitName());
         pkt->cmd = cmd;
         // ⚠️ **所有权契约（M1 · A1 的镜像）**：core `TlmUnitPacketPortInitiator::send`
-        //    **恒消费**传入的包 —— 成功 / 校验失败 / 投递失败 **三路径一致**
-        //    （原包由 core 释放，投递副本由对端释放）⇒ 此处 ⛔ **不得**再 release
+        //    **恒消费**传入的包 —— 成功 / 校验失败 / 投递失败【含未投递】**全部路径**
+        //    （原包恒由 core 释放；投递副本在成功路径由对端释放、在失败路径由 core 释放）
+        //    ⇒ 此处 ⛔ **不得**再 release
         //    （否则又变成「send 已消费 + 调用方再释放」的双释放）。
         try {
             port->send(pkt);

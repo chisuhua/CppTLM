@@ -110,8 +110,8 @@
 ## 9 · 已落的契约修订（本 v2 同批提交）
 
 见 `openspec/changes/cpptlm-tlm-unit-core-consolidation/`：
-- `design.md §6`：已修 Target API / ShellOutletPort / 3-commit 顺序 / 回滚表 / POR-04 类型优先 / drain 位置 / owner=this。
-- `tasks.md`：已重排 **M2→M3→M1** + 补判据迁移/预算重设/teardown/测试写集/双 SU/delta MODIFIED。
+- `design.md §6`：已修 Target API / ShellOutletPort / 3-commit 顺序 / 回滚表 / drain 位置 / owner=this；**POR-04 类型优先已归 M4 独立 change**（§9:113 的旧表述已被取代 —— 本 change delta 无 POR-04）。
+- `tasks.md`：已重排 **M2→M3→M1** + 补判据迁移/预算重设/teardown/测试写集/双 SU/delta 收敛（**仅 1 条 ownership ADDED**）。
 - `specs/tlm-unit-port-consolidation/spec.md`：POR-01 两路径（recv 校验抛 ⇒ 发送方释放 / drain 处理抛 ⇒ guard 释放）；POR-02 限定「外部 Packet 平面」（壳↔叶 ChStream 端口豁免）。**本 change 无 `tlm-unit-packet-plane ## MODIFIED`**（M1~M3 不碰校验 locus）。
 
 ## 10 · 命令
