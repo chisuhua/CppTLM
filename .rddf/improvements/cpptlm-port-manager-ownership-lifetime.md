@@ -11,7 +11,7 @@ type: feature
   - ADR-X.22
 来源: 决策源 `docs/adr/ADR-X.23-tlm-unit-port-ownership-lifetime.md`（Proposed · oracle 2 轮（REJECT→APPROVE）+ critic 1 轮（APPROVE_WITH_CONDITIONS · mergeable yes · 0 BLOCKER）· 审稿报告 `.rddf/reviews/ADR-X.23.md`）
 生成时间: 2026-12-07
-状态: "🟡 待批准（2026-12-07 planner 起草 · metis 1 轮覆盖 2 份 · 设计待用户批准）"
+状态: "✅ **已完成并归档**（2026-12-07 归档） · 原记录：🟡 待批准（2026-12-07 planner 起草 · metis 1 轮覆盖 2 份 · 设计待用户批准）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
