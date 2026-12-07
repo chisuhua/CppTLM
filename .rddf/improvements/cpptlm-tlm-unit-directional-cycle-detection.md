@@ -89,7 +89,7 @@ roadmap_ref:
 - [ ] **AC-11（契约落地）**：`<change>/specs/tlm-unit-packet-plane/spec.md` 存在 + 含 `## MODIFIED` + `tlm-unit-assembly-cycle-detection` requirement + `PPR-13` 的 WHEN 收窄为「**同方向** `A→B→A`」+ **新增正例场景**「合法双向单元对 ⇒ 装配成功」+ requirement 正文含「边两端必为 `TlmUnitPacketPort*` ⇒ 否则硬错误」+「模块级平面归属复用 `classify_endpoint`」+「端口级类型判定为**新增**能力」；且 `openspec validate <change> --strict` 通过。
 - [ ] **AC-12（覆盖矩阵）**：合成边表覆盖 **空图 / 单点 / 自环 / 2-环 / 3-环 / 多连通分量 / 同一节点跨两个方向子图 / 两子图各含一环**（= AC-1）⇒ 另须覆盖「**自环**（`u.p_out→u.p_in`）在两个方向子图上都是自环 ⇒ 仍被拒」。
 - [ ] **AC-13（口径固化）**：构造「运行时被应答单元截断的环」（`A→B→C→D→A`，A 为应答方）⇒ **仍被拒**且 stderr 含环路径 ⇒ 把「健全但不精确」从隐藏缺陷变成**显式期望**（⛔ 不得按「精确判环」审本 AC）。
-- [ ] **AC-14（盲区登记）**：文档 / AC 中明写两条盲区 —— ① 同层**代码级**转发成环不在图内 ⇒ **不检出**（已接受范围外）；② `getOwner()==nullptr` 的 pair 被静默丢弃 ⇒ 其方向属性从不被校验（`src/core/module_factory.cc:1950`）⇒ 二者**显式登记**、⛔ 不得留白。
+- [ ] **AC-14（盲区登记）**：文档 / AC 中明写**三**条盲区 —— ① 同层**代码级**转发成环不在图内 ⇒ **不检出**（已接受范围外）；② `getOwner()==nullptr` 的 pair 被静默丢弃 ⇒ 其方向属性从不被校验（`src/core/module_factory.cc:1950`）；③ **同一端口被两个 pair 绑定**时（Step 6 通用路径无 `isBound()` 守卫，`ADR-X.23` F-19）⇒ 该端口的单个方向属性对应**多条边**，「每 pair 只进一个子图」的边分类规则**未定义**取哪条 ⇒ 本 change 只保证 TlmUnit Packet 路径（`src/core/module_factory.cc:1728-1733` 有守卫）；非该路径的多 pair 情形**显式登记为未定义**、⛔ 不得静默按某一条处理 ⇒ 三者**显式登记**、⛔ 不得留白。
 - [ ] **AC-15（负向机检）**：方向属性的取值点**不得**依赖 `getName()` 后缀（`req_*`/`resp_*` 四后缀）或 `dynamic_cast<MasterPort*>` 角色 ⇒ 负向机检可 grep（`ADR-X.18` 选项 C 已否决命名承载）。
 
 ## Capabilities
@@ -120,8 +120,8 @@ roadmap_ref:
 
 **跨角色待办（architect 面，本 change 不代办）**：
 
-1. `ADR-X.22` 2026-12-07 SU 的方向属性语义措辞须修正 —— 去掉「其**唯一** `PortPair`」这一错误依赖（该前提仅在 Step 7c 成立，正例所走的 Step 6 L1 路径无 `isBound()` 守卫）⇒ 改为「**本端口发起的**流量是请求还是响应」。
-2. `ADR-X.22` / `ADR-X.21` 元数据的 **`关联 change` 指针**须由 `backlog: cpptlm-tlm-unit-assembly-cycle-direction` 同步改为 **`cpptlm-tlm-unit-directional-cycle-detection`**（本轮改名裁决）。
+1. `ADR-X.22` 2026-12-07 SU 的方向属性语义措辞须修正 —— 去掉「其**唯一** `PortPair`」这一错误依赖（该前提仅在 Step 7c 成立，正例所走的 Step 6 L1 路径无 `isBound()` 守卫）⇒ 改为「**本端口发起的**流量是请求还是响应」。⚠️ **未完成（2026-12-07）**：属决策内容修订 ⇒ 需 architect 走 oracle；且须同步本 change 的 AC-14 盲区③（一端口多 pair 时方向属性取哪条未定义）。
+2. ~~`ADR-X.22` / `ADR-X.21` 元数据的 `关联 change` 指针改名~~ ✅ **已处置 —— 不需要改元数据**：ADR-X.22 元数据 `backlog: cpptlm-tlm-unit-json-assembly` 与 ADR-X.21 元数据 `backlog: cpptlm-tlm-unit-subtopology` **均指向存在的 improvement**，不应改；C2 的载体名已由 architect 在 ADR-X.22 SU **追加最终裁定**（2026-12-07）定为 `cpptlm-tlm-unit-directional-cycle-detection`。
 
 **风险**：
 

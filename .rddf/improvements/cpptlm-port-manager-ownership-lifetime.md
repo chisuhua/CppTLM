@@ -63,7 +63,7 @@ roadmap_ref:
 
 1. **F-3 作用域封闭**：视图 vector **仅**由 `add{Up,Down}streamPort` 写入（两者为 `private`，`:154-155`）⇒ 属主集合与该集合**恒等**；⛔ 本 change **不新增**任何写 vector 的公开入口。
 2. **归属实现 = 双 vector**：新增 `std::vector<std::unique_ptr<SlavePort>>` / `<MasterPort>` 作**属主**，既有 `vector<T*>` 保留为**只读视图**；⚠️ 属主元素类型**必须**是**基类**（`add*Port` 是模板方法 ⇒ `UpstreamPort<Owner>` 实例在类作用域不可用；`SimplePort` 有虚析构 ⇒ 类型擦除删除安全）；`get{Up,Down}streamPorts()` / `get{Up,Down}streamPort(id)` 签名**一字不改** ⇒ `include/utils/topology_dumper.hh` 与 6 个调用点**零 diff**。
-3. **不变量（6 条，写入 `port_manager.hh`）**：① 属主唯一；② 视图与属主**同长同序**（只约束 vector）；③ 端口寿命 = 属主 `SimObject` 的 `port_manager` 成员寿命（晚于 `~SimModule` 体、早于 `~SimObject` 体；嵌套模块端口随 `internal_factory` 先死）；④ 模块析构后**禁**解引用其端口的 `PortPair` / 对端 `SimplePort*`；⑤ `getInternal{Input,Output}Port()` 返回指针的寿命 = 内层模块寿命 ⇒ **不得缓存越过**；⑥ **label map 是第三结构** —— 它同时容纳自建端口与 mirror 端口 ⇒ 基数**不等于** vector 基数；同标签重复时 `getXxxPort(label)` 与 `getXxxPort(id)` 返回**不同对象**（F-13 既有语义，**保持不变**）。
+3. **不变量（6 条，写入 `port_manager.hh`）**：① 属主唯一；② 视图与属主**同长同序**（只约束 vector）；③ 端口寿命 = 属主 `SimObject` 的 `port_manager` 成员寿命（**晚于** `~SimModule` 体**与** `~SimObject` 体，在 `SimObject` 成员析构阶段释放；嵌套模块端口随 `internal_factory`（`SimModule` 成员）先死）—— **仅就 `add*Port` 创建的自建端口**；`mirrorExisting*` 端口仍由外部拥有（D1/D5）；④ 模块析构后**禁**解引用其端口的 `PortPair` / 对端 `SimplePort*`；⑤ `getInternal{Input,Output}Port()` 返回指针的寿命 = 内层模块寿命 ⇒ **不得缓存越过**；⑥ **label map（`upstream_map` / `downstream_map`）是查找索引、不参与所有权**，与两个视图 vector **无等长保证**（可相等亦可不等：标签为空不入 map、mirror 只入 map 不入 vector）⇒ ⛔ 不得以 map 基数与 vector 基数相等/不等作断言；⛔ 不得遍历 map 作为释放清单。可判定关系：对每个 label 非空的自建端口 `p`，若其后无同标签注册，则 `getXxxPort(p 的标签) == p`（由注册方记录 label→port 对）；同标签重复时 map 保留**最后注册者**、被覆盖者仍存活于 vector（F-13 语义不变）；mirror 标签可能指向**不在 vector 中**的端口 ⇒ 不得对其做 id 反查。⚠️ 本条是 `PortManager` 类级事实，⛔ 不改变 `ADR-X.22` D1 对 `TlmUnit` 的 `add*Port` 禁令与 `ADR-X.21` D7 的 mirror 纪律。
 4. **`= delete` 拷贝与移动** ⇒ 「属主唯一」从隐式事实升为编译期事实。
 5. **注释改写（`ADR-X.23` D6）**：`port_manager.hh:196-200` 的「`PortManager` 是非拥有型注册表（无析构函数, 已存在的事实）」在加属主后成为**假陈述** ⇒ 改为「**非拥有型仅就 mirror 面成立**；自建端口由本类持有」。
 6. **明确不治理「非拥有面的属主分散」**：被 mirror 的端口分别由 `ModuleFactory::ch_initiator_ports_`、单元子类、测试各自拥有 ⇒ 本 change **不**统一所有端口的属主。
@@ -74,7 +74,7 @@ roadmap_ref:
 - [ ] **AC-1 = V23-1（作用域）**：`add*Port` 创建的**端口对象 + 其容器结构**在属主 `PortManager` 析构后**已释放**；⚠️ VC 队列内**残留的 `Packet*`**（F-17）**不**在本判据内（端口析构不释放队列元素是既有语义）；⚠️ 取证须在**不含 F-20** 的过滤集上（`[tlm_unit]` + `[tlm_unit][packet-plane]` + `[simmodule]`）—— 全量跑命中 F-20 即 abort、LSan 不产出。
 - [ ] **AC-2 = V23-2（精确化，⭐）**：视图与属主**逐位地址相等**（`view[i] == owner[i].get()`）**且** `getUpstreamPort(id) == owner[id].get()`（同一指针，非同一逻辑项）⇒ 锁死 `id` 语义；且属主元素类型为**基类** ⇒ 同一 `PortManager` 可持有**不同 `Owner`** 的端口并正确析构。
 - [ ] **AC-3 = V23-3（⭐ 决定性）**：mirror 端口由**外部 `unique_ptr`** 持有 ⇒ 析构 `PortManager` 后**外部属主仍可解引用**该端口（⛔ 不得 UAF / double-free）⇒ 区分「D1/D5 自持」与「选项 D 全删」两种实现。
-- [ ] **AC-4 = V23-4（分组主判据）**：对 `add*Port` 消费面测试组**逐组**跑（Debug + ASan，`detect_leaks=1`）⇒ 每组 **ASan 错误 = 0**（含 `heap-use-after-free` / `double-free`）；**辅判据**：全量 `cpptlm_tests` 的**首个** ASan 错误**仍为 F-20**（同一文件同一行）—— ⚠️ 因全量命中错误即 abort ⇒ 「错误**集合**」在单次运行上只有首个错误可比 ⇒ ⛔ 不得写成「集合 ⊆ 基线」。（**口径以 `ADR-X.23` 终稿为准；`ADR-X.23` 的辅判据措辞待 architect 同步修正**）
+- [ ] **AC-4 = V23-4（分组主判据 + 全量辅判据）**：对 `add*Port` 消费面测试组**逐组**跑（Debug + ASan，`detect_leaks=1`；实际标签 `[chstream]` / `[phase6]` / `[crossbar]` / `[valid][ready]` / `[valid][only]` / `[stats][accuracy]` / `[response][path]` / `[virtual][channel]`）⇒ 每组 **ASan 错误 = 0**（含 `heap-use-after-free` / `double-free`）；**辅判据**：全量 `cpptlm_tests "~[vram_ctrl]"` ⇒ **ASan 错误 = 0**（排除 F-20 宿主用例，避免 abort 掩盖）；⚠️ **ctest 非等价**（其注册集不含上述任何消费组，且无 `catch_discover_tests`）⇒ ⛔ 不得以 ctest 绿替代；⚠️ 若 F-20 已独立修复 ⇒ 全量无 ASan 错误即通过。
 - [ ] **AC-5 = V23-6（分域穷举）**：**取证面与 AC-1 同一过滤集**；F-3 作用域归零后，**剩余泄漏逐条归入** D7 泄漏类②③④（`event_queue.hh` / `virtual_channel.hh` / `test_stats_accuracy.cc` 特征帧）⇒ 「第 5 类」= **本 change 实施后新增的**未登记泄漏根因；既有未登记根因出现时须**当场登记**后重跑（不算违例）。
 - [ ] **AC-6 = V23-5（零回归）**：`get{Up,Down}streamPorts()` 签名**零变更**；`include/utils/topology_dumper.hh` **零 diff**；6 个 `add*Port` 调用点**零 diff**；5 份具名配置（`cache_chstream_test` / `cpu_tlm_test` / `crossbar_test` / `mesh_2x2_tlm` / `apu_soc_v1`）rc=0 **且 stderr 与基线逐字相同**。
 - [ ] **AC-7 = V23-7（编译期）**：`static_assert(!std::is_copy_constructible_v<PortManager> && !std::is_move_constructible_v<PortManager>)` 成立。
@@ -115,12 +115,14 @@ roadmap_ref:
 
 **跨角色待办（architect 面，本 change 不代办）**：
 
-1. `ADR-X.23` **V23-4 辅判据措辞**须修正：现写「ASan 错误**集合** ⊆ 基线集合」⇒ 全量命中 F-20 即 abort ⇒ 单次运行只有**首个**错误可比 ⇒ 应改为「首个 ASan 错误仍为 F-20（同一文件同一行）」或降级为分组判据。
-2. `ADR-X.23` **V23-8 不变量**须由 5 条扩为 **6 条**（新增「label map 是第三结构」）。
-3. `ADR-X.23` **V23-8 第 3 条**（端口寿命）须**精确化**为「端口寿命 = 属主 `SimObject` 的 `port_manager` 成员寿命 ⇒ 晚于 `~SimModule` 体、早于 `~SimObject` 体；嵌套模块端口随 `internal_factory` 先死」。
-4. `ADR-X.23` 元数据的 **`关联 change` 指针**须由 `backlog: cpptlm-legacy-port-ownership-hardening` 同步改为 **`cpptlm-port-manager-ownership-lifetime`**（本轮改名裁决）。
-5. 交接材料 `.rddf/reviews/tlm-unit-assembly-hardening-handoff-to-planner.md` 的 V23-4 措辞（「全量 ctest（Debug + ASan）0 UAF」）与 `ADR-X.23` 终稿**不等价**（更旧）⇒ 须统一为 ADR 终稿口径。
-6. **三个既存缺陷的 backlog 须具名**（deferral 登记要求「推迟必须紧跟登记目标」；当前**仅** F-14 已具名 `cpptlm-eventqueue-tickevent-ownership`）⇒ 建议名：F-17 `cpptlm-vc-buffer-packet-ownership`、F-18 `cpptlm-test-portpair-raw-new-cleanup`、F-20 `cpptlm-vram-test-backing-injection`（F-20 **不进 CI**：ctest 未注册任何 vram 测试）。
+> ✅ **1~5 已于 2026-12-07 完成**（ADR-X.23 经 2 轮 oracle 闭合，含「ctest 非等价」与覆盖清单标签校正；ADR-X.22 SU 追加载体名裁定；交接材料改名）。
+
+1. ~~`ADR-X.23` **V23-4 辅判据措辞**须修正~~ ✅ 已完成：改为「全量 `cpptlm_tests "~[vram_ctrl]"` ⇒ ASan 错误 = 0」+「ctest **非等价**」（`~[vram_ctrl]` 排除 F-20 宿主，避免 abort 掩盖；「首个错误仍为 F-20」写法已被否决 —— 它只覆盖 F-20 之前的新错误）。
+2. ~~`ADR-X.23` **V23-8 不变量** 5 条 → 6 条~~ ✅ 已完成。
+3. ~~`ADR-X.23` **V23-8 第 3 条**（端口寿命）精确化~~ ✅ 已完成（含「**仅就 `add*Port` 自建端口**」限定；`mirrorExisting*` 仍外部拥有）。
+4. ~~`ADR-X.23` 元数据 **`关联 change` 指针**改名~~ ✅ 已完成 → `backlog: cpptlm-port-manager-ownership-lifetime`。
+5. ~~交接材料 V23-4 措辞统一 + C1/C2 改名~~ ✅ 已完成（`.rddf/reviews/tlm-unit-assembly-hardening-handoff-to-planner.md`）。
+6. **三个既存缺陷的 backlog 须具名**（deferral 登记要求「推迟必须紧跟登记目标」；当前**仅** F-14 已具名 `cpptlm-eventqueue-tickevent-ownership`）⇒ 建议名：F-17 `cpptlm-vc-buffer-packet-ownership`、F-18 `cpptlm-test-portpair-raw-new-cleanup`、F-20 `cpptlm-vram-test-backing-injection`（F-20 **不进 CI**：ctest 未注册任何 vram 测试）⇒ 由 planner 在 `improvement-suggestions.md` 登记（仅登记名字，暂不建文件）。
 
 **风险**：
 
