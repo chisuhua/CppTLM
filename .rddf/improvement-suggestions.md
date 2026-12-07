@@ -120,6 +120,7 @@
 > **审查轨迹**：ADR 层已完成 oracle + critic（⛔ 不在 improvement 层重复）；improvement 层的 metis 1 轮覆盖两份，逐份清单见各自「## metis 结论」段（**user 已裁决 2 项**：① C1 的 CI 绿门按**窄声明**（`tlm_unit_kernel` 条目转绿 + 全量泄漏普查工件），⛔ 不承诺「全量 0 泄漏」② 两份**改名**，去掉与 `ADR-X.19` 撞名且与事实相反的 `legacy`）。
 > **范围纪律**：`port-manager-ownership-lifetime` ⛔ 不含 F-14（`EventQueue`/`TickEvent`，已具名 backlog）/ F-17（VC 残留 `Packet*`）/ F-18（测试侧裸 `new PortPair`）/ F-20（测试侧 `heap-buffer-overflow`，不进 CI）/ F-12 / F-19；`directional-cycle-detection` ⛔ 不含跨层环检测 / `on_assembled()` 代码级转发 / JSON 连接字段 / 精确判环，⛔ **不得**挂 `cpptlm-tlm-unit-json-assembly`（其范围纪律显式排除 Packet 平面本体与 per-layer 环检测，而前置 `subtopology` 已归档 ⇒ 该义务当前无活载体）。
 > **已具名 backlog（2026-12-07 · 仅登记名字，暂不建独立 improvement 文件）**：`cpptlm-eventqueue-tickevent-ownership`（F-14 `EventQueue` 不 delete `TickEvent`）· `cpptlm-vc-buffer-packet-ownership`（F-17 VC 队列残留 `Packet*`）· `cpptlm-test-portpair-raw-new-cleanup`（F-18 测试侧裸 `new PortPair`）· `cpptlm-vram-test-backing-injection`（F-20 测试侧 `heap-buffer-overflow`，不进 CI）。
+> **待立项（2026-12-07 · `ADR-X.22` B-9 派生）**：`cpptlm-step6-portpair-double-bind-guard`（B-9 · Step 6 通用路径加**两端** `isBound()` 守卫；⚠️ 前置 = 改写 `configs/wildcard_patterns.json` 的 1 src ↔ 2 dst 拓扑并保留 `group:` 形态；⚠️ 若 `json-assembly` 草稿 D3b 先落地 ⇒ B-9 关闭、不另立）；**Step 7b ChStream 二次绑定**（`src/core/module_factory.cc:1568/:1580` 无守卫 + 单端口 `idx=0`（`:1545-1549`））为**独立同型缺口**，同批登记、不并入 B-9。
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
