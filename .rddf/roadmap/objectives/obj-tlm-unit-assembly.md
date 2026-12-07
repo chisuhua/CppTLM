@@ -1,0 +1,288 @@
+---
+id: objective-tlm-unit-assembly
+status: active
+created: 2026-12-07
+last_revised: 2026-12-07
+review_by: 2027-03-07
+owner: rdd-planner
+priority: P0
+manual_deps: []
+theme: TlmUnit 装配面硬化 + 外部 Packet 平面落地（CI ASan 窄口径绿门）
+kind: objective
+phase_refs:
+  - phase-1
+---
+
+# objective-tlm-unit-assembly: TlmUnit 装配面硬化实施路径
+
+> **写入权**: rdd-planner（唯一写入方；per ADR-0028 / ADR-0054 D5）。⚠️ 唯一例外见 §12「双写者先例」。
+> **schema**: `_lib/schemas/objective_schema.json` v1（六段骨架 `## 1./2./3./9./10./11.`）；本文件另用 `## 4./5./12.` 承载实施路径 / 状态表 / 更新协议，**不在 schema 必需集内**。
+> **定位**: **实施路径与状态跟踪真源** —— 跟踪 TlmUnit 族从「契约层」到「装配面落地」的 change 序列、状态与架构 / 计划变更。
+> **不替代**: 决策真源 = `docs/adr/ADR-X.{18,19,20,21,22,23}`；技术真源 = `docs/architecture/{15,16,17}-tlm-unit-*.md`；提案真源 = `.rddf/improvements/*.md`；ADR 索引 = `docs/adr/ADR-X-SUMMARY.md`。
+> **计数纪律**: 用例数 / 断言数 / 判据勾选数一律以**下列取数命令**为准；本文件出现的数字是**快照**（附日期），⛔ 不作为常量引用。
+
+---
+
+## 1. 驱动诊断（Why now）
+
+1. **索引与真源失真（部分修复）**：`ADR-X-SUMMARY` + `ADR-X.18/21/22` 已由 architect 修订（commit `02f37a3a`，oracle 2 轮 + critic 2 轮 PASS）。**未修残留（2 处，归 architect）**：
+   - `docs/architecture/16-tlm-unit-subtopology-system-design.md:198` 仍写「doc17 的 **PoC 尚未实施** —— `src/poc/`、`include/poc/`、`test/test_tlm_unit_poc_*` 均不存在」；
+   - 同文件 `:225` 仍写「**本文全部为设计目标**；D2~D6 落地前任何「已实施」措辞均不成立」。
+   - 与实况矛盾：`include/poc/` + `src/poc/` + `test/test_tlm_unit_poc_{topology,verification}.cc` **均存在**，`docs/architecture/17-tlm-unit-poc-verification.md:5` 已写「✅ 已实施（2026-12-05）」；doc16 `:5` 的状态行已由 architect 在本次修订中改宽，但 `:198/:225` 未同步 ⇒ **doc16 内部自相矛盾**。
+   - **归属**：`docs/architecture/**` 属 architect 写集 ⇒ 本 objective 只登记，⛔ 不由 planner 改。
+2. **CI 的 `Debug+ASan` 腿当前为红**，失败条目 = ctest `tlm_unit_kernel`（=`[tlm_unit]` 标签，`test/CMakeLists.txt:1161`），实测 1808 B / 8 处，**全部属 F-3（`PortManager` 自建端口）作用域** ⇒ 归 C1。
+   - ⚠️ **用户 2026-12-07 裁决为窄口径**（见 `cpptlm-port-manager-ownership-lifetime.md:60/:101` + metis N3）：CI 绿门 = `tlm_unit_kernel` 条目转绿 + **全量泄漏普查表**（AC-17），⛔ **不承诺全量 0 泄漏**；F-14 / F-17 / F-18 等其余泄漏按 D7 分域登记。
+3. **main spec ↔ 实现漂移**：`openspec/specs/tlm-unit-packet-plane/spec.md:24` 的 `tlm-unit-packet-port` 要求「边界 `send`/`recv` SHALL 校验 `TxnBlock` 与 `payload_type`」，实现为零（`include/core/tlm_unit_packet_port.hh` 无 payload_type API）⇒ 下游按 spec 规划会基于错误前提。**闭环载体 = core-consolidation 移出的 M4 + M5**（见 §5.2）。
+4. **解阻但未立项**：`json-assembly` 的前置（subtopology 归档 + `TlmUnitPacketPort` 已在 `include/core/`）已满足、正文 `🔴 阻塞声明` 已改为「前置已满足」；但缺立项载体与串行约束登记 ⇒ 并行实施会撞 `classify_endpoint` / Step 6。
+5. **`openspec/changes/` 当前 0 active**（4 个 change 全部归档）⇒ 无在跑 change，正是立项窗口。
+
+---
+
+## 2. 目标愿景 + 完成判据
+
+让 TlmUnit 从「P1 契约层已实施」推进到「外部 Packet 平面 + 装配面落地 + CI 窄口径绿门可持续」，消除「架构文档说未实施 / 实测已归档」的失真，并为 CEP / dGPU 上层装配提供稳定的 TlmUnit 底座。
+
+**DoD（`- [ ]` 复选框；每条给判定者 / 判定证据 / 时点）**：
+
+- [ ] **DoD-1a（C1 级 · 判定者 = C1 的 verifier）**：C1 归档 ∧ ctest 条目 `tlm_unit_kernel` 在 Debug+ASan 下转绿 ∧ AC-17 全量泄漏普查表交付（逐条目 `{entry, rc, LSan 块数, 根因分类}`，**显式列出仍红条目**）。
+      证据 = 普查表 + `ctest --test-dir <asan-build> -R '^tlm_unit_kernel$'`。⛔ 不得拿整条 ASan 腿判红（窄口径）。
+- [ ] **DoD-1b（objective 级 · 判定者 = planner，时点 = DoD-6 完成后）**：`ctest --test-dir <asan-build>` 的**全部已注册条目** ASan 错误 = 0（泄漏按 AC-17 普查表分域：F-3 类归零，D7 类②③④ 逐条登记并显式接受）。
+      ⚠️ 本条依赖 F-14 / F-17 / F-18 的处置 ⇒ **允许在 DoD-6 完成前保持未满足**，且不受 C1 的 verifier 判定。
+- [ ] **DoD-2（判定者 = C2 的 verifier）**：C2 归档 ⇒ 方向子图判定机制落地 ∧ V22-19b + `tlm-unit-packet-plane` 的 delta spec MODIFIED 合并进 main specs。
+- [ ] **DoD-3（判定者 = planner）**：B-9 归档 **或** B-9 被 D3b（binder tag）覆盖而关闭 —— ⛔ 二者不等价，只有「D3b 先落地」才关闭 B-9（见 §4 约束 4）。关闭动作 = §11 追加 `scope-change` 行。
+- [ ] **DoD-4（判定者 = json-assembly 的 verifier）**：json-assembly 归档 ⇒ ADR-X.22 的 D1（`param_admission` 部分）/D2/D3b/D4/D5/D6/B-3/B-7 落地。
+- [ ] **DoD-5（外部条件 · owner = architect · 判定者 = architect）**：X.18 的 5 条 pending（V-1/V-2/V-3/V-4/V-12）+ X.21 的 V-3f 回填 ∧ **M4+M5（`payload_type` 校验）落地** ∧ architect 判定转 Accepted。
+      触发 = C2 归档后由 planner 在 §11 追加 `adr-amendment` 行并发起 review 请求。若 architect 判定不转 ⇒ 本条转 §11 `deferral-rationale`，**不阻塞**其余 DoD 收口。
+- [ ] **DoD-6（判定者 = planner · 时点 = DoD-1b 前）**：遗留债务（F-14 / F-17 / F-18 / F-20 / Step 7b 同型缺口 / M6 小债）**全部归档或显式接受**。
+      「显式接受」= §11 追加 `deferral-rationale` 行，最小字段 `{项, 接受理由, 被否掉的替代方案, 接受人（user / architect）, 到期复核点}` ⇒ 缺任一字段不算接受。
+
+> **G4（收口）**：DoD-1a / 2 / 3 / 4 / 5 / 6 全部满足，且 DoD-1b 满足或被 `deferral-rationale` 显式接受 ⇒ 本 objective 转 `completed`。
+
+---
+
+## 3. 架构依据
+
+### 3.1 ADR 决策状态（2026-12-07 核实）
+
+| ADR | 状态 | 实施进度 | 进度取数 |
+|---|---|---|---|
+| `ADR-X.18` | 🟢 Proposed | V 判据 15/20（V-1/V-2/V-3/V-4/V-12 pending；V-9 的嵌套壳 handle 子句未取证） | `grep -c '^- \[x\]' docs/adr/ADR-X.18-*.md` |
+| `ADR-X.19` | 🟢 Proposed | 未实施 | — |
+| `ADR-X.20` | ✅ Accepted | P1 已实施（kernel 归档）；P2+ 未立项 | — |
+| `ADR-X.21` | 🟢 Proposed | 10/11（V-3f 待补）；D2 `payload_type` 未强制 | `grep -c '^- \[x\]' docs/adr/ADR-X.21-*.md` |
+| `ADR-X.22` | 🟢 Proposed | D7 per-layer 归 subtopology；方向维度归 C2；D1 部分 / D2 / D3b / D4 / D5 / D6 / B-3 / B-7 归 json-assembly | — |
+| `ADR-X.23` | 🟢 Proposed | 未实施（C1 待批准） | — |
+
+**状态取数命令**（§3.1 的「状态」列唯一真源）：
+
+```bash
+grep -E 'ADR-X\.(18|19|20|21|22|23)-' docs/adr/README.md | sed -E 's/.*\| ([^|]*状态[^|]*) \|.*/\1/'
+# 或直接：python3 scripts/docs/gen_adr_index.py --check   （rc=0 表示索引与 ADR 同源）
+```
+
+### 3.2 技术真源指针
+
+- 目标形态：`docs/architecture/15-tlm-unit-architecture.md`
+- 子拓扑设计（🟡 部分实施，v0.3；⚠️ `:198/:225` 有未同步残留，见 §1.1）：`docs/architecture/16-tlm-unit-subtopology-system-design.md`
+- PoC 验证方案（✅ 已实施 2026-12-05）：`docs/architecture/17-tlm-unit-poc-verification.md`
+- 实施笔记：`docs/pcie/driver-visible-minimal-soc.md`（D-AXI 侧，同类装配纪律）
+
+---
+
+## 4. 实施路径（串行 / 并行约束）
+
+```
+C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
+ │
+ ├─> C2  cpptlm-tlm-unit-directional-cycle-detection
+ │        （P1 · 方向子图判定 + V22-19b + spec MODIFIED）
+ │
+ ├─> B-9 step6-portpair-double-bind-guard
+ │        （P1 · Step 6 两端 isBound 守卫；与 C1 文件面不交，可并行）
+ │
+ ├─> json-assembly（P1 · ADR-X.22 D1 部分/D2/D3b/D4/D5/D6/B-3/B-7）
+ │
+ ├─> M4+M5 payload_type 校验（P1 · core-consolidation 移出；DoD-5 依赖）
+ │
+ ├─> legacy-cleanup（P1 · ADR-X.19）
+ │
+ └─> M6 小债 / Step 7b 同型 / F-14 / F-17 / F-18 / F-20（P2）
+```
+
+> ⚠️ 图中的 **P1 / P2 是串行层**（依赖层级），**不是** §5 表的「优先级」列，也不是 `ADR-X.23` 的 P0/P1 **判据强度** —— 三者语义不同，⛔ 不要互推。
+
+**硬约束（不得违反）**：
+
+1. **C2 与 json-assembly 串行**：同改 `src/core/module_factory.cc` 的 `classify_endpoint` 插点（C2 加方向判定，json-assembly 复用其扩展）⇒ 并行 = rebase 冲突 + 判定口径分裂。顺序 = **C2 先**。
+2. **B-9 与 json-assembly 串行**：同改 Step 6 通用路径（`src/core/module_factory.cc:993-1004`）。
+3. **B-9 先行 ⇒ 不关闭 D3b**：B-9 只是 Step 6 两端 `isBound()` 守卫（`ADR-X.22:295`），**不具备 D3b 要求的「绑定来源可判定」**（`ADR-X.22:92-94` 明禁「用 `isBound()` 单布尔承载禁令①」）⇒ json-assembly 的 binder tag 仍**必须**实施。
+4. **去重单向**：D3b（binder tag + 二次绑定断言）**先**落地 ⇒ B-9 视为被覆盖而关闭；反向不成立。
+5. **C2 的 AC-14 盲区③退役是条件式**：B-9 或 D3b 落地 ⇒ 退役。⚠️ **载体** = §11 追加 `adr-amendment` 行 + 在 B-9 / json-assembly 的 `design.md` 写修正说明（⛔ 不改已归档的 C2 文本 —— 归档语义不可改）。
+6. **依赖方向**：`json-assembly` 依赖 C2（C2 的方向机制是其 D7 环检测的前置）；C2 自身**不依赖** json-assembly（其 AC-3 走 `TlmUnitProbe` 工厂路径）⇒ **C2 先、json-assembly 后**。
+7. **legacy-cleanup 与 C1 共享文档面**：两侧都要改 `include/core/AGENTS.md`（C1 受影响面 + legacy 的注册宏说明）与 `docs/adr/ADR-X-SUMMARY.md`（各自 SU）⇒ 无论谁先，**文档改动必须后到者 rebase**。
+
+**热点文件面占用表**（约束 1/2 的可验证形态；状态随 change 推进更新）：
+
+| 热点 | 位置 | 当前/预期占用者 |
+|---|---|---|
+| `classify_endpoint` | `src/core/module_factory.cc`（方向判定插点） | C2（先）→ json-assembly（后，复用） |
+| Step 6 通用路径 | `src/core/module_factory.cc:993-1004`（`PortPair` 双绑定） | B-9 或 json-assembly 的 D3b（二选一，**同在 → 串行**） |
+| Step 7b ChStream | `src/core/module_factory.cc:1545-1549`（单端口 `idx=0`）/ `:1568-1569`（请求）/ `:1580-1581`（响应） | 无 change（P2 同型缺口） |
+| `PortManager` 端口所有权 | `include/core/port_manager.hh:154-155/:170/:185` | C1 |
+| `payload_type` 校验 | `include/core/tlm_unit_packet_port.hh` | M4+M5 |
+| `include/core/AGENTS.md` | 注册宏 / 端口说明 | C1 ↔ legacy-cleanup（约束 7） |
+
+---
+
+## 5. 状态跟踪
+
+> **状态词**（本表专用，与各 improvement 的 `状态:` 字段一一对应）：
+> `⏳ 待立项`（无 improvement 文件，仅具名 backlog）/ `🟢 可立项`（前置满足 + 设计已起草，可直接进 rdd-builder P0）/ `🟡 待批准`（设计已起草 + 经 metis，待用户批准）/ `🟢 已起草`（improvement 已落盘，未经用户批）/ `🔵 实施中` / `✅ 已归档` / `⛔ 阻塞` / `❌ 取消`。
+> **每次状态变更必须同时更新**：本表 + 对应 improvement 的 `状态:` 字段 + §11 台账追加一行。
+
+| # | change / 工件 | 优先级 | 状态 | 前置 | 判据来源 | AC 载体 | 证据指针 |
+|---|---|---|---|---|---|---|---|
+| 1 | `cpptlm-port-manager-ownership-lifetime`（C1） | **P0** | 🟡 待批准 | — | `ADR-X.23` V23-1~V23-9 | 有（18 条 AC，AC-17 = 泄漏普查表） | `.rddf/improvements/cpptlm-port-manager-ownership-lifetime.md` |
+| 2 | `cpptlm-tlm-unit-directional-cycle-detection`（C2） | P1 | 🟡 待批准 | — （与 C1 文件面不交，可独立 revert） | `ADR-X.22` SU（V22-19/V22-19b） | 有（15 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-directional-cycle-detection.md` |
+| 3 | `cpptlm-step6-portpair-double-bind-guard`（B-9） | P1 | ⏳ 待立项 | 改写 `configs/wildcard_patterns.json` 的 `shared_l1 → group:mems`（1 src ↔ 2 dst，**保留 `group:` 形态**）+ 同批更新 `test/test_load_new_configs.cc:157-160` / `:208-227` | `ADR-X.22:295`（Step 6 两端 `isBound()` 守卫） | **无**（立项时起草） | `.rddf/improvement-suggestions.md:123` |
+| 4 | `cpptlm-tlm-unit-json-assembly` | P1 | 🟢 可立项（解阻） | C2（串行，同改 `classify_endpoint`）+ B-9（串行，同改 Step 6）或 B-9 被 D3b 覆盖 | `ADR-X.22` V22-1~V22-23 | 有（23 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-json-assembly.md` |
+| 5 | `cpptlm-tlm-module-legacy-cleanup` | P1 | 🟢 已起草 | — （⚠️ 与 C1 共享 `include/core/AGENTS.md` + `ADR-X-SUMMARY.md`，约束 7） | `ADR-X.19` | 有 | `.rddf/improvements/cpptlm-tlm-module-legacy-cleanup.md` |
+| 6 | **M4+M5 payload_type 校验**（合并 change） | P1 | ⏳ 待立项 | — | `ADR-X.21` D2（`payload_type`）+ main spec `tlm-unit-packet-plane:24`（**今天就违反**） | **无**（立项时起草） | `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/proposal.md:7` + `tasks.md:51-63`（T4.1~T4.4 / T5.x） |
+| 7 | Step 7b ChStream 二次绑定 | P2 | ⏳ 待立项 | — | `ADR-X.22:296`（同型缺口，⛔ 不并入 B-9） | **无** | `src/core/module_factory.cc:1545-1549` / `:1568-1569` / `:1580-1581` |
+| 8 | F-14 `cpptlm-eventqueue-tickevent-ownership` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类②（已具名 backlog） | **无** | `.rddf/improvement-suggestions.md:122` |
+| 9 | F-17 `cpptlm-vc-buffer-packet-ownership` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类③ | **无** | 同上 |
+| 10 | F-18 `cpptlm-test-portpair-raw-new-cleanup` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类④（现存唯一处 = `test/test_stats_accuracy.cc:25`；该标签**未**注册进 ctest） | **无** | 同上 |
+| 11 | F-20 `cpptlm-vram-test-backing-injection` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类⑤ | **无** | 同上 |
+| — | `cpptlm-tlm-unit-kernel` | — | ✅ 已归档（2026-12-03） | — | ADR-X.20 · A-1~A-31 31/31 PASS | — | `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel` |
+| — | `cpptlm-tlm-unit-poc` | — | ✅ 已归档（2026-12-05） | — | doc17 §6 · P-0~P-6 | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-poc` |
+| — | `cpptlm-tlm-unit-subtopology` | — | ✅ 已归档（2026-12-05） | — | ADR-X.21 · AC-1~AC-14 PASS（AC-6 附 worktree 环境例外） | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-subtopology` |
+| — | `cpptlm-tlm-unit-core-consolidation` | — | ✅ 已归档（2026-12-06） | — | M1~M3 落地；M4~M6 移出 | — | `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation` |
+
+### 5.1 ADR 转 Accepted 门槛（architect 评估，不由本 objective 决定）
+
+| ADR | 门槛 | owner |
+|---|---|---|
+| `ADR-X.18` | V-1/V-2/V-3/V-4/V-12 回填；V-9 嵌套壳 handle 子句取证 | architect |
+| `ADR-X.21` | V-3f 补混合形态用例 + **M4+M5 落地**（§5 行 6） | architect + M4/M5 change |
+| `ADR-X.22` | json-assembly 归档 ∧ C2 归档 ∧ V22 判据全勾 | architect |
+| `ADR-X.23` | C1 归档 ∧ V23-1~V23-9 全勾 | architect |
+
+### 5.2 已登记但未纳入的义务（core-consolidation 移出项）
+
+> 来源：`openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/proposal.md:7` + `tasks.md:51-63`。⛔ 这些不是「本 objective 范围外」，而是**范围外但 DoD 依赖** —— 缺它们 DoD-5 不可达。
+
+| 项 | 位置 | 说明 |
+|---|---|---|
+| **M4** 边界校验单一入口 + ingress | `src/core/module_factory.cc` / main spec `tlm-unit-packet-plane:24` | 移出为独立 change（需 `tlm-unit-packet-plane ## MODIFIED` + `ADR-X.21` SU）· ⚠️ **DoD-5 依赖**。含 T4.3 codec 类型优先修正 + `ADR-X.18` D2 顺序句 SU（处置 `:55-56` ↔ V-18 矛盾） |
+| **M5** `payload_type` 注册强制 | `include/core/tlm_unit_packet_port.hh` / main spec `:24` | 移出为独立 change · ⚠️ **DoD-5 依赖**。当前实现为零 ⇒ main spec 今天就违反 |
+| **M6** 小债（tick 复用 / narrow 异常 / response fail-loud / 测试探针隔离） | 三处散点 | 移出为独立 change；未登记载体 · 归 DoD-6 的「显式接受」 |
+
+### 5.3 已知缺口 / backlog（无 change 承接，需单独立项）
+
+| 项 | 位置 | 说明 |
+|---|---|---|
+| doc16 `:198` / `:225` 未同步（PoC 已实施） | `docs/architecture/16-*.md` | 归 architect（真源层）；本 objective 只登记 |
+| 跨层环检测 | `ADR-X.22` D7 | 显式范围外 |
+| `on_assembled()` 内代码级转发 | `ADR-X.22` D7 | 范围外；后续 change |
+
+---
+
+## 9. 目标依赖与 Decision Gate
+
+### 9.1 前置 objective 依赖
+
+无前置 objective。`manual_deps: []`。本 objective 属 `phase-1`（通用基础架构治理），与 `objective-cep-platform`（phase-10）无硬依赖，但 C1 的端口所有权修复对 CEP 装配面同源受益。
+
+### 9.2 Go / No-Go Decision Gate
+
+| Gate | 触发点 | 判据 | No-Go 处置 |
+|---|---|---|---|
+| **G1 · C1 立项** | C1 进入 rdd-builder P0 | 18 条 AC 与 `ADR-X.23` V23-1~V23-9 逐条对应；scope 含「成功路径泄漏」机制面；窄口径声明（`:60`）未被改写为全量 0 泄漏 | ① 退回 planner 收窄 scope；② 或由 user 裁决「接受 ASan 红不修」⇒ §11 追加 `deferral-rationale`，DoD-1a/1b 同批转 deferral，objective 不阻塞其余 DoD |
+| **G2 · C2 立项** | C2 进入 rdd-builder P0 | 15 条 AC + V22-19b 覆盖；`classify_endpoint` 未被 C1 之外的 change 占用（§4 热点表） | 待占用解除后重评（C2 与 C1 文件面不交，⛔ 不把「C1 先」写成硬门） |
+| **G3 · json-assembly 立项** | C2 归档后 | `classify_endpoint` 未被 C2 之外的 change 占用；D3b 的 binder tag 方案未被 B-9 替代 | 串行等待或降级范围 |
+| **G4 · 本 objective 收口** | §2 的 G4 条件 | DoD 逐条有归档 change 或 `deferral-rationale` 记录，且每条带判定证据 | 转 `deferred` 并登记 `deferral-rationale` |
+
+---
+
+## 10. next_sprint_candidates
+
+**本 sprint 推荐主动作（唯一）**：
+
+- **C1 立项** —— 理由：唯一能改变 CI 失败条目（`tlm_unit_kernel`）的动作；且其交付物（归属模型 + 普查表）是 DoD-1a 的唯一路径。
+
+**候选（⛔ 不与主动作并进；每个立项前须在 §11 追加 `go-decision` 行，说明它分走的是哪份注意力预算）**：
+
+- **C2 起草**（proposal 可先写，实施须在 C1 归档后；文件面不交）
+- **B-9 起草**（⚠️ 需先改写 `configs/wildcard_patterns.json` + 同批更新既有测试断言，不是零前置）
+- **M4+M5 起草**（DoD-5 的唯一闭环路径；需 delta spec MODIFIED 载体 ⇒ 必须由 builder 角色的 change 承载）
+- **legacy-cleanup 立项**（⚠️ 与 C1 共享 `include/core/AGENTS.md` + `ADR-X-SUMMARY.md` ⇒ 谁先谁后都需后到者 rebase，见约束 7）
+- **json-assembly 立项**（须待 C2 归档）
+
+---
+
+## 11. 跟踪台账（append-only）
+
+> `kind` 取值：`deferral-rationale` / `go-decision` / `sprint-review` / `scope-change` / `adr-amendment`。只追加，不改写旧行。
+
+| Sprint | kind | 内容 | Decision/调整 | 原因 |
+|--------|------|------|---------------|------|
+| sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-kernel` 归档；ADR-X.20 转 Accepted | — | P1 契约层落地 |
+| sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-poc` 归档（P-0~P-6） | — | doc17 判据落地，X.18 回填有证据源 |
+| sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-subtopology` 归档（AC-1~AC-14 PASS） | — | ADR-X.21 D1~D8 + D7b 落地；json-assembly 解阻 |
+| sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-core-consolidation` 归档（M1~M3） | — | 外部 Packet 端口唯一化；M4~M6 移出（登记于 §5.2） |
+| sprint-2026-12 | adr-amendment | ADR-X.21 判据回填 10/11；ADR-X.18 回填至 15/20；SUMMARY/doc16 状态行/X.22 同步 | — | 消除架构文档与归档实况的失真（commit `02f37a3a`） |
+| sprint-2026-12 | go-decision | 推进顺序定为 C1 → C2/B-9 → json-assembly → M4/M5 → legacy | 采纳串行约束（§4 约束 1/2） | `classify_endpoint` / Step 6 同文件冲突 |
+| sprint-2026-12 | go-decision | B-9 先行不关闭 D3b；去重单向（D3b 先行才关闭 B-9） | 否决「B-9 覆盖 D3b」 | `ADR-X.22:92-94` 明禁 `isBound()` 单布尔 |
+| sprint-2026-12 | sprint-review | 本 objective 创建 | — | 需要跟踪实施 / 架构 / 计划变更的真源 |
+| sprint-2026-12 | scope-change | DoD-1 拆为 1a（C1 窄口径）/ 1b（objective 级全量）；新增 §5.2（M4/M5/M6）；§5 新增行 6（M4+M5）；DoD-5 加 owner=architect + 触发；补 §4 约束 7 + 热点占用表 | 按 metis 建议修改 | 原 DoD-1「CI 腿转绿」与用户 2026-12-07 窄口径裁决矛盾；DoD-5 原本无载体 / 无 owner |
+| sprint-2026-12 | deferral-rationale | doc16 `:198` / `:225` 的「PoC 未实施」残留 | 本次不改 | `docs/architecture/**` 属 architect 写集 ⇒ 交 architect 下一轮修 |
+
+---
+
+## 12. 状态更新协议
+
+**谁写**：`rdd-planner`（唯一写入方）。其他角色发现状态不一致 ⇒ 报告并交 planner，⛔ 不手改本文件。
+
+**双写者先例说明**：`improvement-suggestions.md:47` 记载过「builder 补登」的先例（当时 planner 写集不含该文件）。**本文件不适用** —— `.rddf/roadmap/**` 恒在 planner 写集内 ⇒ 无该例外。
+
+**何时写**（任一触发）：
+
+1. 一个 change 的 `openspec/changes/<name>/` 从 active 变为 archived（或反之）
+2. 一个 ADR 的 `## Status` 变化（Proposed → Accepted / Rejected）
+3. 一个 improvement 的 `状态:` 字段变化
+4. 推进顺序 / 依赖约束变化
+5. **某条判据的勾选数变化**（如 X.18 15/20 → 16/20）
+6. **出现新的「已登记未纳入」义务**（如 M4/M5/M6 类移出、新 F-xx backlog）
+7. **verdict 报告出现确认缺陷**（如 `core-consolidation-verify` 的 A-1/A-2 类）
+8. **某行被另一行覆盖而关闭**（B-9 被 D3b 覆盖的情形 ⇒ 记 `scope-change`）
+
+**写什么**（四步，缺一不可）：
+
+1. §5 状态跟踪表 / §5.2 / §5.3 的对应行
+2. §11 台账追加一行（⛔ 不改旧行）
+3. 对应 `.rddf/improvements/<name>.md` 的 `状态:` 字段
+4. 若涉 ADR ⇒ 提示 architect 追加该 ADR 的 `## Status Update`（planner 不写 ADR）
+
+**一致性校验**（每次写后跑；四条各自能判，⛔ 无一条是「恒真」）：
+
+```bash
+# 1) 已立项集合 ↔ 目录（只比「🟢 已立项 / 🔵 实施中」，不比「待立项」）
+ls openspec/changes/ | grep -v archive
+#    期望 = §5 中状态 ∈ {🟢 已立项, 🔵 实施中} 的条目名（当前应为空）
+
+# 2) 已归档集合 ↔ 表（按名字逐条核，⛔ 不用 grep -i tlm —— C1 名不含 tlm）
+for n in cpptlm-tlm-unit-kernel cpptlm-tlm-unit-poc cpptlm-tlm-unit-subtopology cpptlm-tlm-unit-core-consolidation; do
+  ls -d openspec/changes/archive/*-"$n" >/dev/null 2>&1 || echo "MISSING $n"
+done
+
+# 3) 证据指针存在性（防「假精确」；只取反引号内路径，让 ls 展开 glob）
+grep -oE '`[^`]*(\.rddf|openspec|docs)/[^`]*`' .rddf/roadmap/objectives/obj-tlm-unit-assembly.md \
+  | tr -d '`' | sed 's/[:#].*$//' | sort -u | while read p; do
+  ls -d $p >/dev/null 2>&1 || echo "DANGLING $p"
+done
+
+# 4) §3.1 ADR 状态 ↔ ADR 实况
+python3 scripts/docs/gen_adr_index.py --check && grep -E 'ADR-X\.(18|19|20|21|22|23)-' docs/adr/README.md | grep -cE '🟢 Proposed|✅ Accepted'
+```
+
+**到期动作**（`review_by` = 2027-03-07 前）：§11 追加 `sprint-review` 行 + 重跑上述 4 条校验 + 输出「§5 ↔ 磁盘 ↔ 证据指针」差异清单；差异非空 ⇒ 逐条修正后再追加一行记录（⛔ 不得静默改）。

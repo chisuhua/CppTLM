@@ -14,8 +14,7 @@ type: feature
   轮 + critic 1 轮 · 0 BLOCKER）+ 其 2026-12-04 Status Update（装配期环检测义务，由 `ADR-X.18` V-14
   提出）· 上游真源 `ADR-X.20`（已实施归档）
 生成时间: 2026-12-04
-状态: 🟡 待立项（2026-12-04 planner 起草 · 范围 = ADR-X.21 D1~D8 + D7b + SU 环检测 · 待 metis 1 轮
-  · 待 rdd-builder P0 生成 proposal.md）
+状态: "✅ 已归档（2026-12-05 · openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-subtopology；AC-1~AC-14 PASS（AC-6 附 worktree 环境例外），见 .rddf/reviews/cpptlm-tlm-unit-subtopology-verify.md）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

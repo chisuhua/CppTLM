@@ -12,7 +12,7 @@ type: feature
   - ADR-X.17
 来源: 决策源 `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md`（Proposed · oracle 2 轮 + critic 2 轮 · 最终 PASS / mergeable yes / scope_exceeded false）· Parent = `ADR-X.21`（Proposed）
 生成时间: 2026-12-04
-状态: "🔴 阻塞（前置 `cpptlm-tlm-unit-subtopology` 未落地；2026-12-04 planner 起草 · 范围 = ADR-X.22 D1~D8 + B-1~B-7 · 待 metis 1 轮）"
+状态: "🟢 可立项（2026-12-07 解阻：前置 cpptlm-tlm-unit-subtopology 已归档 + TlmUnitPacketPort 已在 include/core/；⚠️ 与 C2 同改 classify_endpoint ⇒ 串行，C2 先；2026-12-04 planner 起草 · 范围 = ADR-X.22 的 D1（param_admission 部分）/D2/D3b/D4/D5/D6/B-3/B-7 + V22 判据 · metis 1 轮 12 条已处置 · ⚠️ D7 per-layer 归 subtopology、方向维度归 C2）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
@@ -24,12 +24,15 @@ roadmap_ref:
 **优先级**: P1 | **来源**: `ADR-X.22`（Proposed，Parent = `ADR-X.21`）
 **阶段**: phase-1（通用基础架构） | **分类**: core-impl | **类型**: feature
 
-> 🔴 **阻塞声明**：本 change 的 V22-1/V22-2/V22-3/V22-12 以 `TlmUnitPacketPort`（`ADR-X.21` 的 D2 change =
-> `cpptlm-tlm-unit-subtopology`）存在为前提 ⇒ **subtopology 归档前不得开工**。理由三条：① 用户 2026-12-04 裁决的顺序；
-> ② 上述 4 条判据在其落地前**不可执行**（判据前提缺失）；③ 两 change 同时重排 `classify_endpoint`，并行开发 = rebase 冲突 + 判定口径分裂。
+> ✅ **前置已满足（2026-12-07 复核）**：本 change 的 V22-1/V22-2/V22-3/V22-12 依赖的 `TlmUnitPacketPort`
+> （`ADR-X.21` 的 D2 change = `cpptlm-tlm-unit-subtopology`）**已随 subtopology 归档（2026-12-05）落地**
+> （`include/core/tlm_unit_packet_port.hh`）⇒ 判据前提齐备。
+> 原三条理由的现状：① 用户 2026-12-04 裁决的顺序 —— **已兑现**；② 上述 4 条判据前提缺失 —— **已解**；
+> ③ 两 change 同时重排 `classify_endpoint` —— **仍有效**（与 C2 并行 = rebase 冲突 + 判定口径分裂）
+> ⇒ 当前约束 = **与 C2 串行（C2 先）**，不再是「不可开工」。
 > 可分离子集（D1 构造期注册 / D2 `on_assembled()` / D5 `set_host` + parent 链 / B-3 / B-7）在技术上可先做，
-> 而 `ADR-X.22` 回滚单元 **U1**（回滚原子性：D4 判定顺序 + D3 的 L1 fallback 同 commit）意味着二者一旦分开落地就会
-> 形成半装配中间态 ⇒ 子集提前做没有净收益。⇒ 本 change 按**整体**排在下游。
+> 但 `ADR-X.22` 回滚单元 **U1**（回滚原子性：D4 判定顺序 + D3 的 L1 fallback 同 commit）要求它们与主体同 commit
+> ⇒ 仍按**整体**实施，不拆批。
 
 > **范围声明（关键）**：本 change = `ADR-X.22` 的 **D1~D8 + B-1~B-7 中归「本 change」的项**，即「`TlmUnit` 壳的 JSON 装配面」。
 > 它**不**包含 Packet 平面契约本身（`TlmUnitPacketPort` / 平面守卫 / 环检测 / 所有权）—— 那是 `cpptlm-tlm-unit-subtopology`。

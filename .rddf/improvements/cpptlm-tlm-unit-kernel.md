@@ -12,7 +12,7 @@ type: feature
   - ADR-X.19
 来源: 决策源 `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（Proposed · oracle 咨询 1 + 评审 1 REJECT→修订→闭合 APPROVE + critic 1 REJECT→修订→复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER）· 取代 BlueModule 计划（`ADR-X.18` 未签发）
 生成时间: 2026-12-02
-状态: "🟡 待立项（2026-12-02 planner 起草 · 范围 = ADR-X.20 Phase 1（PoC）· metis 1 轮 18 条已处置 · 待 rdd-builder P0 生成 proposal.md）"
+状态: "✅ 已归档（2026-12-03 · openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel；A-1~A-31 31/31 PASS，见 .rddf/reviews/cpptlm-tlm-unit-kernel-verify.md）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

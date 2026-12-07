@@ -10,7 +10,7 @@ type: refactor
   - cpptlm-tlm-unit-poc
 来源: 2026-12-05 TlmUnit 全域代码审查（build agent）＋ P0 实测暴露的 PoC 异常路径二次释放
 生成时间: 2026-12-05
-状态: "🟢 已立项（2026-12-05；openspec/changes/cpptlm-tlm-unit-core-consolidation）"
+状态: "✅ 已归档（2026-12-06 · openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation；M1~M3 落地，M4~M6 移出为后续 change；见 .rddf/reviews/cpptlm-tlm-unit-core-consolidation-verify.md）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

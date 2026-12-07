@@ -111,7 +111,7 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cpptlm-tlm-unit-subtopology](improvements/cpptlm-tlm-unit-subtopology.md) | **P0** | `ADR-X.21`（Proposed）+ 其 2026-12-04 SU 环检测义务 · 范围 = D1~D8 + D7b + 层数上限 | 2026-12-04 |
-| [cpptlm-tlm-unit-json-assembly](improvements/cpptlm-tlm-unit-json-assembly.md) | P1 · 🔴 阻塞 | `ADR-X.22`（Proposed，Parent X.21）· 前置 = subtopology | 2026-12-04 |
+| [cpptlm-tlm-unit-json-assembly](improvements/cpptlm-tlm-unit-json-assembly.md) | P1 · 🟢 **可立项**（2026-12-07 解阻：subtopology 已归档） | `ADR-X.22`（Proposed，Parent X.21）· 前置 = subtopology（✅ 已归档）· ⚠️ 与 C2 同改 `classify_endpoint` ⇒ **串行，C2 先** | 2026-12-04 |
 
 ## 2026-12-07 · 装配面硬化批次（2 份）
 
