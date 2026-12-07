@@ -138,3 +138,19 @@ m5out/
 # **session-local 产物**(per `rdd-session-bootstrap` skill §What NOT to do:
 # 「❌ commit `last-bootstrap-prompt.md` (session-local, gitignored)」)⇒ 必须忽略。
 last-bootstrap-prompt.md
+
+# rdd-workflow 运行时产物（本地状态 / 锁 / 日志；不入库）
+#   口径：`.rddf/state/` 下的**已跟踪**文件（role.json / role-claims.json /
+#   ledger.jsonl / .arch-handoff.json / .planner-handoff.json）仍入库；
+#   下列为工具运行时产物，跨机器不携带。
+.rddf/**/*.lock
+.rddf/state/trace/
+.rddf/state/builder/
+.rddf/state/verifier/
+.rddf/state/events.jsonl
+.rddf/state/commit-gate-notices.jsonl
+.rddf/state/iteration.json
+.rddf/state/sessions.json
+.rddf/state/.planner-state.json
+.rddf/state/.planner-feedback.json
+.rddf/state/.planner-*-draft.md
