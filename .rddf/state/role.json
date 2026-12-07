@@ -1,127 +1,127 @@
 {
   "schema_version": "role-v1",
-  "current_role": "builder",
-  "updated_at": "2026-11-22T12:50:06.604Z",
+  "current_role": "planner",
+  "updated_at": "2026-12-07T06:20:57.529Z",
   "updated_by": "user",
-  "session_id": "ses_e011c3d56ffeUJU4VjKzp9B4xJ",
+  "session_id": "ses_db164a05effeOJYX5Mv7JRk5Bf",
   "history": [
     {
       "role": "architect",
-      "at": "2026-11-20T12:26:08.045Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "builder",
-      "at": "2026-11-20T12:48:56.831Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "architect",
-      "at": "2026-11-20T16:58:38.030Z",
+      "at": "2026-12-03T16:05:25.575Z",
       "by": "user",
       "reason": ""
     },
     {
       "role": "planner",
-      "at": "2026-11-21T03:37:19.465Z",
+      "at": "2026-12-04T01:04:23.716Z",
       "by": "user",
       "reason": ""
     },
     {
       "role": "builder",
-      "at": "2026-11-21T03:59:13.443Z",
+      "at": "2026-12-04T02:07:39.183Z",
       "by": "user",
+      "reason": ""
+    },
+    {
+      "role": "architect",
+      "at": "2026-12-04T07:41:22.483Z",
+      "by": "user",
+      "reason": ""
+    },
+    {
+      "role": "planner",
+      "at": "2026-12-04T08:42:42.734Z",
+      "by": "user",
+      "reason": ""
+    },
+    {
+      "role": "builder",
+      "at": "2026-12-04T09:34:32.157Z",
+      "by": "user",
+      "reason": ""
+    },
+    {
+      "role": "planner",
+      "at": "2026-12-05T00:13:50.190Z",
+      "by": "auto",
       "reason": ""
     },
     {
       "role": "verifier",
-      "at": "2026-11-21T04:01:50.876Z",
+      "at": "2026-12-05T00:21:43.557Z",
       "by": "auto",
       "reason": ""
     },
     {
       "role": "builder",
-      "at": "2026-11-21T04:10:35.967Z",
+      "at": "2026-12-05T01:27:18.487Z",
+      "by": "auto",
+      "reason": ""
+    },
+    {
+      "role": "verifier",
+      "at": "2026-12-05T01:27:41.828Z",
+      "by": "auto",
+      "reason": ""
+    },
+    {
+      "role": "builder",
+      "at": "2026-12-05T02:16:33.955Z",
+      "by": "auto",
+      "reason": ""
+    },
+    {
+      "role": "verifier",
+      "at": "2026-12-05T02:36:15.870Z",
+      "by": "auto",
+      "reason": ""
+    },
+    {
+      "role": "builder",
+      "at": "2026-12-05T02:44:25.335Z",
+      "by": "auto",
+      "reason": ""
+    },
+    {
+      "role": "builder",
+      "at": "2026-12-05T02:53:31.859Z",
       "by": "auto",
       "reason": ""
     },
     {
       "role": "architect",
-      "at": "2026-11-21T13:49:07.826Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "builder",
-      "at": "2026-11-21T14:09:35.088Z",
+      "at": "2026-12-06T15:39:04.981Z",
       "by": "user",
       "reason": ""
     },
     {
       "role": "planner",
-      "at": "2026-11-21T16:52:28.313Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "builder",
-      "at": "2026-11-21T17:05:16.988Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "planner",
-      "at": "2026-11-21T17:43:24.189Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "builder",
-      "at": "2026-11-21T17:49:52.588Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "planner",
-      "at": "2026-11-22T11:59:23.976Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "builder",
-      "at": "2026-11-22T12:03:15.742Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "planner",
-      "at": "2026-11-22T12:14:07.140Z",
+      "at": "2026-12-07T01:08:32.955Z",
       "by": "user",
       "reason": ""
     },
     {
       "role": "architect",
-      "at": "2026-11-22T12:23:21.868Z",
-      "by": "user",
-      "reason": ""
-    },
-    {
-      "role": "builder",
-      "at": "2026-11-22T12:41:19.700Z",
+      "at": "2026-12-07T04:02:52.705Z",
       "by": "user",
       "reason": ""
     },
     {
       "role": "planner",
-      "at": "2026-11-22T12:42:00.976Z",
+      "at": "2026-12-07T04:35:26.137Z",
       "by": "user",
       "reason": ""
     },
     {
-      "role": "builder",
-      "at": "2026-11-22T12:50:06.604Z",
+      "role": "architect",
+      "at": "2026-12-07T06:19:20.752Z",
+      "by": "user",
+      "reason": ""
+    },
+    {
+      "role": "planner",
+      "at": "2026-12-07T06:20:57.529Z",
       "by": "user",
       "reason": ""
     }
@@ -163,8 +163,74 @@
       }
     },
     "ses_e011c3d56ffeUJU4VjKzp9B4xJ": {
+      "current_role": "architect",
+      "updated_at": "2026-11-23T03:45:49.820Z"
+    },
+    "ses_df87f55e7ffeFxRZwOs51vTOv0": {
+      "current_role": "architect",
+      "updated_at": "2026-11-24T15:48:15.299Z"
+    },
+    "ses_df1a2ace3ffeT461zmSDEt8mxf": {
       "current_role": "builder",
-      "updated_at": "2026-11-22T12:50:06.604Z"
+      "updated_at": "2026-11-25T15:53:58.332Z"
+    },
+    "ses_deaa9ad31ffeCTENGIV1rEgM4M": {
+      "current_role": "planner",
+      "updated_at": "2026-11-26T11:35:23.822Z"
+    },
+    "ses_de91d918bffe8mQXuS7NO3KqeP": {
+      "current_role": "builder",
+      "updated_at": "2026-11-26T09:19:24.800Z"
+    },
+    "ses_de7dcca7fffeOvO830nfolajk4": {
+      "current_role": "builder",
+      "updated_at": "2026-11-30T04:30:52.733Z"
+    },
+    "ses_dd49ee3c1ffeqDUZ8fD3sjlAPo": {
+      "current_role": "builder",
+      "updated_at": "2026-11-30T08:49:33.804Z"
+    },
+    "ses_dd0485c98ffeYkIOUOcSj9BhUk": {
+      "current_role": "builder",
+      "updated_at": "2026-12-01T17:46:02.820Z"
+    },
+    "ses_dcbfeafecffez6C80CvD6nZQMV": {
+      "current_role": "builder",
+      "updated_at": "2026-12-02T04:34:20.228Z"
+    },
+    "ses_dca93de5fffex2DIgsBYiEeDY9": {
+      "current_role": "general",
+      "updated_at": "2026-12-03T01:17:48.283Z"
+    },
+    "ses_dc6147298ffeze8y8WyvkLvKrg": {
+      "current_role": "architect",
+      "updated_at": "2026-12-03T07:38:45.791Z"
+    },
+    "ses_dc3b82dbdffeAwIoZtlCwP9QTD": {
+      "current_role": "architect",
+      "updated_at": "2026-12-03T16:05:25.575Z"
+    },
+    "ses_dc16b583effeRmkz2hE601IycL": {
+      "current_role": "builder",
+      "updated_at": "2026-12-05T02:53:31.859Z",
+      "auto_switch_window": {
+        "roles": [
+          "builder",
+          "verifier"
+        ],
+        "max_rounds": 3,
+        "used": 2,
+        "granted_by": "user",
+        "granted_at": "2026-12-05T02:44:25.238Z"
+      }
+    },
+    "ses_dbb138d99ffespp1ffWPdO9VPb": {
+      "current_role": "planner",
+      "updated_at": "2026-12-07T01:08:32.955Z"
+    },
+    "ses_db164a05effeOJYX5Mv7JRk5Bf": {
+      "current_role": "planner",
+      "updated_at": "2026-12-07T06:20:57.529Z"
     }
   }
 }
