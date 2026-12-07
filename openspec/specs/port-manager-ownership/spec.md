@@ -1,7 +1,8 @@
 # port-manager-ownership Specification
 
 ## Purpose
-TBD - created by archiving change cpptlm-port-manager-ownership-lifetime. Update Purpose after archive.
+
+定义 `PortManager` 的端口所有权模型：自建端口（`add{Up,Down}streamPort`）由本类唯一持有并随其析构释放，mirror 端口（`mirrorExisting*`）仍由外部拥有。该能力把「属主唯一」升为编译期事实（拷贝/移动删除），并给出可判定的所有权不变量与 teardown 纪律。
 
 ## Requirements
 
@@ -32,10 +33,9 @@ TBD - created by archiving change cpptlm-port-manager-ownership-lifetime. Update
 
 `PortManager` 的只读视图 SHALL 与属主容器同长同序，且公开 getter 的 `id` 语义 SHALL NOT 变更。
 
-- 视图（既有 `std::vector<SlavePort*>` / `std::vector<MasterPort*>`）SHALL 仅由 `add{Up,Down}streamPort` 写入；两者为 `private` ⇒ 属主集合与视图集合恒等。
+- 视图（既有 `std::vector<SlavePort*>` / `std::vector<MasterPort*>`）SHALL 仅由 `add{Up,Down}streamPort` 写入（两者为 `private`）⇒ 属主集合与视图集合恒等。
 - 对每个 `i`，SHALL 满足 `view[i] == owner[i].get()`；对每个有效 `id`，`getUpstreamPort(id)` / `getDownstreamPort(id)` SHALL 返回同一个指针（非同一逻辑项）。
 - `get{Up,Down}streamPorts()` / `get{Up,Down}streamPort(id)` 的签名 SHALL NOT 变更（`include/utils/topology_dumper.hh` 与 6 个 `add*Port` 调用点零 diff）。
-- 同标签重复注册时 SHALL 保留「两个对象都存活 + map 保留最后注册者」语义 ⇒ `id` 索引 SHALL NOT 漂移（⛔ 不得通过缩短 vector 实现去重）。
 
 #### Scenario: 视图与属主逐位地址相等
 
@@ -45,7 +45,7 @@ TBD - created by archiving change cpptlm-port-manager-ownership-lifetime. Update
 #### Scenario: 同标签重复注册两个对象都存活
 
 - **WHEN** `addUpstreamPort(o, {4}, "p")` 被调用两次
-- **THEN** 两个对象 SHALL 均存活（0 泄漏），`getUpstreamPort("p")` SHALL 返回第二个，`getUpstreamPort(0)` SHALL 返回第一个
+- **THEN** 两个对象 SHALL 均存活（0 泄漏），`getUpstreamPort("p")` SHALL 返回第二个，`getUpstreamPort(0)` SHALL 返回第一个 ⇒ `id` 索引 SHALL NOT 漂移（⛔ 不得通过缩短 vector 实现去重）
 
 ### Requirement: port-manager-non-owning-mirror
 
