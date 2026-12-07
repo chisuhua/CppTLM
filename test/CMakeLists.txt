@@ -1160,6 +1160,13 @@ add_test(NAME cep_ssp_check
 # + extension 生命周期 + clone_for_split + 冻结/范围守卫（钉基线，⛔ 非 git diff HEAD）。
 add_test(NAME tlm_unit_kernel COMMAND cpptlm_tests "[tlm_unit]" -r compact)
 
+# ── 2026-12-07(change cpptlm-port-manager-ownership-lifetime):**PortManager 所有权** ──
+# 标签 [port_manager]：属主唯一 / 视图同长同序 / mirror 非拥有 / 泄漏与 teardown。
+# 窄口径 CI 绿门见 change 的 proposal.md Why 段（⛔ 不承诺全量 0 泄漏）。
+add_test(NAME port_manager_ownership COMMAND cpptlm_tests "[port_manager]" -r compact)
+add_test(NAME port_manager_teardown_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/port_manager_teardown_check.sh)
+
 # ── 2026-12-04(change cpptlm-tlm-unit-poc):**拓扑级 PoC 判据**（doc17 §6 P 组） ──
 # 逐 `TEST_CASE` 注册 ⇒ `ctest -R tlm_unit_poc` **恰好命中 N**（N 真源 = tasks.md「用例清单」）。
 # ⚠️ 对账用例**不**用该前缀（`poc_ledger_reconcile`），否则命中数被 +1 ⇒ V17-9 永远对不上。

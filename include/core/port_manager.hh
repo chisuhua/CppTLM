@@ -6,6 +6,9 @@
 #include "master_port.hh"
 #include "virtual_channel.hh"
 #include "port_stats.hh"
+#include "sim_core.hh"  // DPRINTF 宏（本文件在类体内使用；自包含要求，AC-18）
+#include <memory>
+#include <type_traits>
 #include <vector>
 #include <unordered_map>
 #include <string>
@@ -147,16 +150,42 @@ struct DownstreamPort : public MasterPort {
 };
 
 // ========================
-// PortManager
+// PortManager 所有权不变量（ADR-X.23 D1/D2/D5）
+// ========================
+// 1. 属主唯一：add{Up,Down}streamPort 创建的端口只由本类持有；拷贝/移动被删除。
+// 2. 视图与属主同长同序：upstream_ports[i] == upstream_owner_[i].get()；二者只由
+//    add*Port 写入（private）。
+// 3. 端口寿命 = 属主 SimObject 的 port_manager 成员寿命（晚于 ~SimModule 体、在
+//    SimObject 成员析构阶段释放）；嵌套模块端口随其 internal_factory 先死。
+//    本条仅就 add*Port 自建端口；mirrorExisting* 端口仍由外部拥有（D1/D5）。
+// 4. 模块析构后禁止解引用其端口的 PortPair / 对端 SimplePort*。
+// 5. getInternal{Input,Output}Port() 返回指针的寿命 = 内层模块寿命，不得缓存越过。
+// 6. label map（upstream_map / downstream_map）是查找索引、不参与所有权，与两个视图
+//    vector 无等长保证（标签为空不入 map、mirror 只入 map 不入 vector）⇒ 不得以 map
+//    基数作断言，不得遍历 map 作为释放清单。
 // ========================
 class PortManager {
 private:
+    // 属主（D1/D2）：自建端口的唯一所有者。元素类型为基类 —— add*Port 是模板
+    // 方法，UpstreamPort<Owner> 实例在类作用域不可用；SlavePort/MasterPort 有
+    // 虚析构 ⇒ unique_ptr<基类> 删除安全（可持有不同 Owner 的端口）。
+    std::vector<std::unique_ptr<SlavePort>> upstream_owner_;
+    std::vector<std::unique_ptr<MasterPort>> downstream_owner_;
+
+    // 只读视图（D2）：与属主同长同序，仅供既有 getter / dumper / tick 迭代。
+    // ⛔ 只由 add*Port 写入；mirrorExisting* 不入此 vector。
     std::vector<SlavePort*> upstream_ports;
     std::vector<MasterPort*> downstream_ports;
     std::unordered_map<std::string, SlavePort*> upstream_map;
     std::unordered_map<std::string, MasterPort*> downstream_map;
 
 public:
+    PortManager() = default;
+    PortManager(const PortManager&) = delete;
+    PortManager& operator=(const PortManager&) = delete;
+    PortManager(PortManager&&) = delete;
+    PortManager& operator=(PortManager&&) = delete;
+
     // 泛型添加端口
     template <typename Owner>
     SlavePort* addUpstreamPort(Owner* owner, 
@@ -165,9 +194,11 @@ public:
                                const std::string& label = "") {
         static_assert(std::is_base_of_v<SimObject, Owner>,
                        "Owner must derive from SimObject");
-        int id = upstream_ports.size();
+        int id = static_cast<int>(upstream_ports.size());
 
-        auto* port = new UpstreamPort<Owner>(owner, id, in_sizes, priorities, label);
+        auto owned = std::make_unique<UpstreamPort<Owner>>(owner, id, in_sizes, priorities, label);
+        auto* port = owned.get();
+        upstream_owner_.push_back(std::move(owned));
         upstream_ports.push_back(port);
         if (!label.empty()) {
             upstream_map[label] = port;
@@ -182,9 +213,11 @@ public:
                                const std::string& label = "") {
         static_assert(std::is_base_of_v<SimObject, Owner>,
                        "Owner must derive from SimObject");
-        int id = downstream_ports.size();
+        int id = static_cast<int>(downstream_ports.size());
 
-        auto* port = new DownstreamPort<Owner>(owner, id, out_sizes, priorities, label);
+        auto owned = std::make_unique<DownstreamPort<Owner>>(owner, id, out_sizes, priorities, label);
+        auto* port = owned.get();
+        downstream_owner_.push_back(std::move(owned));
         downstream_ports.push_back(port);
         if (!label.empty()) {
             downstream_map[label] = port;
@@ -192,9 +225,12 @@ public:
         return port;
     }
 
-    // P0 D.1 fix: 镜像外部拥有的端口（非拥有注册, 仅查找用）
-    // 设计意图: PortManager 是非拥有型注册表（无析构函数, 已存在的事实）,
-    // mirror 仅扩展查找能力. 调用方保证被 mirror 的指针生命周期 ≥ 此 PortManager.
+    // 镜像外部拥有的端口（非拥有注册, 仅查找用）
+    // 所有权语义: 本类对 mirror 端口「仅就 mirror 面」是非拥有型 —— 不 new、
+    // 不入 upstream_owner_/downstream_owner_、析构时不动它们。
+    // 调用方保证被 mirror 的指针生命周期 >= 此 PortManager。
+    // 自建端口（add{Up,Down}streamPort）则由本类持有 —— 两类端口归属不同，
+    // 见本文件「所有权不变量」段。
     // 不入 vector 的理由: ChStream 端口由 StreamAdapter 驱动, 不需 PortManager 的
     // tick/stats 迭代; 避免 ChStreamInitiatorPort::tick 调用空 output_vcs 崩.
     void mirrorExistingDownstreamPort(const std::string& label, MasterPort* port) {

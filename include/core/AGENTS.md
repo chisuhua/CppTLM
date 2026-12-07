@@ -27,13 +27,13 @@ SimObject (基类 — 所有仿真模块)
 | `sim_core.hh` | — | SimCore: 事件调度核心 |
 | `event_queue.hh` | — | 事件队列 |
 | `connection_resolver.hh` | — | 连接解析器（模块间拓扑连线） |
-| `port_manager.hh` | — | 端口管理（上下行端口注册） |
+| `port_manager.hh` | — | 端口管理（**自建端口由本类持有**；ADR-X.23） |
 | `plugin_loader.hh` + `dynamic_loader.cc` | — | 动态插件加载（SO/DLL） |
 | `packet.hh` | — | 数据包定义（trans_id/addr/data/vc_id） |
 | `packet_pool.hh` | — | 对象池 |
 | `error_category.hh` | — | 错误分类 |
 | `cmd.hh` | — | 仿真命令 |
-| `tlm_module.hh` | — | TLM 模块基类（Legacy；`ADR-X.19` 规划清退，见 `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`） |
+| `tlm_module.hh` | — | TLM 模块基类（Legacy；ADR-X.19 规划清退） |
 | `txn_block.hh` | — | `TxnBlock` 唯一事务身份投影（POD，`ADR-X.20` D2/D4） |
 | `tlm_unit.hh` | — | `TlmUnit : SimModule` 事务边界基类（`on_tick()`；`ADR-X.20` D1） |
 | `tlm_unit_codec.hh` | — | 边界 codec（Packet payload ↔ Bundle，`ADR-X.20` D2/D9）；**唯一 core→bundles 依赖点** |
