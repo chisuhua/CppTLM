@@ -30,8 +30,8 @@ phase_refs:
    - 同文件 `:225` 仍写「**本文全部为设计目标**；D2~D6 落地前任何「已实施」措辞均不成立」。
    - 与实况矛盾：`include/poc/` + `src/poc/` + `test/test_tlm_unit_poc_{topology,verification}.cc` **均存在**，`docs/architecture/17-tlm-unit-poc-verification.md:5` 已写「✅ 已实施（2026-12-05）」；doc16 `:5` 的状态行已由 architect 在本次修订中改宽，但 `:198/:225` 未同步 ⇒ **doc16 内部自相矛盾**。
    - **归属**：`docs/architecture/**` 属 architect 写集 ⇒ 本 objective 只登记，⛔ 不由 planner 改。
-2. **CI 的 `Debug+ASan` 腿当前为红**，失败条目 = ctest `tlm_unit_kernel`（=`[tlm_unit]` 标签，`test/CMakeLists.txt:1161`），实测 1808 B / 8 处，**全部属 F-3（`PortManager` 自建端口）作用域** ⇒ 归 C1。
-   - ⚠️ **用户 2026-12-07 裁决为窄口径**（见 `cpptlm-port-manager-ownership-lifetime.md:60/:101` + metis N3）：CI 绿门 = `tlm_unit_kernel` 条目转绿 + **全量泄漏普查表**（AC-17），⛔ **不承诺全量 0 泄漏**；F-14 / F-17 / F-18 等其余泄漏按 D7 分域登记。
+2. **CI 的 `Debug+ASan` 腿曾为红**，失败条目 = ctest `tlm_unit_kernel`（=`[tlm_unit]` 标签，`test/CMakeLists.txt:1161`），实测 1808 B / 8 处，**全部属 F-3（`PortManager` 自建端口）作用域** ⇒ **已由 C1 归零**（2026-12-07 归档：`[tlm_unit]` 在 ASan 下 92 cases / 972 assertions 全绿、零 LSan 输出）。
+   - ⚠️ **用户 2026-12-07 裁决为窄口径**（见 `cpptlm-port-manager-ownership-lifetime.md:60/:101` + metis N3）：CI 绿门 = `tlm_unit_kernel` 条目转绿 + **全量泄漏普查表**（AC-17），⛔ **不承诺全量 0 泄漏**；F-14 / F-17 / F-18 等其余泄漏按 D7 分域登记（普查表见归档 change 的 `leak-audit.md`）。
 3. **main spec ↔ 实现漂移**：`openspec/specs/tlm-unit-packet-plane/spec.md:24` 的 `tlm-unit-packet-port` 要求「边界 `send`/`recv` SHALL 校验 `TxnBlock` 与 `payload_type`」，实现为零（`include/core/tlm_unit_packet_port.hh` 无 payload_type API）⇒ 下游按 spec 规划会基于错误前提。**闭环载体 = core-consolidation 移出的 M4 + M5**（见 §5.2）。
 4. **解阻但未立项**：`json-assembly` 的前置（subtopology 归档 + `TlmUnitPacketPort` 已在 `include/core/`）已满足、正文 `🔴 阻塞声明` 已改为「前置已满足」；但缺立项载体与串行约束登记 ⇒ 并行实施会撞 `classify_endpoint` / Step 6。
 5. **`openspec/changes/` 当前 0 active**（4 个 change 全部归档）⇒ 无在跑 change，正是立项窗口。
@@ -44,8 +44,9 @@ phase_refs:
 
 **DoD（`- [ ]` 复选框；每条给判定者 / 判定证据 / 时点）**：
 
-- [ ] **DoD-1a（C1 级 · 判定者 = C1 的 verifier）**：C1 归档 ∧ ctest 条目 `tlm_unit_kernel` 在 Debug+ASan 下转绿 ∧ AC-17 全量泄漏普查表交付（逐条目 `{entry, rc, LSan 块数, 根因分类}`，**显式列出仍红条目**）。
+- [x] **DoD-1a（C1 级 · 判定者 = C1 的 verifier）**：C1 归档 ∧ ctest 条目 `tlm_unit_kernel` 在 Debug+ASan 下转绿 ∧ AC-17 全量泄漏普查表交付（逐条目 `{entry, rc, LSan 块数, 根因分类}`，**显式列出仍红条目**）。
       证据 = 普查表 + `ctest --test-dir <asan-build> -R '^tlm_unit_kernel$'`。⛔ 不得拿整条 ASan 腿判红（窄口径）。
+      ✅ **2026-12-07 达成**：C1 归档（`openspec/changes/archive/2026-12-07-cpptlm-port-manager-ownership-lifetime`）；`[tlm_unit]` ASan 92 cases / 972 assertions 全绿、零 LSan；普查表 = 归档 change 的 `leak-audit.md`（244 ctest 条逐条定性，F-3 根因条目数 0）。
 - [ ] **DoD-1b（objective 级 · 判定者 = planner，时点 = DoD-6 完成后）**：`ctest --test-dir <asan-build>` 的**全部已注册条目** ASan 错误 = 0（泄漏按 AC-17 普查表分域：F-3 类归零，D7 类②③④ 逐条登记并显式接受）。
       ⚠️ 本条依赖 F-14 / F-17 / F-18 的处置 ⇒ **允许在 DoD-6 完成前保持未满足**，且不受 C1 的 verifier 判定。
 - [ ] **DoD-2（判定者 = C2 的 verifier）**：C2 归档 ⇒ 方向子图判定机制落地 ∧ V22-19b + `tlm-unit-packet-plane` 的 delta spec MODIFIED 合并进 main specs。
@@ -71,7 +72,7 @@ phase_refs:
 | `ADR-X.20` | ✅ Accepted | P1 已实施（kernel 归档）；P2+ 未立项 | — |
 | `ADR-X.21` | 🟢 Proposed | 10/11（V-3f 待补）；D2 `payload_type` 未强制 | `grep -c '^- \[x\]' docs/adr/ADR-X.21-*.md` |
 | `ADR-X.22` | 🟢 Proposed | D7 per-layer 归 subtopology；方向维度归 C2；D1 部分 / D2 / D3b / D4 / D5 / D6 / B-3 / B-7 归 json-assembly | — |
-| `ADR-X.23` | 🟢 Proposed | 未实施（C1 待批准） | — |
+| `ADR-X.23` | 🟢 Proposed | **C1 已归档（2026-12-07）**；V23-1~V23-9 待 architect 回填（验收报告 `.rddf/reviews/cpptlm-port-manager-ownership-lifetime-verify.md` 已按 18 条 AC 逐条取证） | — |
 
 **状态取数命令**（§3.1 的「状态」列唯一真源）：
 
@@ -128,7 +129,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | `classify_endpoint` | `src/core/module_factory.cc`（方向判定插点） | C2（先）→ json-assembly（后，复用） |
 | Step 6 通用路径 | `src/core/module_factory.cc:993-1004`（`PortPair` 双绑定） | B-9 或 json-assembly 的 D3b（二选一，**同在 → 串行**） |
 | Step 7b ChStream | `src/core/module_factory.cc:1545-1549`（单端口 `idx=0`）/ `:1568-1569`（请求）/ `:1580-1581`（响应） | 无 change（P2 同型缺口） |
-| `PortManager` 端口所有权 | `include/core/port_manager.hh:154-155/:170/:185` | C1 |
+| `PortManager` 端口所有权 | `include/core/port_manager.hh:154-155/:170/:185` | ✅ C1 已归档（2026-12-07）⇒ **已释放** |
 | `payload_type` 校验 | `include/core/tlm_unit_packet_port.hh` | M4+M5 |
 | `include/core/AGENTS.md` | 注册宏 / 端口说明 | C1 ↔ legacy-cleanup（约束 7） |
 
@@ -142,7 +143,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 
 | # | change / 工件 | 优先级 | 状态 | 前置 | 判据来源 | AC 载体 | 证据指针 |
 |---|---|---|---|---|---|---|---|
-| 1 | `cpptlm-port-manager-ownership-lifetime`（C1） | **P0** | 🟡 待批准 | — | `ADR-X.23` V23-1~V23-9 | 有（18 条 AC，AC-17 = 泄漏普查表） | `.rddf/improvements/cpptlm-port-manager-ownership-lifetime.md` |
+| 1 | `cpptlm-port-manager-ownership-lifetime`（C1） | **P0** | ✅ 已归档（2026-12-07） | — | `ADR-X.23` V23-1~V23-9 | 有（18 条 AC，AC-17 = 泄漏普查表） | `openspec/changes/archive/2026-12-07-cpptlm-port-manager-ownership-lifetime`（`leak-audit.md` / `design.md`）· 验收 `.rddf/reviews/cpptlm-port-manager-ownership-lifetime-verify.md` |
 | 2 | `cpptlm-tlm-unit-directional-cycle-detection`（C2） | P1 | 🟡 待批准 | — （与 C1 文件面不交，可独立 revert） | `ADR-X.22` SU（V22-19/V22-19b） | 有（15 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-directional-cycle-detection.md` |
 | 3 | `cpptlm-step6-portpair-double-bind-guard`（B-9） | P1 | ⏳ 待立项 | 改写 `configs/wildcard_patterns.json` 的 `shared_l1 → group:mems`（1 src ↔ 2 dst，**保留 `group:` 形态**）+ 同批更新 `test/test_load_new_configs.cc:157-160` / `:208-227` | `ADR-X.22:295`（Step 6 两端 `isBound()` 守卫） | **无**（立项时起草） | `.rddf/improvement-suggestions.md:123` |
 | 4 | `cpptlm-tlm-unit-json-assembly` | P1 | 🟢 可立项（解阻） | C2（串行，同改 `classify_endpoint`）+ B-9（串行，同改 Step 6）或 B-9 被 D3b 覆盖 | `ADR-X.22` V22-1~V22-23 | 有（23 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-json-assembly.md` |
@@ -236,6 +237,8 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | sprint-2026-12 | sprint-review | 本 objective 创建 | — | 需要跟踪实施 / 架构 / 计划变更的真源 |
 | sprint-2026-12 | scope-change | DoD-1 拆为 1a（C1 窄口径）/ 1b（objective 级全量）；新增 §5.2（M4/M5/M6）；§5 新增行 6（M4+M5）；DoD-5 加 owner=architect + 触发；补 §4 约束 7 + 热点占用表 | 按 metis 建议修改 | 原 DoD-1「CI 腿转绿」与用户 2026-12-07 窄口径裁决矛盾；DoD-5 原本无载体 / 无 owner |
 | sprint-2026-12 | deferral-rationale | doc16 `:198` / `:225` 的「PoC 未实施」残留 | 本次不改 | `docs/architecture/**` 属 architect 写集 ⇒ 交 architect 下一轮修 |
+| sprint-2026-12 | sprint-review | `cpptlm-port-manager-ownership-lifetime`（C1）归档；DoD-1a 达成 | — | 属主化使 F-3 泄漏归零（`[tlm_unit]` ASan 零 LSan）；18/18 AC PASS，route=archive-ready |
+| sprint-2026-12 | adr-amendment | doc16 `:198` / `:225` 已由 architect 修复（commit `0afd08db`）⇒ 上一条 deferral 关闭 | 关闭 deferral | oracle 2 轮（首审 REJECT 指出「P-0~P-6 PASS」事实错误 → 复审闭合） |
 
 ---
 

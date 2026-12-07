@@ -124,5 +124,5 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-port-manager-ownership-lifetime](improvements/cpptlm-port-manager-ownership-lifetime.md) | **P0** | `ADR-X.23`（Proposed · 0 BLOCKER）· 范围 = D1~D8 + V23-1~V23-9 判据（+ metis 增补 9 条决定性 AC）· CI 绿门按**窄声明** | 2026-12-07 |
+| [cpptlm-port-manager-ownership-lifetime](improvements/cpptlm-port-manager-ownership-lifetime.md) | **P0** · ✅ **已归档**（2026-12-07） | `ADR-X.23`（Proposed · 0 BLOCKER）· 范围 = D1~D8 + V23-1~V23-9 判据（+ metis 增补 9 条决定性 AC）· CI 绿门按**窄声明** | 2026-12-07 |
 | [cpptlm-tlm-unit-directional-cycle-detection](improvements/cpptlm-tlm-unit-directional-cycle-detection.md) | P1 | `ADR-X.22` 2026-12-07 SU（方向维度）· 范围 = V22-19 + V22-19b 展开为 15 条 AC（+ delta spec MODIFIED）· 前置 = 上一行 | 2026-12-07 |
