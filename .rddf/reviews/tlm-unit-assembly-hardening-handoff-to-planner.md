@@ -11,8 +11,8 @@
 
 | # | change 名 | 承载 | 状态 |
 |:--:|---|---|---|
-| **C1** | `cpptlm-legacy-port-ownership-hardening` | `ADR-X.23`（Q2 · 端口所有权与生命周期） | **新建**（`.rddf/improvements/` 无对应草稿 ⇒ planner 须起草） |
-| **C2** | `cpptlm-tlm-unit-assembly-cycle-direction` | `ADR-X.22` SU（Q1 · 环检测方向语义） | **新建**（⚠️ **不得**落 `cpptlm-tlm-unit-json-assembly`，见 §三） |
+| **C1** | `cpptlm-port-manager-ownership-lifetime` | `ADR-X.23`（Q2 · 端口所有权与生命周期） | **已起草**（`.rddf/improvements/cpptlm-port-manager-ownership-lifetime.md`，2026-12-07；旧名 `cpptlm-legacy-port-ownership-hardening` 已废，user 拍板改名） |
+| **C2** | `cpptlm-tlm-unit-directional-cycle-detection` | `ADR-X.22` SU（Q1 · 环检测方向语义） | **已起草**（`.rddf/improvements/cpptlm-tlm-unit-directional-cycle-detection.md`，2026-12-07；旧名 `cpptlm-tlm-unit-assembly-cycle-direction` 已废，见 `ADR-X.22` SU 最终裁定）（⚠️ **不得**落 `cpptlm-tlm-unit-json-assembly`，见 §三） |
 
 ### ⛔ 不得落 `json-assembly`（已核实的范围纪律）
 
@@ -73,8 +73,8 @@
 | # | 动作 | 落点 |
 |:--:|---|---|
 | 1 | 登记两个 change 名 + 优先级 | `.rddf/improvement-suggestions.md` |
-| 2 | 起草 C1 的 improvement 草稿（5 段：Why / What Changes / Acceptance / Capabilities / Impact） | `.rddf/improvements/cpptlm-legacy-port-ownership-hardening.md` |
-| 3 | 起草 C2 的 improvement 草稿（同 5 段） | `.rddf/improvements/cpptlm-tlm-unit-assembly-cycle-direction.md` |
+| 2 | ~~起草 C1 的 improvement 草稿（5 段：Why / What Changes / Acceptance / Capabilities / Impact）~~ ✅ 已完成（2026-12-07） | `.rddf/improvements/cpptlm-port-manager-ownership-lifetime.md` |
+| 3 | ~~起草 C2 的 improvement 草稿（同 5 段）~~ ✅ 已完成（2026-12-07） | `.rddf/improvements/cpptlm-tlm-unit-directional-cycle-detection.md` |
 | 4 | 两份草稿的「## metis 结论」段落盘（metis 1 轮；planner 固定审查者） | 同上 |
 | 5 | 立项后把 AC 编号回填两份 ADR 的 Metadata（V23-1~V23-9 / V22-19b） | `docs/adr/ADR-X.23-*.md` · `docs/adr/ADR-X.22-*.md` |
 
@@ -84,7 +84,7 @@
 
 | field | C1 | C2 |
 |---|---|---|
-| `change` | `cpptlm-legacy-port-ownership-hardening` | `cpptlm-tlm-unit-assembly-cycle-direction` |
+| `change` | `cpptlm-port-manager-ownership-lifetime` | `cpptlm-tlm-unit-directional-cycle-detection` |
 | `adr` | `docs/adr/ADR-X.23-tlm-unit-port-ownership-lifecycle.md` | `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md`（2026-12-07 SU） |
 | `priority` | **P0**（CI ASan 腿红因） | P1（C1 之后） |
 | `criteria` | `V23-1` … `V23-9` | `V22-19` + `V22-19b` |
