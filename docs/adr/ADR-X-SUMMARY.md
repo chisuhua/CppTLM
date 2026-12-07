@@ -1,9 +1,9 @@
 # ADR-X 系列议题决策汇总
 
-> **版本**: 7.0
-> **日期**: 2026-12-04
-> **状态**: 覆盖 `ADR-X.1` ~ `ADR-X.21` 共 **21 份**（v6.0 止于 X.13 + 旧 X.15，落后近 7 个月）。⚠️ **本文件是给人看的索引；状态词以各 ADR 自身 `## Status` 段为唯一真源**（可机读导出：`python3 scripts/docs/gen_adr_index.py --json`）。
-> **v6.0 → v7.0 变更**: ① 补齐 X.16/X.18/X.19/X.20/X.21；② 修正 **X.15 编号已易主**（原载条目移入 §历史条目）；③ 新增 **「被取代于」列**（索引词表无 Superseded 态，见 O-2）；④ 新增 **TlmUnit 事务层族** 与 **编号复用法则**。  
+> **版本**: 8.0
+> **日期**: 2026-12-07
+> **状态**: 覆盖 `ADR-X.1` ~ `ADR-X.23` 共 **23 份**。⚠️ **本文件是给人看的索引；状态词以各 ADR 自身 `## Status` 段为唯一真源**（可机读导出：`python3 scripts/docs/gen_adr_index.py --json`）。
+> **v7.0 → v8.0 变更**: ① 补齐 **X.22**（装配面契约）/ **X.23**（端口所有权与生命周期）；② **移除四类过程内容**（Status Update / 下一步行动 / 实施优先级 / 完成度统计）⇒ 转为「索引 + 当前决策摘要」；③ 新增「文档定位」段。  
 > **关联**: 架构 v2.0, 交易处理架构 v1.0, 错误调试架构 v1.0, 复位检查点架构 v1.0, TGMS Phase 3+, ADR-X.9/X.10/X.11/X.12 v3.0/v2.0
 
 ---
@@ -35,6 +35,8 @@
 | **X.19** | 移除 Legacy 基类 `TLMModule` | 🟢 Proposed | — | 删除偏离实现、不否定能力；目标由 TlmUnit 体系承接 |
 | **X.20** | **TlmUnit 事务层内核** | ✅ Accepted | —（**取代 X.1/6/7/8**） | 唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock` + 三态水位 + 边界 codec。**P1 已实施（契约层 / 生产未接线）** |
 | **X.21** | **TlmUnit 外部 Packet 平面契约** | 🟢 Proposed | — | 复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` + 平面守卫 D3/D3b + D7b 分流 + 所有权/背压 |
+| **X.22** | **TlmUnit 装配面契约** | 🟢 Proposed | — | 端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准 |
+| **X.23** | **端口所有权与生命周期** | 🟢 Proposed | — | `PortManager` 自持**自建端口**（双 vector：属主 `unique_ptr` + 只读视图）+ mirror 外部拥有 + 寿命边界 / teardown 不变量 |
 
 ### ⚠️ 编号复用 = 本仓既有做法（非新发明）
 
@@ -281,28 +283,6 @@ docs/adr/
 
 ---
 
-## 📈 完成度统计（2026-12-04 重算）
-
-| 分组 | 份数 | 说明 |
-|---|---:|---|
-| **总计在库** | **21** | @ADR-X.1@ ~ @ADR-X.21@（@docs/adr/@，实测 @ls | wc -l@） |
-| ✅ 已决且已落地 | **13** | 含 Accepted ×4（X.14/15/16/20）+ 已实施 + 已确认 |
-| ⚠️ 已决但**已被取代** | **4** | X.1 / X.6 / X.7 / X.8 → **X.20** 取代（四者 @## Status Update@ 均已登记取代关系，实测） |
-| 🟡 部分实施 | **1** | X.10（决策 4.6 已落地；4.5/5/6/7 未落地） |
-| 🟢 Proposed（已决**未实施**） | **4** | **X.17 / X.18 / X.19 / X.21** |
-| 📋 提案 / 待确认 | **2** | X.12（提案）· **X.3（待确认，且 reset 叙述与 X.20+代码不符 → O-1）** |
-
-⚠️ **分组故意不闭合（13+4+1+4+2 = 24 > 21）**：一份 ADR 可同时属「✅ 已实施」与「⚠️ 已被取代」（如 X.1）⇒ 本表**不是互斥统计**，权威口径是 @python3 scripts/docs/gen_adr_index.py --json@ 的逐条 status 与各 ADR 自身 @## Status@ 段。
-
-### 对 v6.0 原表的更正
-
-原表写「**总计 17 / 已确认 17 / 完成率 100% ✅**」—— 三处失真：
-
-1. **漏数**：实际 21 份，v6.0 少算 X.16 / X.18 / X.19 / X.20 / X.21（且 X.15 记成了已归档的旧条目）；
-2. **把「已决」当「已实施」**：X.18 / X.19 / X.21 是 **Proposed（未落地一行代码）**，计入「已确认 100%」会掩盖 TlmUnit 外部平面**全部未实施**的事实；
-3. **忽略取代关系**：X.1/6/7/8 计为「已确认」而不标注被 X.20 取代 ⇒ 读者会按已失效的身份模型施工（这正是 X.20 SU 需要专门登记取代关系的原因）。
----
-
 ## 🎯 核心架构决策汇总
 
 ### 交易处理架构
@@ -352,52 +332,6 @@ docs/adr/
 | 测试框架 | Catch2 |
 | 依赖管理 | FetchContent |
 | CI/CD | GitHub Actions |
-
----
-
-## 🚀 下一步行动
-
-### 阶段 1: 实施准备（1 天）
-
-- [ ] 确认所有架构文档
-- [ ] 创建实施计划
-- [ ] 分配任务（如需要）
-
-### 阶段 2: 核心架构实施（v2.0, 5-7 天）
-
-- [ ] 交易处理架构（TransactionContextExt, TransactionTracker）
-- [ ] 错误处理架构（ErrorContextExt, DebugTracker）
-- [ ] 复位系统（ResetCoordinator, SimObject::reset）
-- [ ] 构建系统（CMakeLists.txt, CI 配置）
-- [ ] 模块注册机制（ModuleRegistry）
-
-### 阶段 3: 示例与测试（2-3 天）
-
-- [ ] 创建示例程序（3 个）
-- [ ] 编写单元测试
-- [ ] 集成测试
-
-### 阶段 4: 文档完善（1 天）
-
-- [ ] API 文档
-- [ ] 用户指南
-- [ ] 开发者指南
-
----
-
-## 📋 实施优先级
-
-| 优先级 | 模块 | 依赖 | 工期 |
-|--------|------|------|------|
-| **P0** | 构建系统 | 无 | 1 天 |
-| **P0** | 交易处理 | 无 | 2 天 |
-| **P0** | 错误处理 | 交易处理 | 2 天 |
-| **P1** | 复位系统 | 交易处理 + 错误处理 | 2 天 |
-| **P1** | 模块注册 | 无 | 1 天 |
-| **P2** | 示例程序 | 以上全部 | 2 天 |
-| **P2** | 测试 | 以上全部 | 2 天 |
-
----
 
 ---
 
@@ -557,12 +491,14 @@ config.save("configs/mesh_2x2.json")
 
 ---
 
-## 🧩 TlmUnit 事务层族（2026-12 新增 · 跨 4 份 ADR + 3 份真源）
+## 🧩 TlmUnit 事务层族（2026-12 新增 · 跨 6 份 ADR + 3 份真源）
 
 | 层 | 载体 | 内容 | 状态 |
 |---|---|---|---|
 | **决策** | `ADR-X.20` | 事务内核：唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock`（8 字段）+ 三态水位 + 边界 codec + I1~I5 不变式 | ✅ Accepted · **P1 已实施（契约层 / 生产未接线）** |
 | **决策** | `ADR-X.21` | 外部 **Packet 平面**契约：复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` = `MasterPort`/`SlavePort` 薄子类 + 失败路径 D3 / 成功路径 D3b 双侧守卫 + D7b Step 7c 分流 + D5 所有权 / D6 发送失败 | 🟢 Proposed · **未实施** |
+| **决策** | `ADR-X.22` | **装配面**契约：端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 通用路径 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准（去掉「唯一 `PortPair`」全称依赖） | 🟢 Proposed · **未实施** |
+| **决策** | `ADR-X.23` | **端口所有权与生命周期**：`PortManager` 自持**自建端口**（属主 `unique_ptr` + 只读视图双 vector）+ `mirrorExisting*` 外部拥有 + 寿命边界 / teardown 不变量（6 条） | 🟢 Proposed · **未实施** |
 | **决策** | `ADR-X.18` | **转发与方向**契约：方向由 `Packet::type` 承载（⛔ 不给 `TxnBlock` 加字段）+ D2 边界双向校验方向 + D3 出向请求路径 + **D3b 出向响应打标** + D4 按配对通道分槽（**回声驱动选腿**）+ D5 收敛 V-25 判据形式 + D6 转发者身份禁令 + D8 `send` false 语义收窄 | 🟢 Proposed · **未实施** |
 | **决策** | `ADR-X.19` | 移除 Legacy 基类 `TLMModule`（删除偏离实现、不否定能力）；目标由 TlmUnit 体系承接 | 🟢 Proposed |
 | **真源 1** | `docs/architecture/15-tlm-unit-architecture.md` | 事务层架构（四层 / §3.2 三形态叶子 A·B·C / §4.3 关联流程**已扩为七步** / §7 阶段 P0~P6 / §8 开放项） | 🟡 P1 契约层已实施 / 生产未接线 |
@@ -576,26 +512,12 @@ config.save("configs/mesh_2x2.json")
 1. **P1 已闭环**：change `cpptlm-tlm-unit-kernel` 已归档，A-1~A-31 **31/31 PASS**（`.rddf/reviews/cpptlm-tlm-unit-kernel-verify.md`）⇒ 但形态是**单单元 loopback**，⛔ 不是端到端数据流（见 doc17 §1 的 E-1~E-5）。
 2. **X.18 已 Proposed，但其 14 条实施判据全未勾选** ⇒ `encode_external_request`、响应打标、`ShellOutstanding` 分槽**均未落码**。
 3. **X.21 仍 Proposed 且未实施** ⇒ `TlmUnitPacketPort` / 装配守卫 / 环检测（本轮由 X.18 V-14 追加义务）**均无代码**。
-4. ⚠️ **整个族目前没有一份 Accepted 覆盖「外部平面 + 转发」**（O-3）⇒ 若要推进实施，建议顺序：**立项 doc17 的 PoC change（P0 节已解除 gate）→ 以 PoC 证据推 X.18 转 Accepted → 再推 X.21 D2**。
+4. ⚠️ **整个族目前没有一份 Accepted 覆盖「外部平面 + 转发」**（O-3）⇒ 推进顺序：**doc17 PoC change（P0 已解除 gate）→ 以 PoC 证据推 X.18 转 Accepted → 再推 X.21 D2**；装配面硬化两条 —— X.23 → C1 `cpptlm-port-manager-ownership-lifetime`、X.22 SU → C2 `cpptlm-tlm-unit-directional-cycle-detection` —— 可并行立项；B-9（Step 6 `isBound()` 守卫）为独立 change。
 
 ---
 
-## Status Update (2026-06-10)
+## 📌 文档定位（v8.0 起）
 
-**脚本路径重构**: `scripts/` 在 2026-06-08（commit `a8e5c43`）从扁平结构改为 5 子目录（build/、test/、pipeline/、topology/、stats/）。本 ADR 中提及的旧路径（`scripts/build.sh`、`scripts/test.sh`、`scripts/ci_e2e_test.sh`）已**不再适用**。当前路径：
-
-| 旧路径 | 新路径 |
-|--------|--------|
-| `scripts/build.sh` | `scripts/build/build.sh` |
-| `scripts/format.sh` | `scripts/build/format.sh` |
-| `scripts/test.sh` | `scripts/test/test.sh` |
-| `scripts/run_all_tests.sh` | `scripts/test/run_all_tests.sh` |
-| `scripts/ci_e2e_test.sh` | `scripts/test/ci_e2e_test.sh` |
-| `scripts/topology_validator.py` | `scripts/topology/topology_validator.py` |
-| `scripts/topology_generator.py` | `scripts/topology/topology_generator.py` |
-
-**未替代（已删除）**: `scripts/linter.py`、`scripts/test.sh` (旧版) — 重构后由 `scripts/topology/topology_validator.py` 与 `scripts/test/test.sh` 分别取代。
-
-详细脚本组织见 `scripts/README.md` 与 AGENTS.md "STRUCTURE" 节。  
-**最后更新**: 2026-12-04（v7.0）  
-**状态**: **Phase 3.1 已完成，Phase 3.2 待实施，Phase 3.3 部分落地（ADR-X.10 决策 4.6），ADR-X.9/X.10/X.11/X.12 已与架构对齐**
+- 本文件是 **ADR-X 系列的索引 + 当前决策要点摘要**；**状态词与判据真源 = 各 ADR 自身的 `## Status` / `## Verification` 段**（可机读导出：`python3 scripts/docs/gen_adr_index.py --json`）。
+- 已移除的四类过程内容（v8.0，2026-12-07）：`## Status Update`（脚本路径重构历史，已由 `scripts/README.md` 承载）· `## 下一步行动`（2026-06 v2.0 计划，早已完成/废弃）· `## 实施优先级`（同上）· `## 完成度统计`（时点快照，随 ADR 增长即失真）。
+- 过程日志、审稿轮次、finding 编号一律落各 ADR 的 `## Status Update` 段或 `.rddf/reviews/`，⛔ 不进本文件。
