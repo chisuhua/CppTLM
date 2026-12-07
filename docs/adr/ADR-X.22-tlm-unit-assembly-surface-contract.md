@@ -245,7 +245,7 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
 - **复用（不改）**：`ADR-X.15`（exposed 端口 + `findInternalPath` + `isBound()` + **单层限制 D6②**）、`ADR-X.17`（参数 read-declares / `param_admission`）。
 - **相邻**：`ADR-X.20`（事务层内核；A-18③ 装配路径）、`ADR-X.18`（转发方向）、`ADR-INC-01`（`incorporate_parent` 既有语义，⛔ 不改）。
 - **冻结面**：`ADR-DGPU-08` §2.4 组 与 `INV-CEP-07-IC5` 组（两组不同，F-18）。
-- **设计目标（未实施）**：`docs/architecture/16-tlm-unit-subtopology-system-design.md` §3.3；`docs/architecture/17-tlm-unit-poc-verification.md`（doc17：PoC ⛔ 不实现 `TlmUnitPacketPort`、⛔ 不改 `ModuleFactory` 装配）。
+- **设计目标**（🟡 部分实施，2026-12-07）：`docs/architecture/16-tlm-unit-subtopology-system-design.md` §3.3 —— subtopology 已落地 G1/G1b/G1c + 端口子类 + 所有权/环检测；⚠️ G3 `payload_type` 未实施；业务拓扑 / JSON 装配面 / 时序未实施；`docs/architecture/17-tlm-unit-poc-verification.md`（doc17：PoC ⛔ 不实现 `TlmUnitPacketPort`、⛔ 不改 `ModuleFactory` 装配）。
 - **真源**：`docs/architecture/15-tlm-unit-architecture.md`。
 
 ## Status Update
@@ -299,3 +299,4 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
   - **与 `json-assembly` D3b 的去重裁定**：`json-assembly` **草稿**对 D3b 的取舍（`.rddf/improvements/cpptlm-tlm-unit-json-assembly.md:59`）= 「唯一实施 = binder tag + 二次绑定断言（`PortPair` ctor 或端口侧 bind guard）」—— ⚠️ 本 ADR D3b 正文为「MUST **二选一**」（`:94`），取舍在草稿层；该实施与本条修法同效 ⇒ **若 D3b 先落地，B-9 视为被覆盖而关闭**（⛔ 不另立 change、不出现两套硬失败消息）；**否则** B-9 为 Step 6 窄修。
   - **与 A4 的关系**：A4 已声明「一端口多 pair 时方向属性处置未定义」；B-9（或 D3b）落地后该未定义态消失 ⇒ C2 的 AC-14 盲区③**可退役**，但退役**前置** = 同批修正 AC-14③ 中「`:1729` 保证 TlmUnit Packet 路径」的错误陈述（L1 直连走 Step 6，锚点 `test/test_tlm_unit_packet_plane.cc:531-541`）。
   - **边界**：B-9 与 C1（端口所有权）/ C2（环检测方向）**不相交**；⛔ 不并入 C1 或 C2；但 C2 的 AC-14 盲区③以「B-9 未修」为登记前提。
+- 2026-12-07 · **实施进度登记（core-consolidation 归档）**：`cpptlm-tlm-unit-core-consolidation` 已归档（2026-12-06，M1~M3：外部 Packet 端口唯一化 + `PacketReleaseGuard` 下沉 + 壳端口下沉；delta `tlm-unit-port-ownership-single-source` 合并进 `openspec/specs/tlm-unit-port-consolidation/`）⇒ 本 ADR 的实施状态：**D7 的 per-layer 环检测已由 subtopology 落地**（AC-10 PASS：PPR-13 跨实例环 / PPR-14 自环 / 嵌套层内环每层各自检测）；**方向维度（V22-19b + `tlm-unit-packet-plane` spec MODIFIED）归 C2 `cpptlm-tlm-unit-directional-cycle-detection`**（⛔ 不归 json-assembly —— 其 Out of Scope 显式排除 per-layer 环检测，见本文 SF-1 裁定）；**json-assembly 范围的 D1（`param_admission` 部分）/ D2 / D3b / D4 / D5 / D6 / B-3 / B-7 未实施**；M1~M3 已由 core-consolidation 落地；M4/M5/M6 已移出为后续独立 change。⇒ 本 ADR 仍 **Proposed**，转 Accepted 前置 = **json-assembly 归档 ∧ C2 归档 ∧ V22 判据全勾**。⚠️ **与 B-9 的去重仍有效**：D3b 的 binder tag 未实施 ⇒ B-9 当前不被覆盖。⚠️ **依赖方向澄清（2026-12-07）**：上文 SF-1 的「`json-assembly` 保持**前置依赖**」易读反 —— 实际依赖 = **`json-assembly` 依赖 C2**（C2 的方向机制是其环检测 D7 的前置；C2 自身**不依赖** json-assembly，其 AC-3 走 `TlmUnitProbe` 工厂路径）⇒ 推进顺序 = **C2 先、json-assembly 后**（与 `ADR-X-SUMMARY` TlmUnit 族第 6 条一致）。

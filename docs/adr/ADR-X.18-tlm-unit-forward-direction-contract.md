@@ -165,20 +165,20 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
 - [ ] **V-2**（D3）：`tlm_unit::encode_external_request` 存在且独立；⛔ 仓内不出现 `encode_external_packet(..., bool)` 式合并签名
 - [ ] **V-3**（D2/D3b 正向）：`PKT_REQ` 进 `decode_external_request` 不抛；经 `encode_external_response` 出壳的包 **`type == PKT_RESP`** 且能进 `decode_external_response` 不抛（⇒ **D2 与 D3b 同批才可绿**，缺一即红）
 - [ ] **V-4**（D2 反向，可证伪）：`PKT_REQ` 包送进 `decode_external_response` ⇒ `TlmUnitBoundaryError`，消息**含单元装配路径 + 实际 type 名**。⚠️ 变异：删 D2 断言 ⇒ 本条必红
-- [ ] **V-5**（D3/B-3）：ingress 分配的 handle 与其出向请求 handle 相同；单链路内 `allocate_handle()` 调用次数 == **1**
-- [ ] **V-6**（D6/B-4）：转发前后 **`TxnBlock` 除 `handle` 外 7 字段逐位相等**；合成 `completion=REASSEMBLE, sibling_total=2` 的合法块 ⇒ 原样透传不重置；构造非法 `completion` ⇒ **抛**（证明「校验但不修正」）
-- [ ] **V-7**（B-6）：出向 `send` 失败 ⇒ 抛 **且**该通道回 `idle`，后续事务可继续 + `PacketPool::current_usage()` 归零
-- [ ] **V-8**（D4/B-7）：① 同通道第二笔 ⇒ 抛；② 无通道 `awaiting` 时的回交 ⇒ 抛；③ 同 handle 重复响应 ⇒ 第二次抛；④ ⭐ **`REQ == awaiting(H)` 时叶回交 `handle = H′`（≠H, ≠0）⇒ 抛**（证明回声比对未被删）；⑤ ⭐ **`CacheRespBundle` 在 `REQ == awaiting` 且 `RSP == idle` 且本单元为终端应答方 ⇒ 不抛；若本单元已 E2 解过 `REQ` ⇒ 抛**（腿错与时序倒置的可分性）
-- [ ] ⭐ **V-8b**（D4 腿选择 · 复审新增）：**双通道同时 awaiting 的合法交错** —— `RSP awaiting(H1)` + `REQ awaiting(H2)` 时叶回交 `CacheRespBundle(handle=H1)` ⇒ SHALL 解 **RSP** 且**不抛**；回交 `handle=H2` ⇒ 解 REQ；回交 **`handle=0`**（叶漏写）⇒ **抛（歧义）**；回交 `handle=H3`（都不匹配）⇒ 抛。⚠️ 本条专防「按最近 arm 猜腿」的假阳性回潮 —— 变异：把腿选择改回 recency ⇒ 第一例必红
-- [ ] **V-9**（D4/B-2）：按迁移表**逐事件**验证 8 步快乐路径通道状态轨迹（§D4 末）与终态全 `idle`；嵌套壳下 handle 仍逐位不变
-- [ ] **V-10**（D4 完备性 · **机制点名**）：以**穷举驱动测试**覆盖 `E1~E5 × {idle,awaiting} × {请求腿,响应腿}` 全组合（20 例）；⛔ 不得存在「无处置」组合。⚠️ **E5 在该展开下恒为 no-op**（它是 E4 的出向半，不独立改状态）⇒ 按 no-op 断言，⛔ 不得据此判表不完备。⛔ 本条**不是**人工表审 |
+- [x] **V-5**（D3/B-3）：ingress 分配的 handle 与其出向请求 handle 相同；单链路内 `allocate_handle()` 调用次数 == **1**
+- [x] **V-6**（D6/B-4）：转发前后 **`TxnBlock` 除 `handle` 外 7 字段逐位相等**；合成 `completion=REASSEMBLE, sibling_total=2` 的合法块 ⇒ 原样透传不重置；构造非法 `completion` ⇒ **抛**（证明「校验但不修正」）
+- [x] **V-7**（B-6）：出向 `send` 失败 ⇒ 抛 **且**该通道回 `idle`，后续事务可继续 + `PacketPool::current_usage()` 归零
+- [x] **V-8**（D4/B-7）：① 同通道第二笔 ⇒ 抛；② 无通道 `awaiting` 时的回交 ⇒ 抛；③ 同 handle 重复响应 ⇒ 第二次抛；④ ⭐ **`REQ == awaiting(H)` 时叶回交 `handle = H′`（≠H, ≠0）⇒ 抛**（证明回声比对未被删）；⑤ ⭐ **`CacheRespBundle` 在 `REQ == awaiting` 且 `RSP == idle` 且本单元为终端应答方 ⇒ 不抛；若本单元已 E2 解过 `REQ` ⇒ 抛**（腿错与时序倒置的可分性）
+- [x] ⭐ **V-8b**（D4 腿选择 · 复审新增）：**双通道同时 awaiting 的合法交错** —— `RSP awaiting(H1)` + `REQ awaiting(H2)` 时叶回交 `CacheRespBundle(handle=H1)` ⇒ SHALL 解 **RSP** 且**不抛**；回交 `handle=H2` ⇒ 解 REQ；回交 **`handle=0`**（叶漏写）⇒ **抛（歧义）**；回交 `handle=H3`（都不匹配）⇒ 抛。⚠️ 本条专防「按最近 arm 猜腿」的假阳性回潮 —— 变异：把腿选择改回 recency ⇒ 第一例必红
+- [x] **V-9**（D4/B-2）：按迁移表**逐事件**验证 8 步快乐路径通道状态轨迹（§D4 末）与终态全 `idle`；嵌套壳下 handle 仍逐位不变
+- [x] **V-10**（D4 完备性 · **机制点名**）：以**穷举驱动测试**覆盖 `E1~E5 × {idle,awaiting} × {请求腿,响应腿}` 全组合（20 例）；⛔ 不得存在「无处置」组合。⚠️ **E5 在该展开下恒为 no-op**（它是 E4 的出向半，不独立改状态）⇒ 按 no-op 断言，⛔ 不得据此判表不完备。⛔ 本条**不是**人工表审 |
 - [x] **V-11**（D5 收口）：`ADR-X.20` 已追加 `## Status Update` 登记 V-25 判据形式的限定关系（**未追加 ⇒ 本 ADR 不算完成**）
 - [ ] **V-12**（零回归 + B-5 划界）：P1 既有 `[tlm_unit]` 全绿（**计数以实跑为准**：`./build/bin/cpptlm_tests "[tlm_unit]" -r compact` ⇒ 当前 45 cases / 721 assertions；⛔ 本 ADR **不固化精确值** —— 归档报告记的 715 已因 `0044af64` 新增断言而漂移，固化即静默腐化）；`--list-types` 与基线逐行一致；4 冻结头零 diff；本 ADR 不承诺多入向汇聚 ⇒ 实现若引入 SHALL 先扩本文
 - [x] **V-13**（真源同步）：真源 15 §4.3 关联流程图已补「**外部出（请求）**」一步，§7 阶段表与状态行与本 ADR 一致
 - [x] **V-14**（B-1）：`ADR-X.21` 已追加 `## Status Update` 登记「`TlmUnit` 出向图装配期环检测 ⇒ 硬错误」义务 ⇒ 使 D2 change 立项必然带上；且 PoC 审稿报告已记人工无环确认（**未追加 ⇒ 本 ADR 不算完成**）。⚠️ 走 SU 而非改 X.21 正文的理由：X.21 评审轮已闭环（oracle 2 + critic 1，0 BLOCKER），改正文 = 重开已审定内容；其 SU 段已存在可承载
 - [x] **V-15**（序号收口）：`ADR-X.20` 已追加 `## Status Update` 解除「`ADR-X.18` 永久保留为未签发占位」，并登记本 ADR 的消歧段
-- [ ] **V-18**（D2 / E-4）：`type == PKT_CREDIT_RETURN` 或 `PKT_STREAM_DATA` 的包到达 `decode_external_request` / `decode_external_response` ⇒ SHALL 抛且消息含 **「非事务类型包」**，⛔ 不得是「缺失 payload」类误导消息。⚠️ 构造用例：**不带 payload** 的 credit 包 ⇒ 断言消息分类正确（若报「缺失 payload」= 诊断根因错 = 本条红）
-- [ ] **V-19**（D8 · `send` false 语义收窄）：`TlmUnit` 出向 `send` 返 false ⇒ 抛 + 释放槽；且实现 SHALL 不含任何「false 表示稍后可重试」的路径。⚠️ 若引入信用式流控出向 ⇒ SHALL 先扩本文，⛔ 不得直接复用 `CreditStream::send`（`include/ext/credit_stream.hh:16-23`）的 false 语义
+- [x] **V-18**（D2 / E-4）：`type == PKT_CREDIT_RETURN` 或 `PKT_STREAM_DATA` 的包到达 `decode_external_request` / `decode_external_response` ⇒ SHALL 抛且消息含 **「非事务类型包」**，⛔ 不得是「缺失 payload」类误导消息。⚠️ 构造用例：**不带 payload** 的 credit 包 ⇒ 断言消息分类正确（若报「缺失 payload」= 诊断根因错 = 本条红）
+- [x] **V-19**（D8 · `send` false 语义收窄）：`TlmUnit` 出向 `send` 返 false ⇒ 抛 + 释放槽；且实现 SHALL 不含任何「false 表示稍后可重试」的路径。⚠️ 若引入信用式流控出向 ⇒ SHALL 先扩本文，⛔ 不得直接复用 `CreditStream::send`（`include/ext/credit_stream.hh:16-23`）的 false 语义
 - [x] **V-17**（序号收口 · critic 轮新增）：`ADR-X.19` 已追加 `## Status Update` 更正其 `:14`「`ADR-X.18` 为已被取代的 BlueModule 计划保留」与 `:100`「`ADR-X.18` 未签发」两条陈述 —— X.19 处于 **Proposed** 且下游正在规划 Legacy 清退，⚠️ 不更正即成为**读者会直接引用的错误陈述**。⛔ 若裁定不给 X.19 补 SU，则 MUST 在本文 Metadata 写明不补的理由，⛔ 不得默认忽略
 - [x] **V-16**（真源同步）：`docs/architecture/16-tlm-unit-subtopology-system-design.md` §1.4 已加一句消歧（原 `ADR-X.18` = BlueModule 占位；现 `X.18` = 本 ADR），历史陈述**不改写**
 
@@ -234,4 +234,5 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
     - **重议结论：维持否决，不推翻 E-1。** 理由：E-1 否决的对象是「运行时 `Packet::hop_count` 深度守卫」；其核心难点「合法深拓扑 vs 环在**跳数单维度**上不可区分」已被本次引入的**方向第二维度回答**（⇒ 难点被**回答**，而非被**推翻**）⇒ 该备选仍**不采用**，E-1 的三条不采纳理由（① 阈值语义与嵌套壳深度纠缠、② 风险暴露面小、③ V-14 一句话可闭合）**全部维持**。
     - **附带效果**：`ADR-X.22` 的 D7 方向口径落地后，装配期判环**不再依赖人工确认无环** ⇒ E-1「替代（已采纳）」栏的「+ D2 前的人工无环确认」在 JSON 装配落地后**由机判取代**（人工确认仅在 JSON 开放前有效）。
   - ⛔ **不改变**：本 ADR 的决策内容（D1~D8，含 D3b）、Verification 判据集合、E-1~E-4 正文、Proposed 定位与既有回滚路径。
+- 2026-12-07 · **实施进度登记（PoC 归档 + 判据回填）**：`cpptlm-tlm-unit-poc` 已归档（2026-12-05，`[tlm_unit][poc]` **22 cases / 174 assertions**（2026-12-05 复测口径；⛔ 不固化计数，以实跑为准）；P-3.1/3.2/3.4 的 ASan 确定性断言交 CI backlog）⇒ **已按测试锚点回填 9 条**：V-5/V-6←`test/test_tlm_unit_poc_topology.cc:836` · V-7←`:580` · V-8/V-8b←`:368` · V-9←`:110`（+ `V-10 :444-509` · `P-1.1 :102` · `P-5.1 :786` 拼接覆盖） · V-10←`:444-509`（20 例穷举，注释直写 `AC-X18-V10`）· V-18←`:346` · V-19←`:549`。**仍 pending（5 条）**：V-1（TxnBlock/Cache Bundle 零 diff，需机械核对）· V-2/V-3/V-4（codec 出向/双向，无 `AC-X18-V*` 直接锚点；候选证据 = `test_tlm_unit_kernel.cc` 的 A-2/A-3/A-4，待逐条映射）· V-12（零回归，需实跑基线）。⇒ 本 ADR 仍 **Proposed**，转 Accepted 前置 = 上述 5 条回填完成。⚠️ **V-9 的「嵌套壳下 handle 仍逐位不变」子句无直接证据**（PoC form C 只验 tick 计数 / `unitName()` / TickEvent，无 packet 流量与 handle 断言；上游 `ADR-X.20` V-5/V-17⑤ 均未勾选）⇒ 该子句保持**未取证**，勿据 V-9 的 `[x]` 推定嵌套壳 handle 已验。
 

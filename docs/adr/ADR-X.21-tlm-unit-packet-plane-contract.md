@@ -138,17 +138,19 @@ D1~D7b 全为**新增/硬化**（新端口子类 + 新增检查 + Step 6/7c 扩�
 
 ## Verification（可勾选验收判据）
 
-- [ ] **V-1**（D1）：仓内配置/schema **不出现** `packet_connections`；Packet 连接全部走 `connections[]`。
-- [ ] **V-2**（D2/D7）：`TlmUnitPacketPort` `static_assert(std::is_base_of<MasterPort/SlavePort, ...>)`；端口经 `mirrorExisting*` 注册（禁用 `add*`）；⛔ 无平行第三端口族。
-- [ ] **V-3**（D3 · 失败路径）：端点解析为/声明为 `TlmUnit` 但未解析（含裸名、拼错）⇒ 装配 **硬错误**；不落入 wildcard/7c。
-- [ ] **V-3e**（D3b · 成功路径）：构造 `unitA.pkt_out -> xbar.req_in[0]`（两端均能解析）⇒ 装配 **硬错误**（跨平面守卫）。⚠️ 守卫评估点在 Step 7a mirror 之后（mirror 端口彼时才存在）；若该用例先被 D3 失败路径截获，结论同为硬错误。
-- [ ] **V-3f**（D7b）：宿主 exposed 子 `TlmUnit` 端口 ↔ 兄弟 `TlmUnit` ⇒ 装配**成功**（不走四后缀/顶层对端规则）。
-- [ ] **V-3g**（D7b）：**双 exposed** 子 `TlmUnit` 端口互连 ⇒ 装配**成功**（TlmUnit 分流先于 Step 7c 硬错误⑤「两端都 exposed」）。
-- [ ] **V-4**（D3 · 零回归）：非 `TlmUnit` 端点缺失 ⇒ 仍 `WARN+continue` + wildcard（既有配置跑通）。
-- [ ] **V-5**（D4）：`TlmUnit` packet connection `latency != 0` ⇒ fail-loud；检查点分类后、去重前；`latency == 0` 正常。
-- [ ] **V-6**（D6）：`TlmUnitPacketPort::send` 返回 false ⇒ 抛 `TlmUnitBoundaryError`；未送达 Packet 由发送方 release（无泄漏）。
-- [ ] **V-7**（D5）：入向原包处理完释放；出向一律 `clone_for_split()` 副本；出向成功所有权转移、失败发送方释放；ASan 无 UAF/泄漏 + `PacketPool::current_usage()` 归零；`TxnBlock` 不借 extension 跨回收存活。
-- [ ] **V-8**（D2/D5）：`TxnBlock` 8 字段经边界往返逐字段相等。
+> **判据回填（2026-12-07 · architect）**：依据 `cpptlm-tlm-unit-subtopology` 归档验收（`.rddf/reviews/cpptlm-tlm-unit-subtopology-verify.md`，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）。映射：V-1←AC-1 · V-2←AC-2 · V-3←AC-3 · V-3e←AC-4 · V-3g←AC-5 · **V-3f 待补**（AC-5 的成功主证据 PPR-11 只覆盖双 exposed = V-3g；混合形态 `hostA.ext_a → unitB.pkt_in` 未专测）· V-4←**AC-6**（直接证据 PPR-05，`test/test_tlm_unit_packet_plane.cc:296`）· V-5←AC-7 · V-6←AC-8 · **V-7 附 ASan 归因**（UAF=0；1808B/8 allocs 为失败装配路径的 `PortManager` 端口 ⇒ 归 C1）· V-8←AC-9 · 环检测义务（X.18 V-14）←AC-10（⚠️ C2 将把 PPR-13 的 WHEN 收窄为同方向）。⚠️ 本 ADR 仍 **Proposed** —— 判据回填 ≠ 决策转 Accepted（后者由 architect 另行评估）。
+
+- [x] **V-1**（D1）：仓内配置/schema **不出现** `packet_connections`；Packet 连接全部走 `connections[]`。
+- [x] **V-2**（D2/D7）：`TlmUnitPacketPort` `static_assert(std::is_base_of<MasterPort/SlavePort, ...>)`；端口经 `mirrorExisting*` 注册（禁用 `add*`）；⛔ 无平行第三端口族。
+- [x] **V-3**（D3 · 失败路径）：端点解析为/声明为 `TlmUnit` 但未解析（含裸名、拼错）⇒ 装配 **硬错误**；不落入 wildcard/7c。
+- [x] **V-3e**（D3b · 成功路径）：构造 `unitA.pkt_out -> xbar.req_in[0]`（两端均能解析）⇒ 装配 **硬错误**（跨平面守卫）。⚠️ 守卫评估点在 Step 7a mirror 之后（mirror 端口彼时才存在）；若该用例先被 D3 失败路径截获，结论同为硬错误。
+- [ ] **V-3f**（D7b）：宿主 exposed 子 `TlmUnit` 端口 ↔ 兄弟 `TlmUnit` ⇒ 装配**成功**（不走四后缀/顶层对端规则）。⚠️ **待补用例**：混合形态 `hostA.ext_a → unitB.pkt_in` 未专测（AC-5 的成功主证据 PPR-11 只覆盖双 exposed = V-3g）。
+- [x] **V-3g**（D7b）：**双 exposed** 子 `TlmUnit` 端口互连 ⇒ 装配**成功**（TlmUnit 分流先于 Step 7c 硬错误⑤「两端都 exposed」）。
+- [x] **V-4**（D3 · 零回归）：非 `TlmUnit` 端点缺失 ⇒ 仍 `WARN+continue` + wildcard（既有配置跑通）。
+- [x] **V-5**（D4）：`TlmUnit` packet connection `latency != 0` ⇒ fail-loud；检查点分类后、去重前；`latency == 0` 正常。
+- [x] **V-6**（D6）：`TlmUnitPacketPort::send` 返回 false ⇒ 抛 `TlmUnitBoundaryError`；未送达 Packet 由发送方 release（无泄漏）。
+- [x] **V-7**（D5）：入向原包处理完释放；出向一律 `clone_for_split()` 副本；出向成功所有权转移、失败发送方释放；ASan 无 UAF/泄漏 + `PacketPool::current_usage()` 归零；`TxnBlock` 不借 extension 跨回收存活。⚠️ **ASan 归因**：UAF=0 成立；`[tlm_unit][packet-plane]` 的 1808 B / 8 allocs 为**失败装配路径**的 `PortManager` 端口（`core-consolidation-verify` §八 F-3）⇒ **归 C1**，非 D5 包所有权问题。
+- [x] **V-8**（D2/D5）：`TxnBlock` 8 字段经边界往返逐字段相等。
 
 ---
 
@@ -187,3 +189,4 @@ D1~D7b 全为**新增/硬化**（新端口子类 + 新增检查 + Step 6/7c 扩�
   - **残余风险（已接受债务）**：端口层**不做**方向校验 —— `TlmUnitPacketPortTarget::recvReq`（`include/core/tlm_unit_packet_port.hh:123-131`）只在「请求型包 + handle == 0」时拒，**`PKT_RESP` 带非零 handle 可通过**；`TlmUnitPacketPortInitiator::recvResp`（`:67-76`）对称 ⇒ 方向校验**只在 codec 的 `require_direction`**（`include/core/tlm_unit_codec.hh:93`，调用点 `:123` 请求解码 / `:152` 响应解码）⇒ **绕过 codec** 的单元，其方向标注错误**不被运行时抓**（仅在装配期作为结构标注被检查）⇒ 显式登记为已接受债务。
   - **与 D7「成员端口 vs 注册端口不两对象」纪律一致**：方向属性加在**既有成员端口的声明**上，⛔ 不引入新端口对象 ⇒ D7 的 mirrorExisting 纪律**不变**（`ADR-X.23` D1 的 mirror 面归属亦**不变**）。
   - ⛔ **不改变**：本 ADR D1~D8 正文、Verification V-1~V-8 判据集合、2026-12-04 / 2026-12-06 两条 SU、Proposed 定位与既有回滚路径。
+- 2026-12-07 · **实施进度登记（subtopology 归档）**：`cpptlm-tlm-unit-subtopology` 已归档（2026-12-05，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）⇒ 其实现覆盖本 ADR 的 **V-1~V-8 中的 10 条**（⚠️ **V-3f 待补混合形态用例**）与环检测义务 ⇒ Verification 已按 AC 映射回填勾选（见该段段首「判据回填」注；判据集合**零变更**，只更新状态）。⚠️ 本 ADR 仍 **Proposed** —— 转 Accepted 前置 = 判据全勾 + **D2 `payload_type` 落地** + 无残余限制条件。⚠️ **spec↔实现漂移**：`openspec/specs/tlm-unit-packet-plane/spec.md:24` 的 `tlm-unit-packet-port` 写「SHALL 校验 `TxnBlock` 与 `payload_type`」，实现为零（`include/core/tlm_unit_packet_port.hh` 无 payload_type API）⇒ 需 delta spec MODIFIED 载体（`openspec/specs/**` 不在 architect 写集）。

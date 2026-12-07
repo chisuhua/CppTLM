@@ -1,8 +1,8 @@
 # CppTLM 基于 TlmUnit 的业务系统拓扑构建架构
 
-> **版本**: 0.2（设计目标态 / Draft；0.1 → 0.2 修正 Packet 平面现状口径 + 复用既有装配路径）
-> **日期**: 2026-12-03
-> **状态**: 🟡 **设计目标**（非现状真相）。本文定义「如何用 `TlmUnit` 子类构建业务系统拓扑」；端口/装配/时序契约均为**待实施**；`TlmUnit` 自身仅 P1 契约层已落地（生产未接线）。
+> **版本**: 0.3（2026-12-07 状态更新；0.2 → 0.3 同步 subtopology 归档后的实施状态）
+> **日期**: 2026-12-07
+> **状态**: 🟡 **部分实施（2026-12-07 更新）**：`cpptlm-tlm-unit-subtopology`（已归档 2026-12-05，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）已落地 **G1/G1b/G1c + 端口子类 + 所有权/环检测**；⚠️ **G3 的 `payload_type` 边界校验未实施**（poc-arch-conformance F2；M5 移出）；**业务系统拓扑构建**（本文核心目标，含真实业务 `TlmUnit` 派生类）、JSON 装配面（`json-assembly`，前置已解阻）与**时序契约**均未实施。
 > **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md` 目标形态与 `ADR-X.20` 决策，解决已作废 **BlueModule 计划**指向的「可复用子拓扑统一」问题。
 > **决策源**: `docs/adr/ADR-X.20`（Accepted）。本文不含新决策；凡需取舍处给推荐 + 备选，D2 前需签发的 ADR 见 §6。
 > **关联**: `15-tlm-unit-architecture.md`、`02-complex-topology-architecture.md`、`06-inter-module-network.md`、`02-transaction-architecture.md` §10、`ADR-X.15`（暴露端口）、`ADR-X.19`（`TLMModule` 清退）
