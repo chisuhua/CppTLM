@@ -2,7 +2,7 @@
 
 > **版本**: 0.3（2026-12-07 状态更新；0.2 → 0.3 同步 subtopology 归档后的实施状态）
 > **日期**: 2026-12-07
-> **状态**: 🟡 **部分实施（2026-12-07 更新）**：`cpptlm-tlm-unit-subtopology`（已归档 2026-12-05，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）已落地 **G1/G1b/G1c + 端口子类 + 所有权/环检测**；⚠️ **G3 的 `payload_type` 边界校验未实施**（poc-arch-conformance F2；M5 移出）；**业务系统拓扑构建**（本文核心目标，含真实业务 `TlmUnit` 派生类）、JSON 装配面（`json-assembly`，前置已解阻）与**时序契约**均未实施。
+> **状态**: 🟡 **部分实施（2026-12-07 更新）**：`cpptlm-tlm-unit-subtopology`（已归档 2026-12-05，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）已落地 **D2 的端口子类 + 装配守卫 G1/G1b/G1c + 时序契约 + 背压/发送失败 + 所有权**（环检测属 `ADR-X.18` V-14 义务，⛔ 不计入 D2）；⚠️ **G3 的 `payload_type` 边界校验未实施**（poc-arch-conformance F2；M5 移出）、`ADR-X.21` **V-3f 混合形态用例待补**；**业务系统拓扑构建**（本文核心目标，含真实业务 `TlmUnit` 派生类）、JSON 装配面（`json-assembly`，前置已解阻）与 **D3~D6** 均未实施。
 > **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md` 目标形态与 `ADR-X.20` 决策，解决已作废 **BlueModule 计划**指向的「可复用子拓扑统一」问题。
 > **决策源**: `docs/adr/ADR-X.20`（Accepted）。本文不含新决策；凡需取舍处给推荐 + 备选，D2 前需签发的 ADR 见 §6。
 > **关联**: `15-tlm-unit-architecture.md`、`02-complex-topology-architecture.md`、`06-inter-module-network.md`、`02-transaction-architecture.md` §10、`ADR-X.15`（暴露端口）、`ADR-X.19`（`TLMModule` 清退）
@@ -195,7 +195,7 @@
 
 ✅ **修正后的理由（顺序保留，前提更换）**：D3 之所以可先于 D6，**不是**因为「不涉编解码」，而是因为 —— ① **codec 能力已由 P1 落地**（`ADR-X.20` 的 `TxnBlock` + `tlm_unit_codec` 五路径），其**对象层单点语义已由 P1 验收取证**（change `cpptlm-tlm-unit-kernel`，A-1~A-31 **31/31 PASS**，形态 = **单单元 loopback**，见 doc17 §1 的 E-1~E-5），D3 不待 D6 即有可用 codec；② **D6 的语义是「叶子规模化迁移 + Legacy 清退」，不是「codec 存在性」** ⇒ D3 依赖的是 codec **存在 + 对象层已验**，不依赖叶子**已迁完**。
 
-⚠️ **验证载体必须分清（易误引点，特此钉死）**：doc17 的 **PoC（拓扑数据流层）尚未实施** —— `src/poc/`、`include/poc/`、`test/test_tlm_unit_poc_*` 均不存在，doc17 自身状态 = 「设计目标（未实施）」，其 V17-1~V17-22 全部未勾选。⇒ ⛔ **不得**把 D3 的 codec 前提记在「doc17 PoC 已验证」上；可依据的只有 **P1 的对象层验收**。拓扑层的边界语义（转发、跨单元身份保真、所有权）**待 doc17 PoC 落地后才成为可引用证据** ⇒ D3 立项若需拓扑级证据，前置 = doc17 PoC 完成，⛔ 不是它的设计文档。⇒ ⚠️ 但 D3 **确实涉边界编解码**，其工作量估算须含此项，⛔ 不得再引用「不涉编解码」作减负依据。
+⚠️ **验证载体必须分清（易误引点，特此钉死；2026-12-07 按归档实况重写）**：doc17 的 **PoC（拓扑数据流层）已实施并归档**（2026-12-05）—— `include/poc/` + `src/poc/` + `test/test_tlm_unit_poc_{topology,verification}.cc` 均存在，独立 target `cpptlm_poc`；doc17 `:5` 状态 = 「✅ 已实施（2026-12-05）」；change `cpptlm-tlm-unit-poc` 已归档。⚠️ **判据实况必须按组读（⛔ 不得概括为「P-0~P-6 PASS」）**：`P0 / P0b / P1 / P2 / P4 / P5 / P6` 与 `AC-POC-01~08`、`V17-1/2/12/18` = ✅ PASS；**`P3`（所有权/生命周期）= ⚠️ 部分** —— `P-3.5/3.6/3.7` PASS，而 **`P-3.1 / P-3.2 / P-3.4`（依赖 ASan 的 `heap-use-after-free` / `double-free` 确定性断言）按用户 2026-12-05 裁决交 CI，verify 报告明示「不判 pass」**（`.rddf/reviews/cpptlm-tlm-unit-poc-verify.md` §受阻/交 CI）。⇒ **结论更新**：D3 所需的**拓扑层证据载体已可用，但未闭合** —— 旧表述「待 doc17 PoC 落地」废止；**「前置实质已满足」不成立**。缺口 = ① **所有权 ASan 证据未取证**（P-3.1/3.2/3.4 交 CI）② doc17 的 V17 仅回填 5/21（其余 16 条的 P 判据虽 PASS 但未逐条映射到 V17 编号）⇒ D3 立项若依赖**所有权**证据，**须先补 ①**。⚠️ D3 确实涉边界编解码，工作量估算须含此项，⛔ 不得再引用「不涉编解码」作减负依据。
 
 **与真源 15 §7 的相位映射（桥接，非遗漏）**：`D2 → (P5 前置) Packet 平面` ｜ `D3 ↔ P6 容器迁移` ｜ `D6 ↔ P5 叶子壳化 + Legacy 清退`。⇒ ⚠️ 本文 **D3 先于 D6**（容器在前）与 doc15 §7 **P5 先于 P6**（叶子在前）**相位序相反**，这是**有意**的：本文 D3 只取「蓝图基座统一 + 容器类迁移」这一纯机制切片，而真源 15 的 P5 指的是「叶子壳化试点依赖 codec 成熟」⇒ 两者讨论的不是同一件事的前后件。旧句曾把 P6 归因为「只依赖 Packet 平面」，该归因在 doc15 无出处，已随本轮删除；**桥接关系本身保留作读者定位用**。
 
@@ -222,20 +222,22 @@
 - ⚠️ **开放项 · 多层 exposed 无已批准路径**（2026-12-04 登记）：孙层 `TlmUnit` 端口经宿主再暴露给宿主的宿主，链式与直写多跳两种形态均不可达（机制证据见 §3.3 注）。⇒ 归口 **D2 change design**；`ADR-X.21` D7 已声明「不承诺多层，V-3f/V-3g 仅覆盖单层」⇒ 多层若实现 SHALL 另补判据。⛔ 不需新开 ADR，只需本文挂指针。
 - ⚠️ **D3 对 `ADR-X.18` 的依赖 + 排除区**（2026-12-04 登记，详见 §5 重写段）：`CepMeshInterconnect`（转发者·多入向）命中 X.18 **B-5**「只承诺单入向」；`ComputeCluster`（cache miss 自发外发）命中 X.18 **D7**「不裁单元自发事务」。⇒ ⛔ **X.18 尚未签发**（状态**以 `ADR-X.18` 自身 `## Status` 段为唯一真源**，本文不复述审稿轮次 —— 复述必随其推进而陈旧），且即便签发也不覆盖上述两类 ⇒ D3 前置 = X.18 签发 **+** 其后续 ADR（多入向 / 自发事务）。⚠️ 规划 D3 时读到「X.21 已 Proposed」**不等于**前置全清。
 - ⚠️ **D3 的 revert 单位 = 整棵父链子树，非单容器**（2026-12-04 更正）：现有父链（GpuCluster→Gpc→Tpc→ComputeCluster；CEP 主拓扑经 `outputs.internal` + 四后缀 ChStream）全是 ChStream 面 ⇒ 单容器转 Packet 面即触发 X.21 **D3b** 硬错误 ⇒ V16-8 零回归必红。⇒ 同批处理该子树或登记显式过渡态豁免。
-- **未实施声明**：本文全部为设计目标；D2~D6 落地前任何「已实施」措辞均不成立。
+- **未实施声明（2026-12-07 更新）**：**D3~D6 未实施**，本文涉及 D3~D6 的表述均为设计目标。⚠️ **D2 已部分实施**（随 `cpptlm-tlm-unit-subtopology` 归档，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）：**已落地** = 端口薄子类（AC-2）+ 装配守卫 G1/G1b/G1c（AC-3/4/5/13/14）+ **时序契约**（`latency≠0` 硬错误，AC-7）+ **背压/发送失败**（`send` false ⇒ `TlmUnitBoundaryError`，AC-8）+ **所有权**（入向接收方释放 / 出向副本 / 池归零 / ASan 零 UAF，AC-8）；环检测（AC-10）**属 `ADR-X.18` V-14 义务，⛔ 不计入 D2 定义项**。**未落地** = D2 的 **G3 `payload_type` 严格解析**（poc-arch-conformance F2；`core-consolidation` 的 M5 移出）+ `ADR-X.21` **V-3f 混合形态用例**（AC-5 未覆盖）。⚠️ §5 D2 行的「严格解析」**术语过载**：G1（端点严格，**已落地**）≠ G3（`payload_type`，**未落地**）—— 引用时须消歧。
 
 ---
 
 ## 7. Verification（可勾选验收判据，前瞻）
 
+> **判据回填（2026-12-07 · architect）**：依据 `cpptlm-tlm-unit-subtopology` 归档验收（`.rddf/reviews/cpptlm-tlm-unit-subtopology-verify.md`，AC-1~AC-14 PASS）与 `cpptlm-tlm-unit-poc` 归档验收（`.rddf/reviews/cpptlm-tlm-unit-poc-verify.md`；⚠️ 该报告 `P3` = **部分**，见 §6 的 P-3 交 CI 说明）。映射：**V16-2 ← AC-4**（PPR-06 跨平面直连拒绝 / PPR-07 legacy 端口拒绝）· **V16-3 ← AC-1 + AC-3**（复用 `connections[]` 绑定 / PPR-04 TlmUnit 端点拼错 ⇒ 硬错误）· **V16-5 ← AC-9**（PPR-09 跨边界往返 8 字段逐等 + 池计数归零）。**V16-8 已回退 `[ ]`**（理由见其行内注：`[cep]` 6 条在 worktree 内红，可复跑、非不可达）。**仍 pending（5 条）**：V16-1（业务子类菱形证明，D3 范围）· V16-4（蓝图契约，D5）· V16-6（多实例不串扰，D5）· V16-7（`port_count`，D4）· V16-8（零回归，待主树复跑）。⚠️ 判据集合**零变更**，只更新状态。
+
 - [ ] **V16-1**：`TlmUnit` 业务子类可包含子 `TlmUnit` 成员与 `ChStreamModuleBase` 成员，编译期证明无多继承菱形（`static_assert(!is_base_of<ChStreamModuleBase, TlmUnit>)`）。
-- [ ] **V16-2**：契约闸解析 `connections[]` 的端点类型，命中「`TlmUnit` Packet 端口 ↔ `ChStreamModuleBase` 的 Bundle Stream 任意直连」⇒ 红（不靠 grep 文本，靠端点类型解析；不只限宿主方向）。
-- [ ] **V16-3**：Packet 连接复用既有 `connections[]` + Step 5/6 成功绑定；`TlmUnit` 端点解析缺失 ⇒ 硬错误（非 TlmUnit 端点仍 WARN）。
+- [x] **V16-2**：契约闸解析 `connections[]` 的端点类型，命中「`TlmUnit` Packet 端口 ↔ `ChStreamModuleBase` 的 Bundle Stream 任意直连」⇒ 红（不靠 grep 文本，靠端点类型解析；不只限宿主方向）。
+- [x] **V16-3**：Packet 连接复用既有 `connections[]` + Step 5/6 成功绑定；`TlmUnit` 端点解析缺失 ⇒ 硬错误（非 TlmUnit 端点仍 WARN）。
 - [ ] **V16-4**：蓝图契约违例（空 `modules` / 含 `outputs`/`inputs`）⇒ 装配失败且错误含蓝图路径。
-- [ ] **V16-5**：`TxnBlock` 经 Packet → Bundle → Packet 往返逐字段相等（8 字段），无静默改写。⚠️ **载体 = Bundle 扁平字段，非 extension 存活**（ChStream 边界重建 Packet ⇒ extension 必丢，见 `ADR-X.20` D2 / doc17 P-2.2）⇒ 本条与 **V17-4（肯定面：8 字段逐等）/ V17-5（否定面：extension 跨 ChStream 跳必死）** 是同一不变量的两层表述（本条 = D2/D6 的设计目标验收，V17-4/V17-5 = PoC 先行取证），**有意分层，非重复**。
+- [x] **V16-5**：`TxnBlock` 经 Packet → Bundle → Packet 往返逐字段相等（8 字段），无静默改写。⚠️ **载体 = Bundle 扁平字段，非 extension 存活**（ChStream 边界重建 Packet ⇒ extension 必丢，见 `ADR-X.20` D2 / doc17 P-2.2）⇒ 本条与 **V17-4（肯定面：8 字段逐等）/ V17-5（否定面：extension 跨 ChStream 跳必死）** 是同一不变量的两层表述（本条 = D2/D6 的设计目标验收，V17-4/V17-5 = PoC 先行取证），**有意分层，非重复**。
 - [ ] **V16-6**：同一蓝图实例化 ≥2 次，两实例内部状态互不串扰、端口各连各的。
 - [ ] **V16-7**：`port_count` 收缩生效（只绑前 K 组）；越界 ⇒ 硬错误；未给 ⇒ 与现状行为等价。
-- [ ] **V16-8**：不含新增语义的既有配置**零回归**（`[pcie]`/`[cep]`/`[dgpu_soc_timing]` 全绿）；Step 6 对非 TlmUnit 端点仍 WARN+continue。
+- [ ] **V16-8**：不含新增语义的既有配置**零回归**（`[pcie]`/`[cep]`/`[dgpu_soc_timing]` 全绿）；Step 6 对非 TlmUnit 端点仍 WARN+continue。⚠️ **未勾理由（2026-12-07）**：AC-6 在 worktree 内 `[cep]` 6 条因 `.gitignore:64` 使 `openspec/changes/archive/**` 不可见而红（`test_cep_ordering_point_checker.cc:303` 等；双树对照定性**零归因本 change**）⇒ 字面「全绿」**待主仓工作树复跑** `./test.sh --mode both` 后勾。⛔ 环境例外 ≠ 判据通过；且主仓工作树**可见**归档目录 ⇒ 这是**可复跑**，不是「结构性不可达」。
 
 ---
 

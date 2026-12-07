@@ -2,7 +2,7 @@
 
 > **版本**: 0.3（设计目标 / Draft；0.2 → 0.3 = critic 轮 0 BLOCKER + 1 SHOULD_FIX(通用要求口径) + 3 NIT 已闭，并补 R11 无环义务 / P-4.5 归属缺口 / H-1 流程图归属更正；0.1 → 0.2 = 依第二克隆 `/workspace/main/gem5` 复核，修正 `SimpleMemobj` 形态误标 + 端口基类误引，并补 6 处覆盖缺口：P-1.0 冒烟层 / P-4.5 二次绑定 / P-5.9 终止原因 / P-6 形态与汇聚组 / T1' 强度与构建维 / R10 自发事务）
 > **日期**: 2026-12-04
-> **状态**: ✅ **已实施（2026-12-05）**。本文定义「如何用一组 `TlmUnit` 拓扑例证，证明 P1 事务边界契约在真实数据流上成立」；`include/poc/` + `src/poc/` 落点、22 个 `poc_sNN` 用例 + 6 个对账用例已落地（change `cpptlm-tlm-unit-poc`，`[tlm_unit][poc]` 22 cases / 289 assertions 绿，2026-12-05）。§5 的裁决 3/4 两项**已升格为 `ADR-X.18`**（**Proposed**，见 §9 R1）。
+> **状态**: ✅ **已实施（2026-12-05）**。本文定义「如何用一组 `TlmUnit` 拓扑例证，证明 P1 事务边界契约在真实数据流上成立」；`include/poc/` + `src/poc/` 落点、22 个 `poc_sNN` 用例 + 6 个对账用例已落地（change `cpptlm-tlm-unit-poc`，`[tlm_unit][poc]` + `[poc_ledger]` = **28 cases / 291 assertions**（22 `poc_sNN` + 6 对账用例；2026-12-05 复测口径，⛔ 不固化计数，以实跑为准）绿，2026-12-05）。§5 的裁决 3/4 两项**已升格为 `ADR-X.18`**（**Proposed**，见 §9 R1）。
 > **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md`（事务层）与 `16-tlm-unit-subtopology-system-design.md`（系统拓扑），把二者的「契约」转成**可执行证据**。
 > **决策源**: `ADR-X.20`（Accepted，事务层内核）· `ADR-X.21`（Proposed，外部 Packet 平面契约）
 > **审稿**: `oracle` 1 轮 · **APPROVE_WITH_CONDITIONS**（0 BLOCKER，S1~S6 已逐条处置）· 报告 = `.rddf/reviews/17-tlm-unit-poc-verification.md`；0.2 的复核（外部证据二次核查 + 覆盖缺口）同记于该报告 §六
@@ -511,8 +511,11 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 
 ## 10. Verification（可勾选前瞻判据）
 
-- [ ] **V17-1**：`src/poc/` + `include/poc/` 独立 target `cpptlm_poc`；`cpptlm_core` 与 `cpptlm_emulator` **零 PoC 符号**（`nm` / `--list-types` 与基线逐行一致双向取证）
-- [ ] **V17-2**：PoC **不**新增 `ModuleFactory` 注册类型（`--list-types` 条数 == 基线）；拓扑靠手工接线，但用的是**真实** `PortPair`/`MasterPort`/`SlavePort`/`StreamAdapter`（测试文件里 ⛔ 无 `leaf_->process()` 式直连）
+> **判据回填（2026-12-07 · architect）**：依据 `cpptlm-tlm-unit-poc` 归档验收（`.rddf/reviews/cpptlm-tlm-unit-poc-verify.md`；⚠️ 该报告 `P3` = **⚠️ 部分**，`P-3.1/3.2/3.4` 按用户 2026-12-05 裁决交 CI、明示「不判 pass」）。已回填 **V17-1 / V17-2 / V17-12 / V17-18**（零注册 · 独立 target · 冻结面零 diff · 可丢弃性 —— 报告 §判据表 明确判 PASS）。**仍 pending**：V17-3~V17-11、V17-14~V17-17、V17-19~V17-22（其 P 判据层虽 PASS，但**未逐条映射到本判据编号** ⇒ 按「不勾无证据映射的条目」纪律保持 `[ ]`）。
+> ⚠️ **deferred 登记（2026-12-07，不新增判据条目）**：`P-3.1 / P-3.2 / P-3.4` = **CI 待补**（ASan `heap-use-after-free` / `double-free` 确定性断言）⇒ **依赖所有权证据的消费方（如 doc16 的 D3）须先补此三项**，⛔ 不得据「PoC 已归档」推定所有权已验。
+
+- [x] **V17-1**：`src/poc/` + `include/poc/` 独立 target `cpptlm_poc`；`cpptlm_core` 与 `cpptlm_emulator` **零 PoC 符号**（`nm` / `--list-types` 与基线逐行一致双向取证）
+- [x] **V17-2**：PoC **不**新增 `ModuleFactory` 注册类型（`--list-types` 条数 == 基线）；拓扑靠手工接线，但用的是**真实** `PortPair`/`MasterPort`/`SlavePort`/`StreamAdapter`（测试文件里 ⛔ 无 `leaf_->process()` 式直连）
 - [ ] **V17-3**：3 单元拓扑的**读**与**写**两条事务各自闭环，发起端 `numRecv == numSent`，且 backing 已注入（P-1.2 的反向：不注入 backing 时判据**必须**红）
 - [ ] **V17-4**：`TxnBlock` 8 字段在 A/M/C 三点逐字段相等，且**经真实 `serialize_bundle`/`deserialize_bundle` 路径**（非手抄）
 - [ ] **V17-5**：跨 ChStream 跳后 `get_txn_block()` 返回全 0 被**显式断言**（载体职责的证据，不是推论）
@@ -525,10 +528,10 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 - [ ] **V17-9**：全部 PoC 场景注册 ctest，且 `ctest -R tlm_unit_poc` **恰好命中声明数**；对账用例**不**用该前缀命名（CEP 先例的自伤防线）
 - [ ] **V17-10**：红绿分离落实 —— 判定结论为红时 ctest **仍绿**且结论被登记为交付物；仅判据退化时红
 - [ ] **V17-11**：**0 个既有测试文件被删除**；205 个 ctest 条目全部获得 `family:*` LABEL；`[legacy-path]` 用例数 == `test/LEGACY-PATH-MIGRATION.md` 行数（对账闸注册进 ctest）
-- [ ] **V17-12**：4 个冻结头零 diff；`TxnBlock` 字段集零 diff；`ADR-X.20` 正文零改动（只允许追加 Status Update）
+- [x] **V17-12**：4 个冻结头零 diff；`TxnBlock` 字段集零 diff；`ADR-X.20` 正文零改动（只允许追加 Status Update）
 - [x] **V17-13**：`ADR-X.18` 已转 **Proposed**（2026-12-04）⇒ P0 节 gate 解除。⚠️ 注意「已决」≠「已实施」：X.18 的实施判据仍全部未勾，本文 P0 节是**它的实施**，不是它的签发
 - [ ] **V17-14**：本文全部「未实施」措辞在实施后被**逐条**替换（⛔ 不得整体改「已实施」——真源 15 §7 P1 行的教训，见 verify 报告 §9.8）
-- [ ] **V17-18**：**可丢弃性成立** —— 删除 `include/poc/` + `src/poc/` + 2 个 `test/test_tlm_unit_poc_*.cc` + 回退 2 处 CMake 改动后，`cpptlm_core` 与 `cpptlm_emulator` 的符号表、`--list-types` 输出、4 个冻结头**全部零变化**（裁决 1 的回滚面证明）
+- [x] **V17-18**：**可丢弃性成立** —— 删除 `include/poc/` + `src/poc/` + 2 个 `test/test_tlm_unit_poc_*.cc` + 回退 2 处 CMake 改动后，`cpptlm_core` 与 `cpptlm_emulator` 的符号表、`--list-types` 输出、4 个冻结头**全部零变化**（裁决 1 的回滚面证明）
 - [ ] **V17-20**：PoC 集合 SHALL 含 **① 形态 B 拓扑例（P-6.1）**、**② 形态 C / 裸对象冒烟例（P-1.0 + P-6.3）**、**③ 多入一出汇聚（P-6.2）** ⇒ 真源 15 §3.2 的 A/B/C 三形态在**拓扑级**各有 ≥1 例（⛔ 不得只在 P1 的单点 A-2 出现）
 - [ ] **V17-21**：每条 PoC 判据 SHALL 标注**强度档**（`smoke` / `exact` / `fail-loud`）且 SHALL 含**终止原因断言**（P-5.9）⇒ 「跑完不崩」不得冒充「事务闭环」
 - [ ] **V17-22**：二次 `PortPair` 绑定 ⇒ fail-loud（P-4.5），且实施说明里 SHALL 写明**与 gem5 的有意分歧**（gem5 `OverwriteConnection` 允许覆盖并静默解绑旧对端）
