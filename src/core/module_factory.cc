@@ -160,6 +160,48 @@ static std::string resolve_port_alias(const std::string& port_spec) {
     return port_spec;
 }
 
+std::optional<std::vector<int>> ModuleFactory::detect_cycle(const std::vector<CycleEdge>& edges) {
+    std::unordered_map<int, std::vector<int>> graph;
+    std::vector<int> nodes;
+    for (const auto& e : edges) {
+        graph[e.from].push_back(e.to);
+        nodes.push_back(e.from);
+        nodes.push_back(e.to);
+    }
+    std::sort(nodes.begin(), nodes.end());
+    nodes.erase(std::unique(nodes.begin(), nodes.end()), nodes.end());
+
+    std::unordered_map<int, int> color;   // 0=未访问 1=在栈 2=已完成
+    std::vector<int> stack;
+    std::optional<std::vector<int>> result;
+
+    std::function<bool(int)> dfs = [&](int u) -> bool {
+        color[u] = 1;
+        stack.push_back(u);
+        auto it = graph.find(u);
+        if (it != graph.end()) {
+            for (int v : it->second) {
+                if (color[v] == 1) {
+                    auto pos = std::find(stack.begin(), stack.end(), v);
+                    std::vector<int> cycle(pos, stack.end());
+                    cycle.push_back(v);
+                    result = cycle;
+                    return true;
+                }
+                if (color[v] == 0 && dfs(v)) return true;
+            }
+        }
+        stack.pop_back();
+        color[u] = 2;
+        return false;
+    };
+
+    for (int n : nodes) {
+        if (color[n] == 0 && dfs(n)) break;
+    }
+    return result;
+}
+
 bool ModuleFactory::instantiateAll(const json& config) {
     json extended_config = processExtends(config);
     if (extended_config.is_object() && extended_config.empty()) {
@@ -631,8 +673,31 @@ bool ModuleFactory::instantiateAll(const json& config) {
             // 附加守卫（PPR-03）：纯数字标签 ⇒ 硬错误（⛔ 不解释为 Step 7b 端口索引）
             if (is_all_digits(port_name)) return -1;
             // ② 自身 PortManager 标签（L1：业务单元声明并注册的 Packet 端口）
+            //    ⚠️ 端口级类型判定（AC-8）：L1 端点必须是 TlmUnitPacketPort*，裸端口 ⇒ 硬错误。
+            //    落在**端点分类阶段**（⛔ 不能只在环检测的图构造处判 —— 另一端非 TlmUnit 时不进图）。
             auto& tlm_pm = it->second->getPortManager();
-            if (tlm_pm.getDownstreamPort(port_name) || tlm_pm.getUpstreamPort(port_name)) {
+            if (auto* dp = tlm_pm.getDownstreamPort(port_name)) {
+                if (!dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(dp)) {
+                    if (report) {
+                        std::fprintf(stderr,
+                                     "[ModuleFactory] TlmUnit 端点 '%s' 解析为裸 MasterPort"
+                                     "（须为 TlmUnitPacketPortInitiator）\n",
+                                     full.c_str());
+                    }
+                    return -1;
+                }
+                return 2;
+            }
+            if (auto* up = tlm_pm.getUpstreamPort(port_name)) {
+                if (!dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(up)) {
+                    if (report) {
+                        std::fprintf(stderr,
+                                     "[ModuleFactory] TlmUnit 端点 '%s' 解析为裸 SlavePort"
+                                     "（须为 TlmUnitPacketPortTarget）\n",
+                                     full.c_str());
+                    }
+                    return -1;
+                }
                 return 2;
             }
             // ③ exposed 路径（TlmUnit 内部暴露的子端口）
@@ -906,6 +971,13 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             // 硬错误：TlmUnit 端点未解析 ⇒ ⛔ 不落 wildcard 默认端口
                             fail_hard("TlmUnit 端点未解析（端口标签不存在）: " + src_full);
                             src_hard_fail = true;
+                        } else if (!dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(src_port)) {
+                            // 端口级类型判定（AC-8）：L1 出向端点必须是 TlmUnitPacketPort*。
+                            // 落在**端点解析/分类阶段**（⛔ 不能只在环检测图构造处判 ——
+                            // 另一端非 TlmUnit 时不进图 ⇒ 会漏报）。
+                            fail_hard("TlmUnit 端点 '" + src_full +
+                                      "' 解析为裸 MasterPort（须为 TlmUnitPacketPortInitiator）");
+                            src_hard_fail = true;
                         }
                     }
                 }
@@ -961,6 +1033,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             dst_port = tlm->getPortManager().getUpstreamPort(dst_port_name);
                             if (!dst_port) {
                                 fail_hard("TlmUnit 端点未解析（端口标签不存在）: " + dst_full);
+                                dst_hard_fail = true;
+                            } else if (!dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(dst_port)) {
+                                // 端口级类型判定（AC-8）：L1 入向端点必须是 TlmUnitPacketPort*。
+                                fail_hard("TlmUnit 端点 '" + dst_full +
+                                          "' 解析为裸 SlavePort（须为 TlmUnitPacketPortTarget）");
                                 dst_hard_fail = true;
                             }
                         }
@@ -1937,60 +2014,53 @@ bool ModuleFactory::instantiateAll(const json& config) {
         mod->incorporate_parent(nullptr);
     }
 
-    // ── 装配期环检测（Step 9 之后重跑，覆盖装配后新增的 pair）──
+    // ── 装配期环检测（按方向子图分别进行；ADR-X.22 D7 方向维度）──
     //    节点 = 实例指针（⛔ 不按名字）；边 = port_pairs_ 中含 TlmUnit Packet 端口的 pair。
+    //    边方向由**发起端**（side_a）的 TlmUnitPacketPortInitiator::direction() 承载。
     //    ⛔ 不含代码级转发边（on_assembled 内的转发不建 PortPair ⇒ 不在图内）。
     {
-        std::unordered_map<SimObject*, std::vector<SimObject*>> graph;
+        std::vector<CycleEdge> req_edges, resp_edges;
+        std::unordered_map<SimObject*, int> node_id;
+        std::vector<SimObject*> id_node;
+        auto id_of = [&](SimObject* n) {
+            auto it = node_id.find(n);
+            if (it != node_id.end()) return it->second;
+            int id = static_cast<int>(id_node.size());
+            node_id[n] = id;
+            id_node.push_back(n);
+            return id;
+        };
+
         for (auto& pp : port_pairs_) {
             if (!pp) continue;
-            if (!is_tlm_pkt_port(pp->side_a) && !is_tlm_pkt_port(pp->side_b)) continue;
-            SimObject* from = pp->side_a->getOwner();
-            SimObject* to = pp->side_b->getOwner();
-            if (!from || !to) continue;
-            graph[from].push_back(to);
+            SimObject* from = pp->side_a ? pp->side_a->getOwner() : nullptr;
+            SimObject* to = pp->side_b ? pp->side_b->getOwner() : nullptr;
+            if (!from || !to) continue;   // 盲区②：getOwner()==nullptr 的 pair 静默丢弃（AC-14 登记）
+
+            auto* initiator = dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(pp->side_a);
+            if (!initiator) continue;     // 边方向由发起端承载；非 initiator 不入图
+
+            if (!initiator->direction().has_value()) {
+                fail_hard("TlmUnit Packet 端口缺方向属性（装配期硬错误）");
+                return false;
+            }
+            auto& bucket = (*initiator->direction() == cpptlm::PacketDirection::Request)
+                               ? req_edges
+                               : resp_edges;
+            bucket.push_back({id_of(from), id_of(to)});
         }
 
-        // 三色 DFS（0=未访问 · 1=在栈 · 2=已完成）
-        std::unordered_map<SimObject*, int> color;
-        std::vector<SimObject*> stack;
-        std::function<bool(SimObject*)> dfs = [&](SimObject* u) -> bool {
-            color[u] = 1;
-            stack.push_back(u);
-            auto g_it = graph.find(u);
-            if (g_it != graph.end()) {
-                for (SimObject* v : g_it->second) {
-                    if (color[v] == 1) {
-                        // 回边 ⇒ 拼出环路径（节点序列）
-                        std::string path;
-                        auto pos = std::find(stack.begin(), stack.end(), v);
-                        if (pos != stack.end()) {
-                            for (auto it = pos; it != stack.end(); ++it) {
-                                if (!path.empty()) path += " -> ";
-                                path += (*it)->getName();
-                            }
-                        }
-                        if (!path.empty()) path += " -> ";
-                        path += v->getName();
-                        fail_hard("TlmUnit 装配期检测到环: " + path);
-                        return true;
-                    }
-                    if (color[v] == 0 && dfs(v)) return true;
-                }
+        // 两个方向子图各自判环（⛔ 不合并）
+        for (auto* bucket : {&req_edges, &resp_edges}) {
+            auto cycle = detect_cycle(*bucket);
+            if (!cycle) continue;
+            std::string path;
+            for (size_t i = 0; i < cycle->size(); ++i) {
+                if (i) path += " -> ";
+                path += id_node[(*cycle)[i]]->getName();
             }
-            stack.pop_back();
-            color[u] = 2;
+            fail_hard("TlmUnit 装配期检测到环: " + path);
             return false;
-        };
-        // 节点按名排序 ⇒ 环路径**确定性**（判据断言稳定的节点序列）
-        std::vector<SimObject*> nodes;
-        nodes.reserve(graph.size());
-        for (auto& [node, _] : graph) nodes.push_back(node);
-        std::sort(nodes.begin(), nodes.end(), [](SimObject* a, SimObject* b) {
-            return a->getName() < b->getName();
-        });
-        for (SimObject* node : nodes) {
-            if (color[node] == 0 && dfs(node)) break;
         }
     }
 

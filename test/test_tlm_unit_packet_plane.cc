@@ -45,7 +45,7 @@ namespace {
 class TlmUnitProbe : public TlmUnit {
 public:
     explicit TlmUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        out_ = new TlmUnitPacketPortInitiator(n + ".pkt_out", eq, this, n);
+        out_ = new TlmUnitPacketPortInitiator(n + ".pkt_out", eq, this, n, PacketDirection::Request);
         in_ = new TlmUnitPacketPortTarget(n + ".pkt_in", eq, this, n);
         auto& pm = getPortManager();
         pm.mirrorExistingDownstreamPort("pkt_out", out_);
@@ -186,7 +186,7 @@ TEST_CASE("PPR-02/PPR-03: TlmUnitPacketPort 是 Master/Slave 薄子类", "[tlm_u
 TEST_CASE("PPR-03: 边界 fail-loud —— 空包 / 缺 payload / strict 缺 TxnBlock",
           "[tlm_unit][packet-plane]") {
     EventQueue eq;
-    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u0");
+    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u0", PacketDirection::Request);
 
     REQUIRE_THROWS_AS(out.send(nullptr), TlmUnitBoundaryError);
 
@@ -234,7 +234,7 @@ TEST_CASE("PPR-02: target 出向同样 fail-loud", "[tlm_unit][packet-plane]") {
 TEST_CASE("PPR-02: 入向响应同样要求 TxnBlock（边界校验对收发对称）",
           "[tlm_unit][packet-plane]") {
     EventQueue eq;
-    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u0");
+    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u0", PacketDirection::Request);
 
     Packet* pkt = PacketPool::get().acquire();
     pkt->type = PKT_RESP;
@@ -591,7 +591,7 @@ TEST_CASE("PPR-01 正控:配置出现 packet_ports ⇒ 装配被拒", "[tlm_unit
 
 TEST_CASE("PPR-09: 跨边界往返 ⇒ 池计数归零且 TxnBlock 逐字段相等", "[tlm_unit][packet-plane]") {
     EventQueue eq;
-    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u0");
+    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u0", PacketDirection::Request);
     TlmUnitPacketPortTarget in("pkt_in", &eq, nullptr, "u1");
     PortPair pair(&out, &in);
 
@@ -631,7 +631,7 @@ TEST_CASE("PPR-09: 跨边界往返 ⇒ 池计数归零且 TxnBlock 逐字段相�
 
 TEST_CASE("PPR-10: send 返回 false ⇒ 抛 TlmUnitBoundaryError 且不泄漏", "[tlm_unit][packet-plane]") {
     EventQueue eq;
-    TlmUnitPacketPortInitiator lonely("pkt_out", &eq, nullptr, "u0");   // 未绑定 ⇒ send 失败
+    TlmUnitPacketPortInitiator lonely("pkt_out", &eq, nullptr, "u0", PacketDirection::Request);   // 未绑定 ⇒ send 失败
 
     const size_t before = PacketPool::get().current_usage();
     Packet* pkt = PacketPool::get().acquire();

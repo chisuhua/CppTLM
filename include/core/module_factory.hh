@@ -77,6 +77,18 @@ private:
     }
 
 public:
+    // ── 环检测纯判据（ADR-X.22 D7 方向维度；change cpptlm-tlm-unit-directional-cycle-detection）──
+    /// 环检测的边（节点用整型 id 以便纯函数化；调用方负责 id ↔ 实例映射）
+    struct CycleEdge {
+        int from;
+        int to;
+        bool operator==(const CycleEdge& o) const { return from == o.from && to == o.to; }
+    };
+
+    /// 纯函数：返回环路径（节点 id 序列，首尾同节点）或 nullopt。⛔ 不修改入参。
+    /// 判定 O(V+E)，节点按 id 升序遍历 ⇒ 环路径确定性（判据可断言稳定序列）。
+    static std::optional<std::vector<int>> detect_cycle(const std::vector<CycleEdge>& edges);
+
     // D.1 (Change D): 实例化作用域 — kTopLevel 默认 (JSON 顶层可实例化);
     // kCompositeOnly 标记仅作为复合组件成员 (JSON 顶层实例化视为配置错误)。
     // 动机: PcieAxiBridgeIP 等类仅作为 EP-internal composite 成员使用 (per

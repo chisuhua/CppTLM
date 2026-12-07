@@ -189,9 +189,11 @@ public:
     explicit PocTlmUnit(const std::string& n, EventQueue* eq)
         : TlmUnit(n, eq), eq_(eq),
           ext_req_in_(new cpptlm::TlmUnitPacketPortTarget(n + ".req_in", eq, this, unitName())),
-          ext_req_out_(new cpptlm::TlmUnitPacketPortInitiator(n + ".req_out", eq, this, unitName())),
+          ext_req_out_(new cpptlm::TlmUnitPacketPortInitiator(
+              n + ".req_out", eq, this, unitName(), cpptlm::PacketDirection::Request)),
           ext_resp_in_(new cpptlm::TlmUnitPacketPortTarget(n + ".resp_in", eq, this, unitName())),
-          ext_resp_out_(new cpptlm::TlmUnitPacketPortInitiator(n + ".resp_out", eq, this, unitName())) {}
+          ext_resp_out_(new cpptlm::TlmUnitPacketPortInitiator(
+              n + ".resp_out", eq, this, unitName(), cpptlm::PacketDirection::Response)) {}
 
     ~PocTlmUnit() override {
         // ⚠️ 析构前释放**全部未消费**的入向包 ⇒ 池归零（`ADR-X.21` V-7）

@@ -19,19 +19,30 @@
 #include "ext/txn_block_ext.hh"
 #include "packet.hh"
 
+#include <optional>
 #include <queue>
 #include <string>
 #include <utility>
 
 namespace cpptlm {
 
+/// Packet 方向（仅装配期结构标注 —— ⛔ 不用于推导/覆盖 `Packet::type`，见 ADR-X.18 D1 豁免）
+enum class PacketDirection { Request, Response };
+
 /// 出向 Packet 端口（TlmUnit 侧发起请求 / 回响应）
 class TlmUnitPacketPortInitiator : public MasterPort {
 public:
+    /// 唯一公开构造：方向**必填**（ADR-X.22 D7 方向维度；AC-6 编译期护栏）
     TlmUnitPacketPortInitiator(std::string name, EventQueue* eq, SimObject* owner,
-                               std::string unit_name)
-        : MasterPort(std::move(name)), eq_(eq), owner_(owner), unit_name_(std::move(unit_name)) {}
+                               std::string unit_name, PacketDirection dir)
+        : MasterPort(std::move(name)), eq_(eq), owner_(owner),
+          unit_name_(std::move(unit_name)), direction_(dir) {}
 
+    /// ⛔ 无方向参数的构造被删除 ⇒ 漏标方向 = 编译错误（AC-6）
+    TlmUnitPacketPortInitiator(std::string, EventQueue*, SimObject*, std::string) = delete;
+
+    /// 方向属性（正常路径恒有值；空值仅作 AC-7 的防御性判据入口）
+    std::optional<PacketDirection> direction() const { return direction_; }
     /// 出向请求 —— **消费** `pkt`（所有权语义见 spec `tlm-unit-packet-ownership`）
     ///
     /// ⚠️ **消费契约（调用方须知）**：`send()` 一经调用即**消费**传入的 `pkt`
@@ -92,6 +103,14 @@ public:
         return pkt;
     }
 
+protected:
+    /// 仅供测试构造「方向缺失」形态（AC-7 fixture）—— 生产代码不得使用
+    struct MissingDirectionTag {};
+    TlmUnitPacketPortInitiator(std::string name, EventQueue* eq, SimObject* owner,
+                               std::string unit_name, MissingDirectionTag)
+        : MasterPort(std::move(name)), eq_(eq), owner_(owner),
+          unit_name_(std::move(unit_name)), direction_(std::nullopt) {}
+
 private:
     /// 出向校验：空包 / 缺 payload / 缺 TxnBlock（事务身份）⇒ 一律 fail-loud
     void validate_outbound(Packet* pkt, bool is_response = false) const {
@@ -110,6 +129,7 @@ private:
     EventQueue* eq_;
     SimObject* owner_;
     std::string unit_name_;
+    std::optional<PacketDirection> direction_;
     std::queue<Packet*> inbound_;
 };
 
