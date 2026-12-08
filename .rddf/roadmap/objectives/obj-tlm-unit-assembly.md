@@ -150,7 +150,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | 3 | `cpptlm-step6-portpair-double-bind-guard`（B-9） | P1 | 🟡 待批准 | 改写 `configs/wildcard_patterns.json` 的 `shared_l1 → group:mems`（1 src → 2 dst，**保留 `group:` 形态**）+ 同步 `test/test_load_new_configs.cc` wildcard/bulk 断言（⚠️ 不可用 `shared_l1.0` —— Step 6 早于 Step 7a mirror ⇒ silent drop）+ 处置 `configs/example_emitter_soc.json`（第二双绑现场） | `ADR-X.22:295`（Step 6 两端 `isBound()` 守卫） | 有（11 条 AC，2026-12-08 metis 1 轮） | `.rddf/improvements/cpptlm-step6-portpair-double-bind-guard.md` |
 | 4 | `cpptlm-tlm-unit-json-assembly` | P1 | 🟢 可立项（解阻） | C2（串行，同改 `classify_endpoint`）+ B-9（串行，同改 Step 6）或 B-9 被 D3b 覆盖 | `ADR-X.22` V22-1~V22-23 | 有（23 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-json-assembly.md` |
 | 5 | `cpptlm-tlm-module-legacy-cleanup` | P1 | 🟢 已起草 | — （⚠️ 与 C1 共享 `include/core/AGENTS.md` + `ADR-X-SUMMARY.md`，约束 7） | `ADR-X.19` | 有 | `.rddf/improvements/cpptlm-tlm-module-legacy-cleanup.md` |
-| 6 | **M5** `cpptlm-tlm-unit-payload-type-validation`（`payload_type` 边界校验） | P1 | 🟡 待批准 | — | `ADR-X.21` D2（`payload_type`）+ main spec `tlm-unit-packet-plane:24`（**今天就违反**） | 有（12 条 AC，**metis 待回填**） | `.rddf/improvements/cpptlm-tlm-unit-payload-type-validation.md`（2026-12-08 起草） |
+| 6 | **M5** `cpptlm-tlm-unit-payload-type-validation`（`payload_type` 边界校验） | P1 | 🟡 待批准 | — | `ADR-X.21` D2 的 `payload_type` 条款（⛔ 非 D2 整体）+ main spec `tlm-unit-packet-plane:24`（**今天就违反**）+ `tlm-unit-kernel/spec.md:124`（判据语义 = 已注册集合） | 有（**14 条 AC**，metis 1 轮 16 条建议已处置）· ✅ `type_id` 语义裁定 = 方案 D（不引入哨兵）· ⚠️ 待拍板：空注册表行为 | `.rddf/improvements/cpptlm-tlm-unit-payload-type-validation.md`（2026-12-08 起草） |
 | 6b | **M4** 边界校验单一入口 + ingress 恢复 | P2 | ⏳ 待立项 | M5 先落地（否则 M5 需重做校验落点） | `ADR-X.21` D2 面 + `core-consolidation` `tasks.md:51-58`（T4.1~T4.4） | **无**（立项时起草） | `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/tasks.md:51-58` |
 | 7 | Step 7b ChStream 二次绑定 | P2 | ⏳ 待立项 | — | `ADR-X.22:296`（同型缺口，⛔ 不并入 B-9） | **无** | `src/core/module_factory.cc:1545-1549` / `:1568-1569` / `:1580-1581` |
 | 8 | F-14 `cpptlm-eventqueue-tickevent-ownership` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类②（已具名 backlog） | **无** | `.rddf/improvement-suggestions.md:122` |
@@ -218,7 +218,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 
 - **C2 起草**（proposal 可先写，实施须在 C1 归档后；文件面不交）
 - **B-9 起草**（⚠️ 需先改写 `configs/wildcard_patterns.json` + 同批更新既有测试断言，不是零前置）
-- **M5 立项**（DoD-5 的唯一闭环路径；需 delta spec MODIFIED 载体 ⇒ 必须由 builder 角色的 change 承载；⚠️ 先拍板 `type_id = 0` 哨兵语义）
+- **M5 立项**（DoD-5 的**必要条件之一**；需 delta spec MODIFIED 载体 ⇒ 必须由 builder 角色的 change 承载；✅ `type_id` 语义已裁定 = 方案 D；⚠️ 先拍板**空注册表 / 未注册时边界的确定行为**（推荐 R = 拒绝 + 明确消息））
 - **legacy-cleanup 立项**（⚠️ 与 C1 共享 `include/core/AGENTS.md` + `ADR-X-SUMMARY.md` ⇒ 谁先谁后都需后到者 rebase，见约束 7）
 - **json-assembly 立项**（须待 C2 归档）
 
@@ -245,7 +245,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-directional-cycle-detection`（C2）归档；**DoD-2 达成** | — | 方向子图判定落地（15/15 AC PASS）+ main spec 的 `tlm-unit-assembly-cycle-detection` 经 `## MODIFIED` 合并（PPR-16/17/18 新增，PPR-13 的 WHEN 收窄为「同一方向子图内」）|
 | sprint-2026-12 | sprint-review | B-9 improvement 起草完成（5 段 + 11 AC + metis 1 轮回填） | — | Step 6 双绑守卫；两个实施前置已登记（`configs/wildcard_patterns.json` 去 1→N + `configs/example_emitter_soc.json` 第二双绑现场）|
 | sprint-2026-12 | adr-amendment | ADR-X.22 补 **V22-19b 可勾载体** + 回填 V22-19 / V22-19b | — | C2 的方向维度实现原在 ADR 判据面**无载体**（同 X.18/X.21 的「change 已归档但判据未回填」型失真）⇒ 载体补全 + 回填（commit `db590915`，oracle 3 轮闭合；判据内容零变更，Verification 条目 +1）|
-| sprint-2026-12 | sprint-review | M5 improvement 起草完成（`cpptlm-tlm-unit-payload-type-validation` · 5 段 + 12 条 AC · metis 待回填） | — | 承接 core-consolidation 移出的 M5（`proposal.md:7` 裁定 M4/M5/M6 各为独立 change ⇒ **不合并 M4**）；⚠️ 真决策点 = `type_id = 0` 哨兵语义（方案 A/B/C 待用户拍板）|
+| sprint-2026-12 | sprint-review | M5 improvement 起草完成（`cpptlm-tlm-unit-payload-type-validation` · 5 段 + **14 条 AC** · metis 1 轮 16 条建议已处置并落盘「## metis 结论」段） | `type_id` 语义裁定 = 方案 D（不引入哨兵）· 待拍板：空注册表行为 | 承接 core-consolidation 移出的 M5（`proposal.md:7` 裁定 M4/M5/M6 各为独立 change ⇒ **不合并 M4**）；⚠️ 真决策点 = `type_id = 0` 哨兵语义（方案 A/B/C 待用户拍板）|
 
 ---
 
