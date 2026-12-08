@@ -52,7 +52,7 @@ phase_refs:
 - [x] **DoD-2（判定者 = C2 的 verifier）**：C2 归档 ⇒ 方向子图判定机制落地 ∧ V22-19b + `tlm-unit-packet-plane` 的 delta spec MODIFIED 合并进 main specs。✅ 达成（2026-12-08 归档，15/15 AC PASS；main spec 的 `tlm-unit-assembly-cycle-detection` requirement 经 `## MODIFIED` 合并，新增 PPR-16/17/18，PPR-13 的 WHEN 收窄为「同一方向子图内」；ADR 侧 V22-19b 载体已补 + 已回填，commit `db590915`）。
 - [ ] **DoD-3（判定者 = planner）**：B-9 归档 **或** B-9 被 D3b（binder tag）覆盖而关闭 —— ⛔ 二者不等价，只有「D3b 先落地」才关闭 B-9（见 §4 约束 4）。关闭动作 = §11 追加 `scope-change` 行。
 - [ ] **DoD-4（判定者 = json-assembly 的 verifier）**：json-assembly 归档 ⇒ ADR-X.22 的 D1（`param_admission` 部分）/D2/D3b/D4/D5/D6/B-3/B-7 落地。
-- [ ] **DoD-5（外部条件 · owner = architect · 判定者 = architect）**：X.18 的 5 条 pending（V-1/V-2/V-3/V-4/V-12）+ X.21 的 V-3f 回填 ∧ **M4+M5（`payload_type` 校验）落地** ∧ architect 判定转 Accepted。
+- [ ] **DoD-5（外部条件 · owner = architect · 判定者 = architect）**：X.18 的 5 条 pending（V-1/V-2/V-3/V-4/V-12）+ X.21 的 V-3f 回填 ∧ **M5（`payload_type` 校验）落地** ∧ architect 判定转 Accepted。
       触发 = C2 归档后由 planner 在 §11 追加 `adr-amendment` 行并发起 review 请求。若 architect 判定不转 ⇒ 本条转 §11 `deferral-rationale`，**不阻塞**其余 DoD 收口。
 - [ ] **DoD-6（判定者 = planner · 时点 = DoD-1b 前）**：遗留债务（F-14 / F-17 / F-18 / F-20 / Step 7b 同型缺口 / M6 小债）**全部归档或显式接受**。
       「显式接受」= §11 追加 `deferral-rationale` 行，最小字段 `{项, 接受理由, 被否掉的替代方案, 接受人（user / architect）, 到期复核点}` ⇒ 缺任一字段不算接受。
@@ -103,7 +103,9 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
  │
  ├─> json-assembly（P1 · ADR-X.22 D1 部分/D2/D3b/D4/D5/D6/B-3/B-7）
  │
- ├─> M4+M5 payload_type 校验（P1 · core-consolidation 移出；DoD-5 依赖）
+ ├─> P1 ── M5 payload_type 边界校验（DoD-5 依赖 · 已起草 2026-12-08）
+       │
+       └─> P2 ── M4 边界校验单一入口 + ingress 收敛（后置；M5 先落地，M4 只搬运不重写）
  │
  ├─> legacy-cleanup（P1 · ADR-X.19）
  │
@@ -130,7 +132,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | Step 6 通用路径 | `src/core/module_factory.cc:993-1004`（`PortPair` 双绑定） | B-9 或 json-assembly 的 D3b（二选一，**同在 → 串行**） |
 | Step 7b ChStream | `src/core/module_factory.cc:1545-1549`（单端口 `idx=0`）/ `:1568-1569`（请求）/ `:1580-1581`（响应） | 无 change（P2 同型缺口） |
 | `PortManager` 端口所有权 | `include/core/port_manager.hh:154-155/:170/:185` | ✅ C1 已归档（2026-12-07）⇒ **已释放** |
-| `payload_type` 校验 | `include/core/tlm_unit_packet_port.hh` | M4+M5 |
+| `payload_type` 校验 | `include/core/tlm_unit_packet_port.hh` + `include/core/payload_type_registry.hh` | M5（§5 行 6）|
 | `include/core/AGENTS.md` | 注册宏 / 端口说明 | C1 ↔ legacy-cleanup（约束 7） |
 
 ---
@@ -148,7 +150,8 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | 3 | `cpptlm-step6-portpair-double-bind-guard`（B-9） | P1 | 🟡 待批准 | 改写 `configs/wildcard_patterns.json` 的 `shared_l1 → group:mems`（1 src → 2 dst，**保留 `group:` 形态**）+ 同步 `test/test_load_new_configs.cc` wildcard/bulk 断言（⚠️ 不可用 `shared_l1.0` —— Step 6 早于 Step 7a mirror ⇒ silent drop）+ 处置 `configs/example_emitter_soc.json`（第二双绑现场） | `ADR-X.22:295`（Step 6 两端 `isBound()` 守卫） | 有（11 条 AC，2026-12-08 metis 1 轮） | `.rddf/improvements/cpptlm-step6-portpair-double-bind-guard.md` |
 | 4 | `cpptlm-tlm-unit-json-assembly` | P1 | 🟢 可立项（解阻） | C2（串行，同改 `classify_endpoint`）+ B-9（串行，同改 Step 6）或 B-9 被 D3b 覆盖 | `ADR-X.22` V22-1~V22-23 | 有（23 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-json-assembly.md` |
 | 5 | `cpptlm-tlm-module-legacy-cleanup` | P1 | 🟢 已起草 | — （⚠️ 与 C1 共享 `include/core/AGENTS.md` + `ADR-X-SUMMARY.md`，约束 7） | `ADR-X.19` | 有 | `.rddf/improvements/cpptlm-tlm-module-legacy-cleanup.md` |
-| 6 | **M4+M5 payload_type 校验**（合并 change） | P1 | ⏳ 待立项 | — | `ADR-X.21` D2（`payload_type`）+ main spec `tlm-unit-packet-plane:24`（**今天就违反**） | **无**（立项时起草） | `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/proposal.md:7` + `tasks.md:51-63`（T4.1~T4.4 / T5.x） |
+| 6 | **M5** `cpptlm-tlm-unit-payload-type-validation`（`payload_type` 边界校验） | P1 | 🟡 待批准 | — | `ADR-X.21` D2（`payload_type`）+ main spec `tlm-unit-packet-plane:24`（**今天就违反**） | 有（12 条 AC，**metis 待回填**） | `.rddf/improvements/cpptlm-tlm-unit-payload-type-validation.md`（2026-12-08 起草） |
+| 6b | **M4** 边界校验单一入口 + ingress 恢复 | P2 | ⏳ 待立项 | M5 先落地（否则 M5 需重做校验落点） | `ADR-X.21` D2 面 + `core-consolidation` `tasks.md:51-58`（T4.1~T4.4） | **无**（立项时起草） | `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/tasks.md:51-58` |
 | 7 | Step 7b ChStream 二次绑定 | P2 | ⏳ 待立项 | — | `ADR-X.22:296`（同型缺口，⛔ 不并入 B-9） | **无** | `src/core/module_factory.cc:1545-1549` / `:1568-1569` / `:1580-1581` |
 | 8 | F-14 `cpptlm-eventqueue-tickevent-ownership` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类②（已具名 backlog） | **无** | `.rddf/improvement-suggestions.md:122` |
 | 9 | F-17 `cpptlm-vc-buffer-packet-ownership` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类③ | **无** | 同上 |
@@ -164,7 +167,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | ADR | 门槛 | owner |
 |---|---|---|
 | `ADR-X.18` | V-1/V-2/V-3/V-4/V-12 回填；V-9 嵌套壳 handle 子句取证 | architect |
-| `ADR-X.21` | V-3f 补混合形态用例 + **M4+M5 落地**（§5 行 6） | architect + M4/M5 change |
+| `ADR-X.21` | V-3f 补混合形态用例 + **M5 落地**（§5 行 6；`payload_type` 零实现是唯一缺口） | architect + M5 change |
 | `ADR-X.22` | json-assembly 归档 ∧ V22 判据全勾（**C2 归档 ✅ · V22-19 ✅ · V22-19b ✅**；剩 V22-1~V22-18 / V22-20~V22-23） | architect |
 | `ADR-X.23` | C1 归档 ∧ V23-1~V23-9 全勾 | architect |
 
@@ -175,7 +178,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | 项 | 位置 | 说明 |
 |---|---|---|
 | **M4** 边界校验单一入口 + ingress | `src/core/module_factory.cc` / main spec `tlm-unit-packet-plane:24` | 移出为独立 change（需 `tlm-unit-packet-plane ## MODIFIED` + `ADR-X.21` SU）· ⚠️ **DoD-5 依赖**。含 T4.3 codec 类型优先修正 + `ADR-X.18` D2 顺序句 SU（处置 `:55-56` ↔ V-18 矛盾） |
-| **M5** `payload_type` 注册强制 | `include/core/tlm_unit_packet_port.hh` / main spec `:24` | 移出为独立 change · ⚠️ **DoD-5 依赖**。当前实现为零 ⇒ main spec 今天就违反 |
+| **M5** `payload_type` 注册强制 | `include/core/tlm_unit_packet_port.hh` / main spec `:24` | 移出为独立 change · ⚠️ **DoD-5 依赖**。当前实现为零 ⇒ main spec 今天就违反。**2026-12-08 已起草** `cpptlm-tlm-unit-payload-type-validation`（§5 行 6）· ⚠️ 真决策点 = `type_id = 0` 哨兵语义（三方案待用户拍板） |
 | **M6** 小债（tick 复用 / narrow 异常 / response fail-loud / 测试探针隔离） | 三处散点 | 移出为独立 change；未登记载体 · 归 DoD-6 的「显式接受」 |
 
 ### 5.3 已知缺口 / backlog（无 change 承接，需单独立项）
@@ -215,7 +218,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 
 - **C2 起草**（proposal 可先写，实施须在 C1 归档后；文件面不交）
 - **B-9 起草**（⚠️ 需先改写 `configs/wildcard_patterns.json` + 同批更新既有测试断言，不是零前置）
-- **M4+M5 起草**（DoD-5 的唯一闭环路径；需 delta spec MODIFIED 载体 ⇒ 必须由 builder 角色的 change 承载）
+- **M5 立项**（DoD-5 的唯一闭环路径；需 delta spec MODIFIED 载体 ⇒ 必须由 builder 角色的 change 承载；⚠️ 先拍板 `type_id = 0` 哨兵语义）
 - **legacy-cleanup 立项**（⚠️ 与 C1 共享 `include/core/AGENTS.md` + `ADR-X-SUMMARY.md` ⇒ 谁先谁后都需后到者 rebase，见约束 7）
 - **json-assembly 立项**（须待 C2 归档）
 
@@ -242,6 +245,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-directional-cycle-detection`（C2）归档；**DoD-2 达成** | — | 方向子图判定落地（15/15 AC PASS）+ main spec 的 `tlm-unit-assembly-cycle-detection` 经 `## MODIFIED` 合并（PPR-16/17/18 新增，PPR-13 的 WHEN 收窄为「同一方向子图内」）|
 | sprint-2026-12 | sprint-review | B-9 improvement 起草完成（5 段 + 11 AC + metis 1 轮回填） | — | Step 6 双绑守卫；两个实施前置已登记（`configs/wildcard_patterns.json` 去 1→N + `configs/example_emitter_soc.json` 第二双绑现场）|
 | sprint-2026-12 | adr-amendment | ADR-X.22 补 **V22-19b 可勾载体** + 回填 V22-19 / V22-19b | — | C2 的方向维度实现原在 ADR 判据面**无载体**（同 X.18/X.21 的「change 已归档但判据未回填」型失真）⇒ 载体补全 + 回填（commit `db590915`，oracle 3 轮闭合；判据内容零变更，Verification 条目 +1）|
+| sprint-2026-12 | sprint-review | M5 improvement 起草完成（`cpptlm-tlm-unit-payload-type-validation` · 5 段 + 12 条 AC · metis 待回填） | — | 承接 core-consolidation 移出的 M5（`proposal.md:7` 裁定 M4/M5/M6 各为独立 change ⇒ **不合并 M4**）；⚠️ 真决策点 = `type_id = 0` 哨兵语义（方案 A/B/C 待用户拍板）|
 
 ---
 
