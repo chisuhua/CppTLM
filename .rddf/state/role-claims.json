@@ -27,11 +27,10 @@
       "role": "builder",
       "session_id": "ses_dad01b91effeLMxcBPnYJQAOn2",
       "kind": "main",
-      "claim_gen": 75,
-      "state": "released",
-      "acquired_at": "2026-12-08T01:17:39.129Z",
-      "heartbeat_at": "2026-12-08T01:17:39.129Z",
-      "released_at": "2026-12-08T01:19:31.473Z"
+      "claim_gen": 76,
+      "state": "active",
+      "acquired_at": "2026-12-08T01:21:53.670Z",
+      "heartbeat_at": "2026-12-08T01:21:53.670Z"
     },
     "/workspace/project/CppTLM|planner": {
       "work_root": "/workspace/project/CppTLM",
@@ -39,9 +38,10 @@
       "session_id": "ses_dad01b91effeLMxcBPnYJQAOn2",
       "kind": "main",
       "claim_gen": 63,
-      "state": "active",
+      "state": "released",
       "acquired_at": "2026-12-08T01:19:31.455Z",
-      "heartbeat_at": "2026-12-08T01:19:31.455Z"
+      "heartbeat_at": "2026-12-08T01:19:31.455Z",
+      "released_at": "2026-12-08T01:21:53.693Z"
     },
     "/workspace/project/CppTLM|verifier": {
       "work_root": "/workspace/project/CppTLM",
@@ -275,8 +275,8 @@
     },
     "ses_dad01b91effeLMxcBPnYJQAOn2": {
       "work_root": "/workspace/project/CppTLM",
-      "role": "planner",
-      "claim_gen": 63
+      "role": "builder",
+      "claim_gen": 76
     }
   }
 }

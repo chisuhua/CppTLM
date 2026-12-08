@@ -140,7 +140,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 ## 5. 状态跟踪
 
 > **状态词**（本表专用，与各 improvement 的 `状态:` 字段一一对应）：
-> `⏳ 待立项`（无 improvement 文件，仅具名 backlog）/ `🟢 可立项`（前置满足 + 设计已起草，可直接进 rdd-builder P0）/ `🟡 待批准`（设计已起草 + 经 metis，待用户批准）/ `🟢 已起草`（improvement 已落盘，未经用户批）/ `🔵 实施中` / `✅ 已归档` / `⛔ 阻塞` / `❌ 取消`。
+> `⏳ 待立项`（无 improvement 文件，仅具名 backlog）/ `🟢 可立项`（前置满足 + 设计已起草，可直接进 rdd-builder P0）/ `🟡 待批准`（设计已起草 + 经 metis，待用户批准）/ `🟢 已起草`（improvement 已落盘，未经用户批）/ `🟢 已立项`（`openspec/changes/<name>/` 已建立 + proposal 已生成，实施未开始）/ `🔵 实施中` / `✅ 已归档` / `⛔ 阻塞` / `❌ 取消`。
 > **每次状态变更必须同时更新**：本表 + 对应 improvement 的 `状态:` 字段 + §11 台账追加一行。
 
 | # | change / 工件 | 优先级 | 状态 | 前置 | 判据来源 | AC 载体 | 证据指针 |
@@ -150,7 +150,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | 3 | `cpptlm-step6-portpair-double-bind-guard`（B-9） | P1 | 🟡 待批准 | 改写 `configs/wildcard_patterns.json` 的 `shared_l1 → group:mems`（1 src → 2 dst，**保留 `group:` 形态**）+ 同步 `test/test_load_new_configs.cc` wildcard/bulk 断言（⚠️ 不可用 `shared_l1.0` —— Step 6 早于 Step 7a mirror ⇒ silent drop）+ 处置 `configs/example_emitter_soc.json`（第二双绑现场） | `ADR-X.22:295`（Step 6 两端 `isBound()` 守卫） | 有（11 条 AC，2026-12-08 metis 1 轮） | `.rddf/improvements/cpptlm-step6-portpair-double-bind-guard.md` |
 | 4 | `cpptlm-tlm-unit-json-assembly` | P1 | 🟢 可立项（解阻） | C2（串行，同改 `classify_endpoint`）+ B-9（串行，同改 Step 6）或 B-9 被 D3b 覆盖 | `ADR-X.22` V22-1~V22-23 | 有（23 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-json-assembly.md` |
 | 5 | `cpptlm-tlm-module-legacy-cleanup` | P1 | 🟢 已起草 | — （⚠️ 与 C1 共享 `include/core/AGENTS.md` + `ADR-X-SUMMARY.md`，约束 7） | `ADR-X.19` | 有 | `.rddf/improvements/cpptlm-tlm-module-legacy-cleanup.md` |
-| 6 | **M5** `cpptlm-tlm-unit-payload-type-validation`（`payload_type` 边界校验） | P1 | 🟡 待批准 | — | `ADR-X.21` D2 的 `payload_type` 条款（⛔ 非 D2 整体）+ main spec `tlm-unit-packet-plane:24`（**今天就违反**）+ `tlm-unit-kernel/spec.md:124`（判据语义 = 已注册集合） | 有（**14 条 AC**，metis 1 轮 16 条建议已处置）· ✅ `type_id` 语义裁定 = 方案 D（不引入哨兵）· ⚠️ 待拍板：空注册表行为 | `.rddf/improvements/cpptlm-tlm-unit-payload-type-validation.md`（2026-12-08 起草） |
+| 6 | **M5** `cpptlm-tlm-unit-payload-type-validation`（`payload_type` 边界校验） | P1 | 🟢 已立项（2026-12-08 · openspec/changes/ 已建 + proposal 5 段/15 AC + delta spec · `openspec validate --strict` = valid） | — | `ADR-X.21` D2 的 `payload_type` 条款（⛔ 非 D2 整体）+ main spec `tlm-unit-packet-plane:24`（**今天就违反**）+ `tlm-unit-kernel/spec.md:124`（判据语义 = 已注册集合） | 有（**14 条 AC**，metis 1 轮 16 条建议已处置）· ✅ `type_id` 语义裁定 = 方案 D（不引入哨兵）· ⚠️ 待拍板：空注册表行为 | `.rddf/improvements/cpptlm-tlm-unit-payload-type-validation.md`（2026-12-08 起草） |
 | 6b | **M4** 边界校验单一入口 + ingress 恢复 | P2 | ⏳ 待立项 | M5 先落地（否则 M5 需重做校验落点） | `ADR-X.21` D2 面 + `core-consolidation` `tasks.md:51-58`（T4.1~T4.4） | **无**（立项时起草） | `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/tasks.md:51-58` |
 | 7 | Step 7b ChStream 二次绑定 | P2 | ⏳ 待立项 | — | `ADR-X.22:296`（同型缺口，⛔ 不并入 B-9） | **无** | `src/core/module_factory.cc:1545-1549` / `:1568-1569` / `:1580-1581` |
 | 8 | F-14 `cpptlm-eventqueue-tickevent-ownership` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类②（已具名 backlog） | **无** | `.rddf/improvement-suggestions.md:122` |
@@ -247,6 +247,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | sprint-2026-12 | adr-amendment | ADR-X.22 补 **V22-19b 可勾载体** + 回填 V22-19 / V22-19b | — | C2 的方向维度实现原在 ADR 判据面**无载体**（同 X.18/X.21 的「change 已归档但判据未回填」型失真）⇒ 载体补全 + 回填（commit `db590915`，oracle 3 轮闭合；判据内容零变更，Verification 条目 +1）|
 | sprint-2026-12 | sprint-review | M5 improvement 起草完成（`cpptlm-tlm-unit-payload-type-validation` · 5 段 + **14 条 AC** · metis 1 轮 16 条建议已处置并落盘「## metis 结论」段） | `type_id` 语义裁定 = 方案 D（不引入哨兵）· 待拍板：空注册表行为 | 承接 core-consolidation 移出的 M5（`proposal.md:7` 裁定 M4/M5/M6 各为独立 change ⇒ **不合并 M4**）；⚠️ 真决策点 = `type_id = 0` 哨兵语义（方案 A/B/C 待用户拍板）|
 | sprint-2026-12 | go-decision | **用户裁定 M5 的空注册表 / 未注册行为 = R**（拒绝 + 明确消息；registry 为空时同样拒绝） | 采纳 R（否决 P「放行」与 W「仅非空时校验」） | 生产 `cpptlm_sim` 零注册 ⇒ 「放行」会让 main spec `:24` 的 SHALL 实质不被满足；「按 registry 是否为空漂移」不可预测 |
+| sprint-2026-12 | sprint-review | **M5 已立项**（rdd-builder P0 case 1 approve · 2026-12-08）⇒ `openspec/changes/cpptlm-tlm-unit-payload-type-validation/`（proposal.md 5 段 + 15 AC + delta spec `tlm-unit-packet-plane` MODIFIED（PPR-19 新增 / PPR-02·PPR-03 守恒）；`openspec validate --strict` = valid | — | 用户批准 P0 + 生成器预检修 3 处契约问题（scope 段歧义 / delta 载体缺失 / 多语义要求致场景重复）|
 
 ---
 
