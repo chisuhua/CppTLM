@@ -5,14 +5,12 @@
   "planner_complete_at": "2026-12-08T01:19:51.633339+00:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
-    "cpptlm-tlm-unit-json-assembly",
-    "cpptlm-tlm-unit-payload-type-validation"
+    "cpptlm-tlm-unit-json-assembly"
   ],
   "proposals_approved_count": 0,
   "features_active": [],
   "awaiting_builder": [
-    "cpptlm-tlm-unit-json-assembly",
-    "cpptlm-tlm-unit-payload-type-validation"
+    "cpptlm-tlm-unit-json-assembly"
   ],
   "recommended_route": "complex",
   "active_objectives": []
