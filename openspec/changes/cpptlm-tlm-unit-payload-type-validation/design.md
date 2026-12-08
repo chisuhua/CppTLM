@@ -2,7 +2,7 @@
 
 > **change**: `cpptlm-tlm-unit-payload-type-validation`
 > **上游**: `.rddf/improvements/cpptlm-tlm-unit-payload-type-validation.md`（5 段 + 15 AC · metis 1 轮 16 条建议已处置）
-> **plan**: `.rddf/plans/cpptlm-tlm-unit-payload-type-validation.md`（8 Task × TDD 5 步）
+> **plan**: `.rddf/plans/cpptlm-tlm-unit-payload-type-validation.md`（7 Task：Task 0~5 为 TDD 5 步，Task 6 为检查清单）
 > **本文不含新决策** —— 决策真源在 `ADR-X.21` D2 / `ADR-X.20` D4 / `ADR-X.18` V-18；本文只写**怎么实施**。
 
 ## 1. 问题定位
@@ -18,11 +18,21 @@
 | 调用点 | 位置 | 现状校验 | 目标 |
 |---|---|---|---|
 | `initiator.send` | `tlm_unit_packet_port.hh:57` → `validate_outbound(pkt)` | 空包 / payload / handle | + type + payload_type |
-| `initiator.recvResp` | `:78`（`:82` 查 handle，**仅当 `pkt->isResponse()`**） | handle（条件式） | + type + payload_type（**同 `isResponse()` 门**） |
-| `target.recvReq` | `:143`（`:146` 查 handle，**仅当 `pkt->isRequest()`**） | handle（条件式） | + type + payload_type（**同 `isRequest()` 门**） |
+| `initiator.recvResp` | `:78`（`:80` 查 payload，`:82` 的 handle **仅当 `pkt->isResponse()`**） | payload + 条件式 handle | **统一 5 步 helper（无条件）** |
+| `target.recvReq` | `:143`（`:145` 查 payload，`:146` 的 handle **仅当 `pkt->isRequest()`**） | payload + 条件式 handle | **统一 5 步 helper（无条件）** |
 | `target.send` | `:158` → `validate_outbound(pkt, is_response=true)` | 空包 / payload / handle | + type + payload_type |
 
-⚠️ **入向的方向门不可省**：`:82`/`:146` 的 handle 判定是**条件式**（只看匹配方向的包）⇒ 新增的 payload_type 判定若**无条件**施加，会把「方向不匹配的包」按错误类别拒绝，改变诊断语义 ⇒ 两个入向调用点的 payload_type 判定**必须包在同方向的 `isRequest()` / `isResponse()` 条件内**；⛔ **入向不加无条件 `is_transaction_type`**（门内 `isRequest()` 为真即 `PKT_REQ` ⇒ 序 2 在入向恒真、无判别力；而今天入向会收到方向不匹配的 `PKT_RESP`，见 `test/test_tlm_unit_poc_topology.cc:697`）⇒ 无条件 type 判定会把「入队」改成抛错。**可判定化**：判据 = 「`PKT_CREDIT_RETURN`（有 payload、无 `TxnBlock`）投 `target.recvReq` ⇒ **不抛**且**入队**（保住 `:146` 的条件式语义）」。
+⚠️ **入向与出向同口径（无条件 5 步）** —— 这是本设计的硬约束，理由三条：
+
+1. **契约要求**：delta spec 的 requirement 首句即「边界 `send` / `recv` SHALL 校验 `TxnBlock` 与 `payload_type`」，其后的**固定顺序**（§2.2）**对 send / recv 同效** ⇒ 入向若跳过序 2（事务类型），§2.1 与 §2.2 自相矛盾，且归档后的主 spec 会与代码不一致。
+2. **既有用例在「无条件」下全部仍绿**（逐条已核）：
+   - `test/test_tlm_unit_poc_topology.cc:692-697`（P-1.10）投 `PKT_RESP` + `handle = next_issued()+1000`（≠ 0）+ `poc::poc_payload_type_id()`（已注册）⇒ 5 步全过 ⇒ **仍入队**（「未知 handle」仍由 drain 点 `tick()` 抛，M1 判据迁移不变）。⚠️ 该用例的注释措辞「端口只校验 payload / 请求身份」在 M5 后应收敛为「payload / 身份 / payload_type」；⛔ 本 change 不改该文件（该注释不影响断言，且 fixture 合法 ⇒ 用例不红）。
+   - `:675`（P-4.1）投 `PKT_REQ` 无 `TxnBlock` ⇒ 序 4 抛「缺失 TxnBlock」（与今天同）。
+   - `test/test_tlm_unit_packet_plane.cc:241`（PPR-02 入向响应）投 `PKT_RESP` 无 `TxnBlock` ⇒ 序 4 抛（与今天同）。
+   - 全仓**无**任何用例「投非事务包到 `recvReq`/`recvResp` 并期望入队」（已 grep：`PKT_CREDIT_RETURN` 仅出现在 `include/framework/bidirectional_port_adapter.hh:323` 的 **ChStream 平面**与 codec 直调用例，不经 `TlmUnitPacketPort`）。
+3. **单一实现点**：四个调用点（含入向）都走同一个 `detail::validate_outbound_packet` ⇒ 顺序不变量只有 1 处实现，不存在「出向严 / 入向松」两套判据。
+
+⇒ **可判定化**：① `PKT_CREDIT_RETURN`（有 payload、无 `TxnBlock`）投 `recvReq` 与投 `send` **都**抛「非事务类型包」；② 方向不匹配但身份与类型合法的包（P-1.10 形态）**仍入队**。
 
 ### 2.2 校验顺序（权威，不可调换）
 
@@ -37,7 +47,8 @@
 - ⇒ 序 2 在前：非事务类型包（`PKT_CREDIT_RETURN` / `PKT_STREAM_DATA`）**不得**被序 3/5 的消息截胡（V-18 要求消息含「非事务类型包」且**不是**「缺失 payload」类误导）。
 - ⇒ 序 4 在序 5 前：PPR-03（`test/test_tlm_unit_packet_plane.cc:199` 断言「缺失 TxnBlock」）必须仍绿 ⇒ payload_type 判定**不得**早于 handle 判定。
 - ⇒ 序 3 在序 2 后不影响结果，但**序 2 必须最先**（否则 credit 包会先撞 payload 缺失 —— 注：测试里的 credit 包由 `PacketPool::acquire()` 得到、**有 payload 对象**，`test/test_tlm_unit_poc_topology.cc:347-358`，故序 3 实际不会先触发；仍按序 2 优先实现以免真实场景踩坑）。
-- ⇒ **唯一实现点**：`tlm_unit_packet_port.hh` 的两份 `validate_outbound`（`:116` initiator / `:197` target）是逐字重复 ⇒ 合并为**一个**文件内 `namespace detail { inline void validate_outbound_packet(const Packet*, bool is_response, const std::string& unit) }`，两类共用 ⇒ **顺序不变量只有 1 个可能漂移的实现点**（否则加 3 步判定 = 2 份可能失配的序列）。
+- ⇒ **唯一实现点**：`tlm_unit_packet_port.hh` 的两份 `validate_outbound`（`:116` initiator / `:197` target）是逐字重复 ⇒ 合并为**一个**文件内 `namespace detail { inline void validate_outbound_packet(const Packet*, bool is_response, const std::string& unit) }`；**四个调用点（`send` / `recvResp` / `recvReq` / target `send`）全部只调它** ⇒ 顺序不变量只有 1 个可能漂移的实现点。
+- ⇒ 入向同理：`recvResp` / `recvReq` 现内联的 payload + 条件式 handle 判定**一并迁入**该 helper（`is_response` 参数决定消息措辞）⇒ 入向不再有独立的校验序列。
 
 ### 2.3 `type_id` 语义 = 方案 D（不引入哨兵）
 
@@ -54,9 +65,10 @@ std::array<bool, kCapacity> registered_{};     // ⛔ 不维护 id → name（me
 ```
 
 - `register_type` 内同步置位；⛔ `register_type` / `lookup` / `size` / `kCapacity` / `kMaxTypeId` 的签名与语义零变更。
-- ⚠️ **进程级 + 无 reset**：既有 A-7 用例把单例填满 256 且不清理 ⇒ **运行期 `register_type` 不可用** ⇒ 测试类型必须**静态期注册**（namespace-scope `inline const`）。
-- ⚠️ **跨 TU 静态注册顺序未定义** ⇒ 谁拿 id 0 不确定 ⇒ 测试**不得**写死「0 属某类型」，必须用符号常量。
-- ⚠️ **`inline const` 不保证 `main` 前初始化**：`include/poc/poc_units.hh:32` 的 `inline const` 属 inline 变量，标准允许其动态初始化**推迟到首次 odr-use** ⇒ 「静态期注册 ⇒ 避开 A-7」在语义上不成立（当前能工作是实现提前初始化 + 链接顺序偶然）⇒ 测试类型注册用**内部链接** registrar 结构体（先例 `test/test_tlm_unit_registry_tu.cc`），且注册点挂在**被引用的函数**里（⛔ 裸命名空间变量可能被链接器整文件丢弃 ⇒ 注册静默消失）。
+- ⚠️ **进程级 + 无 reset**：既有 A-7 用例把单例填满 256 且不清理 ⇒ **运行期 `register_type` 不可用** ⇒ 测试类型必须在 `main` 之前完成注册。
+- ⚠️ **`inline const` 不保证 `main` 前初始化**：`include/poc/poc_units.hh:32` 的 `inline const` 属 inline 变量，标准允许其动态初始化**推迟到首次 odr-use** ⇒ 「静态期注册 ⇒ 避开 A-7」在语义上不成立（当前能工作是实现提前初始化 + 链接顺序偶然）。
+- ⇒ **唯一注册写法**：**内部链接**的 registrar 结构体（先例 `test/test_tlm_unit_registry_tu.cc`），且注册点挂在**被 `TEST_CASE` 引用的函数/对象**里（⛔ 裸命名空间变量在静态库 TU 中可能被链接器整文件丢弃 ⇒ 注册静默消失；本仓 test TU 直接链入可执行文件，风险较低，但写法统一走 registrar）。
+- ⚠️ **跨 TU 静态注册顺序未定义** ⇒ 谁拿 id 0 不确定 ⇒ 测试**不得**写死「0 属某类型」，必须用符号常量（`lookup("tlm_unit.test.payload")`）。
 - ⚠️ **头注记**：成员判定的**跨 DSO 不支持**（每 DSO 一份 registry 实例 ⇒ 两端 id 不一致 ⇒ 成员判定误拒）。
 
 ### 2.5 依赖选择：`is_transaction_type` / `type_name` 下沉
@@ -98,7 +110,7 @@ namespace detail {
 - **registry 为空时同样拒绝**（⛔ 不因「没人注册过」而放行）；
 - **注册口径（可执行版）**：**任何 TlmUnit 的 payload 类型必须在进程内首次 `send` 之前注册一次；注册由「生产者」负责 —— 接收方只读全局注册表，不感知对端**（⛔ 「每个模块注册自己会收到的类型」不成立：接收方无法知道发送方的 payload 类型）。
 - **今天的事实修正**：`cpptlm_sim` 生产链**零注册**（唯一注册点 `include/poc/poc_units.hh:33`）；且 **`TlmUnit` 未进 `modules_cluster.hh` 注册表、`configs/` 与 `examples/` 零 TlmUnit 配置 ⇒ 今天不存在「生产 TlmUnit 路径」** ⇒ 「上线即全红」不是当前事实（风险面 = 测试 fixture，已由 fixture 迁移覆盖）。
-- **AC-15 第二半句的处置（三条，不引入新机制）**：① 保留 `include/poc/poc_units.hh:33` 为当前唯一注册点；② delta spec 注记「payload 类型须在首次 `send` 之前注册（生产者负责）」；③ 「未注册 ⇒ 边界抛」即**早失败**，由**独立进程**用例承担（空注册表在该进程可达）。
+- **AC-15 第二半句的处置（三条，不引入新机制）**：① 保留 `include/poc/poc_units.hh:33` 为当前唯一注册点；② 注册义务写入**真实存在的载体** —— `payload_type_registry.hh` 头注释（「成员判定假设两端共享同一 registry 实例；跨 DSO 不支持；payload 类型须在进程内首次 `send` 之前由**生产者**注册」）+ `ADR-X.20` D4；⚠️ delta spec 是**本轮冻结**的契约载体，⛔ 不在其中追加注记（避免 §3 与 frozen delta 出现「声称有、实际无」的漂移）；③ 「未注册 ⇒ 边界抛」即**早失败**，由**独立进程**用例承担（空注册表在该进程可达）。
 - ⛔ **不写「装配期检查」/ 全局注册函数** —— 那是为一个不存在的生产 TlmUnit 引入新机制。
 
 ## 2.8 负例必须在独立进程（A-7 陷阱）
@@ -130,7 +142,7 @@ delta spec（`openspec/changes/<name>/specs/tlm-unit-packet-plane/spec.md`）：
 | `src/core/payload_type_registry.cc` | Modify | `register_type` 同步置位 |
 | `include/core/packet.hh` | Modify | +2 inline（type 判定 + 名字） |
 | `include/core/tlm_unit_codec.hh` | Modify | 委托，⛔ ≤2 行 diff |
-| `include/core/tlm_unit_packet_port.hh` | Modify | 4 调用点 + 顺序 + 2 个静态谓词 |
+| `include/core/tlm_unit_packet_port.hh` | Modify | 4 调用点统一到 1 个 `detail::validate_outbound_packet`（内含 5 序 + 抛错消息）｜两份 `validate_outbound` 删除 |
 | `test/test_tlm_unit_kernel.cc` | Modify | registry 用例 |
 | `test/test_tlm_unit_packet_plane.cc` | Modify | fixture 迁移（5 处）+ 正例 |
 | `test/isolated/tlm_unit_payload_type_probe.cc` | **Create** | 独立进程探针（裸 `main()`）· 全部负例 |
@@ -148,7 +160,7 @@ delta spec（`openspec/changes/<name>/specs/tlm-unit-packet-plane/spec.md`）：
 | **`inline const` 推迟初始化** / 静态库 TU 被丢弃 | 中 | 内部链接 registrar + 注册点挂被引用函数（§2.4） |
 | **顺序回归**（违 V-18 或破 PPR-03） | 中 | AC-4 / AC-5 变异测试 + PPR-03 守护 |
 | **A-7 容量**（改分配起点） | 低 | ⛔ 方案 D 不改起点 ⇒ AC-7 守护 |
-| **跨 DSO**（registry 每 DSO 一份 ⇒ 成员判定误拒） | 中 | delta spec 注记「成员判定假设两端共享同一 registry 实例；跨 DSO 不支持」（`ADR-X.20` D4） |
+| **跨 DSO**（registry 每 DSO 一份 ⇒ 成员判定误拒） | 中 | `payload_type_registry.hh` 头注释 + `ADR-X.20` D4（⛔ 不写进本轮冻结的 delta spec） |
 | **M4 先落地**（T4.1 移除端口校验） | 中 | 谓词独立可搬家；M4 立项时复核落点（objective §5 row 6b） |
 
 **回滚**：单 commit 可 revert（新增代码集中在 registry + packet.hh + 端口三处；⛔ 不改既有公开签名 ⇒ revert 后回到「无 payload_type 校验」= 今天的状态）。

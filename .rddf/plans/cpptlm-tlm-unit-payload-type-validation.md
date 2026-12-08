@@ -173,121 +173,135 @@ git diff --numstat -- include/core/tlm_unit_codec.hh     # ⛔ 新增列 ≤ 2�
 
 ---
 
-### Task 3: 边界校验（顺序 + 四调用点 + 两份 `validate_outbound` 合并）
-
-**Files:**
-- Modify: `include/core/tlm_unit_packet_port.hh`（**两处** `validate_outbound`：initiator `:116` / target `:197` ⇒ 合并为一个文件内 helper；4 个调用点）
-- Test: `test/isolated/tlm_unit_payload_type_probe.cc`（**负例**）+ `test/test_tlm_unit_packet_plane.cc`（正例）
-
-- [ ] **Step 1: Write the failing test**
-
-```cpp
-// 【负例 · 独立进程探针】⚠️ 探针是裸 main()，**没有 Catch2** ⇒ 用 msg_contains / expect_throw 两个小 helper
-//    （helper 累加 fail 计数，main 末尾 return fail ? 1 : 0）
-namespace {
-int g_fail = 0;
-void check(bool ok, const char* what) { if (!ok) { std::printf("FAIL: %s\n", what); ++g_fail; } }
-/// 断言 f() 抛 TlmUnitBoundaryError 且 what() 含 needle
-template <class F> void expect_throw_contains(F&& f, const char* needle, const char* what) {
-    try { f(); check(false, what); }
-    catch (const TlmUnitBoundaryError& e) {
-        check(std::string(e.what()).find(needle) != std::string::npos, what);
-    } catch (...) { check(false, what); }
-}
-} // namespace
-
-// 稠密空位 = 当前 size()（本进程尚未把表填满 ⇒ 该 id 必未注册）
-const std::uint8_t hole = static_cast<std::uint8_t>(payload_type_registry::instance().size());
-check(hole < 255, "probe registry has a free id");
-auto pkt = /* PacketPool::acquire() + TxnBlockExt{tb}；tb.handle = 1; tb.type_id = hole; */;
-expect_throw_contains([&] { port.send(pkt); }, "payload_type", "AC-2: 未注册 ⇒ 抛 payload_type");
-```
-
-```cpp
-// 【正例 · 主二进制 test/test_tlm_unit_packet_plane.cc】AC-1
-// ⚠️ 端口必须**两端绑定**：未绑定的 send 必抛「send 失败」（PPR-10）⇒ 用 PPR-09 同款 PortPair（:596）
-TEST_CASE("M5-AC1: 已注册 payload_type 正常收发", "[tlm_unit][packet-plane][payload-type]") {
-    auto& reg = payload_type_registry::instance();
-    const std::uint8_t registered = *reg.lookup("tlm_unit.test.payload");  // Task 4 的 registrar 已注册
-    // … acquire pkt + TxnBlockExt{tb}，tb.handle = 1; tb.type_id = registered;
-    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u1");
-    TlmUnitPacketPortTarget    in ("pkt_in",  &eq, nullptr, "u1");
-    PortPair pair(&out, &in);                 // 两端绑定（否则 send 抛「send 失败」）
-    REQUIRE_NOTHROW(out.send(pkt));
-}
-```
-
-- [ ] **Step 2: Run test to verify it fails**
-
-```bash
-ctest --test-dir build -R tlm_unit_payload_type_probe --output-on-failure   # 期望：当前不校验 ⇒ 不抛 ⇒ 失败
-```
-
-- [ ] **Step 3: Write minimal implementation**
-
-```cpp
-// include/core/tlm_unit_packet_port.hh
-namespace detail {
-    /// ⛔ 顺序是首要正确性义务：5 步固定序，**唯一实现点**（两份 validate_outbound 合并后只此一处）
-    inline void validate_outbound_packet(const Packet* pkt, bool is_response, const std::string& unit) {
-        if (!pkt) throw TlmUnitBoundaryError(unit, "…(nullptr)");
-        if (!is_transaction_type(pkt->type)) throw TlmUnitBoundaryError(unit, "非事务类型包（type=…）");
-        if (!pkt->payload) throw TlmUnitBoundaryError(unit, is_response ? "响应缺失 payload" : "请求缺失 payload");
-        const TxnBlock tb = get_txn_block(*pkt->payload);
-        if (tb.handle == 0) throw TlmUnitBoundaryError(unit, "strict 模式…缺失 TxnBlock（handle == 0）");
-        if (!payload_type_registry::instance().contains_id(tb.type_id))
-            throw TlmUnitBoundaryError(unit, "payload_type 未注册（type_id=" + std::to_string((unsigned)tb.type_id) + "）");
-    }
-}
-// 两类共用该 helper；⛔ 入向（recvResp / recvReq）**不加无条件 type 判定** ——
-//    既有 handle 判定是**条件式**（isResponse() / isRequest()）⇒ 入向的 payload_type 判定
-//    必须包在**同方向门**内（⛔ 无条件施加会把「方向不匹配的包」按错误类别拒绝 ⇒ 改变诊断语义）
-```
-
-- [ ] **Step 4: Run test to verify it passes**
-
-```bash
-ctest --test-dir build -R tlm_unit_payload_type_probe --output-on-failure
-./build/bin/cpptlm_tests "[tlm_unit][packet-plane]" -r compact
-```
-
-- [ ] **Step 5: Defer commit**
-
----
-
-### Task 4: 既有 fixture 迁移（refactor · 绿→绿 · 必须先于 Task 5 的聚合判据）
+### Task 3: 既有 fixture 迁移（refactor · 绿→绿 · **必须早于 Task 4**）
 
 **Files:**
 - Modify: `test/test_tlm_unit_packet_plane.cc`（**5 处**，逐条列明）
 
-- [ ] **Step 1: Write the failing test**（本 Task 是**迁移**（refactor），无新红 ⇒ Step 1 = 标注受影响用例的当前断言）
+- [ ] **Step 1: Write the failing test**（本 Task 是**迁移**（refactor）⇒ 无新红；真实红由 Task 4 落地判定后产生）
 
-- [ ] **Step 2: Run test to verify it fails**（迁移前若 M5 判定已落地 ⇒ 这些 fixture 因 `type_id` 未注册而红 ⇒ 迁移需求**由红可证**）
+- [ ] **Step 2: Run test to verify it fails**（本 Task 早于 Task 4 ⇒ 此步**无红**；验收 = Step 4 的绿 + Task 4 Step 4 的绿）
 
 - [ ] **Step 3: Write minimal implementation**
 
 ```cpp
 // test/test_tlm_unit_packet_plane.cc —— 5 处 file:line 逐条迁移：
 //   :205-207 · :227-229 · :251-253（默认 type_id = 0 的边界 fixture）· :608（PPR-09 的 type_id = 7）· :639-641
-// ⛔ 不用固定 7 / 0 ⇒ 改为**显式注册的测试类型常量**
+// ⛔ 不用固定 7 / 0 ⇒ 改为**显式注册的测试类型 id**
 namespace {
-    struct M5TestPayloadTypeRegistrar {   // ⛔ 内部链接（⛔ 非 inline const ⇒ 保证 main 前初始化）
-        M5TestPayloadTypeRegistrar() { payload_type_registry::instance().register_type("tlm_unit.test.payload"); }
-    } g_m5_test_payload_type_registrar;
-
-    /// 迁移点取 id 的统一写法（⛔ 不写死数字 ⇒ 跨 TU 分配顺序不影响）
-    inline std::uint8_t m5_test_payload_type_id() {
-        return *payload_type_registry::instance().lookup("tlm_unit.test.payload");
-    }
-}
-// 5 处迁移：把 `tb.type_id = 0` / `tb.type_id = 7` 改成 `tb.type_id = m5_test_payload_type_id();`
-//   :205-207 · :227-229 · :251-253（默认 0）· :608（PPR-09 的 7）· :639-641
+/// ⚠️ **必须静态初始化**（对象构造在动态初始化期 ⇒ 早于 main ⇒ 早于 A-7 的「填满 256」）。
+///    ⛔ 不用函数内 static / TEST_CASE 内首次调用：A-7 若先跑，运行期 register_type 会抛容量耗尽。
+/// ⚠️ 匿名 namespace = 内部链接 ⇒ 每 TU 一份；register_type 同名幂等 ⇒ 同一 id。
+struct M5TestPayloadTypeRegistrar {
+    std::uint8_t id = payload_type_registry::instance().register_type("tlm_unit.test.payload");
+};
+const M5TestPayloadTypeRegistrar g_m5_payload_type;   // test TU 直接链入可执行文件 ⇒ 不会被链接器丢弃
+}  // namespace
+// 5 处迁移：`tb.type_id = 0` / `tb.type_id = 7` ⇒ `tb.type_id = g_m5_payload_type.id;`
 ```
 
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
-./build/bin/cpptlm_tests "[tlm_unit][packet-plane]" -r compact   # ⛔ 5 处全绿
+./build/bin/cpptlm_tests "[tlm_unit][packet-plane]" -r compact   # 迁移后**仍绿**（此时尚无 payload_type 判定）
+```
+
+- [ ] **Step 5: Defer commit**
+
+---
+
+### Task 4: 边界校验（5 序 + 四调用点统一到唯一 helper）
+
+**Files:**
+- Modify: `include/core/tlm_unit_packet_port.hh`（两份 `validate_outbound` + `recvResp`/`recvReq` 的内联判定 ⇒ 合并为**一个** `detail::validate_outbound_packet`；4 个调用点只调它）
+- Test: `test/test_tlm_unit_packet_plane.cc`（正例 AC-1）+ `test/isolated/tlm_unit_payload_type_probe.cc`（负例 AC-2）
+
+- [ ] **Step 1: Write the failing test**
+
+```cpp
+// 【负例 · 独立进程探针】未注册 id ⇒ 抛「payload_type 未注册」（改前不抛 ⇒ 红）
+namespace {
+void probe_send(std::uint8_t type_id) {
+    Packet* pkt = PacketPool::get().acquire();
+    pkt->type = PKT_REQ;
+    tlm_unit::TxnBlock tb{};
+    tb.handle = 1;                       // ⛔ ≠ 0 ⇒ 否则命中序 4（缺失 TxnBlock）
+    tb.type_id = type_id;
+    tlm_unit::replace_txn_block(*pkt->payload, tb);
+    TlmUnitPacketPortInitiator out("probe_out", nullptr, nullptr, "probe", PacketDirection::Request);
+    out.send(pkt);                       // 校验通过后才会抛「send 失败」（未绑定）
+}
+}  // namespace
+const std::uint8_t hole = static_cast<std::uint8_t>(payload_type_registry::instance().size());
+check(hole < 255, "probe has a free id");
+expect_throw_contains([&] { probe_send(hole); }, "payload_type", "AC-2: 未注册 ⇒ 抛 payload_type");
+```
+
+```cpp
+// 【正例 · 主二进制】AC-1：已注册 id + 两端绑定 ⇒ 收发成功
+TEST_CASE("M5-AC1: 已注册 payload_type 正常收发", "[tlm_unit][packet-plane][payload-type]") {
+    EventQueue eq;
+    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u1", PacketDirection::Request);
+    TlmUnitPacketPortTarget    in ("pkt_in",  &eq, nullptr, "u1");
+    PortPair pair(&out, &in);                        // ⛔ 未绑定 ⇒ send 抛「send 失败」（PPR-10）
+    Packet* pkt = PacketPool::get().acquire();
+    pkt->type = PKT_REQ;
+    tlm_unit::TxnBlock tb{};
+    tb.handle = 0x42;
+    tb.type_id = g_m5_payload_type.id;               // Task 3 的静态注册常量
+    tlm_unit::replace_txn_block(*pkt->payload, tb);
+    REQUIRE_NOTHROW(out.send(pkt));
+    Packet* got = in.drainRequest();
+    REQUIRE(got != nullptr);
+    PacketPool::get().release(got);
+}
+```
+
+- [ ] **Step 2: Run test to verify it fails**
+
+```bash
+cmake --build build -j$(nproc) && ctest --test-dir build -R tlm_unit_payload_type_probe --output-on-failure
+# 期望 rc≠0：当前不校验 ⇒ 不抛 ⇒ 负例红（正例此时也绿 ⇒ 以负例为驱动）
+```
+
+- [ ] **Step 3: Write minimal implementation**
+
+```cpp
+// include/core/tlm_unit_packet_port.hh —— 文件内唯一校验点（4 个调用点共用）
+namespace detail {
+/// 边界 5 序（⛔ 顺序即契约：`ADR-X.18` V-18 要求非事务包消息、PPR-03 要求缺失 TxnBlock 优先）
+/// @param what 调用点名（"send" / "recvResp" / "recvReq"）—— 仅用于 `nullptr` 消息，保持既有措辞
+inline void validate_outbound_packet(const Packet* pkt, const char* what,
+                                     bool is_response, const std::string& unit) {
+    if (!pkt) throw TlmUnitBoundaryError(unit, std::string(what) + "(nullptr)");
+    if (!is_transaction_type(pkt->type))
+        throw TlmUnitBoundaryError(unit, std::string("非事务类型包（type=") + type_name(pkt->type) + "）");
+    if (!pkt->payload)
+        throw TlmUnitBoundaryError(unit, is_response ? "响应缺失 payload" : "请求缺失 payload");
+    const tlm_unit::TxnBlock tb = tlm_unit::get_txn_block(*pkt->payload);
+    if (tb.handle == 0)
+        throw TlmUnitBoundaryError(unit, is_response ? "strict 模式响应缺失 TxnBlock（handle == 0）"
+                                                     : "strict 模式请求缺失 TxnBlock（handle == 0）");
+    if (!payload_type_registry::instance().contains_id(tb.type_id))
+        throw TlmUnitBoundaryError(unit, "payload_type 未注册（type_id=" +
+                                             std::to_string(static_cast<unsigned>(tb.type_id)) + "）");
+}
+}  // namespace detail
+// 4 个调用点（全部一行）：
+//   initiator.send     : detail::validate_outbound_packet(pkt, "send",     false, unit_name_);
+//   initiator.recvResp : detail::validate_outbound_packet(pkt, "recvResp", true,  unit_name_);
+//   target.recvReq     : detail::validate_outbound_packet(pkt, "recvReq",  false, unit_name_);
+//   target.send        : detail::validate_outbound_packet(pkt, "send",     true,  unit_name_);
+// 删除两份 private validate_outbound + recvResp/recvReq 的内联 payload/handle 判定。
+// ⚠️ 入向也走 5 序（delta spec 的固定顺序对 send / recv 同效；理由见 design §2.1）。
+```
+
+- [ ] **Step 4: Run test to verify it passes**
+
+```bash
+ctest --test-dir build -R tlm_unit_payload_type_probe --output-on-failure   # 负例转绿
+./build/bin/cpptlm_tests "[tlm_unit][packet-plane]" -r compact              # 正例 + 既有 PPR-* 全绿（Task 3 已迁移 fixture）
+./build/bin/cpptlm_tests "[tlm_unit][poc]" -r compact                       # P-4.1 / P-1.10 语义不变
 ```
 
 - [ ] **Step 5: Defer commit**
@@ -302,34 +316,57 @@ namespace {
 - [ ] **Step 1: Write the failing test**
 
 ```cpp
-// ⚠️ **顺序约束**：AC-15（空注册表）的断言必须在 main 的**最前面**、在任何 register_type 之前执行
+// ⚠️ **顺序约束**：AC-15（空注册表）必须在 main **最前面**、在任何 register_type 之前执行
 //    —— 本探针进程只有 main 开头那一刻注册表是真空（Task 0 Step 1 的 register_type 会立刻填 1 项）
 int main() {
-    // ⓪ AC-15：真空注册表 ⇒ 同样拒绝（变异「空表 ⇒ 放行」在此必红）
-    //    本探针只 link cpptlm_core（⛔ 不 link cpptlm_poc）⇒ 无 poc_units 静态注册 ⇒ 表为空
-    expect_throw_contains([&] { probe_send_with_type_id(0); }, "payload_type", "AC-15: 空表也拒绝");
+    auto& reg = payload_type_registry::instance();
 
-    // ① AC-2 出向未注册 ⇒ 消息含「payload_type」（⛔ 不含「缺失 payload」/「缺失 TxnBlock」）
+    // ⓪ AC-15：真空注册表 ⇒ 同样拒绝（变异「if (size()==0) return;」在此必红）
+    //    本探针只 link cpptlm_core（⛔ 不 link cpptlm_poc）⇒ 无 poc_units 静态注册 ⇒ 表为空
+    check(reg.size() == 0, "AC-15: probe starts with an empty registry");
+    expect_throw_contains([&] { probe_send(0); }, "payload_type", "AC-15: 空表也拒绝");
+
+    // ① AC-2 出向未注册 ⇒ 消息含「payload_type」且含该 id 数值
+    //    （⛔ 不含「缺失 payload」/「缺失 TxnBlock」—— 表明没被前序分支截胡）
+    const std::uint8_t hole = static_cast<std::uint8_t>(reg.size());
+    expect_throw_contains([&] { probe_send(hole); }, "payload_type", "AC-2");
+
     // ② AC-3 四调用点矩阵：initiator.send / initiator.recvResp / target.recvReq / target.send
-    //    每点独立断言「删该点判定 ⇒ 本断言必红」；target.send 同时覆盖「两份 validate_outbound 同步」
-    //    入向两点：判定必须在 isResponse()/isRequest() 门内 ⇒ 方向不匹配的包**不抛**
-    // ③ AC-4 PKT_CREDIT_RETURN（有 payload 对象、无 TxnBlockExt）投 recvReq ⇒ 不抛且入队
-    //    出向 send ⇒ 消息含「非事务类型包」且不含「payload_type」/「缺失 payload」
-    // ④ AC-5 事务包（有 payload、缺 TxnBlock）⇒ 消息含「缺失 TxnBlock」且不含「payload_type」
+    //    每点独立断言；且每点都要**主动变异取证**（见 Step 4 的变异记录表）
+    // ③ AC-4 非事务类型包（有 payload 对象、无 TxnBlockExt）：
+    //    出向 send ⇒ 抛「非事务类型包」，且消息 ⛔ 不含「payload_type」/「缺失 payload」
+    //    入向 recvReq ⇒ **同样抛「非事务类型包」**（delta spec 的固定顺序对 send / recv 同效）
+    // ④ AC-5 事务包（有 payload、缺 TxnBlock）⇒ 抛「缺失 TxnBlock」且 ⛔ 不含「payload_type」
+    //    ⚠️ 该用例在「实现前后都绿」⇒ 判别力靠 Step 4 的变异 M2（顺序倒置）取证
     // ⑤ AC-12 拒绝路径不泄漏：fixture 用 tb.handle = 1 + 未注册 hole；断言消息含「payload_type」
     //    （⛔ 否则改前也「抛 + 池归零」⇒ 永不变红）；入向无 try/release ⇒ 用例自带 release 后比 baseline
+    const std::size_t baseline = PacketPool::get().current_usage();
+    expect_throw_contains([&] { probe_send(hole); }, "payload_type", "AC-12: 未注册被拒");
+    check(PacketPool::get().current_usage() == baseline, "AC-12: 出向拒绝后池归零（send 消费原包）");
+    // 入向：recvReq 抛时**未入队** ⇒ 所有权仍属调用方 ⇒ 用例自己 release
     ...
     return g_fail ? 1 : 0;
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**（rc≠0）
-- [ ] **Step 3: Write minimal implementation**（Task 3 已实现 ⇒ 本 Task 只补用例）
-- [ ] **Step 4: Run test to verify it passes**
+- [ ] **Step 2: Run test to verify it fails**（rc≠0；若某组已随 Task 4 转绿 ⇒ 该组改由 Step 4 的变异取证）
+- [ ] **Step 3: Write minimal implementation**（Task 4 已实现 ⇒ 本 Task 只补用例）
+
+- [ ] **Step 4: Run test to verify it passes（含变异取证）** —— AC-3 / AC-5 / AC-12 的判别力必须实测，不靠声明
 
 ```bash
-ctest --test-dir build -R tlm_unit_payload_type_probe --output-on-failure
+ctest --test-dir build -R tlm_unit_payload_type_probe --output-on-failure   # 基准：rc=0
 ```
+
+| 变异 | 操作（临时，取证后立即还原） | 期望 |
+|---|---|---|
+| **M1 删调用点判定** | 依次把 4 个调用点中的 1 个改回不调 `validate_outbound_packet` | probe 至少 1 条断言变红 ⇒ AC-3 四调用点矩阵逐点成立 |
+| **M2 顺序倒置**（AC-5） | 把 `contains_id` 判定移到 `handle == 0` 判定之前 | AC-5 用例（缺 TxnBlock）**变红**（消息变成 payload_type）⇒ 证明序 4 在序 5 前 |
+| **M3 提前 return**（AC-15） | 在 helper 开头加 `if (payload_type_registry::instance().size() == 0) return;` | AC-15 用例**变红** ⇒ 证明「空表也拒绝」 |
+| **M4 入向跳序 2**（AC-4） | 把 `recvReq` 改回不调 helper（只查 payload/handle） | AC-4 入向断言**变红** ⇒ 证明入向也校验事务类型 |
+| **M5 不进 try**（AC-12） | 把 `initiator.send` 的 `validate_outbound` 调用移到 `try` 外 | AC-12 池计数断言**变红** ⇒ 证明拒绝路径释放原包 |
+
+⚠️ 每条变异跑完 `git checkout -- include/core/tlm_unit_packet_port.hh` 还原（只还原该文件），并在验收报告里记录「变异 ⇒ 哪条断言红」。
 
 - [ ] **Step 5: Defer commit**
 
@@ -354,8 +391,10 @@ git diff --name-only "$base" -- include/abi/cpptlm_emulator.h include/tlm/gpu/pc
 ./build/bin/cpptlm_sim --list-types | diff - /tmp/opencode/m5_list_types_base.txt  # 期望：空
 # ④ codec 度量（新增 ≤2 行；删除仅为被搬走的定义）
 git diff --numstat -- include/core/tlm_unit_codec.hh
-# ⑤ AC-14 并发语义（两条机械判据）
+# ⑤ AC-14 并发语义（三条机械判据：端口头不注册 + 全局无运行期注册点 + contains_id 为 const）
 grep -c 'register_type(' include/core/tlm_unit_packet_port.hh            # 期望 0（端口头不得注册）
+grep -rn 'register_type(' include src --include=*.cc --include=*.hh \
+  | grep -v 'payload_type_registry.hh' | grep -v 'src/core/payload_type_registry.cc'   # 期望仅 poc_units.hh（静态注册点）
 grep -c 'bool contains_id(uint8_t id) const' include/core/payload_type_registry.hh   # 期望 1（const）
 # ⑥ 契约
 openspec validate cpptlm-tlm-unit-payload-type-validation --strict       # = valid
@@ -367,20 +406,20 @@ openspec validate cpptlm-tlm-unit-payload-type-validation --strict       # = val
 
 | AC | Task | 备注 |
 |---|---|---|
-| AC-1 | 3（正例 · 主二进制） | ⛔ 需 `PortPair pair(&out, &in)`（未绑定端口的 `send` 必抛「send 失败」） |
-| AC-2 | 5（负例 · 独立进程） | 稠密空位 `type_id` |
-| AC-3 | 5（四调用点矩阵 · 独立进程） | 变异矩阵 + 两份 `validate_outbound` 同步 |
-| AC-4 | 5（独立进程） | credit 包 fixture（有 payload、无 TxnBlock） |
-| AC-5 | 5（独立进程） | 事务包缺 TxnBlock fixture |
+| AC-1 | 4（正例 · 主二进制） | ⛔ 需 `PortPair pair(&out, &in)` + 构造带方向参数（未绑定端口的 `send` 必抛「send 失败」）；⚠️ 主二进制里 A-7 已把表填满 ⇒ 该用例**无拒绝判别力**（只证明 always-false 回归不误拒） |
+| AC-2 | 4 负例 + 5 ① 扩充（独立进程） | 稠密空位 `type_id` |
+| AC-3 | 5（四调用点矩阵 · 独立进程） | 变异 M1 逐点取证 + 唯一 helper（4 调用点共用） |
+| AC-4 | 5（独立进程） | credit 包 fixture（有 payload、无 TxnBlock）；**出向与入向都抛「非事务类型包」**（变异 M4） |
+| AC-5 | 5（独立进程） | 事务包缺 TxnBlock fixture + **变异 M2**（顺序倒置 ⇒ 本用例必红） |
 | AC-6 / AC-7 | 1 | ⛔ 不断言 id 0 归属；分配起点不变 |
 | AC-8 | 6 ① | **单进程** `[tlm_unit]`（含 A-7）⇒ 窄过滤绿不算通过 |
 | AC-9 | 2 + 6 ④ | 依赖 Task 0 的 `base` 与基线快照 |
 | AC-10 | 6 ③ | 依赖 Task 0 的 `--list-types` 基线快照 |
-| AC-11 | 4（迁移 · 5 处 file:line） | refactor（绿→绿） |
-| AC-12 | 5 ⑤ | 入向负例须自带 `release` |
+| AC-11 | 3（迁移 · 5 处 file:line） | refactor（绿→绿；静态初始化 registrar） |
+| AC-12 | 5 ⑤ + 变异 M5 | 出向：`send` 消费原包 ⇒ 池归零；入向：未入队 ⇒ 用例自带 `release` |
 | AC-13 | 6 ⑥ | delta 载体 |
-| AC-14 | 6 ⑤ | 两条扫描判据（端口头零 `register_type` + `contains_id` 为 `const`） |
-| AC-15 | 5 ⓪（main 最前） | 空注册表 ⇒ 拒绝（独立进程 + 只 link core 才可达） |
+| AC-14 | 6 ⑤ | 三条扫描判据（端口头零 `register_type` + 全仓无运行期注册点 + `contains_id` 为 `const`） |
+| AC-15 | 5 ⓪（main 最前）+ 变异 M3 | 空注册表 ⇒ 拒绝（独立进程 + 只 link core 才可达） |
 
 ## 风险与对策
 
@@ -390,14 +429,33 @@ openspec validate cpptlm-tlm-unit-payload-type-validation --strict       # = val
 | **A-7 填满 256 不清理** ⇒ 无未注册 id | ⛔ 不改 A-7；负例独立进程（该进程不跑 A-7） |
 | **`inline const` 推迟初始化** | 测试类型用**内部链接** registrar（⛔ 非 inline const）+ 注册点挂在被引用函数 |
 | **静态库 TU 被链接器丢弃** | 注册点挂被引用的函数（⛔ 裸命名空间变量） |
-| **顺序漂移**（两份 `validate_outbound`） | 合并为**唯一** `detail::validate_outbound_packet` |
-| **入向诊断语义变化** | 入向判定包在同方向门内 + 判据「credit 包投 recvReq ⇒ 不抛且入队」 |
-| **误拒** | 事实修正：今天**不存在生产 TlmUnit 路径**（`cpptlm_sim` 无法实例化 TlmUnit · `configs/`+`examples/` 零 TlmUnit 配置）⇒ 风险面 = 测试 fixture（已由 Task 4 迁移覆盖）+ 未来生产路径的注册义务（§2.7 口径） |
+| **顺序漂移** | 4 个调用点统一到**唯一** `detail::validate_outbound_packet`（两份 `validate_outbound` 删除） |
+| **入向语义变化**（非事务包 / 未注册包投 recv 从「入队」变「抛」） | 已逐条核实既有用例：P-1.10（合法身份+已注册类型）仍入队、P-4.1 / PPR-02（缺 TxnBlock）行为不变；全仓无「投非事务包到 recv 期望入队」的用例（Task 4 Step 4 跑 `[tlm_unit][poc]` + `[tlm_unit][packet-plane]` 守门） |
+| **误拒** | 事实修正：今天**不存在生产 TlmUnit 路径**（`cpptlm_sim` 无法实例化 TlmUnit · `configs/`+`examples/` 零 TlmUnit 配置）⇒ 风险面 = 测试 fixture（已由 Task 3 迁移覆盖）+ 未来生产路径的注册义务（§2.7 口径） |
+| **正例 fixture 被 A-7 抢空**（A-7 填满 256 ⇒ 运行期 `register_type` 抛） | Task 3 的 registrar **静态初始化**（早于 main ⇒ 早于 A-7）；⛔ 不用函数内 static |
 
 ## metis 处置记录（2026-12-08 · metis 1 轮）
 
-**P0（8 条全处置）**：P0-1 恒真断言 → 改为稠密不变量 + **不断言 id 0 归属**；P0-2 A-7 填满 ⇒ **不改 A-7 / 不加 reset** ⇒ 负例独立进程（`test/isolated/` + CMake 接线）+ 陷阱 1 章节；P0-3 AC-1 正例补 `PortPair` 绑定；P0-4 两份 `validate_outbound` 都要改 + 入向不加无条件 type 判定 + 消息模板；P0-5 fixture 迁移**提前**为 Task 4 并逐条列 5 处 file:line；P0-6 负例 `type_id` 用稠密空位；P0-7 Task 5 并入探针 + AC-12 补 `handle=1` 与消息断言 + Task 7 改独立进程断言；P0-8 注册口径改「**生产者**负责、接收方只读全局表」+ 事实修正（今天无生产 TlmUnit 路径）+ ⛔ 不写「装配期检查」新机制。
+**P0（8 条全处置）**：P0-1 恒真断言 → 改为稠密不变量 + **不断言 id 0 归属**；P0-2 A-7 填满 ⇒ **不改 A-7 / 不加 reset** ⇒ 负例独立进程（`test/isolated/` + CMake 接线）+ 陷阱 1 章节；P0-3 AC-1 正例补 `PortPair` 绑定；P0-4 两份 `validate_outbound` 都要改 + 消息模板（⚠️ 其中「入向不加无条件 type 判定」已被 critic 轮**推翻**，见下节）；P0-5 fixture 迁移**提前**（critic 轮后定稿为 Task 3）并逐条列 5 处 file:line；P0-6 负例 `type_id` 用稠密空位；P0-7 Task 5 并入探针 + AC-12 补 `handle=1` 与消息断言 + Task 7 改独立进程断言；P0-8 注册口径改「**生产者**负责、接收方只读全局表」+ 事实修正（今天无生产 TlmUnit 路径）+ ⛔ 不写「装配期检查」新机制。
 
 **P1（7 条全处置）**：P1-1 namespace 落点（全局）+ `type_name` 给完整定义 + 零波及证据；P1-2 codec 口径改 `git diff --numstat`（新增 ≤2）；P1-3 可搬家单元 = `contains_id`（删端口类内转发）；P1-4 Task 8 → Task 6 检查清单 + 可复制命令 + AC-14 两条扫描；P1-5 AC→Task 映射修正；P1-6 方向门升级为可判定；P1-7 Task 3/4 的 Files 段补 Test 文件。
 
 **P2（3 条全采纳）**：P2-1 两份 `validate_outbound` 合并为 `detail::validate_outbound_packet`（顺序不变量单一实现点）；P2-2 registry 头注记补跨 DSO 一行；P2-3 风险表「误拒」改为可核实版本。
+
+## critic 处置记录（2026-12-08 · critic 第 1 轮 · profile = plan）
+
+**BLOCKER 1（入向放宽与冻结 delta 矛盾）→ 已修，并**推翻** metis 轮的 P0-4 结论**：
+- 事实核对：delta `specs/tlm-unit-packet-plane/spec.md` 的 requirement 首句即「边界 `send` / `recv` SHALL 校验」+ 固定顺序无方向限定 ⇒ 入向必须同样执行序 2（事务类型）。
+- 原论证被证伪：`test_tlm_unit_poc_topology.cc:697` 投的是 `PKT_RESP`，`is_transaction_type(PKT_RESP) == true` ⇒ 无条件 type 判定对它恒真、不会抛；不构成「必须留在方向门内」的理由。
+- 处置：**四个调用点全部无条件走同一 5 序 helper**（入向不再有独立序列）；`design.md` §2.1 / §2.2 同步改写。既有用例逐条核实仍绿（见 design §2.1 三条理由）。
+- 为什么不沿用 critic 建议的「入向只补 unconditional type、handle 保留方向门」：那会让 helper 分裂成两套序列（§2.1 与 §2.2 仍不一致），且 delta 未对 handle 判定作方向限定；统一 5 序更简单且唯一实现点成立。
+
+**SHOULD_FIX（4 条全处置）**：
+1. design §2.4「`inline const` vs 内部链接 registrar」自相矛盾 → 已删 `inline const` 提法，只保留 registrar 写法；补「test TU 直接链入可执行文件故不被丢弃」。
+2. design 声称 delta spec 有注册/跨 DSO 注记（实际无）→ 载体改为 `payload_type_registry.hh` 头注释 + `ADR-X.20` D4；明确 ⛔ 不写进本轮冻结的 delta。
+3. AC-5 变异判别力只声明未取证 → Task 5 Step 4 增**变异取证表**（M1 删调用点 / M2 顺序倒置 / M3 空表提前 return / M4 入向跳序 2 / M5 不进 try），每条记录「哪条断言红」。
+4. AC-14 只扫端口头不够 → Task 6 ⑤ 增加「全仓无运行期 `register_type` 调用点」扫描。
+
+**NITS（2 条采纳）**：`contains_id` 注释改写为「id 空间容量 vs 成员判定」；AC-1 映射注明「主二进制无拒绝判别力（A-7 已填满），只证明 always-false 回归」。
+
+**自查追加（critic 未提）**：原 Task 3（校验）先于 Task 4（迁移）会让 `[tlm_unit][packet-plane]` 在迁移前必红 ⇒ **已把迁移前移为 Task 3**，校验为 Task 4。
