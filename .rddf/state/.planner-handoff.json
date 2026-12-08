@@ -2,16 +2,17 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-04T09:19:36.861494+00:00",
+  "planner_complete_at": "2026-12-08T01:19:51.633339+00:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
-    "cpptlm-tlm-unit-subtopology",
-    "cpptlm-tlm-unit-json-assembly"
+    "cpptlm-tlm-unit-json-assembly",
+    "cpptlm-tlm-unit-payload-type-validation"
   ],
   "proposals_approved_count": 0,
   "features_active": [],
   "awaiting_builder": [
-    "cpptlm-tlm-unit-json-assembly"
+    "cpptlm-tlm-unit-json-assembly",
+    "cpptlm-tlm-unit-payload-type-validation"
   ],
   "recommended_route": "complex",
   "active_objectives": []
