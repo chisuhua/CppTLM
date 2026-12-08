@@ -6,15 +6,23 @@ category: core-impl
 type: feature
 主题: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 依赖:
-  - ADR-X.20
-  - ADR-X.21
-  - ADR-X.18
-来源: "`ADR-X.21` D2 的 payload_type 条款（端口边界 send/recv 校验 `TxnBlock` 与 `payload_type`）+ main spec `tlm-unit-packet-plane:24` + `cpptlm-tlm-unit-core-consolidation` 移出的 M5（`proposal.md:7` 范围收敛条：M4/M5/M6 各为独立 change）"
+- ADR-X.20
+- ADR-X.21
+- ADR-X.18
+来源: '`ADR-X.21` D2 的 payload_type 条款（端口边界 send/recv 校验 `TxnBlock` 与 `payload_type`）+
+  main spec `tlm-unit-packet-plane:24` + `cpptlm-tlm-unit-core-consolidation` 移出的
+  M5（`proposal.md:7` 范围收敛条：M4/M5/M6 各为独立 change）'
 生成时间: 2026-12-08
-状态: "🟡 待批准（2026-12-08 planner 起草 · metis 1 轮 16 条建议已处置 · 设计待用户批准 · ⚠️ 与 M4 边界校验单一入口为两个独立 change，不合并 · ✅ `type_id` 语义已裁定 = 方案 D（不引入哨兵）· ✅ 空注册表 / 未注册行为已裁定 = R（拒绝 + 明确消息，user 2026-12-08）· 可进入 rdd-builder P0）"
+状态: 🟡 待批准（2026-12-08 planner 起草 · metis 1 轮 16 条建议已处置 · 设计待用户批准 · ⚠️ 与 M4 边界校验单一入口为两个独立
+  change，不合并 · ✅ `type_id` 语义已裁定 = 方案 D（不引入哨兵）· ✅ 空注册表 / 未注册行为已裁定 = R（拒绝 + 明确消息，user
+  2026-12-08）· 可进入 rdd-builder P0）
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
+revision_count: 1
+last_feedback_id: feedback-20261208-001
+last_feedback_at: '2026-12-08T04:19:50+00:00'
+feedback_status: needs-revision
 ---
 
 # cpptlm-tlm-unit-payload-type-validation: 端口边界 payload_type 校验
@@ -197,3 +205,39 @@ roadmap_ref:
 > 14. **Capabilities 已收敛** —— 不新开顶层 capability；`tlm-unit-packet-plane` 下 `## MODIFIED` + `## ADDED`（AC-13 同时覆盖）。
 > 15. **拒绝路径池计数 AC 已补（AC-12）** —— payload_type 拒绝后 `PacketPool::current_usage()` 归零；新判定须写在既有 try 内。
 > 16. **AC-4 的 fixture 已具体化** —— 两条构造（`PKT_CREDIT_RETURN` + 有 payload 对象 + 无 `TxnBlockExt`；`PKT_STREAM_DATA` 同上）+ 一条「事务包缺 TxnBlock 仍报缺失 TxnBlock」锁死完整顺序。
+
+## Feedback
+
+### feedback-20261208-001
+
+- **source**: rdd-builder
+- **kind**: needs-revision
+- **created_at**: 2026-12-08T04:19:50+00:00
+- **resolution**: open
+
+#### Body
+
+【kind】needs-revision（AC 正文与已审定的实施手段分叉；判定实质不变，仅需回写机制描述）
+
+【阻塞点】3 处（proposal.md 与 .rddf/improvements/<name>.md 同文）
+1. AC-11：`...改为静态注册的测试类型常量（namespace-scope inline const，在 main 前注册 ⇒ 避开 A-7 填满）...`
+   → proposal.md:153 / improvement.md:149
+2. AC-15 第二半句：`⇒ 本 change 提供 canonical 注册路径或装配期「未注册 ⇒ 早失败」检查`
+   → proposal.md:156 / improvement.md:152
+3. 风险 4：`本 change 的成员判定假设两端共享同一 registry 实例（跨 DSO 不支持），须在 delta spec 注记`
+   → proposal.md:137 / improvement.md:170 附近
+
+【需要什么决策】planner 回写上述 3 处机制描述（不改判定实质）：
+1. AC-11 改口径为：`改为**静态初始化的内部链接 registrar**（对象构造早于 main ⇒ 早于 A-7 填满 256；⛔ 不用 inline const —— 标准允许其动态初始化推迟到首次 odr-use）`。判定不变：fixture 用已注册 id、断言逐字段相等、默认 0 不再被依赖。
+2. AC-15 第二半句改口径为：`⇒「未注册 ⇒ 边界抛」即早失败（由独立进程用例取证）；注册纪律（生产者负责、首次 send 前完成）写入 payload_type_registry.hh 头注释 + ADR-X.20 D4`。⛔ 不新增「装配期检查 / 全局注册函数」机制（今天不存在生产 TlmUnit 路径：TlmUnit 未进 modules_cluster.hh、configs/examples 零 TlmUnit 配置）。
+3. 风险 4 改载体为：`payload_type_registry.hh` 头注释 + `ADR-X.20` D4（delta spec 为冻结契约载体，不追加注记）。
+
+依据：critic 第 2 轮（profile=plan）APPROVE_WITH_CONDITIONS，无 BLOCKER；design §2.4 / §2.7 / §5 与 plan Task 3 / Task 5 已按上述口径定稿并通过复审（commits 2db364b5 / 9ec0c281）。
+
+【已完成 / 未完成】
+- 已完成：P0 立项（proposal + delta spec，openspec validate --strict = valid）· P1 plan/design/tasks（7 Task，metis 1 轮 + critic 2 轮处置）· critic BLOCKER（入向同口径 5 序）已闭合。
+- 未完成：P1.5（deps + 执行模式）· P2 实施 · P2.5 · P3 归档验收。
+
+【建议的下一步指令草案】
+`回写 cpptlm-tlm-unit-payload-type-validation 的 AC-11 / AC-15 第二半句 / 风险 4 三处机制描述（按 feedback 中给出的话术），保持判定实质不变；同时确认 proposal.md 与 .rddf/improvements/<name>.md 两处同文一致。完成后交回 builder 进 P1.5。`
+
