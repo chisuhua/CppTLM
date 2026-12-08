@@ -72,13 +72,13 @@ feedback_status: needs-revision
 4. **`payload_type_registry` 增补成员判定**：
    - 增 `bool contains_id(uint8_t) const`（实现用 `std::array<bool, kCapacity>` 或 `bitset` ⇒ ⛔ **不维护 `id → name` 反向索引**（membership 不需要；name 诊断若需要可另行加，但**无理由先做**））；
    - ⛔ `register_type` / `lookup` / `size` / `kCapacity` / `kMaxTypeId` 的**签名与语义零变更**（`ADR-X.20` D4 的「单一定义单元」与「不设哨兵」决策不被破坏）；
-   - ⚠️ **注册表进程级、无 reset**：既有 `test/test_tlm_unit_kernel.cc:657-664`（A-7）会把单例填满到 256 且不清理 ⇒ 运行期 `register_type` 不可用 ⇒ 测试类型必须**静态期注册**（namespace-scope `inline const`）。
+   - ⚠️ **注册表进程级、无 reset**：既有 `test/test_tlm_unit_kernel.cc:657-664`（A-7）会把单例填满到 256 且不清理 ⇒ 运行期 `register_type` 不可用 ⇒ 测试类型必须**在 `main` 之前完成注册**（**静态初始化的内部链接 registrar**：对象构造在动态初始化期 ⇒ 早于 `main`、早于 A-7 填满 256；⛔ 不用 `inline const` —— 标准允许其动态初始化推迟到首次 odr-use）。
 
 5. **生产注册纪律 + 空注册表行为（✅ 已裁定 R · user 2026-12-08）**：
    - 事实：全仓**唯一的生产注册点**是 `include/poc/poc_units.hh:33`（`register_type("poc.tlm_unit.payload")`，静态期）；`cpptlm_sim` 生产二进制**零注册**（不链 PoC）；
    - ⇒ 边界「已注册」判定的**致命前提** = **注册必须先于首次 `send`**（Meyers singleton 只保证 registry 构造安全，**不保证 id 分配顺序**；跨 TU 静态注册谁拿 0 **不确定** ⇒ 测试**不得**写死 `0` 属某类型，必须用符号常量）；
    - ⇒ **已裁定（user 2026-12-08 · 方案 R）**：未注册 ⇒ **拒绝**并抛 `TlmUnitBoundaryError`（「payload_type 未注册（type_id=N）」）；**registry 为空时同样拒绝**（⛔ 不因「没人注册过」而放行）⇒ 生产路径**必须先注册**；
-   - ⇒ 配套义务：本 change 提供 **canonical 注册路径**（或装配期「未注册 ⇒ 早失败」检查）⇒ 生产 `TlmUnit` 路径的注册义务在 Scope 显式登记（见 AC-15）。
+   - ⇒ 配套义务：「未注册 ⇒ 边界抛」即**早失败**（由独立进程用例取证）· 注册纪律（**生产者**负责、首次 `send` 前完成）写入 `payload_type_registry.hh` 头注释 + `ADR-X.20` D4 · 生产 `TlmUnit` 路径的注册义务在 Scope 显式登记（见 AC-15）。⛔ 本 change **不**新增「装配期检查 / 全局注册函数」机制（今天不存在生产 `TlmUnit` 路径）。
 
 6. **既有 fixture 迁移**：`test/test_tlm_unit_packet_plane.cc` 的 `PPR-09`（`:608` 用 `type_id = 7`，全仓从未注册，却断言 `send` 成功）⇒ 改为**静态注册的测试类型常量**；默认 `type_id = 0` 的边界 fixture（PPR-02 / PPR-03 多处）⇒ 显式注册对应 id。
 
@@ -105,11 +105,11 @@ feedback_status: needs-revision
 
 | 选项 | 行为 | 代价 |
 |---|---|---|
-| **R（推荐）· 拒绝 + 明确消息** | 未注册 ⇒ 抛 `TlmUnitBoundaryError`（「payload_type 未注册（type_id=N）」）；⇒ 生产路径**必须先注册** ⇒ 本 change 需同时提供 canonical 注册路径 / 装配期检查 | ⇒ 「上线即全红」若生产路径未同步注册 ⇒ 需配套注册纪律（AC-14 之外的 Scope 义务） |
+| **R（推荐）· 拒绝 + 明确消息** | 未注册 ⇒ 抛 `TlmUnitBoundaryError`（「payload_type 未注册（type_id=N）」）；⇒ 生产路径**必须先注册** ⇒ 配套：注册纪律写入 `payload_type_registry.hh` 头注释（生产者负责）+「未注册 ⇒ 边界抛」即早失败 | ⇒ 「上线即全红」若生产路径未同步注册 ⇒ 需配套注册纪律（AC-14 之外的 Scope 义务） |
 | **P · 放行（未注册即不校验）** | 未注册 ⇒ 放行（只在「已注册」时校验一致性） | ⇒ main spec `:24` 的「SHALL 校验 payload_type」**实质不被满足**（与本 change 的存在理由冲突）⇒ ⛔ 不推荐 |
 | **W · 分级：仅在 registry 非空时校验** | registry 为空 ⇒ 放行；非空 ⇒ 严格校验 | ⇒ 行为随「是否有人注册过」漂移 ⇒ **不可预测** ⇒ ⛔ 不推荐（但它是「上线不炸」与「契约严肃」之间的折中） |
 
-**已采纳 R**（user 2026-12-08）：未注册 ⇒ 拒绝 + 明确消息；registry 为空时同样拒绝。配套已落入 Scope #5 / What Changes #5 / AC-15：① 本 change 提供 canonical 注册路径（或装配期「未注册 ⇒ 早失败」的检查）；② 生产 `TlmUnit` 路径的注册义务在 Scope 显式登记。**P / W 未采纳**（P 留下 main spec 违反；W 的行为随「是否有人注册过」漂移 ⇒ 不可预测）。
+**已采纳 R**（user 2026-12-08）：未注册 ⇒ 拒绝 + 明确消息；registry 为空时同样拒绝。配套已落入 Scope #5 / What Changes #5 / AC-15：① 「未注册 ⇒ 边界抛」即**早失败**（独立进程用例取证）+ 注册纪律写入 `payload_type_registry.hh` 头注释与 `ADR-X.20` D4（⛔ 不新增装配期检查 / 全局注册函数）；② 生产 `TlmUnit` 路径的注册义务在 Scope 显式登记。**P / W 未采纳**（P 留下 main spec 违反；W 的行为随「是否有人注册过」漂移 ⇒ 不可预测）。
 
 ## 范围
 
@@ -119,7 +119,7 @@ feedback_status: needs-revision
 2. **完整校验顺序**合规（见 What Changes #2）—— 这是本 change 的**首要正确性义务**。
 3. `payload_type_registry` 增补**按 id 的成员判定**能力（`contains_id`；⛔ 只增不改，既有 API 签名与语义零变更）。
 4. `is_transaction_type` / `type_name` **下沉**到 `include/core/packet.hh`（端口层复用 ⇒ 见 What Changes #3）。
-5. **生产注册纪律**：提供 canonical 注册路径；**未注册 ⇒ 拒绝 + 明确消息**（✅ 已裁定 R · user 2026-12-08）；**registry 为空时同样拒绝**（⛔ 不因「没人注册过」而放行）。
+5. **生产注册纪律**：payload 类型须在首次 `send` 前由**生产者**注册（纪律写入 `payload_type_registry.hh` 头注释 + `ADR-X.20` D4）；**未注册 ⇒ 拒绝 + 明确消息**（✅ 已裁定 R · user 2026-12-08）；**registry 为空时同样拒绝**（⛔ 不因「没人注册过」而放行）。
 6. **既有 fixture 迁移**：`test/test_tlm_unit_packet_plane.cc` 的 `PPR-09`（`type_id = 7`，全仓从未注册）与默认 `type_id = 0` 的边界 fixture ⇒ 改为**静态注册的测试类型常量**。
 7. 正反例用例（合法 id 通过 / 未注册 id 拒绝 / 非事务类型包走 type 分支 / 拒绝后池计数归零）。
 
@@ -154,10 +154,10 @@ feedback_status: needs-revision
 - [ ] **AC-8（既有边界行为零回归）**：`[tlm_unit]` / `[tlm_unit][packet-plane]` / `[tlm_unit][poc]` / `[simmodule]` **全部 0 failures**；归档 verify 报告记录 `cpptlm_tests <tags> -r compact` 摘要（⛔ **不固化断言数** —— 计数随用例增删合法变化，项目纪律亦禁止固化精确值）。
 - [ ] **AC-9（冻结面 + codec 最小 diff）**：`git diff --name-only <base> -- include/abi/cpptlm_emulator.h include/tlm/gpu/pcie_endpoint_tlm.h include/bundles/pcie_tlp_bundle.hh include/tlm/gpu/pcie_display_device.hh` 为空（`<base>` = 本 change 起点 commit，`base_branch=main`）；`include/core/tlm_unit_codec.hh` 的 diff **仅限** `is_transaction_type` / `type_name` 的委托（≤ 2 行）。
 - [ ] **AC-10（零注册纪律）**：`cpptlm_sim --list-types` 与基线（`git show <base>:...` 记录的快照）逐行一致 ⇒ ⛔ 本 change 不新增 `REGISTER_MODULE` / `REGISTER_CHSTREAM` 类型。
-- [ ] **AC-11（测试 fixture 迁移）**：`test/test_tlm_unit_packet_plane.cc` 的 `PPR-09`（`:608` 的 `type_id = 7`）改为**静态注册的测试类型常量**（namespace-scope `inline const`，在 `main` 前注册 ⇒ 避开 A-7 填满）；断言 `TxnBlock` 逐字段相等的语义仍成立；默认 `type_id = 0` 的边界 fixture 全部改为显式注册 id（⛔ 不得依赖「0 恰好被某静态类型占用」—— 跨 TU 静态注册顺序**未定义**）。
+- [ ] **AC-11（测试 fixture 迁移）**：`test/test_tlm_unit_packet_plane.cc` 的 `PPR-09`（`:608` 的 `type_id = 7`）改为**静态注册的测试类型常量**（**静态初始化的内部链接 registrar**：对象构造在动态初始化期 ⇒ 早于 `main`、早于 A-7 填满 256；⛔ 不用 `inline const` —— 标准允许其动态初始化推迟到首次 odr-use）；断言 `TxnBlock` 逐字段相等的语义仍成立；默认 `type_id = 0` 的边界 fixture 全部改为显式注册 id（⛔ 不得依赖「0 恰好被某静态类型占用」—— 跨 TU 静态注册顺序**未定义**）。
 - [ ] **AC-12（拒绝路径不泄漏）**：payload_type 拒绝后 `PacketPool::current_usage()` 回到基线（仿 PPR-03 的池计数守护）⇒ ⛔ 新判定必须写在 `send` 的既有 try 内（`tlm_unit_packet_port.hh:56-61`），否则原包泄漏。
 - [ ] **AC-13（契约载体 · delta spec）**：delta spec 含 `tlm-unit-packet-plane` 的 `## MODIFIED`（`tlm-unit-packet-port` 的 payload_type 条款改为可执行判据 + 固定校验顺序）**并按场景名保留既有 PPR-02 / PPR-03**（场景守恒）+ 新增 **PPR-19**（payload_type 未注册即拒绝）一个场景（校验顺序写在 requirement 正文 + AC-4/AC-5 覆盖；⛔ 语义要求**只声明 1 条** —— 多条会让生成器产出重复的 requirement 块 ⇒ 既有场景重复）；⛔ 不新开顶层 capability；`openspec validate --strict` = `is valid`。
-- [ ] **AC-15（⭐ registry 为空时的确定行为 · 方案 R）**：registry 为空（零注册）⇒ 边界**拒绝**（抛 `TlmUnitBoundaryError`），⛔ **不因「没人注册过」而放行**；⇒ 本 change 提供 canonical 注册路径或装配期「未注册 ⇒ 早失败」检查（变异：把「registry 为空 ⇒ 放行」写进实现 ⇒ AC-15 必红）。
+- [ ] **AC-15（⭐ registry 为空时的确定行为 · 方案 R）**：registry 为空（零注册）⇒ 边界**拒绝**（抛 `TlmUnitBoundaryError`），⛔ **不因「没人注册过」而放行**；⇒ 「未注册 ⇒ 边界抛」即**早失败**（由独立进程用例取证），注册纪律（生产者负责、首次 `send` 前完成）写入 `payload_type_registry.hh` 头注释 + `ADR-X.20` D4（⛔ 不新增装配期检查 / 全局注册函数；今天不存在生产 `TlmUnit` 路径）（变异：把「registry 为空 ⇒ 放行」写进实现 ⇒ AC-15 必红）。
 - [ ] **AC-14（并发语义）**：边界在运行期**只读** registry；`contains_id` 与既有 `register_type` 的并发关系有明确声明（⚠️ `ADR-X.20` D3 记录「单线程假设不成立（F-22）」，`payload_type_registry` **无锁**）⇒ 判据 = 「静态注册完成后只读」或「按 D3 范式加锁」二选一并有对应断言。
 
 ## Capabilities
@@ -178,7 +178,7 @@ feedback_status: needs-revision
   1. **⚠️ 误拒（最高）** —— 「合法 = 已注册」⇒ **今天「合法但未注册」是常态而非例外**（生产零注册；`PPR-09` 的 `type_id = 7` 从未注册却断言成功）⇒ 上线即全红的风险实在 ⇒ AC-11 的 fixture 迁移 + AC-8 的零回归 + 「待用户拍板」的空注册表行为是三道防线。
   2. **顺序回归** —— 校验顺序写错 ⇒ 违反 `ADR-X.18` V-18 或破坏 PPR-03 ⇒ AC-4 / AC-5 的变异测试是防线。
   3. **哨兵/容量语义** —— ⛔ 本 change **不引入哨兵**（方案 D）⇒ 不撞 A-7 容量测试、不违反注册表「不设哨兵」决策 ⇒ 该风险由方案选择消除。
-  4. **跨 DSO** —— `ADR-X.20` D4 记录静态库被多 DSO 各链一份 ⇒ registry 每 DSO 一份 ⇒ 两端 registry 不同 ⇒ **成员判定会误拒** ⇒ 本 change 的成员判定**假设两端共享同一 registry 实例**（跨 DSO 不支持），须在 delta spec 注记。
+  4. **跨 DSO** —— `ADR-X.20` D4 记录静态库被多 DSO 各链一份 ⇒ registry 每 DSO 一份 ⇒ 两端 registry 不同 ⇒ **成员判定会误拒** ⇒ 本 change 的成员判定**假设两端共享同一 registry 实例**（跨 DSO 不支持）；载体 = `payload_type_registry.hh` 头注释 + `ADR-X.20` D4（delta spec 是冻结契约载体，不追加注记）。
 - **交接说明（⛔ 不属本 change 的 AC）**：本 change 只产出 AC-1~AC-14 的取证材料；**`ADR-X.21` 的 D2 判据回填与 V-3f 回填由 architect 执行**（DoD-5 owner = architect），本 change 不代写 ADR。
 - **回滚**：单 commit 可 revert（新增代码集中在端口 + registry + packet.hh；⛔ 不改既有公开签名 ⇒ revert 后回到「无 payload_type 校验」= 今天的状态）。
 
@@ -201,7 +201,7 @@ feedback_status: needs-revision
 > 10. **反向索引改最小实现** —— `contains_id` 用 `std::array<bool, kCapacity>` / bitset，⛔ 不维护 `id → name`。
 > 11. **AC-8/9/10 已改为可执行** —— AC-8 = 0 failures + verify 摘要（不固化计数）；AC-9 = `<base>` 换「本 change 起点 commit，`base_branch=main`」；AC-10 = 基线取 `git show <base>:...` 快照。
 > 12. **并发 AC 已补（AC-14）** —— 「静态注册后只读」或「按 D3 范式加锁」二选一 + 断言。
-> 13. **跨 DSO 声明已补** —— Impact 风险 4 + delta spec 注记（成员判定假设两端共享同一 registry）。
+> 13. **跨 DSO 声明已补** —— Impact 风险 4 + `payload_type_registry.hh` 头注释（成员判定假设两端共享同一 registry；跨 DSO 不支持）。
 > 14. **Capabilities 已收敛** —— 不新开顶层 capability；`tlm-unit-packet-plane` 下 `## MODIFIED` + `## ADDED`（AC-13 同时覆盖）。
 > 15. **拒绝路径池计数 AC 已补（AC-12）** —— payload_type 拒绝后 `PacketPool::current_usage()` 归零；新判定须写在既有 try 内。
 > 16. **AC-4 的 fixture 已具体化** —— 两条构造（`PKT_CREDIT_RETURN` + 有 payload 对象 + 无 `TxnBlockExt`；`PKT_STREAM_DATA` 同上）+ 一条「事务包缺 TxnBlock 仍报缺失 TxnBlock」锁死完整顺序。
