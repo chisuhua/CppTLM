@@ -11,7 +11,7 @@ type: feature
   - ADR-X.18
 来源: 决策源 `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md` 的 2026-12-07 `## Status Update`（Proposed · oracle 2 轮 + critic 1 轮 · 0 BLOCKER）+ `ADR-X.18` / `ADR-X.21` 同日 SU
 生成时间: 2026-12-07
-状态: "🟡 待批准（2026-12-07 planner 起草 · metis 1 轮覆盖 2 份 · 设计待用户批准 · 载体必须新建，不得挂 json-assembly）"
+状态: "✅ **已完成并归档**（2026-12-08 归档 · openspec/changes/archive/2026-12-08-cpptlm-tlm-unit-directional-cycle-detection；15/15 AC PASS，见 .rddf/reviews/cpptlm-tlm-unit-directional-cycle-detection-verify.md；main spec 的 tlm-unit-assembly-cycle-detection requirement 经 ## MODIFIED 合并，新增 PPR-16/17/18） · 原记录：🟡 待批准（2026-12-07 planner 起草 · metis 1 轮覆盖 2 份 · 设计待用户批准 · 载体必须新建，不得挂 json-assembly）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

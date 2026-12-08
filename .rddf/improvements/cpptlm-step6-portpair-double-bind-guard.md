@@ -9,7 +9,7 @@ type: bugfix
   - ADR-X.23
   - ADR-X.22
   - ADR-X.15
-来源: `ADR-X.23` 2026-12-07 归档验收登记的 F-19 + `ADR-X.22` B-9 + `ADR-X.15` 决策 2b（Step 7c 既有守卫的可比先例）
+来源: "`ADR-X.23` 2026-12-07 归档验收登记的 F-19 + `ADR-X.22` B-9 + `ADR-X.15` 决策 2b（Step 7c 既有守卫的可比先例）"
 生成时间: 2026-12-08
 状态: "🟡 待批准（2026-12-08 planner 起草 · metis 1 轮已覆盖并回填 · 设计待用户批准 · ⚠️ 若 json-assembly D3b 先落地 ⇒ 本 change 关闭）"
 roadmap_ref:

@@ -11,7 +11,7 @@ type: feature
   - ADR-X.21
 来源: 决策源 `docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md`（Proposed · oracle 2 轮 + critic 1 轮 · 0 BLOCKER）· 判据真源 `docs/architecture/17-tlm-unit-poc-verification.md` §6（45 条 P 判据）· 载体 `docs/architecture/15-tlm-unit-architecture.md` §7 P1.5 行
 生成时间: 2026-12-04
-状态: "✅ 已归档（2026-12-05 · openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-poc；[tlm_unit][poc] 22 cases / 174 assertions 绿；P-3.1/3.2/3.4 的 ASan 断言交 CI backlog，见 .rddf/reviews/cpptlm-tlm-unit-poc-verify.md）"
+状态: "✅ 已归档（2026-12-05 · openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-poc；[tlm_unit][poc] + [poc_ledger] = 28 cases / 291 assertions 绿（22 poc_sNN + 6 对账用例；⛔ 不固化计数，以实跑为准）；P-3.1/3.2/3.4 的 ASan 断言交 CI backlog，见 .rddf/reviews/cpptlm-tlm-unit-poc-verify.md）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

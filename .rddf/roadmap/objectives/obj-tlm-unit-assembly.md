@@ -49,7 +49,7 @@ phase_refs:
       ✅ **2026-12-07 达成**：C1 归档（`openspec/changes/archive/2026-12-07-cpptlm-port-manager-ownership-lifetime`）；`[tlm_unit]` ASan 92 cases / 972 assertions 全绿、零 LSan；普查表 = 归档 change 的 `leak-audit.md`（244 ctest 条逐条定性，F-3 根因条目数 0）。
 - [ ] **DoD-1b（objective 级 · 判定者 = planner，时点 = DoD-6 完成后）**：`ctest --test-dir <asan-build>` 的**全部已注册条目** ASan 错误 = 0（泄漏按 AC-17 普查表分域：F-3 类归零，D7 类②③④ 逐条登记并显式接受）。
       ⚠️ 本条依赖 F-14 / F-17 / F-18 的处置 ⇒ **允许在 DoD-6 完成前保持未满足**，且不受 C1 的 verifier 判定。
-- [ ] **DoD-2（判定者 = C2 的 verifier）**：C2 归档 ⇒ 方向子图判定机制落地 ∧ V22-19b + `tlm-unit-packet-plane` 的 delta spec MODIFIED 合并进 main specs。
+- [x] **DoD-2（判定者 = C2 的 verifier）**：C2 归档 ⇒ 方向子图判定机制落地 ∧ V22-19b + `tlm-unit-packet-plane` 的 delta spec MODIFIED 合并进 main specs。✅ 达成（2026-12-08 归档，15/15 AC PASS；main spec 的 `tlm-unit-assembly-cycle-detection` requirement 经 `## MODIFIED` 合并，新增 PPR-16/17/18，PPR-13 的 WHEN 收窄为「同一方向子图内」；ADR 侧 V22-19b 载体已补 + 已回填，commit `db590915`）。
 - [ ] **DoD-3（判定者 = planner）**：B-9 归档 **或** B-9 被 D3b（binder tag）覆盖而关闭 —— ⛔ 二者不等价，只有「D3b 先落地」才关闭 B-9（见 §4 约束 4）。关闭动作 = §11 追加 `scope-change` 行。
 - [ ] **DoD-4（判定者 = json-assembly 的 verifier）**：json-assembly 归档 ⇒ ADR-X.22 的 D1（`param_admission` 部分）/D2/D3b/D4/D5/D6/B-3/B-7 落地。
 - [ ] **DoD-5（外部条件 · owner = architect · 判定者 = architect）**：X.18 的 5 条 pending（V-1/V-2/V-3/V-4/V-12）+ X.21 的 V-3f 回填 ∧ **M4+M5（`payload_type` 校验）落地** ∧ architect 判定转 Accepted。
@@ -71,8 +71,8 @@ phase_refs:
 | `ADR-X.19` | 🟢 Proposed | 未实施 | — |
 | `ADR-X.20` | ✅ Accepted | P1 已实施（kernel 归档）；P2+ 未立项 | — |
 | `ADR-X.21` | 🟢 Proposed | 10/11（V-3f 待补）；D2 `payload_type` 未强制 | `grep -c '^- \[x\]' docs/adr/ADR-X.21-*.md` |
-| `ADR-X.22` | 🟢 Proposed | D7 per-layer 归 subtopology；方向维度归 C2；D1 部分 / D2 / D3b / D4 / D5 / D6 / B-3 / B-7 归 json-assembly | — |
-| `ADR-X.23` | 🟢 Proposed | **C1 已归档（2026-12-07）**；V23-1~V23-9 待 architect 回填（验收报告 `.rddf/reviews/cpptlm-port-manager-ownership-lifetime-verify.md` 已按 18 条 AC 逐条取证） | — |
+| `ADR-X.22` | 🟢 Proposed | D7 per-layer 归 subtopology（**V22-19 已回填**）；方向维度归 C2（**V22-19b 载体已补 + 已回填**，commit `db590915`）；D1 部分 / D2 / D3b / D4 / D5 / D6 / B-3 / B-7 归 json-assembly | `grep -c '^- \[x\]' docs/adr/ADR-X.22-*.md` |
+| `ADR-X.23` | ✅ Accepted | **C1 已归档（2026-12-07，18/18 AC PASS）**；V23-1~V23-9 **9/9 全勾**（architect 回填，commit `38f907f0`） | `grep -c '^- \[x\]' docs/adr/ADR-X.23-*.md` |
 
 **状态取数命令**（§3.1 的「状态」列唯一真源）：
 
@@ -144,8 +144,8 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | # | change / 工件 | 优先级 | 状态 | 前置 | 判据来源 | AC 载体 | 证据指针 |
 |---|---|---|---|---|---|---|---|
 | 1 | `cpptlm-port-manager-ownership-lifetime`（C1） | **P0** | ✅ 已归档（2026-12-07） | — | `ADR-X.23` V23-1~V23-9 | 有（18 条 AC，AC-17 = 泄漏普查表） | `openspec/changes/archive/2026-12-07-cpptlm-port-manager-ownership-lifetime`（`leak-audit.md` / `design.md`）· 验收 `.rddf/reviews/cpptlm-port-manager-ownership-lifetime-verify.md` |
-| 2 | `cpptlm-tlm-unit-directional-cycle-detection`（C2） | P1 | 🟡 待批准 | — （与 C1 文件面不交，可独立 revert） | `ADR-X.22` SU（V22-19/V22-19b） | 有（15 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-directional-cycle-detection.md` |
-| 3 | `cpptlm-step6-portpair-double-bind-guard`（B-9） | P1 | 🟢 已起草 | 改写 `configs/wildcard_patterns.json` 的 `shared_l1 → group:mems`（1 src → 2 dst，**保留 `group:` 形态**）+ 同步 `test/test_load_new_configs.cc` wildcard/bulk 断言（⚠️ 不可用 `shared_l1.0` —— Step 6 早于 Step 7a mirror ⇒ silent drop）+ 处置 `configs/example_emitter_soc.json`（第二双绑现场） | `ADR-X.22:295`（Step 6 两端 `isBound()` 守卫） | 有（11 条 AC，2026-12-08 metis 1 轮） | `.rddf/improvements/cpptlm-step6-portpair-double-bind-guard.md` |
+| 2 | `cpptlm-tlm-unit-directional-cycle-detection`（C2） | P1 | ✅ 已归档（2026-12-08） | — （与 C1 文件面不交，可独立 revert） | `ADR-X.22` SU（V22-19/V22-19b） | 有（15 条 AC，**15/15 PASS**） | `openspec/changes/archive/2026-12-08-cpptlm-tlm-unit-directional-cycle-detection`（验收报告 `.rddf/reviews/cpptlm-tlm-unit-directional-cycle-detection-verify.md`） |
+| 3 | `cpptlm-step6-portpair-double-bind-guard`（B-9） | P1 | 🟡 待批准 | 改写 `configs/wildcard_patterns.json` 的 `shared_l1 → group:mems`（1 src → 2 dst，**保留 `group:` 形态**）+ 同步 `test/test_load_new_configs.cc` wildcard/bulk 断言（⚠️ 不可用 `shared_l1.0` —— Step 6 早于 Step 7a mirror ⇒ silent drop）+ 处置 `configs/example_emitter_soc.json`（第二双绑现场） | `ADR-X.22:295`（Step 6 两端 `isBound()` 守卫） | 有（11 条 AC，2026-12-08 metis 1 轮） | `.rddf/improvements/cpptlm-step6-portpair-double-bind-guard.md` |
 | 4 | `cpptlm-tlm-unit-json-assembly` | P1 | 🟢 可立项（解阻） | C2（串行，同改 `classify_endpoint`）+ B-9（串行，同改 Step 6）或 B-9 被 D3b 覆盖 | `ADR-X.22` V22-1~V22-23 | 有（23 条 AC） | `.rddf/improvements/cpptlm-tlm-unit-json-assembly.md` |
 | 5 | `cpptlm-tlm-module-legacy-cleanup` | P1 | 🟢 已起草 | — （⚠️ 与 C1 共享 `include/core/AGENTS.md` + `ADR-X-SUMMARY.md`，约束 7） | `ADR-X.19` | 有 | `.rddf/improvements/cpptlm-tlm-module-legacy-cleanup.md` |
 | 6 | **M4+M5 payload_type 校验**（合并 change） | P1 | ⏳ 待立项 | — | `ADR-X.21` D2（`payload_type`）+ main spec `tlm-unit-packet-plane:24`（**今天就违反**） | **无**（立项时起草） | `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/proposal.md:7` + `tasks.md:51-63`（T4.1~T4.4 / T5.x） |
@@ -155,7 +155,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | 10 | F-18 `cpptlm-test-portpair-raw-new-cleanup` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类④（现存唯一处 = `test/test_stats_accuracy.cc:25`；该标签**未**注册进 ctest） | **无** | 同上 |
 | 11 | F-20 `cpptlm-vram-test-backing-injection` | P2 | ⏳ 待立项 | — | `ADR-X.23` D7 类⑤ | **无** | 同上 |
 | — | `cpptlm-tlm-unit-kernel` | — | ✅ 已归档（2026-12-03） | — | ADR-X.20 · A-1~A-31 31/31 PASS | — | `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel` |
-| — | `cpptlm-tlm-unit-poc` | — | ✅ 已归档（2026-12-05） | — | doc17 §6 · P-0~P-6 | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-poc` |
+| — | `cpptlm-tlm-unit-poc` | — | ✅ 已归档（2026-12-05） | — | doc17 §6 · P0/P0b/P1/P2/P4/P5/P6 + AC-POC + V17-1/2/12/18 PASS；**P3 = 部分**（P-3.1/3.2/3.4 的 ASan 断言交 CI，verify 报告明示「不判 pass」） | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-poc` |
 | — | `cpptlm-tlm-unit-subtopology` | — | ✅ 已归档（2026-12-05） | — | ADR-X.21 · AC-1~AC-14 PASS（AC-6 附 worktree 环境例外） | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-subtopology` |
 | — | `cpptlm-tlm-unit-core-consolidation` | — | ✅ 已归档（2026-12-06） | — | M1~M3 落地；M4~M6 移出 | — | `openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation` |
 
@@ -165,7 +165,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 |---|---|---|
 | `ADR-X.18` | V-1/V-2/V-3/V-4/V-12 回填；V-9 嵌套壳 handle 子句取证 | architect |
 | `ADR-X.21` | V-3f 补混合形态用例 + **M4+M5 落地**（§5 行 6） | architect + M4/M5 change |
-| `ADR-X.22` | json-assembly 归档 ∧ C2 归档 ∧ V22 判据全勾 | architect |
+| `ADR-X.22` | json-assembly 归档 ∧ V22 判据全勾（**C2 归档 ✅ · V22-19 ✅ · V22-19b ✅**；剩 V22-1~V22-18 / V22-20~V22-23） | architect |
 | `ADR-X.23` | C1 归档 ∧ V23-1~V23-9 全勾 | architect |
 
 ### 5.2 已登记但未纳入的义务（core-consolidation 移出项）
@@ -228,7 +228,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | Sprint | kind | 内容 | Decision/调整 | 原因 |
 |--------|------|------|---------------|------|
 | sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-kernel` 归档；ADR-X.20 转 Accepted | — | P1 契约层落地 |
-| sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-poc` 归档（P-0~P-6） | — | doc17 判据落地，X.18 回填有证据源 |
+| sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-poc` 归档（P3 = 部分，P-3.1/3.2/3.4 交 CI） | — | doc17 判据落地，X.18 回填有证据源 |
 | sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-subtopology` 归档（AC-1~AC-14 PASS） | — | ADR-X.21 D1~D8 + D7b 落地；json-assembly 解阻 |
 | sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-core-consolidation` 归档（M1~M3） | — | 外部 Packet 端口唯一化；M4~M6 移出（登记于 §5.2） |
 | sprint-2026-12 | adr-amendment | ADR-X.21 判据回填 10/11；ADR-X.18 回填至 15/20；SUMMARY/doc16 状态行/X.22 同步 | — | 消除架构文档与归档实况的失真（commit `02f37a3a`） |
@@ -239,6 +239,9 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | sprint-2026-12 | deferral-rationale | doc16 `:198` / `:225` 的「PoC 未实施」残留 | 本次不改 | `docs/architecture/**` 属 architect 写集 ⇒ 交 architect 下一轮修 |
 | sprint-2026-12 | sprint-review | `cpptlm-port-manager-ownership-lifetime`（C1）归档；DoD-1a 达成 | — | 属主化使 F-3 泄漏归零（`[tlm_unit]` ASan 零 LSan）；18/18 AC PASS，route=archive-ready |
 | sprint-2026-12 | adr-amendment | doc16 `:198` / `:225` 已由 architect 修复（commit `0afd08db`）⇒ 上一条 deferral 关闭 | 关闭 deferral | oracle 2 轮（首审 REJECT 指出「P-0~P-6 PASS」事实错误 → 复审闭合） |
+| sprint-2026-12 | sprint-review | `cpptlm-tlm-unit-directional-cycle-detection`（C2）归档；**DoD-2 达成** | — | 方向子图判定落地（15/15 AC PASS）+ main spec 的 `tlm-unit-assembly-cycle-detection` 经 `## MODIFIED` 合并（PPR-16/17/18 新增，PPR-13 的 WHEN 收窄为「同一方向子图内」）|
+| sprint-2026-12 | sprint-review | B-9 improvement 起草完成（5 段 + 11 AC + metis 1 轮回填） | — | Step 6 双绑守卫；两个实施前置已登记（`configs/wildcard_patterns.json` 去 1→N + `configs/example_emitter_soc.json` 第二双绑现场）|
+| sprint-2026-12 | adr-amendment | ADR-X.22 补 **V22-19b 可勾载体** + 回填 V22-19 / V22-19b | — | C2 的方向维度实现原在 ADR 判据面**无载体**（同 X.18/X.21 的「change 已归档但判据未回填」型失真）⇒ 载体补全 + 回填（commit `db590915`，oracle 3 轮闭合；判据内容零变更，Verification 条目 +1）|
 
 ---
 
