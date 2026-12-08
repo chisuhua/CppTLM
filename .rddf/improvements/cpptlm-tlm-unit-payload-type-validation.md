@@ -11,7 +11,7 @@ type: feature
   - ADR-X.18
 来源: "`ADR-X.21` D2 的 payload_type 条款（端口边界 send/recv 校验 `TxnBlock` 与 `payload_type`）+ main spec `tlm-unit-packet-plane:24` + `cpptlm-tlm-unit-core-consolidation` 移出的 M5（`proposal.md:7` 范围收敛条：M4/M5/M6 各为独立 change）"
 生成时间: 2026-12-08
-状态: "🟡 待批准（2026-12-08 planner 起草 · metis 1 轮 16 条建议已处置 · 设计待用户批准 · ⚠️ 与 M4 边界校验单一入口为两个独立 change，不合并 · ✅ `type_id` 语义已裁定 = 方案 D（不引入哨兵）· ⚠️ 待用户拍板：空注册表 / 未注册时边界的确定行为（推荐 R = 拒绝 + 明确消息））"
+状态: "🟡 待批准（2026-12-08 planner 起草 · metis 1 轮 16 条建议已处置 · 设计待用户批准 · ⚠️ 与 M4 边界校验单一入口为两个独立 change，不合并 · ✅ `type_id` 语义已裁定 = 方案 D（不引入哨兵）· ✅ 空注册表 / 未注册行为已裁定 = R（拒绝 + 明确消息，user 2026-12-08）· 可进入 rdd-builder P0）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
@@ -94,10 +94,11 @@ roadmap_ref:
    - ⛔ `register_type` / `lookup` / `size` / `kCapacity` / `kMaxTypeId` 的**签名与语义零变更**（`ADR-X.20` D4 的「单一定义单元」与「不设哨兵」决策不被破坏）；
    - ⚠️ **注册表进程级、无 reset**：既有 `test/test_tlm_unit_kernel.cc:657-664`（A-7）会把单例填满到 256 且不清理 ⇒ 运行期 `register_type` 不可用 ⇒ 测试类型必须**静态期注册**（namespace-scope `inline const`）。
 
-5. **生产注册纪律 + 空注册表行为（⚠️ 待用户拍板）**：
+5. **生产注册纪律 + 空注册表行为（✅ 已裁定 R · user 2026-12-08）**：
    - 事实：全仓**唯一的生产注册点**是 `include/poc/poc_units.hh:33`（`register_type("poc.tlm_unit.payload")`，静态期）；`cpptlm_sim` 生产二进制**零注册**（不链 PoC）；
    - ⇒ 边界「已注册」判定的**致命前提** = **注册必须先于首次 `send`**（Meyers singleton 只保证 registry 构造安全，**不保证 id 分配顺序**；跨 TU 静态注册谁拿 0 **不确定** ⇒ 测试**不得**写死 `0` 属某类型，必须用符号常量）；
-   - ⇒ 本 change 至少提供一种 canonical 注册路径（或装配期检查），并**定义 registry 为空时的确定行为**（见「待用户拍板」）。
+   - ⇒ **已裁定（user 2026-12-08 · 方案 R）**：未注册 ⇒ **拒绝**并抛 `TlmUnitBoundaryError`（「payload_type 未注册（type_id=N）」）；**registry 为空时同样拒绝**（⛔ 不因「没人注册过」而放行）⇒ 生产路径**必须先注册**；
+   - ⇒ 配套义务：本 change 提供 **canonical 注册路径**（或装配期「未注册 ⇒ 早失败」检查）⇒ 生产 `TlmUnit` 路径的注册义务在 Scope 显式登记（见 AC-15）。
 
 6. **既有 fixture 迁移**：`test/test_tlm_unit_packet_plane.cc` 的 `PPR-09`（`:608` 用 `type_id = 7`，全仓从未注册，却断言 `send` 成功）⇒ 改为**静态注册的测试类型常量**；默认 `type_id = 0` 的边界 fixture（PPR-02 / PPR-03 多处）⇒ 显式注册对应 id。
 
@@ -118,6 +119,7 @@ roadmap_ref:
 - [ ] **AC-11（测试 fixture 迁移）**：`test/test_tlm_unit_packet_plane.cc` 的 `PPR-09`（`:608` 的 `type_id = 7`）改为**静态注册的测试类型常量**（namespace-scope `inline const`，在 `main` 前注册 ⇒ 避开 A-7 填满）；断言 `TxnBlock` 逐字段相等的语义仍成立；默认 `type_id = 0` 的边界 fixture 全部改为显式注册 id（⛔ 不得依赖「0 恰好被某静态类型占用」—— 跨 TU 静态注册顺序**未定义**）。
 - [ ] **AC-12（拒绝路径不泄漏）**：payload_type 拒绝后 `PacketPool::current_usage()` 回到基线（仿 PPR-03 的池计数守护）⇒ ⛔ 新判定必须写在 `send` 的既有 try 内（`tlm_unit_packet_port.hh:56-61`），否则原包泄漏。
 - [ ] **AC-13（契约载体 · delta spec）**：本 change 的 delta spec 含 `tlm-unit-packet-plane` 的 `## MODIFIED`（`tlm-unit-packet-port` requirement 的 payload_type 条款变为可执行判据）+ `## ADDED` 一条 `tlm-unit-payload-type-validation` Requirement（**不新开顶层 capability**）+ 新增「payload_type 未注册」scenario；`openspec validate --strict` = `is valid`。
+- [ ] **AC-15（⭐ registry 为空时的确定行为 · 方案 R）**：registry 为空（零注册）⇒ 边界**拒绝**（抛 `TlmUnitBoundaryError`），⛔ **不因「没人注册过」而放行**；⇒ 本 change 提供 canonical 注册路径或装配期「未注册 ⇒ 早失败」检查（变异：把「registry 为空 ⇒ 放行」写进实现 ⇒ AC-15 必红）。
 - [ ] **AC-14（并发语义）**：边界在运行期**只读** registry；`contains_id` 与既有 `register_type` 的并发关系有明确声明（⚠️ `ADR-X.20` D3 记录「单线程假设不成立（F-22）」，`payload_type_registry` **无锁**）⇒ 判据 = 「静态注册完成后只读」或「按 D3 范式加锁」二选一并有对应断言。
 
 ## Capabilities
@@ -155,7 +157,7 @@ roadmap_ref:
 | B · 0 = 首个注册类型 + 扩 `TxnBlock` 加「是否设置」标记 | 不改分配；用 `flags` 位或 `len` 表达「已设置」 | ❌ **否决** —— `TxnBlock` 是 `ADR-X.20` D2 的核心 POD（`static_assert(is_trivially_copyable)` + `validate_block` 对 `flags != 0` 直接抛 + A-21 九条非法值用例）⇒ 改它 = 改 ADR 正文级契约，远超「边界校验」的变更面 |
 | C · 只判「已注册之外」（0 放行） | 边界只检查「type_id 非 0 且未注册 ⇒ 拒绝」 | ❌ **否决** —— 留下 main spec `:24` 的违反（`type_id = 0` 路径不被校验）⇒ 与 AC-2 语义冲突 |
 
-### ⚠️ 待用户拍板 · 空注册表 / 未注册时边界的确定行为
+### ✅ 已裁定（2026-12-08 · user）· 空注册表 / 未注册时边界的确定行为 = **方案 R**
 
 **事实**：`cpptlm_sim` 生产链今天**零注册**（唯一注册点是 `include/poc/poc_units.hh:33`）。
 
@@ -165,7 +167,7 @@ roadmap_ref:
 | **P · 放行（未注册即不校验）** | 未注册 ⇒ 放行（只在「已注册」时校验一致性） | ⇒ main spec `:24` 的「SHALL 校验 payload_type」**实质不被满足**（与本 change 的存在理由冲突）⇒ ⛔ 不推荐 |
 | **W · 分级：仅在 registry 非空时校验** | registry 为空 ⇒ 放行；非空 ⇒ 严格校验 | ⇒ 行为随「是否有人注册过」漂移 ⇒ **不可预测** ⇒ ⛔ 不推荐（但它是「上线不炸」与「契约严肃」之间的折中） |
 
-**推荐 R**，并配套：① 本 change 提供 canonical 注册路径（或装配期「未注册 ⇒ 早失败」的检查）；② 生产 `TlmUnit` 路径的注册义务在 Scope 里显式登记。
+**已采纳 R**（user 2026-12-08）：未注册 ⇒ 拒绝 + 明确消息；registry 为空时同样拒绝。配套已落入 Scope #5 / What Changes #5 / AC-15：① 本 change 提供 canonical 注册路径（或装配期「未注册 ⇒ 早失败」的检查）；② 生产 `TlmUnit` 路径的注册义务在 Scope 显式登记。**P / W 未采纳**（P 留下 main spec 违反；W 的行为随「是否有人注册过」漂移 ⇒ 不可预测）。
 
 ## metis 结论
 
