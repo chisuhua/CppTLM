@@ -4,6 +4,7 @@
 > **来源**: `.rddf/improvements/cpptlm-tlm-unit-payload-type-validation.md`（5 段 + 15 AC · metis 1 轮 16 条建议已处置 · 用户已裁 `type_id` = 方案 D / 空注册表 = R）
 > **plan 审查轨迹**: metis 1 轮（2026-12-08）⇒ 8 条 P0 + 7 条 P1 + 3 条 P2 已处置（处置记录见文末「metis 处置记录」）
 > **范围纪律**: ⛔ 不含 M4（边界校验单一入口 + ingress 恢复）· ⛔ 不含 M6 · ⛔ 不含 `json-assembly` 的 D3b · ⛔ 冻结面零 diff · ⛔ **不改既有 A-7 测试语义**
+> **执行纪律**: **每个 Step 4 前先 `cmake --build build -j2`** —— 否则 `./build/bin/cpptlm_tests` 跑的是旧 binary ⇒ 假绿（本 plan 的 Step 4 命令默认已构建）
 
 ## 目标
 
@@ -177,6 +178,7 @@ git diff --numstat -- include/core/tlm_unit_codec.hh     # ⛔ 新增列 ≤ 2�
 
 **Files:**
 - Modify: `test/test_tlm_unit_packet_plane.cc`（**5 处**，逐条列明）
+  - ⚠️ 需新增 `#include "core/payload_type_registry.hh"`（该 TU 此前不引此头；端口头要到 Task 4 才引它）—— 否则 Task 3 首次编译必红
 
 - [ ] **Step 1: Write the failing test**（本 Task 是**迁移**（refactor）⇒ 无新红；真实红由 Task 4 落地判定后产生）
 
@@ -299,9 +301,11 @@ inline void validate_outbound_packet(const Packet* pkt, const char* what,
 - [ ] **Step 4: Run test to verify it passes**
 
 ```bash
+cmake --build build -j2
 ctest --test-dir build -R tlm_unit_payload_type_probe --output-on-failure   # 负例转绿
 ./build/bin/cpptlm_tests "[tlm_unit][packet-plane]" -r compact              # 正例 + 既有 PPR-* 全绿（Task 3 已迁移 fixture）
 ./build/bin/cpptlm_tests "[tlm_unit][poc]" -r compact                       # P-4.1 / P-1.10 语义不变
+./build/bin/cpptlm_tests "[tlm_unit]" -r compact                            # ⛔ 单进程聚合（含 A-7 填满）—— 窄过滤绿不算通过
 ```
 
 - [ ] **Step 5: Defer commit**

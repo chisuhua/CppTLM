@@ -47,7 +47,7 @@
 - ⇒ 序 2 在前：非事务类型包（`PKT_CREDIT_RETURN` / `PKT_STREAM_DATA`）**不得**被序 3/5 的消息截胡（V-18 要求消息含「非事务类型包」且**不是**「缺失 payload」类误导）。
 - ⇒ 序 4 在序 5 前：PPR-03（`test/test_tlm_unit_packet_plane.cc:199` 断言「缺失 TxnBlock」）必须仍绿 ⇒ payload_type 判定**不得**早于 handle 判定。
 - ⇒ 序 3 在序 2 后不影响结果，但**序 2 必须最先**（否则 credit 包会先撞 payload 缺失 —— 注：测试里的 credit 包由 `PacketPool::acquire()` 得到、**有 payload 对象**，`test/test_tlm_unit_poc_topology.cc:347-358`，故序 3 实际不会先触发；仍按序 2 优先实现以免真实场景踩坑）。
-- ⇒ **唯一实现点**：`tlm_unit_packet_port.hh` 的两份 `validate_outbound`（`:116` initiator / `:197` target）是逐字重复 ⇒ 合并为**一个**文件内 `namespace detail { inline void validate_outbound_packet(const Packet*, bool is_response, const std::string& unit) }`；**四个调用点（`send` / `recvResp` / `recvReq` / target `send`）全部只调它** ⇒ 顺序不变量只有 1 个可能漂移的实现点。
+- ⇒ **唯一实现点**：`tlm_unit_packet_port.hh` 的两份 `validate_outbound`（`:116` initiator / `:197` target）是逐字重复 ⇒ 合并为**一个**文件内 `namespace detail { inline void validate_outbound_packet(const Packet*, const char* what, bool is_response, const std::string& unit) }`（`what` 用于保住 `send(nullptr)` / `recvReq(nullptr)` 的既有措辞）；**四个调用点（`send` / `recvResp` / `recvReq` / target `send`）全部只调它** ⇒ 顺序不变量只有 1 个可能漂移的实现点。
 - ⇒ 入向同理：`recvResp` / `recvReq` 现内联的 payload + 条件式 handle 判定**一并迁入**该 helper（`is_response` 参数决定消息措辞）⇒ 入向不再有独立的校验序列。
 
 ### 2.3 `type_id` 语义 = 方案 D（不引入哨兵）
