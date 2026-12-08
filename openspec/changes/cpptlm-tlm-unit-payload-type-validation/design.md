@@ -22,7 +22,7 @@
 | `target.recvReq` | `:143`（`:146` 查 handle，**仅当 `pkt->isRequest()`**） | handle（条件式） | + type + payload_type（**同 `isRequest()` 门**） |
 | `target.send` | `:158` → `validate_outbound(pkt, is_response=true)` | 空包 / payload / handle | + type + payload_type |
 
-⚠️ **入向的方向门不可省**：`:82`/`:146` 的 handle 判定是**条件式**（只看匹配方向的包）⇒ 新增的 payload_type 判定若**无条件**施加，会把「方向不匹配的包」按错误类别拒绝，改变诊断语义 ⇒ 两个入向调用点的 payload_type 判定**必须包在同方向的 `isRequest()` / `isResponse()` 条件内**。
+⚠️ **入向的方向门不可省**：`:82`/`:146` 的 handle 判定是**条件式**（只看匹配方向的包）⇒ 新增的 payload_type 判定若**无条件**施加，会把「方向不匹配的包」按错误类别拒绝，改变诊断语义 ⇒ 两个入向调用点的 payload_type 判定**必须包在同方向的 `isRequest()` / `isResponse()` 条件内**；⛔ **入向不加无条件 `is_transaction_type`**（门内 `isRequest()` 为真即 `PKT_REQ` ⇒ 序 2 在入向恒真、无判别力；而今天入向会收到方向不匹配的 `PKT_RESP`，见 `test/test_tlm_unit_poc_topology.cc:697`）⇒ 无条件 type 判定会把「入队」改成抛错。**可判定化**：判据 = 「`PKT_CREDIT_RETURN`（有 payload、无 `TxnBlock`）投 `target.recvReq` ⇒ **不抛**且**入队**（保住 `:146` 的条件式语义）」。
 
 ### 2.2 校验顺序（权威，不可调换）
 
@@ -37,6 +37,7 @@
 - ⇒ 序 2 在前：非事务类型包（`PKT_CREDIT_RETURN` / `PKT_STREAM_DATA`）**不得**被序 3/5 的消息截胡（V-18 要求消息含「非事务类型包」且**不是**「缺失 payload」类误导）。
 - ⇒ 序 4 在序 5 前：PPR-03（`test/test_tlm_unit_packet_plane.cc:199` 断言「缺失 TxnBlock」）必须仍绿 ⇒ payload_type 判定**不得**早于 handle 判定。
 - ⇒ 序 3 在序 2 后不影响结果，但**序 2 必须最先**（否则 credit 包会先撞 payload 缺失 —— 注：测试里的 credit 包由 `PacketPool::acquire()` 得到、**有 payload 对象**，`test/test_tlm_unit_poc_topology.cc:347-358`，故序 3 实际不会先触发；仍按序 2 优先实现以免真实场景踩坑）。
+- ⇒ **唯一实现点**：`tlm_unit_packet_port.hh` 的两份 `validate_outbound`（`:116` initiator / `:197` target）是逐字重复 ⇒ 合并为**一个**文件内 `namespace detail { inline void validate_outbound_packet(const Packet*, bool is_response, const std::string& unit) }`，两类共用 ⇒ **顺序不变量只有 1 个可能漂移的实现点**（否则加 3 步判定 = 2 份可能失配的序列）。
 
 ### 2.3 `type_id` 语义 = 方案 D（不引入哨兵）
 
@@ -55,6 +56,8 @@ std::array<bool, kCapacity> registered_{};     // ⛔ 不维护 id → name（me
 - `register_type` 内同步置位；⛔ `register_type` / `lookup` / `size` / `kCapacity` / `kMaxTypeId` 的签名与语义零变更。
 - ⚠️ **进程级 + 无 reset**：既有 A-7 用例把单例填满 256 且不清理 ⇒ **运行期 `register_type` 不可用** ⇒ 测试类型必须**静态期注册**（namespace-scope `inline const`）。
 - ⚠️ **跨 TU 静态注册顺序未定义** ⇒ 谁拿 id 0 不确定 ⇒ 测试**不得**写死「0 属某类型」，必须用符号常量。
+- ⚠️ **`inline const` 不保证 `main` 前初始化**：`include/poc/poc_units.hh:32` 的 `inline const` 属 inline 变量，标准允许其动态初始化**推迟到首次 odr-use** ⇒ 「静态期注册 ⇒ 避开 A-7」在语义上不成立（当前能工作是实现提前初始化 + 链接顺序偶然）⇒ 测试类型注册用**内部链接** registrar 结构体（先例 `test/test_tlm_unit_registry_tu.cc`），且注册点挂在**被引用的函数**里（⛔ 裸命名空间变量可能被链接器整文件丢弃 ⇒ 注册静默消失）。
+- ⚠️ **头注记**：成员判定的**跨 DSO 不支持**（每 DSO 一份 registry 实例 ⇒ 两端 id 不一致 ⇒ 成员判定误拒）。
 
 ### 2.5 依赖选择：`is_transaction_type` / `type_name` 下沉
 
@@ -66,24 +69,47 @@ std::array<bool, kCapacity> registered_{};     // ⛔ 不维护 id → name（me
 | (b) 下沉到 `packet.hh`，codec 改为委托 | codec **≤2 行 diff**（放宽原 AC-8 的「codec 零 diff」） | ✅ **采纳** |
 
 ⇒ 端口头零新增依赖边（它本就持有 `Packet*`）。
+- **namespace 落点 = 全局**：`PacketType` / `Packet` 在全局命名空间；`is_transaction_type` 现于 `namespace tlm_unit`（`tlm_unit_codec.hh:38`）⇒ 下沉到 `packet.hh` 时落**全局命名空间**，codec 侧直接删除旧定义。
+- **零波及证据**：全仓**无** `tlm_unit::is_transaction_type` / `tlm_unit::type_name` 的外部调用者（仅 codec 自身 `:95` / `:98` / `:105` 使用）⇒ 下沉不破任何既有调用。
+- ⚠️ `inline const char* type_name(PacketType);` 是**声明** —— `inline` 必须**定义**在同一头里 ⇒ 搬完整 switch 体（4 值）。
+- ⚠️ **diff 度量口径**：不是「总变更 ≤2 行」，而是「**新增 ≤2 行**；删除仅为被搬走的定义行数」⇒ 判据用 `git diff --numstat`（新增列 ≤2）。
 
 ### 2.6 判定实现 = 可搬家谓词（为 M4 预留）
 
 `cpptlm-tlm-unit-core-consolidation` 的 `tasks.md:55`（T4.1）计划「端口**去** payload/`get_txn_block`/方向校验，仅投递+所有权」⇒ M4 会**移除**端口级校验 ⇒ 本 change 的判定必须是**独立谓词**：
 
+- **可搬家单元 = `payload_type_registry::contains_id`**（⛔ **不在端口类内做 `static bool payload_type_registered` 转发** —— 那是一层无复用价值的转发：M4 仍无法用，且把「可搬家」变成口号）；
+- 抛错包装放在端口头的**文件内 namespace**（4 个调用点 + 合并后的唯一 helper 共用）：
+
 ```cpp
-static bool payload_type_registered(std::uint8_t id);      // 纯判定
-static void require_payload_type(const TxnBlock& tb);      // 抛错包装（携带 unit_name_）
+namespace detail {
+    inline void require_payload_type(const TxnBlock& tb, const std::string& unit) {
+        if (!payload_type_registry::instance().contains_id(tb.type_id))
+            throw TlmUnitBoundaryError(unit, "payload_type 未注册（type_id=" + std::to_string((unsigned)tb.type_id) + "）");
+    }
+}
 ```
 
-⇒ M4 迁移时**只换调用点**，⛔ 不新增第二套判定逻辑。⚠️ 「M5 先、M4 后」目前只是 roadmap 顺序（`obj-tlm-unit-assembly.md` §4）+ M4 未立项 ⇒ **无机械保证** ⇒ 谓词独立是降低风险的工程手段。
+⇒ M4 迁移时**只搬走这个 5 行 helper + 换调用点**，⛔ 不新增第二套判定逻辑。⚠️ 「M5 先、M4 后」目前只是 roadmap 顺序（`obj-tlm-unit-assembly.md` §4）+ M4 未立项 ⇒ **无机械保证** ⇒ 谓词独立是降低风险的工程手段。
 
 ### 2.7 未注册 ⇒ 拒绝（方案 R，user 2026-12-08）
 
 - 未注册 ⇒ 抛 `TlmUnitBoundaryError`「payload_type 未注册（type_id=N）」；
 - **registry 为空时同样拒绝**（⛔ 不因「没人注册过」而放行）；
-- 配套：业务模块在**构造期**显式 `register_type`（canonical 注册路径）⇒ 生产路径的注册义务在 improvement 的 Scope 里显式登记。
-- 事实：`cpptlm_sim` 生产链今天**零注册**（唯一注册点 `include/poc/poc_units.hh:33`）⇒ 生产路径同步注册是本 change 的**落地前置**，登记在 DoD-5 的风险项。
+- **注册口径（可执行版）**：**任何 TlmUnit 的 payload 类型必须在进程内首次 `send` 之前注册一次；注册由「生产者」负责 —— 接收方只读全局注册表，不感知对端**（⛔ 「每个模块注册自己会收到的类型」不成立：接收方无法知道发送方的 payload 类型）。
+- **今天的事实修正**：`cpptlm_sim` 生产链**零注册**（唯一注册点 `include/poc/poc_units.hh:33`）；且 **`TlmUnit` 未进 `modules_cluster.hh` 注册表、`configs/` 与 `examples/` 零 TlmUnit 配置 ⇒ 今天不存在「生产 TlmUnit 路径」** ⇒ 「上线即全红」不是当前事实（风险面 = 测试 fixture，已由 fixture 迁移覆盖）。
+- **AC-15 第二半句的处置（三条，不引入新机制）**：① 保留 `include/poc/poc_units.hh:33` 为当前唯一注册点；② delta spec 注记「payload 类型须在首次 `send` 之前注册（生产者负责）」；③ 「未注册 ⇒ 边界抛」即**早失败**，由**独立进程**用例承担（空注册表在该进程可达）。
+- ⛔ **不写「装配期检查」/ 全局注册函数** —— 那是为一个不存在的生产 TlmUnit 引入新机制。
+
+## 2.8 负例必须在独立进程（A-7 陷阱）
+
+`test/test_tlm_unit_kernel.cc:657-664`（A-7）用**单例**把注册表**填满 256 且不清理** ⇒ 全部 `0..255` 已注册 ⇒ **不存在未注册 id**；而 `test/CMakeLists.txt:6` 的 `file(GLOB TEST_SOURCES "test_*.cc")` 把所有测试编进**单一二进制**（`:24`），`add_test(NAME tlm_unit_kernel COMMAND cpptlm_tests "[tlm_unit]" -r compact)`（`:1161`）= AC-8 的**单进程**判据。
+
+⇒ **后果**：负例（未注册 ⇒ 拒绝）在 `[tlm_unit]` 聚合跑里**不可构造** ⇒ 写进主二进制就是「窄过滤跑绿、聚合跑红」的**绿过滤器陷阱**（跨 TU 的 Catch2 执行顺序未定义 ⇒ 还 flaky）。
+
+⇒ **处置**：⛔ 不改既有 A-7（`ADR-X.20` V-13 的验证语义）；⛔ 不加 `reset_for_testing()`（为不存在的生产路径引入新机制）；✅ **负例全部放进独立进程** `test/isolated/tlm_unit_payload_type_probe.cc`（裸 `main()`；⛔ 不匹配 `test_*.cc` GLOB ⇒ 天然不进主二进制）+ `add_executable` + `add_test` ⇒ 该进程**不跑 A-7** ⇒ 表未填满 ⇒ 未注册 id 可构造（用**稠密空位** `reg.size()`）。正例与 fixture 迁移留在主二进制（用显式注册的测试类型常量）。
+
+⚠️ 另两条同源约束：① `TxnBlock{}` 的 `type_id == 0` 且 `handle == 0` ⇒ 「未设置包」永远命中序 4 ⇒ 负例**必须显式 `handle != 0`** 才走得到序 5；② 入向 `recvResp` / `recvReq` **没有 try/release**（所有权在「入队成功」时转移，`:85` / `:149`）⇒ 入向负例必须**自带 `PacketPool::get().release(pkt)`**，否则泄漏并污染后续用例的池基线。
 
 ## 3. 契约载体
 
@@ -106,7 +132,9 @@ delta spec（`openspec/changes/<name>/specs/tlm-unit-packet-plane/spec.md`）：
 | `include/core/tlm_unit_codec.hh` | Modify | 委托，⛔ ≤2 行 diff |
 | `include/core/tlm_unit_packet_port.hh` | Modify | 4 调用点 + 顺序 + 2 个静态谓词 |
 | `test/test_tlm_unit_kernel.cc` | Modify | registry 用例 |
-| `test/test_tlm_unit_packet_plane.cc` | Modify | fixture 迁移 + 正反例 |
+| `test/test_tlm_unit_packet_plane.cc` | Modify | fixture 迁移（5 处）+ 正例 |
+| `test/isolated/tlm_unit_payload_type_probe.cc` | **Create** | 独立进程探针（裸 `main()`）· 全部负例 |
+| `test/CMakeLists.txt` | Modify | `add_executable` + `add_test`（探针） |
 
 **冻结面（⛔ 零 diff）**：`include/abi/cpptlm_emulator.h` · `include/tlm/gpu/pcie_endpoint_tlm.h` · `include/bundles/pcie_tlp_bundle.hh` · `include/tlm/gpu/pcie_display_device.hh`（per `ADR-DGPU-08` §2.4）。
 **零注册纪律**：⛔ 不新增 `REGISTER_MODULE` / `REGISTER_CHSTREAM` 类型 ⇒ `--list-types` 与基线逐行一致。
@@ -115,7 +143,9 @@ delta spec（`openspec/changes/<name>/specs/tlm-unit-packet-plane/spec.md`）：
 
 | 风险 | 等级 | 对策 |
 |---|---|---|
-| **误拒**（生产零注册 ⇒ 上线即全红） | 高 | AC-15（registry 为空也拒绝 = **裁定**）+ canonical 注册路径 + AC-8 零回归 |
+| **误拒** | 中 | 事实修正：今天**不存在生产 TlmUnit 路径**（`cpptlm_sim` 无法实例化 TlmUnit · `configs/`+`examples/` 零配置）⇒ 风险面 = 测试 fixture（已由 fixture 迁移覆盖）+ 未来生产路径的注册义务（§2.7 口径） |
+| **绿过滤器陷阱**（窄过滤绿 / 聚合红） | 高 | 负例一律独立进程（§2.8）+ AC-8 的**单进程**判据 |
+| **`inline const` 推迟初始化** / 静态库 TU 被丢弃 | 中 | 内部链接 registrar + 注册点挂被引用函数（§2.4） |
 | **顺序回归**（违 V-18 或破 PPR-03） | 中 | AC-4 / AC-5 变异测试 + PPR-03 守护 |
 | **A-7 容量**（改分配起点） | 低 | ⛔ 方案 D 不改起点 ⇒ AC-7 守护 |
 | **跨 DSO**（registry 每 DSO 一份 ⇒ 成员判定误拒） | 中 | delta spec 注记「成员判定假设两端共享同一 registry 实例；跨 DSO 不支持」（`ADR-X.20` D4） |
@@ -128,5 +158,6 @@ delta spec（`openspec/changes/<name>/specs/tlm-unit-packet-plane/spec.md`）：
 | 项 | owner | 说明 |
 |---|---|---|
 | `ADR-X.21` 的 D2 判据回填 + V-3f 回填 | **architect** | 本 change 只产出 AC-1~AC-15 的取证材料（DoD-5 owner = architect） |
-| 生产 `TlmUnit` 路径的注册义务落地 | builder / 业务模块 | canonical 注册路径在 §2.7；`cpptlm_sim` 零注册是落地前置 |
+| 生产 `TlmUnit` 路径的注册义务落地 | builder / 业务模块 | 口径在 §2.7（**生产者**负责，接收方只读全局表）；今天无生产 TlmUnit 路径 ⇒ 随首个生产 TlmUnit 落地时生效 |
+| `payload_type_registry` 头注记的跨 DSO 一行 | 本 change | 已在 §2.4 列（读者实际会看到的位置） |
 | M4 的入口收敛 | 后续 change | 本 change 只提供可搬家谓词 |
