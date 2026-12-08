@@ -22,6 +22,7 @@ uint8_t payload_type_registry::register_type(const std::string& name) {
     }
     const std::uint8_t id = static_cast<std::uint8_t>(next_id_++);
     ids_.emplace(name, id);
+    registered_[id] = true; // membership 与 name→id 同步（⛔ 不可只维护其一）
     return id;
 }
 

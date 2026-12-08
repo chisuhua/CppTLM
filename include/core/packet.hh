@@ -28,6 +28,23 @@ enum PacketType {
     PKT_CREDIT_RETURN
 };
 
+/// `PacketType` 的可读名（错误消息用；⚠️ 不得用裸枚举值）
+///
+/// ⚠️ 定义在本文件（而非 `core/tlm_unit_codec.hh`）—— TlmUnit 边界校验也要用，
+///    而端口头只依赖 `packet.hh`（codec 会带入 bundles/ + framework/，见 ADR-X.21 D2）
+inline const char* type_name(PacketType t) {
+    switch (t) {
+        case PKT_REQ:           return "PKT_REQ";
+        case PKT_RESP:          return "PKT_RESP";
+        case PKT_STREAM_DATA:   return "PKT_STREAM_DATA";
+        case PKT_CREDIT_RETURN: return "PKT_CREDIT_RETURN";
+    }
+    return "PKT_UNKNOWN";
+}
+
+/// 事务类型只有 `PKT_REQ` / `PKT_RESP` 两种（ADR-X.18 D2 末段 + E-4）
+inline bool is_transaction_type(PacketType t) { return t == PKT_REQ || t == PKT_RESP; }
+
 /**
  * @brief Packet - TLM 交易承载类
  * 

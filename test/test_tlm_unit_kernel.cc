@@ -1611,3 +1611,20 @@ TEST_CASE("A-31③: 子事务与 tracker 分配不撞号（第二分配器消失
     PacketPool::get().release(child);
     PacketPool::get().release(parent);
 }
+
+// ───────────────────────────────────────────────────────────────────────────
+// M5-AC9：`is_transaction_type` / `type_name` 下沉到 `core/packet.hh` 后语义不变
+//   （下沉动机：TlmUnit 端口边界校验要复用，而端口头不得引 codec —— 见 design §2.5）
+// ───────────────────────────────────────────────────────────────────────────
+TEST_CASE("M5-AC9: type 判定与可读名的语义（定义在 packet.hh，全局命名空间）",
+          "[tlm_unit][codec][payload-type]") {
+    REQUIRE(is_transaction_type(PKT_REQ));
+    REQUIRE(is_transaction_type(PKT_RESP));
+    REQUIRE_FALSE(is_transaction_type(PKT_CREDIT_RETURN));
+    REQUIRE_FALSE(is_transaction_type(PKT_STREAM_DATA));
+
+    REQUIRE(std::string(type_name(PKT_REQ)) == "PKT_REQ");
+    REQUIRE(std::string(type_name(PKT_RESP)) == "PKT_RESP");
+    REQUIRE(std::string(type_name(PKT_STREAM_DATA)) == "PKT_STREAM_DATA");
+    REQUIRE(std::string(type_name(PKT_CREDIT_RETURN)) == "PKT_CREDIT_RETURN");
+}

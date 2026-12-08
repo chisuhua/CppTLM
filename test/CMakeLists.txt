@@ -49,6 +49,22 @@ if(CPPTLM_WITH_PTX_EMU)
     target_compile_definitions(cpptlm_tests PRIVATE CPPTLM_WITH_PTX_EMU=1)
 endif()
 
+# change `cpptlm-tlm-unit-payload-type-validation`: 负例**独立进程**探针
+#   为什么不进 cpptlm_tests：A-7 用例把 payload_type_registry 填满 256 且不清理 ⇒
+#   单进程内**不存在未注册 id** ⇒ 负例（未注册 ⇒ 拒绝）不可构造（AC-2/3/4/5/12/15）。
+#   ⛔ 文件放在 test/isolated/（不匹配上面的 `test_*.cc` GLOB ⇒ 不进主二进制）。
+#   ⛔ 只 link cpptlm_core（不 link cpptlm_poc）⇒ 进程启动时注册表为空（AC-15 可达）。
+add_executable(cpptlm_tlm_unit_payload_type_probe
+    isolated/tlm_unit_payload_type_probe.cc)
+target_link_libraries(cpptlm_tlm_unit_payload_type_probe PRIVATE cpptlm_core)
+if(USE_SYSTEMC_STUB)
+    target_compile_definitions(cpptlm_tlm_unit_payload_type_probe PRIVATE USE_SYSTEMC_STUB)
+else()
+    target_link_libraries(cpptlm_tlm_unit_payload_type_probe PRIVATE ${SYSTEMC_LIB})
+endif()
+add_test(NAME tlm_unit_payload_type_probe
+         COMMAND cpptlm_tlm_unit_payload_type_probe)
+
 include(CTest)
 # 注意：不需要 include(Catch)，因为使用的是 catch_amalgamated.cpp
 

@@ -66,21 +66,8 @@ inline void check_send_result(bool ok, const std::string& unit_name) {
 // ADR-X.18 D2：方向承载与四值分派
 // ────────────────────────────────────────────────────────────────────────────
 
-/// `PacketType` 的可读名（错误消息用；⚠️ 不得用裸枚举值）
-inline const char* type_name(PacketType t) {
-    switch (t) {
-        case PKT_REQ:           return "PKT_REQ";
-        case PKT_RESP:          return "PKT_RESP";
-        case PKT_STREAM_DATA:   return "PKT_STREAM_DATA";
-        case PKT_CREDIT_RETURN: return "PKT_CREDIT_RETURN";
-    }
-    return "PKT_UNKNOWN";
-}
-
-/// 事务类型只有 `PKT_REQ` / `PKT_RESP` 两种（ADR-X.18 D2 末段 + E-4）
-inline bool is_transaction_type(PacketType t) {
-    return t == PKT_REQ || t == PKT_RESP;
-}
+// `type_name` / `is_transaction_type` 定义已下沉到 `core/packet.hh`（全局命名空间）
+// —— 端口头与 codec 共用同一份定义（本节原有两个 inline 定义已迁移，语义不变）
 
 /**
  * @brief 入向方向校验（ADR-X.18 D2）

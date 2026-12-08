@@ -14,6 +14,7 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "core/packet_pool.hh"
+#include "core/payload_type_registry.hh"
 #include "core/simple_port.hh"
 #include "core/tlm_unit.hh"
 #include "core/tlm_unit_packet_port.hh"
@@ -34,6 +35,23 @@
 
 using json = nlohmann::json;
 using namespace cpptlm;
+
+namespace {
+
+// ───────────────────────────────────────────────────────────────────────────
+// M5：测试 payload 类型的**静态注册**
+//
+// ⚠️ 必须是**静态初始化**（对象构造在动态初始化期 ⇒ 早于 main ⇒ 早于 A-7 把注册表填满 256）。
+//    ⛔ 不用函数内 static / TEST_CASE 内首次调用：A-7 若先跑，运行期 register_type 会抛容量耗尽。
+// ⚠️ 匿名 namespace = 内部链接 ⇒ 每 TU 一份；register_type 同名幂等 ⇒ 拿到同一 id。
+// ───────────────────────────────────────────────────────────────────────────
+struct M5TestPayloadTypeRegistrar {
+    std::uint8_t id =
+        payload_type_registry::instance().register_type("tlm_unit.test.payload");
+};
+const M5TestPayloadTypeRegistrar g_m5_payload_type;
+
+}  // namespace
 
 namespace {
 
@@ -204,6 +222,7 @@ TEST_CASE("PPR-03: 边界 fail-loud —— 空包 / 缺 payload / strict 缺 Txn
     pkt2->type = PKT_REQ;
     tlm_unit::TxnBlock tb{};
     tb.handle = 7;
+    tb.type_id = g_m5_payload_type.id;   // M5: 显式已注册类型（⛔ 不依赖 0 恰好被占用）
     tlm_unit::replace_txn_block(*pkt2->payload, tb);
     REQUIRE_THROWS_WITH(out.send(pkt2), Catch::Matchers::ContainsSubstring("send 失败"));
     REQUIRE(PacketPool::get().current_usage() == before);
@@ -226,6 +245,7 @@ TEST_CASE("PPR-02: target 出向同样 fail-loud", "[tlm_unit][packet-plane]") {
     pkt2->type = PKT_RESP;
     tlm_unit::TxnBlock tb{};
     tb.handle = 9;
+    tb.type_id = g_m5_payload_type.id;   // M5: 显式已注册类型
     tlm_unit::replace_txn_block(*pkt2->payload, tb);
     REQUIRE_THROWS_WITH(in.send(pkt2), Catch::Matchers::ContainsSubstring("send 失败"));
     REQUIRE(PacketPool::get().current_usage() == before);
@@ -250,6 +270,7 @@ TEST_CASE("PPR-02: 入向入队与所有权移交", "[tlm_unit][packet-plane]") 
     pkt->type = PKT_REQ;
     tlm_unit::TxnBlock tb{};
     tb.handle = 3;
+    tb.type_id = g_m5_payload_type.id;   // M5: 显式已注册类型
     tlm_unit::replace_txn_block(*pkt->payload, tb);
 
     REQUIRE(in.recvReq(pkt));
@@ -605,7 +626,7 @@ TEST_CASE("PPR-09: 跨边界往返 ⇒ 池计数归零且 TxnBlock 逐字段相�
     tb.sibling_index = 2;
     tb.sibling_total = 4;
     tb.completion = 1;
-    tb.type_id = 7;
+    tb.type_id = g_m5_payload_type.id;   // M5: 原为固定 7（从未注册）—— 改为已注册类型
     tb.len = 64;
     tb.flags = 0;
     tlm_unit::replace_txn_block(*pkt->payload, tb);
@@ -638,8 +659,40 @@ TEST_CASE("PPR-10: send 返回 false ⇒ 抛 TlmUnitBoundaryError 且不泄漏",
     pkt->type = PKT_REQ;
     tlm_unit::TxnBlock tb{};
     tb.handle = 5;
+    tb.type_id = g_m5_payload_type.id;   // M5: 显式已注册类型
     tlm_unit::replace_txn_block(*pkt->payload, tb);
 
     REQUIRE_THROWS_AS(lonely.send(pkt), TlmUnitBoundaryError);
+    REQUIRE(PacketPool::get().current_usage() == before);
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// change `cpptlm-tlm-unit-payload-type-validation`（M5）
+//
+// ⚠️ 主二进制里 A-7 已把 registry 填满 256 ⇒ 本文件**不具备拒绝判别力**
+//    （拒绝语义在 `test/isolated/tlm_unit_payload_type_probe.cc`，独立进程）。
+//    本用例只守「已注册类型不被误拒」（always-false 回归）。
+// ───────────────────────────────────────────────────────────────────────────
+TEST_CASE("M5-AC1: 已注册 payload_type 的出向请求正常发出",
+          "[tlm_unit][packet-plane][payload-type]") {
+    EventQueue eq;
+    TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u1", PacketDirection::Request);
+    TlmUnitPacketPortTarget in("pkt_in", &eq, nullptr, "u1");
+    PortPair pair(&out, &in);   // ⛔ 未绑定 ⇒ send 必抛「send 失败」（PPR-10）
+
+    const size_t before = PacketPool::get().current_usage();
+
+    Packet* pkt = PacketPool::get().acquire();
+    pkt->type = PKT_REQ;
+    tlm_unit::TxnBlock tb{};
+    tb.handle = 0x42;
+    tb.type_id = g_m5_payload_type.id;
+    tlm_unit::replace_txn_block(*pkt->payload, tb);
+
+    REQUIRE_NOTHROW(out.send(pkt));   // 消费原包
+    Packet* got = in.drainRequest();
+    REQUIRE(got != nullptr);
+    REQUIRE(tlm_unit::get_txn_block(*got->payload).type_id == g_m5_payload_type.id);
+    PacketPool::get().release(got);
     REQUIRE(PacketPool::get().current_usage() == before);
 }
