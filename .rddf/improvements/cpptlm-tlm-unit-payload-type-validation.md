@@ -13,7 +13,7 @@ type: feature
   main spec `tlm-unit-packet-plane:24` + `cpptlm-tlm-unit-core-consolidation` 移出的
   M5（`proposal.md:7` 范围收敛条：M4/M5/M6 各为独立 change）'
 生成时间: 2026-12-08
-状态: 🟡 待批准（2026-12-08 planner 起草 · metis 1 轮 16 条建议已处置 · 设计待用户批准 · ⚠️ 与 M4 边界校验单一入口为两个独立
+状态: ✅ 已归档（2026-12-08 · 归档件 `openspec/changes/archive/2026-12-08-cpptlm-tlm-unit-payload-type-validation`）｜原状态 🟡 待批准（2026-12-08 planner 起草 · metis 1 轮 16 条建议已处置 · 设计待用户批准 · ⚠️ 与 M4 边界校验单一入口为两个独立
   change，不合并 · ✅ `type_id` 语义已裁定 = 方案 D（不引入哨兵）· ✅ 空注册表 / 未注册行为已裁定 = R（拒绝 + 明确消息，user
   2026-12-08）· 可进入 rdd-builder P0）
 roadmap_ref:

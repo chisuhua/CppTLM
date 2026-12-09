@@ -121,6 +121,10 @@
 > **范围纪律**：`port-manager-ownership-lifetime` ⛔ 不含 F-14（`EventQueue`/`TickEvent`，已具名 backlog）/ F-17（VC 残留 `Packet*`）/ F-18（测试侧裸 `new PortPair`）/ F-20（测试侧 `heap-buffer-overflow`，不进 CI）/ F-12 / F-19；`directional-cycle-detection` ⛔ 不含跨层环检测 / `on_assembled()` 代码级转发 / JSON 连接字段 / 精确判环，⛔ **不得**挂 `cpptlm-tlm-unit-json-assembly`（其范围纪律显式排除 Packet 平面本体与 per-layer 环检测，而前置 `subtopology` 已归档 ⇒ 该义务当前无活载体）。
 > **已具名 backlog（2026-12-07 · 仅登记名字，暂不建独立 improvement 文件）**：`cpptlm-eventqueue-tickevent-ownership`（F-14 `EventQueue` 不 delete `TickEvent`）· `cpptlm-vc-buffer-packet-ownership`（F-17 VC 队列残留 `Packet*`）· `cpptlm-test-portpair-raw-new-cleanup`（F-18 测试侧裸 `new PortPair`）· `cpptlm-vram-test-backing-injection`（F-20 测试侧 `heap-buffer-overflow`，不进 CI）。
 > **已起草（2026-12-08 · planner）**：`cpptlm-step6-portpair-double-bind-guard`（B-9 · Step 6 通用路径加**两端** `isBound()` 守卫）⇒ `.rddf/improvements/cpptlm-step6-portpair-double-bind-guard.md`（11 条 AC · metis 1 轮已回填）。⚠️ 前置非零：改写 `configs/wildcard_patterns.json` 的 1 src → N dst（**保留 `group:`**；⛔ 不可用 `shared_l1.0` —— Step 6 早于 Step 7a mirror ⇒ silent drop）+ 处置 `configs/example_emitter_soc.json`（第二双绑现场）+ 同步 `test_load_new_configs.cc`；⚠️ 若 `json-assembly` 草稿 D3b 先落地 ⇒ B-9 关闭、不另立；**Step 7b ChStream 二次绑定**为**独立同型缺口**（objective §5 row 7），⛔ 不并入 B-9。
+> **已起草（2026-12-09 · planner）**：3 个 ADR SU `owner=` 派生载体（A 阶段收口的跨角色登记）：
+> - [`cpptlm-tlm-unit-ppr18-two-bucket-cycle-report`](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) —— PPR-18「两方向子图各含一环 ⇒ 分别报出」（`ADR-X.22` 2026-12-09 SU · 7 条 AC · 固定 Request→Response 顺序各取一 witness + 改写 DC-B9 tripwire）。
+> - [`cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip`](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) —— D-7 解冻 `pcie_endpoint_ip.hh`（`ADR-X.20` V-10 子项 B · 8 条 AC · 含 5 条 bogus 路径修正 + A-13 同批移除 + 替代判据；⚠️ 硬前置 = C=json-assembly 先归档）。
+> - **V-14 仓级关闭条件** ⇒ **追加**到既有 [`cpptlm-tlm-module-legacy-cleanup`](improvements/cpptlm-tlm-module-legacy-cleanup.md)（⛔ 不新建重复议题；关闭动作 = 本 change 归档后 architect 追加 `ADR-X.20` SU）。
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|

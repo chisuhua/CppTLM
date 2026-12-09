@@ -148,6 +148,15 @@ created: 2026-12-01
 - **文档**：真源 02（architect 已完成）+ ONBOARDING + include/core/AGENTS.md + 5 份 ADR + SUMMARY。
 - **风险**：低。纯删除 + 一处新增；S1/S2 纯增量可独立 revert；最坏 revert 全部 commit 即回到现状。
 
+## V-14 仓级关闭条件（ADR-X.20 派生 · 2026-12-09 追加）
+
+> 来源：`ADR-X.20` 2026-12-09 `## Status Update` 的 `criterion=V-14`（`owner=cpptlm-tlm-module-legacy-cleanup`，即本载体）。本节为**登记**，不改变本 change 的删除范围。
+
+- **V-14 仓级双层判定② 的关闭条件** = `ADR-X.19` V-8 落地：删除 `struct FragmentBuffer{parent_id, fragment_total}`（`include/core/sim_object.hh:50-58`）+ `TLMModule::fragment_buffers_`。
+- **本载体与之一致**：本 change 的 D3/V-8（删除 `FragmentBuffer` + `TLMModule` 及其 `fragment_buffers_`）**就是** V-14 关闭所需的删除面 ⇒ **本 change 归档 = V-14 仓级② 的关闭条件满足**。
+- **关闭动作**：本 change 归档后，由 **architect** 在 `ADR-X.20` 追加 `## Status Update` 记 V-14 闭环（planner/builder ⛔ 不改 ADR 正文）。
+- **⛔ 不新建重复议题**：V-14 关闭挂在本载体（既有），不另立 improvement。
+
 ## metis 结论
 
 > metis 1 轮（2026-12-01）· 6 节输出 · 13 条建议（P0×4 / P1×5 / P2×4）逐条处置如下。
