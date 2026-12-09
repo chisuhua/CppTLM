@@ -16,12 +16,15 @@
 
 ### Requirement: tlm-unit-poc-judgement-set
 
-PoC SHALL 将 **45 条判据（P-0.1~P-6.3）**实现为**可执行回归契约**：每条 SHALL 有唯一判据、SHALL 标注**强度档**、SHALL 标注**红绿归属**、SHALL 至少含 **1 条反向断言**。
+PoC SHALL 将**判据集**实现为**可执行回归契约**：每条 SHALL 有唯一判据、SHALL 标注**强度档**、SHALL 标注**红绿归属**、SHALL 至少含 **1 条反向断言**。
+**判据集** = 真源 `docs/architecture/17-tlm-unit-poc-verification.md` §6 的 **P 编号集合**（⛔ **不得**用「`P-0.1`~`P-6.3`」**区间记法**表达 —— 区间不是集合定义）。
+**测试侧 P 标签集** = 从 `TEST_CASE(` / `SECTION(` 的**首个字符串字面量**内抽取的 P 编号（抽取范围 = `test/test_tlm_unit_poc_topology.cc` + `test/test_tlm_unit_poc_verification.cc`；⛔ **注释不计入**；⛔ 与 `poc_sNN` **用例数**是不同分母，不得混用）。
 
 #### Scenario: 判据集合完整且逐条可回溯
 
-- **WHEN** 读取本 Requirement 与 `openspec/changes/cpptlm-tlm-unit-poc/proposal.md` 的 `## Acceptance`
-- **THEN** 判据 SHALL **恰好 45 条**（AC 编号 = doc17 §6 的 P 编号，`P-0.1`~`P-6.3`，含 P0b 的 `P-1.0` 与 P5 的 `P-5.4b`）
+- **WHEN** 读取真源 doc17 §6 的 P 编号集合，与测试侧 `TEST_CASE` / `SECTION` 名抽取出的 P 编号集合
+- **THEN** doc17 §6 的**每个** P 编号 SHALL 在测试侧标签集中**出现 ≥1 次**（⇒ 漏标签 SHALL 判**失败**；锚 = doc17 §6，**不属本规范的写集** ⇒ 非恒真）
+- **AND** 测试侧标签集 SHALL **不超出**「doc17 §6 的 P 编号集合 ∪ **已登记拆分项**」之并集（当前已登记拆分项 = `P-6.2a` / `P-6.2b`，由 `P-6.2` 拆分而来）⇒ 编号漂移（出现未登记的新 P 编号）SHALL 判**失败**
 - **AND** 每条 SHALL 给出**具体数值或具体状态**（⛔ 不接受「字段相等」式弱断言）
 - **AND** ⭐ 条目与 P1/P2 组 SHALL 给出「**改哪一行 ⇒ 哪条红**」的**变异**
 - **AND** 反向断言 SHALL 标注**有效期**（条件变化后会恒红 ⇒ 须重设）
