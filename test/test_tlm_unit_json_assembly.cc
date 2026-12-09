@@ -9,6 +9,7 @@
 #include "core/module_factory.hh"
 #include "core/chstream_module.hh"
 #include "core/tlm_unit.hh"
+#include "core/tlm_unit_packet_port.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -92,6 +93,63 @@ public:
     std::string get_module_type() const override { return "NoAdapterChModule"; }
 };
 
+// ── D3(a) 判据夹具：带 Packet 端口的叶 / 壳 / 顶层对端 ──
+
+/// 叶单元：一个出向 Packet 端口（构造期 mirrorExisting 注册 —— 类型级声明）
+class PktLeafUnit : public TlmUnit {
+public:
+    explicit PktLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+            n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+        getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+    }
+    std::string get_module_type() const override { return "PktLeafUnit"; }
+
+private:
+    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+};
+
+/// 顶层对端：一个入向 Packet 端口
+class PktPeerUnit : public TlmUnit {
+public:
+    explicit PktPeerUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+    }
+    std::string get_module_type() const override { return "PktPeerUnit"; }
+
+private:
+    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
+};
+
+/// 壳单元：一个入向 Packet 端口 + `on_assembled()` 内接叶的出向端口
+class PktShellUnit : public TlmUnit {
+public:
+    explicit PktShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+    }
+
+    void on_assembled() override {
+        for (const auto& [name, obj] : internal_factory->getAllInstances()) {
+            auto* leaf = dynamic_cast<PktLeafUnit*>(obj.get());
+            if (!leaf) continue;
+            auto* leaf_port = leaf->getPortManager().getDownstreamPort("pkt_out");
+            auto* shell_port = getPortManager().getUpstreamPort("pkt_in");
+            if (leaf_port && shell_port) {
+                pairs_.push_back(std::make_unique<PortPair>(leaf_port, shell_port,
+                                                           BindSource::kShellHook));
+            }
+        }
+    }
+
+    std::string get_module_type() const override { return "PktShellUnit"; }
+
+private:
+    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
+    std::vector<std::unique_ptr<PortPair>> pairs_;
+};
+
 void ensure_registered() {
     static bool once = false;
     if (once) return;
@@ -101,6 +159,9 @@ void ensure_registered() {
     ModuleFactory::registerModule<LeafUnitProbe>("LeafUnitProbe");
     ModuleFactory::registerModule<ShellUnitProbe>("ShellUnitProbe");
     ModuleFactory::registerObject<NoAdapterChModule>("NoAdapterChModule");
+    ModuleFactory::registerModule<PktLeafUnit>("PktLeafUnit");
+    ModuleFactory::registerModule<PktShellUnit>("PktShellUnit");
+    ModuleFactory::registerModule<PktPeerUnit>("PktPeerUnit");
     once = true;
 }
 
@@ -378,4 +439,44 @@ TEST_CASE("B-7: 歧义名未被 group: 引用 ⇒ 不报错（兄弟子树重名
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.ok);
     REQUIRE(r.stderr_text.find("跨层同名实例") == std::string::npos);
+}
+
+// ── U4c / D3(a)：binder tag + 绑定来源可判定 + 反向冲突守卫 ──
+
+/// 「壳 + 叶 + 顶层对端」拓扑；`with_outer_conn` 决定是否加外层 exposed 接线
+/// （壳把叶的 pkt_out 以 external label "EO" 再暴露；外层连接 shell.EO → peer.pkt_in）
+json pkt_shell_topology(bool with_outer_conn) {
+    json conns = json::array();
+    if (with_outer_conn) {
+        conns.push_back(json{{"src", "shell.EO"}, {"dst", "peer.pkt_in"}});
+    }
+    return json{
+        {"modules", json::array({
+            json{{"name", "shell"}, {"type", "PktShellUnit"},
+                 {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})},
+                 {"outputs", json::array({json{{"internal", "leaf.pkt_out"},
+                                              {"external", "EO"}}})}},
+            json{{"name", "peer"}, {"type", "PktPeerUnit"}},
+        })},
+        {"connections", conns},
+    };
+}
+
+TEST_CASE("D3(a): 反向冲突（外层 exposed 先绑 → 壳钩子重绑）⇒ 硬错误 + 来源可判定",
+          "[tlm_unit][json-assembly][bind-source]") {
+    auto r = run_factory(pkt_shell_topology(true));
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("on_assembled 失败") != std::string::npos);
+    // ⛔ 消息必须带**既有绑定的来源** ⇒ 「壳自接」与「外层双写」可区分（D3b 核心判据；
+    //    变异：消息不带来源 ⇒ 必红）
+    REQUIRE(r.stderr_text.find("source=outer-exposed") != std::string::npos);
+}
+
+TEST_CASE("D3(a): 无外层接线时壳钩子内接成功（守卫零误伤）",
+          "[tlm_unit][json-assembly][bind-source]") {
+    auto r = run_factory(pkt_shell_topology(false));
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+    REQUIRE(r.stderr_text.find("source=") == std::string::npos);
 }

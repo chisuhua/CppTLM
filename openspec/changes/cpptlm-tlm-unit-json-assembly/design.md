@@ -156,6 +156,30 @@
 
 ⚠️ **doc 同步义务**（Task 11 收口时必做）：`include/core/AGENTS.md` 文件表 + `docs/REPO-MAP.md` 逐文件清单 +（若新增 `src/` 文件）`src/core/AGENTS.md`。
 
+#### 2.5.1 生产壳的接线三步（Packet 平面 ↔ 壳内 ChStream 平面）
+
+壳同时持有**两个平面**的端口（⛔ 平面不可混 —— `ADR-X.21 D3b`）：
+
+| 平面 | 端口 | 类型 | 用途 |
+|---|---|---|---|
+| 外部 Packet | `pkt_out` / `pkt_in` | `cpptlm::TlmUnitPacketPortInitiator` / `...Target` | 边界收发（`send` 消费包） |
+| 壳内 ChStream | `req_out` / `resp_in` / `resp_out` / `req_in` | `cpptlm::ChStreamInitiatorPort` / `ShellInletPort<BundleT>` / `ChStreamTargetPort` | 与 leaf 的 4 端口接线（PoC `poc_unit.hh` 的同款结构，**core 化**） |
+
+三步（`on_assembled()` 内）：
+
+1. **接线**：4 个 `PortPair`（leaf.req_out ↔ shell.req_in、leaf.resp_out ↔ shell.resp_in、
+   shell.req_out ↔ leaf.req_in、shell.resp_out ↔ leaf.resp_in）——
+   源标记 `BindSource::kShellHook`（D3a）⇒ 冲突可判定。
+2. **入向请求**：外部 `pkt_in` 收到 `Packet` ⇒ `tlm_unit::decode_external_request` 得 `TxnBlock`
+   ⇒ `tlm_unit::encode_shell_request` 得 `CacheReqBundle` ⇒ 发往 leaf.req_in。
+3. **出向响应**：leaf.resp_out 收到 `CacheRespBundle` ⇒ `tlm_unit::encode_external_response`
+   得 `Packet` ⇒ 经外部 `pkt_out` 发回（`TxnBlock` **8 字段**逐字段相等 = AC-14 往返判据）。
+
+⚠️ **AC-12 的「钩子所建 pair 已入图」**：钩子自建的 `PortPair` 目前**不在** factory 的
+`port_pairs_` ⇒ 不进环检测图 ⇒ 需一条「壳把自建 pair 交给 factory」的接口
+（`ModuleFactory::adoptExternalPair(std::unique_ptr<PortPair>)`；`internal_factory` 对
+`TlmUnit` 派生类可见 ⇒ 壳可直接调用）⇒ 归 Task 10 落地。
+
 ### 2.6 B-3 / B-7 实现落点（读码结论）
 
 **B-3（TlmUnit 壳内 leaf 缺 adapter ⇒ 硬错误）**

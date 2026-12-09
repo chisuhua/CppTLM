@@ -766,6 +766,32 @@ bool ModuleFactory::instantiateAll(const json& config) {
         connection_failed = true;
     };
 
+    // ── 本层绑定来源（ADR-X.22 D3b：绑定来源 MUST 可判定）──
+    //    内层 factory（`host_ != nullptr`）⇒ 其 Step 6/7b/7c 建的都是**内层 L3** 绑定；
+    //    顶层 factory ⇒ Step 6/7b 是顶层装配接线、Step 7c 是 exposed（L2 + 外层）。
+    //    ⛔ 用途**仅限诊断与 D3b 判定**（不改变任何既有连接语义）。
+    auto layer_source = [&](bool exposed_path) {
+        return host_ != nullptr ? BindSource::kInnerAssembly
+                                : (exposed_path ? BindSource::kOuterExposed
+                                                : BindSource::kTopLevelAssembly);
+    };
+
+    /// 端口既有绑定的可读描述（来源 + 对端）—— D3b 的「来源可判定」证据
+    auto describe_bind = [](SimplePort* p) -> std::string {
+        if (!p || !p->isBound()) return "未绑定";
+        std::string s = "已绑定(source=";
+        s += bind_source_name(p->bindSource());
+        s += ", peer=";
+        SimplePort* peer = p->boundPeer();
+        if (peer && peer->getOwner()) {
+            s += peer->getOwner()->getName();
+        } else {
+            s += "?";
+        }
+        s += ")";
+        return s;
+    };
+
     // ========================
     // 5.5. B-7 跨层同名 ⇒ **歧义登记**（ADR-X.22 V22-21）
     // ========================
@@ -1220,14 +1246,18 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         const bool dst_bound = dst_port->isBound();
                         if (src_bound || dst_bound) {
                             // ⛔ 两端侧别都进消息（AC-5：stderr 须同时含 `src` 与 `dst` 字面）
+                            // ⚠️ 消息**带绑定来源**（ADR-X.22 D3b：⛔ 不得只用 isBound() 单布尔
+                            //    ⇒ 「壳自接（shell-hook）」与「外层双写（outer-exposed）」必须可区分）。
                             fail_hard(std::string("端口已被绑定，拒绝静默覆盖既有 PortPair（src ") +
-                                      (src_bound ? "已绑定" : "未绑定") + " / dst " +
-                                      (dst_bound ? "已绑定" : "未绑定") + "）: " + src_full +
-                                      " -> " + dst_full);
+                                      (src_bound ? describe_bind(src_port) : "未绑定") + " / dst " +
+                                      (dst_bound ? describe_bind(dst_port) : "未绑定") + "）: " +
+                                      src_full + " -> " + dst_full);
                             continue; // 不建 pair / 不 setDelay / 不 insert processed
                         }
                         processed_connections.insert(conn_key);
-                        port_pairs_.push_back(std::make_unique<PortPair>(src_port, dst_port));
+                        port_pairs_.push_back(
+                            std::make_unique<PortPair>(src_port, dst_port,
+                                                             layer_source(false)));
                         src_port->setDelay(latency);
                         DPRINTF(CONN, "[CONN] Connected %s -> %s (latency=%d)\n", src_full.c_str(),
                                 dst_full.c_str(), latency);
@@ -1812,7 +1842,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
         // 请求路径: src → dst
         port_pairs_.push_back(std::make_unique<PortPair>(ch_req_out[src_name][src_idx],
-                                                         ch_req_in[dst_name][dst_idx]));
+                                                         ch_req_in[dst_name][dst_idx],
+                                                         layer_source(false)));
         ch_req_out[src_name][src_idx]->setDelay(latency);
         DPRINTF(CONN, "[ChStream] Connected %s.req_out[%u] -> %s.req_in[%u] (latency=%d)\n",
                 src_name.c_str(), src_idx, dst_name.c_str(), dst_idx, latency);
@@ -1824,7 +1855,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
         if (ch_resp_out.count(dst_name) && ch_resp_out[dst_name].size() > dst_idx &&
             ch_resp_in.count(src_name) && ch_resp_in[src_name].size() > src_idx) {
             port_pairs_.push_back(std::make_unique<PortPair>(ch_resp_out[dst_name][dst_idx],
-                                                             ch_resp_in[src_name][src_idx]));
+                                                             ch_resp_in[src_name][src_idx],
+                                                             layer_source(false)));
             ch_resp_out[dst_name][dst_idx]->setDelay(latency);
             DPRINTF(CONN, "[ChStream] Connected %s.resp_out[%u] -> %s.resp_in[%u] (latency=%d)\n",
                     dst_name.c_str(), dst_idx, src_name.c_str(), src_idx, latency);
@@ -1972,13 +2004,17 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         continue;
                     }
                     // isBound 守卫（防 PortPair 静默覆盖既有绑定）
+                    // ⚠️ 消息带**绑定来源**（ADR-X.22 D3b：⛔ 不得只用 isBound() 单布尔
+                    //    ⇒ 「壳自接（shell-hook）」与「外层双写（outer-exposed）」必须可区分）。
                     if (src_pkt->isBound() || dst_pkt->isBound()) {
                         fail_hard("TlmUnit Packet 端口已被绑定，拒绝静默覆盖既有 PortPair: " +
-                                  src_full + " -> " + dst_full);
+                                  src_full + " -> " + dst_full + "（src " + describe_bind(src_pkt) +
+                                  " / dst " + describe_bind(dst_pkt) + "）");
                         continue;
                     }
                     processed_connections.insert(conn_key);
-                    port_pairs_.push_back(std::make_unique<PortPair>(src_pkt, dst_pkt));
+                    port_pairs_.push_back(
+                        std::make_unique<PortPair>(src_pkt, dst_pkt, layer_source(true)));
                     // TlmUnit packet connection 的 latency 恒为 0（Step 5 已 fail-loud 拦截）
                     src_pkt->setDelay(0);
                     DPRINTF(CONN, "[TlmUnit] Connected %s <-> %s\n", src_full.c_str(),
@@ -2119,11 +2155,15 @@ bool ModuleFactory::instantiateAll(const json& config) {
             }
 
             // ── isBound 守卫（ADR 决策 2b）：防 PortPair 静默覆盖 ─────────
+            // ⚠️ 消息带**绑定来源**（ADR-X.22 D3b：⛔ 不得只用 isBound() 单布尔
+            //    ⇒ 「壳自接（shell-hook）」与「外层双写（outer-exposed）」必须可区分）。
             if (internal_port->isBound() || peer_stream_port->isBound()) {
                 std::fprintf(stderr,
                              "[ModuleFactory] 暴露端口连接 '%s -> %s' 的端口已被绑定，"
-                             "拒绝静默覆盖既有 PortPair\n",
-                             src_full.c_str(), dst_full.c_str());
+                             "拒绝静默覆盖既有 PortPair（internal %s / peer %s）\n",
+                             src_full.c_str(), dst_full.c_str(),
+                             describe_bind(internal_port).c_str(),
+                             describe_bind(peer_stream_port).c_str());
                 connection_failed = true;
                 continue;
             }
@@ -2141,7 +2181,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
             }
 
             processed_connections.insert(conn_key);
-            port_pairs_.push_back(std::make_unique<PortPair>(master, slave));
+            port_pairs_.push_back(
+                std::make_unique<PortPair>(master, slave, layer_source(true)));
             const int latency = conn.value("latency", 0);
             master->setDelay(latency);
             DPRINTF(CONN, "[Exposed] Connected %s <-> %s (latency=%d)\n", src_full.c_str(),
@@ -2194,8 +2235,15 @@ bool ModuleFactory::instantiateAll(const json& config) {
         if (!unit)
             continue;
         try {
+            // ── 作用域化 bind guard（ADR-X.22 D3b「反向冲突」）──
+            //    外层 exposed 路径（Step 7c）可能已把某端口绑走；壳钩子随后重绑
+            //    ⇒ `PortPair` 无条件 bind ⇒ **静默覆盖** ⇒ 本 guard 期间抛错。
+            //    ⚠️ 作用域化（仅钩子执行期间）⇒ 装配器其它路径逐字节等价于现状。
+            SimplePort::s_bind_guard = true;
             unit->on_assembled();
+            SimplePort::s_bind_guard = false;
         } catch (const std::exception& e) {
+            SimplePort::s_bind_guard = false;   // 异常路径也须复位（⛔ 不得泄漏到后续装配）
             // B-4 部分修复：失败时撤销本层 registerInstance（全量悬垂修复不在此）
             ModuleGroup::eraseInstance(name);
             fail_hard("TlmUnit on_assembled 失败: " + name + " : " + e.what());

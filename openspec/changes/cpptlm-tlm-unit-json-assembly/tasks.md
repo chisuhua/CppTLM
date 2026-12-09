@@ -8,7 +8,7 @@
 - [x] **Task 6: U3 `set_host` + parent 链（AC-9）**
 - [x] **Task 7: U4a B-3 leaf adapter 硬错误（AC-11）**
 - [x] **Task 8: U4b B-7 跨层同名（AC-11）**
-- [ ] **Task 9: U4c D3b binder tag + 绑定来源判定（AC-8）**
+- [x] **Task 9: U4c D3b binder tag + 绑定来源判定（AC-8）**
 - [ ] **Task 10: B-6 inline modules 互斥 + V22-20 冻结面（AC-12）**
 - [ ] **Task 11: AC-14 生产壳 + payload_type + 示例 JSON + 双二进制（AC-14 / AC-10）**
 - [ ] **Task 12: 零回归取证（AC-7 / AC-9 / AC-11 / AC-13）**
