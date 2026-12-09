@@ -7,6 +7,7 @@
 
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
+#include "core/chstream_module.hh"
 #include "core/tlm_unit.hh"
 
 #include <nlohmann/json.hpp>
@@ -82,6 +83,15 @@ public:
     std::string get_module_type() const override { return "ShellUnitProbe"; }
 };
 
+/// ChStream 模块但**未注册** `ChStreamAdapterFactory`（B-3 夹具）
+class NoAdapterChModule : public ChStreamModuleBase {
+public:
+    explicit NoAdapterChModule(const std::string& n, EventQueue* eq) : ChStreamModuleBase(n, eq) {}
+    void set_stream_adapter(cpptlm::StreamAdapterBase*) override {}
+    void tick() override {}
+    std::string get_module_type() const override { return "NoAdapterChModule"; }
+};
+
 void ensure_registered() {
     static bool once = false;
     if (once) return;
@@ -90,6 +100,7 @@ void ensure_registered() {
     ModuleFactory::registerModule<ExposedProbe>("ExposedProbe");
     ModuleFactory::registerModule<LeafUnitProbe>("LeafUnitProbe");
     ModuleFactory::registerModule<ShellUnitProbe>("ShellUnitProbe");
+    ModuleFactory::registerObject<NoAdapterChModule>("NoAdapterChModule");
     once = true;
 }
 
@@ -301,4 +312,70 @@ TEST_CASE("D3(b): 子模块与父同名 ⇒ 不误伤（零误伤面）",
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.stderr_text.find("父 inline connections 不得引用父自身") == std::string::npos);
+}
+
+// ── U4a / U4b：B-3 leaf adapter 缺失 + B-7 跨层同名 ──
+
+TEST_CASE("B-3: TlmUnit 壳内 leaf 缺 adapter ⇒ 硬错误（不得 DPRINTF+continue）",
+          "[tlm_unit][json-assembly][adapter]") {
+    // ⚠️ leaf 必须是 **TlmUnit 壳内**的模块 —— ADR F-10/R9 的危害面 =「壳无链路」
+    //    （顶层 ChStream 模块缺 adapter 不在此危害面内 ⇒ 见下方负例）
+    auto r = run_factory(json{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "ShellUnitProbe"},
+            {"modules", json::array({json{{"name", "leaf"}, {"type", "NoAdapterChModule"}}})},
+        }})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("未注册 ChStreamAdapterFactory") != std::string::npos);
+}
+
+TEST_CASE("B-3: 顶层 ChStream 模块缺 adapter ⇒ 非硬错误（作用域收窄·零回归）",
+          "[tlm_unit][json-assembly][adapter]") {
+    // 同类型但置于**顶层** ⇒ 不在 B-3 危害面 ⇒ 维持既有 DPRINTF+continue 行为
+    auto r = run_factory(json{
+        {"modules", json::array({json{{"name", "top"}, {"type", "NoAdapterChModule"}}})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+    REQUIRE(r.stderr_text.find("未注册 ChStreamAdapterFactory") == std::string::npos);
+}
+
+TEST_CASE("B-7: group: 命中跨层同名实例 ⇒ 硬错误（跨壳错连）",
+          "[tlm_unit][json-assembly][naming]") {
+    // 两个壳内各有同名 leaf "dup" + group: 引用该名 ⇒ `group:` 走全局实例表（按名覆盖）
+    // ⇒ 会连到另一棵子树的同名实例 ⇒ 用点硬错误
+    auto r = run_factory(json{
+        {"groups", json{{"dups", json::array({"dup"})}}},
+        {"modules", json::array({
+            json{{"name", "s1"}, {"type", "ShellUnitProbe"},
+                 {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
+            json{{"name", "s2"}, {"type", "ShellUnitProbe"},
+                 {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
+        })},
+        {"connections", json::array({json{{"src", "group:dups"}, {"dst", "s1"}}})},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("跨层同名实例") != std::string::npos);
+}
+
+TEST_CASE("B-7: 歧义名未被 group: 引用 ⇒ 不报错（兄弟子树重名惯例·零回归）",
+          "[tlm_unit][json-assembly][naming]") {
+    // 同上但**无 group: 引用** ⇒ 兄弟子树同名（GPU 层级里 cu0/compute0 的惯例）合法
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "s1"}, {"type", "ShellUnitProbe"},
+                 {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
+            json{{"name", "s2"}, {"type", "ShellUnitProbe"},
+                 {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+    REQUIRE(r.stderr_text.find("跨层同名实例") == std::string::npos);
 }

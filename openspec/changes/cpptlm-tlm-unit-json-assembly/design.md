@@ -158,15 +158,23 @@
 
 ### 2.6 B-3 / B-7 实现落点（读码结论）
 
-**B-3（leaf adapter 缺失 ⇒ 硬错误）**
+**B-3（TlmUnit 壳内 leaf 缺 adapter ⇒ 硬错误）**
 
-- 落点 = `module_factory.cc:1184`（`No adapter factory for ChStream type`）与 `:1191`
-  （`Failed to create adapter`）两处 `DPRINTF + continue` ⇒ 改为 `fail_hard` + `return false`。
-- ⛔ 判定范围**仅限** `dynamic_cast<ChStreamModuleBase*>` 命中者（Step 7a 循环已先做类型判定）
-  ⇒ 非 ChStream 模块**零影响**。
-- 变异依据：还原 `DPRINTF + continue` ⇒ 必红。
+- 落点 = `module_factory.cc` Step 7a 的两处 `DPRINTF + continue`
+  （`No adapter factory for ChStream type` / `Failed to create adapter`）。
+- ⚠️ **作用域 = 「宿主是 TlmUnit 壳的 factory」**（判据：`host_ != nullptr &&
+  dynamic_cast<TlmUnit*>(host_) != nullptr`）⇒ 即「**TlmUnit 壳内的 leaf**」。
+  - 依据 = ADR 的真实危害面 **F-10 / R9**：「leaf adapter 缺失 ⇒ Release 静默 + **壳无链路**」
+    ⇒ 危害只在「TlmUnit 的 leaf 缺 adapter ⇒ 壳无链路却报成功」时成立。
+  - ⛔ **顶层** ChStream 模块缺 adapter **不在**危害面内（可能只参与协议桥、不走 ChStream
+    数据面）⇒ 维持既有 `DPRINTF + continue` ⇒ **零回归**。
+- ⚠️ **踩坑记录**：首版实现对**所有** ChStream 模块硬错误 ⇒ 打断既有 CEP 用例
+  `CC-05 ② 桥被 ModuleFactory 消费(注册与消费成对)`（其夹具 `TestProtocolEngine` 是
+  顶层 ChStream 模块且无 adapter）⇒ `[cep]` 由 6 个已知环境例外涨到 7 个失败
+  ⇒ 收窄作用域后恢复。**教训**：B-3 的「既有配置零新增报错」是硬判据，
+  实现时必须先确认危害面（ADR 的 F-/R- 行），不能按字面「leaf 类型」一刀切。
 
-**B-7（跨层同名 ⇒ 硬错误）**
+**B-7（跨层同名 ⇒ `group:` 跨壳错连 ⇒ 硬错误）**
 
 - ⚠️ **关键事实**：`ModuleGroup::clearAllGroups()` 只清**组表**、**不清实例注册表**
   （清注册表的 `clearAll()` 因 cascade destruction double-free 被弃用 —— `module_factory.cc:130-140` 注释）
@@ -175,15 +183,31 @@
 - ⇒ 判别口径**不能**用「全局注册计数」（被前一装配的残留污染 ⇒ 假红），
   也不用「查全局表的父指针」（残留指针已悬垂 ⇒ UB）。
 - **采用「本装配内按层收集」判据**（纯装配期状态，无全局依赖）：
-  在 Step 4.6（parent 链已建立）之后，对本层每个子实例**递归收集其后代名字**
-  （`getInternalFactory().getAllInstances()` 逐层下探）⇒ 若两个不同子树的同名集合相交，
-  或与本层名字相交 ⇒ **跨层同名** ⇒ 硬错误。
-- 落点 = `module_factory.cc` Step 4.6 之后的守卫段（与建链同处，便于复用 parent 链）。
-- **既有配置影响面 = 0**（实测）：全量扫描 `configs/**/*.json` + `examples/**/*.json`
-  ⇒ **0 处**跨层/跨壳同名 ⇒ 硬错误不误伤任何既有配置。
+  在 Step 5.5（parent 链已建立）之后，对本层每个子实例**递归收集其后代名字**
+  （`getInternalFactory().getAllInstances()` 逐层下探）⇒ 名字出现在**不同来源**
+  （本层 / 不同子树根）⇒ 记入 `ambiguous_names`（**只登记，不报错**）。
+- ⚠️ **判定点 = `group:` 解析处**（Step 6）：`group:` 解析出的名字若 ∈ `ambiguous_names`
+  ⇒ **硬错误**（消息含名字）。理由与实测证据：
+  - ADR 的危害链是「同名 ⇒ **`group:` 连接跨壳错连**」⇒ 危害发生在**歧义名被 `group:` 命中**时；
+  - 「树上任何重名即硬错误」会打断本仓既有的**兄弟子树重名**惯例（GPU 层级里每个兄弟集群
+    下各有一份 `cu0` / `compute0`）⇒ **实测打断 73 个既有用例**（ApuSoC / minimal dgpu soc /
+    LWC / timing-soc / PCIe driver 等）；
+  - ⇒ 按 V22-21 的「**既有配置零新增报错**」收敛为**点用点判定**（歧义登记 + 用点拦截）。
+- **既有配置影响面**：
+  - 静态扫描 `configs/**/*.json` + `examples/**/*.json` ⇒ 「跨层同名」**0 处**；
+  - 兄弟子树同名（如 `cu0`）存在但**无 `group:` 引用** ⇒ 不触发 ⇒ 零新增报错。
 - `group:` 现役用法（`configs/base.json` / `cpu_group.json` / `example_emitter_soc.json` /
   `wildcard_patterns.json` / `examples/demo_configs/{dual_cluster_soc,soc_cluster}.json`）
-  **全部为顶层组成员** ⇒ 不受 B-7 判据影响。
+  **全部为顶层组成员** ⇒ 不受影响。
+
+> ⚠️ **建议 architect 在 `ADR-X.22` 的 Status Update 中澄清 V22-21 的口径**：
+> 该判据字面写「同一装配内跨层同名实例 ⇒ 硬错误」，但**同一条判据内**又要求
+> 「既有配置零新增报错」—— 而本仓既有的 **GPU 集群层级**（每个兄弟集群下各有一份
+> `cu0` / `compute0`）与字面口径**直接冲突**（实测按字面实现会打断 73 个既有用例）。
+> ⇒ 本 change 按**点用点判定**实现（歧义名被 `group:` 命中 ⇒ 硬错误），
+> 与本 change 的 **delta spec 场景**（「两个壳内同名 leaf + `group:` 命中该名 ⇒ 硬错误；
+> 既有配置零新增报错」）**逐条吻合** ⇒ 不构成 `design_drift`；
+> 但 ADR 正文措辞与实现口径的差异**属 architect 域** ⇒ 本 change **不改 ADR 正文**，仅登记。
 
 ## 3. 回滚单元（ADR-X.22 §回滚路径）
 

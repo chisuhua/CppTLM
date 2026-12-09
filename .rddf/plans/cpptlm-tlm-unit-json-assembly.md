@@ -85,30 +85,35 @@
 - [ ] Step 4 通过（待 V22-23 既有配置零回归取证）。
 - [ ] Step 5 延后 commit（U3，须先过 V22-23）。
 
-### Task 7: U4a B-3 leaf adapter 硬错误（AC-11）
+### Task 7: U4a B-3 TlmUnit 壳内 leaf adapter 硬错误（AC-11）
 
-**Files:** `src/core/module_factory.cc`（Step 7a leaf adapter 缺失 ⇒ 硬错误）、测试
+> ⚠️ **作用域收敛（实测）**：首版对**所有** ChStream 模块硬错误 ⇒ 打断既有 CEP 用例
+> `CC-05 ②`（其夹具 `TestProtocolEngine` 是**顶层** ChStream 模块且无 adapter）
+> ⇒ `[cep]` 由 6 个已知环境例外涨到 7 个失败。
+> ⇒ 按 ADR **F-10 / R9 的真实危害面**（「**壳无链路**」）收窄 = **宿主是 TlmUnit 壳的 factory**
+> ⇒ 即「TlmUnit 壳内的 leaf」；顶层 ChStream 模块缺 adapter 维持既有 `DPRINTF+continue`。
 
-- [ ] Step 1 失败测试：leaf 未注册 `ChStreamAdapterFactory` ⇒ 装配硬错误（变异：还原 DPRINTF+continue ⇒ 必红）；既有配置零新增报错。
-- [ ] Step 2 验证失败。
-- [ ] Step 3 实现。
-- [ ] Step 4 通过。
+**Files:** `src/core/module_factory.cc`（Step 7a 两处 `DPRINTF+continue` → 条件硬错误）、测试
+
+- [x] Step 1 失败测试：**TlmUnit 壳内** leaf 未注册 `ChStreamAdapterFactory` ⇒ 硬错误（变异：还原 `DPRINTF+continue` ⇒ 必红）；**负例**：同类型置**顶层** ⇒ 非硬错误（作用域收窄·零回归）；既有配置零新增报错。
+- [x] Step 2 验证失败。
+- [x] Step 3 实现（条件：`host_ != nullptr && dynamic_cast<TlmUnit*>(host_) != nullptr` ⇒ `fail_hard` + `return false`；否则维持既有行为）。
+- [ ] Step 4 通过（待全量回归对账：失败数须回到 6 个已知环境例外）。
 - [ ] Step 5 延后 commit（U4a）。
 
-### Task 8: U4b B-7 跨层同名（AC-11）
+### Task 8: U4b B-7 跨层同名 ⇒ `group:` 跨壳错连硬错误（AC-11）
 
-> ⚠️ **读码结论（2026-12-09）**：`ModuleGroup::clearAllGroups()` 只清**组表**、不清**实例注册表**
-> （`clearAll()` 因 cascade destruction double-free 被弃用）⇒ 全局实例表跨进程累积且**按名覆盖**
-> ⇒ 跨层同名**静默覆盖** + `group:` 走全局表 ⇒ **跨壳错连**。
-> ⇒ 判别口径**不能**用「全局注册计数」（残留污染 ⇒ 假红）⇒ 用**本装配内按层收集**（见 design §2.6）。
-> **既有配置影响面实测 = 0**（全量扫描 `configs/**/*.json` + `examples/**/*.json` ⇒ 0 处跨层同名）。
+> ⚠️ **作用域收敛（实测）**：首版「树上任何重名即硬错误」⇒ **打断 73 个既有用例**
+> （GPU 集群层级里每个兄弟集群下各有一份 `cu0` / `compute0` ⇒ 重名是本仓既有惯例）。
+> ⇒ 收敛为 **点用点判定**：Step 5.5 只**登记歧义名**（按层收集后代名，不用全局注册表），
+> Step 6 的 **`group:` 解析处**命中歧义名才硬错误（ADR 危害链 = 「同名 ⇒ `group:` 跨壳错连」）。
 
-**Files:** `src/core/module_factory.cc`（Step 4.6 之后的跨层同名守卫）、测试
+**Files:** `src/core/module_factory.cc`（Step 5.5 歧义登记 + Step 6 `group:` 用点拦截）、测试
 
-- [ ] Step 1 失败测试：两个壳内各一个同名 leaf ⇒ 硬错误（变异：去收集逻辑 ⇒ 静默覆盖 ⇒ 必红）；`group:` 命中跨壳同名 ⇒ 硬错误；既有配置零新增报错（`configs/base.json` / `cpu_group.json` / `example_emitter_soc.json` / `wildcard_patterns.json` / `examples/demo_configs/{dual_cluster_soc,soc_cluster}.json`）。
-- [ ] Step 2 验证失败。
-- [ ] Step 3 实现：Step 4.6 之后，对本层每个子实例递归收集后代名字（`getInternalFactory().getAllInstances()` 逐层下探）⇒ 两子树同名集合相交 / 与本层名字相交 ⇒ `fail_hard`。
-- [ ] Step 4 通过。
+- [x] Step 1 失败测试：两个壳内同名 leaf + `group:` 引用该名 ⇒ 硬错误（变异：去用点拦截 ⇒ 跨壳错连 ⇒ 必红）；**负例**：歧义名**未被** `group:` 引用 ⇒ 不报错（兄弟子树重名惯例·零回归）；既有配置零新增报错。
+- [x] Step 2 验证失败。
+- [x] Step 3 实现（`ambiguous_names` 登记 + `group:` 解析处 `fail_hard`）。
+- [ ] Step 4 通过（待全量回归对账：失败数须回到 6 个已知环境例外）。
 - [ ] Step 5 延后 commit（U4b）。
 
 ### Task 9: U4c D3b binder tag + 绑定来源判定（AC-8）

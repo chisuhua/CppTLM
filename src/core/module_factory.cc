@@ -766,6 +766,54 @@ bool ModuleFactory::instantiateAll(const json& config) {
         connection_failed = true;
     };
 
+    // ========================
+    // 5.5. B-7 跨层同名 ⇒ **歧义登记**（ADR-X.22 V22-21）
+    // ========================
+    // ⚠️ 判据用「本装配内按层收集」，⛔ **不用** `ModuleGroup` 的全局实例表：
+    //    `ModuleGroup::clearAllGroups()` 只清**组表**、不清实例表（清实例表的
+    //    `clearAll()` 因 cascade destruction double-free 被弃用）⇒ 该表**跨进程累积**
+    //    且**按名覆盖**（后注册者胜）⇒ ① 全局计数会假红（前一装配的残留）；
+    //    ② 残留指针已悬垂 ⇒ 查其父指针是 UB。
+    // ⇒ 改为在本装配内：每棵子树**递归收集**后代名字，与本层名字 + 其它子树比对。
+    //
+    // ⚠️ **本块只登记歧义，不报错**（判定点在 `group:` 解析处，见 Step 6）：
+    //    ADR 的危害链是「同名 ⇒ **`group:` 连接跨壳错连**」⇒ 危害发生在**歧义名被
+    //    `group:` 命中**时；而「树上任何重名即硬错误」会打断本仓既有的**兄弟子树重名**
+    //    惯例（GPU 层级里 `cu0` / `compute0` 在每个兄弟集群下各有一份 —— 实测打断
+    //    73 个既有用例）⇒ 按 V22-21 的「既有配置零新增报错」收敛为**点用点判定**。
+    std::unordered_set<std::string> ambiguous_names;
+    {
+        // 名字 → 所属来源（"<本层>" = 本层实例；否则 = 所属子树根名）
+        std::unordered_map<std::string, std::string> owner_of;
+        for (const auto& [n, obj] : object_instances) {
+            if (obj) {
+                owner_of.emplace(n, std::string("<本层>"));
+            }
+        }
+        std::function<void(const SimModule*, const std::string&)> collect =
+            [&](const SimModule* m, const std::string& root) {
+                if (!m) return;
+                for (const auto& [n, obj] : m->getInternalFactory().getAllInstances()) {
+                    if (!obj) continue;
+                    auto it = owner_of.find(n);
+                    if (it != owner_of.end()) {
+                        // 同名出现在**不同**来源 ⇒ 歧义（登记，不在此处报错）
+                        if (it->second != root) {
+                            ambiguous_names.insert(n);
+                        }
+                        continue;
+                    }
+                    owner_of.emplace(n, root);
+                    if (auto* sub = dynamic_cast<const SimModule*>(obj.get())) {
+                        collect(sub, root);
+                    }
+                }
+            };
+        for (const auto& [n, mod] : module_instances) {
+            collect(mod, n);
+        }
+    }
+
     // ── 端点是否属于 TlmUnit Packet 平面（Step 5 只做类型探测；失败语义按调用点门控）──
     auto endpoint_is_tlm_packet = [&](const std::string& full) -> bool {
         SimModule* container = nullptr;
@@ -986,6 +1034,14 @@ bool ModuleFactory::instantiateAll(const json& config) {
         // 处理通配符和组连接
         if (ModuleGroup::isGroupReference(src_spec)) {
             src_names = ModuleGroup::resolve(src_spec);
+            // ── B-7 判定点（ADR-X.22 V22-21）：`group:` 命中**歧义名** ⇒ 跨壳错连 ⇒ 硬错误 ──
+            //    ⚠️ `group:` 走 `ModuleGroup` 的**全局**实例表（按名覆盖）⇒ 命中歧义名
+            //    会连到**另一棵子树**的同名实例 ⇒ 必须在**用点**拦截。
+            for (const auto& n : src_names) {
+                if (ambiguous_names.count(n)) {
+                    fail_hard("group: 引用命中跨层同名实例 '" + n + "' ⇒ 跨壳错连（拒绝）");
+                }
+            }
         } else if (RegexMatcher::isRegexPattern(src_spec) || Wildcard::match("*", src_spec)) {
             for (auto& [name, obj] : object_instances) {
                 if (RegexMatcher::match(src_spec, name)) {
@@ -1003,6 +1059,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
         if (ModuleGroup::isGroupReference(dst_spec)) {
             dst_names = ModuleGroup::resolve(dst_spec);
+            // ── B-7 判定点（dst 侧）：同 src 侧 ──
+            for (const auto& n : dst_names) {
+                if (ambiguous_names.count(n)) {
+                    fail_hard("group: 引用命中跨层同名实例 '" + n + "' ⇒ 跨壳错连（拒绝）");
+                }
+            }
         } else if (RegexMatcher::isRegexPattern(dst_spec) || Wildcard::match("*", dst_spec)) {
             for (auto& [name, obj] : object_instances) {
                 if (RegexMatcher::match(dst_spec, name)) {
@@ -1211,6 +1273,16 @@ bool ModuleFactory::instantiateAll(const json& config) {
         unsigned n_ports = is_multi || is_dual ? factory.getPortCount(type) : 1;
 
         if (!factory.knows(type)) {
+            // B-3（ADR-X.22 V22-18）：leaf 类型未注册 `ChStreamAdapterFactory` ⇒ **硬错误**。
+            // ⚠️ **作用域收窄**（per ADR F-10 / R9 的真实危害面 =「**壳无链路**」）：
+            //    仅当本 factory 的宿主是 **TlmUnit 壳**时硬错误 —— 即「TlmUnit 内的 leaf」。
+            //    ⛔ 顶层 ChStream 模块缺 adapter 不在此危害面内（例如只参与协议桥、
+            //    不走 ChStream 数据面的模块）⇒ 维持既有 `DPRINTF + continue`（零回归）。
+            if (host_ != nullptr && dynamic_cast<TlmUnit*>(host_) != nullptr) {
+                fail_hard("TlmUnit leaf 模块 '" + name + "'（type '" + type +
+                          "'）未注册 ChStreamAdapterFactory（leaf adapter 缺失 ⇒ 硬错误）");
+                return false;
+            }
             DPRINTF(MODULE, "[ERROR] No adapter factory for ChStream type: %s (%s)\n", type.c_str(),
                     name.c_str());
             continue;
@@ -1218,6 +1290,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
         auto adapter = factory.create(type, obj_ptr.get());
         if (!adapter) {
+            // B-3：同款硬错误（作用域同上）。
+            if (host_ != nullptr && dynamic_cast<TlmUnit*>(host_) != nullptr) {
+                fail_hard("TlmUnit leaf 模块 '" + name + "'（type '" + type +
+                          "'）的 StreamAdapter 创建失败（leaf adapter 缺失 ⇒ 硬错误）");
+                return false;
+            }
             DPRINTF(MODULE, "[ERROR] Failed to create adapter for %s (type: %s)\n", name.c_str(),
                     type.c_str());
             continue;
