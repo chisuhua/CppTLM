@@ -115,7 +115,7 @@ openspec show cpptlm-tlm-unit-contract-alignment --json --deltas-only
 - [x] **Step 4: Run test to verify it passes**
 
 ```bash
-cmake --build build -j2 && ./build/bin/cpptlm_tests "[poc]" -r compact   # 两条判据转绿
+cmake --build build -j2 && ./build/bin/cpptlm_tests "[poc_ledger]" -r compact   # 两条判据写在既有 [poc_ledger] 用例内 ⇒ 必须用 [poc_ledger]（[poc] 跑不到）
 ```
 
 - [x] **Step 5: Defer commit**

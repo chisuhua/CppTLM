@@ -88,7 +88,7 @@
 - [ ] **V-2** | `encode_external_request` 存在且独立（禁 `(..., bool)` 合并签名） | `include/core/tlm_unit_codec.hh:428-439` | `[tlm_unit][poc][poc_s08]`（`test/test_tlm_unit_poc_topology.cc:306-311` `static_assert` 3 参签名） | `grep -n "encode_external_request" include/core/tlm_unit_codec.hh` | 已实现 | —
 - [ ] **V-3** | `PKT_REQ` 进请求解码不抛；出壳响应 `type==PKT_RESP` 且可进响应解码 | `include/core/tlm_unit_codec.hh:451-461`（D3b 打标）、`:103-124` | `[tlm_unit][poc][poc_s08]`（`:332-337`） | `grep -n "PKT_RESP" include/core/tlm_unit_codec.hh` | 已实现 | D2+D3b 同批 ✅
 - [ ] **V-4** | `PKT_REQ` 进响应解码 ⇒ `TlmUnitBoundaryError`，消息含**装配路径 + 实际 type 名** | `include/core/tlm_unit_codec.hh:80-94` `require_direction`（消息含 `unit_name` + `type_name(...)`） | `[tlm_unit][poc][poc_s14]`（`test/test_tlm_unit_poc_topology.cc:721-733` **仅断言异常类型**） | `grep -n "方向违例" include/core/tlm_unit_codec.hh` | 部分实现 | 消息**子句**无断言（对比 `:356` 对 V-18 断言了子串）⇒ 建议补断言
-- [ ] **V-12** | 零回归 + B-5 划界：`[tlm_unit]` 全绿、`--list-types` 与基线逐行一致、4 冻结头零 diff | 无单点代码 | `[tlm_unit]`（套件级）+ `[poc_ledger]`（`test_tlm_unit_poc_verification.cc:322`）+ `[tlm_unit][guard]`（A-12） | `./build/bin/cpptlm_tests "[tlm_unit]"` | 未实施 | 纯**运行级**判据，无专属 tag；ADR 明写「计数以实跑为准」⇒ 建议按「运行级判据」标注
+- [ ] **V-12** | 零回归 + B-5 划界：`[tlm_unit]` 全绿、`--list-types` 与基线逐行一致、4 冻结头零 diff | 无单点代码 | `[tlm_unit]`（套件级）+ `[poc_ledger]`（`test_tlm_unit_poc_verification.cc:322`）+ `[tlm_unit][guard]`（A-12） | `./build/bin/cpptlm_tests "[tlm_unit]"` | 部分实现 | 纯**运行级**判据，无专属 tag；ADR 明写「计数以实跑为准」⇒ **与 ADR-X.20 V-9 同口径**（同为套件级载体）判「部分实现」
 
 <!-- /SECTION -->
 
@@ -143,7 +143,7 @@
 | **两选项成本** | ①**按规范改实现**（收集全部环后统一报出）：动 `src/core/module_factory.cc` 环检测循环 ⇒ 影响 `tlm-unit-assembly-cycle-detection` 的**全部** scenario 措辞（它只要求「输出环路径」）+ 需新增「多环」用例 + 图论遍历/去重成本；②**按实现收窄规范**（scenario 措辞改为「首个检测到的环即拒」）：**零实现改动**，但规范能力下降（两环只报一环） |
 | **受影响条款** | ⛔ 注意：`tlm-unit-assembly-cycle-detection` 只要求「输出环路径」；**仅** `PPR-18` scenario 要求「**分别**报出」⇒ 两者**不等价** ⇒ 收窄 `PPR-18` 不影响前者 |
 | **建议（⛔ 不代裁）** | 建议 ①（规范优先）：环是装配期错误，**首个环已足以定位**；多环报出需额外的图论遍历与去重，收益低于成本 ⇒ 若取 ①，判据「分别报出」须同时给出「多环时的报出格式」 |
-| **归属与时限** | 若取 ②（收窄规范），收窄 delta 由 **architect** 在 objective §5 row 3c 的回填窗口写（⛔ 不得悬空 ⇒ **归档前须有 owner + 时限**）；若取 ①，则本 change **不适用**（需另立 change 改实现） |
+| **归属与时限** | 若取 ②（收窄规范），收窄 delta 由 **architect** 在 objective §5 row 3c 的回填窗口写（⛔ 不得悬空 ⇒ **归档前须有 owner + 时限**）；若取 ①（改实现为「分别报出」），则本 change **不适用**（需另立 change 改实现）**且该 change 内必须重设或删除 `DC-B9`**（`test/test_tlm_unit_directional_cycle.cc` 中断言 `RsC`/`RsD` 不出现在 stderr 的两条 ⇒ 实现改为分别报出即必红；owner = 该 change 的 builder） |
 
 ## 7. 须裁定清单（7 条 · architect 决策，本表只给方向）
 
@@ -222,4 +222,4 @@ diff /tmp/opencode/v15_src.txt /tmp/opencode/v15_audit.txt && echo "✅ 双向�
 | `[directional-cycle]` | 41 assertions / 13 cases 绿（含 B-10 的 PPR-18 取证用例） |
 | `./test.sh --mode off` | rc=0（21 E2E passed / 0 failed） |
 | 判据集（doc17 §6，名抽取） | **45** |
-| 测试侧 P 标签集（名抽取，注释不计） | **44**（补 `P-5.2`/`P-5.9`/`P-6.2` 后 ⇒ 覆盖成立） |
+| 测试侧 P 标签集（名抽取，注释不计） | **基线 44 → 当前 47**（补 `P-5.2`/`P-5.9`/`P-6.2` 父编号后；多出的 `P-6.2a`/`P-6.2b` 属「已登记拆分项」） |

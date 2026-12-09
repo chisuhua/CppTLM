@@ -2,7 +2,7 @@
 
 ### Requirement: tlm-unit-packet-port
 
-外部 Packet 端口 SHALL 由 `TlmUnitPacketPort`（initiator / target 两个方向）承载，且 SHALL 是 `MasterPort` / `SlavePort` 的薄子类；SHALL NOT 继承 `ChStreamModuleBase`、SHALL NOT 走 `StreamAdapter`。边界 `send` / `recv` SHALL 校验 `TxnBlock` 与 `payload_type`，越界 SHALL 抛 `TlmUnitBoundaryError`；`payload_type` 校验 SHALL 判定 `TxnBlock.type_id` ∈ `payload_type_registry` 的已注册集合（⛔ 不引入「未注册哨兵值」，合法区间为 0..255 全域），未注册 SHALL 抛 `TlmUnitBoundaryError`；边界校验 SHALL 按 **空包 → 事务类型 → payload 存在性 → `TxnBlock` 身份（handle != 0）→ `payload_type` 已注册** 的固定顺序执行（**本 Requirement 是该枚举的唯一真源**；`nullptr` 检查为**第 1 序**，**方向**为第 2 序，**身份**为第 4 序）。`TlmUnit` 端点标签 SHALL 非空且 SHALL NOT 为纯数字（与 Step 7b 数字索引语法消歧）。
+外部 Packet 端口 SHALL 由 `TlmUnitPacketPort`（initiator / target 两个方向）承载，且 SHALL 是 `MasterPort` / `SlavePort` 的薄子类；SHALL NOT 继承 `ChStreamModuleBase`、SHALL NOT 走 `StreamAdapter`。边界 `send` / `recv` SHALL 校验 `TxnBlock` 与 `payload_type`，越界 SHALL 抛 `TlmUnitBoundaryError`；`payload_type` 校验 SHALL 判定 `TxnBlock.type_id` ∈ `payload_type_registry` 的已注册集合（⛔ 不引入「未注册哨兵值」，合法区间为 0..255 全域），未注册 SHALL 抛 `TlmUnitBoundaryError`；边界校验 SHALL 按 **空包 → 事务类型 → payload 存在性 → `TxnBlock` 身份（handle != 0）→ `payload_type` 已注册** 的固定顺序执行（**本 Requirement 是该枚举的唯一真源**；`nullptr` 检查为**第 1 序**、第 4 序即 **`TxnBlock` 身份**；⛔ **本序不含方向序** —— 端口层只判**事务类型**（`is_transaction_type`），方向判定在 codec 层 `require_direction`（drain 阶段）⇒ 序标注**不得**把「方向」写进端口层）。`TlmUnit` 端点标签 SHALL 非空且 SHALL NOT 为纯数字（与 Step 7b 数字索引语法消歧）。
 
 #### Scenario: PPR-02 —— 端口族与边界校验
 - **WHEN** 编译期检查 `TlmUnitPacketPort`

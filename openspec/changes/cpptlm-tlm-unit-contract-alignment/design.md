@@ -25,14 +25,14 @@
 
 | 处 | 现状 | 改成 |
 |---|---|---|
-| **packet-plane `tlm-unit-packet-port`**（**纳入 delta**） | 固定序写 **4 序**（事务类型 → payload 存在性 → `TxnBlock` 身份 → `payload_type`）**不含空包** ⇒ 与实现的 5 序不符 | 改为 **5 序**（**空包 → 事务类型 → payload 存在性 → `TxnBlock` 身份（handle != 0）→ `payload_type` 已注册**）⇒ 该 Requirement 成为**唯一枚举处**（`nullptr`=第 1 序、**方向**=第 2 序、**身份**=第 4 序） |
+| **packet-plane `tlm-unit-packet-port`**（**纳入 delta**） | 固定序写 **4 序**（事务类型 → payload 存在性 → `TxnBlock` 身份 → `payload_type`）**不含空包** ⇒ 与实现的 5 序不符 | 改为 **5 序**（**空包 → 事务类型 → payload 存在性 → `TxnBlock` 身份（handle != 0）→ `payload_type` 已注册**）⇒ 该 Requirement 成为**唯一枚举处**（`nullptr` = 第 1 序、第 4 序 = **身份**；⛔ **端口层序不含方向序** —— 方向判定在 codec 层 `require_direction`） |
 | port-consolidation POR-01 | 「端口层只做三项…不含方向/身份」 | **删本地枚举**、只留引用（指向 packet-plane 的唯一枚举处）；并**删「不含方向/身份」**（固定序含方向序与身份序） |
 | packet-plane ownership | 「入向原包由接收方拥有并在处理完成后释放」 | 加「**所有权仅在入队成功后转移**——校验阶段抛 ⇒ 未被接管 ⇒ 调用方仍持有」；并写明「**`recvReq` 与 `recvResp` 同规则**」 |
 | poc-verification judgement-set | 「恰好 45 条（`P-0.1`~`P-6.3`）」 | 「判据集 = doc17 §6 的 P 编号集合」+ **两条非恒真判据**（见 §3.3）+ **删区间记法** |
 
 ### 2.2 「`nullptr` 是否计为序 1」的统一 —— **单一枚举处**
 
-两份 spec 的步数措辞不一致（4 步 vs 5 步），根源是「`nullptr` 检查算不算一序」未定义。**裁定（实现侧既定事实）**：代码里 `nullptr` 是**第一个**检查 ⇒ 固定序 = **5 序**，`nullptr` 为**第 1 序**、**方向**为第 2 序、**身份**为第 4 序。
+两份 spec 的步数措辞不一致（4 步 vs 5 步），根源是「`nullptr` 检查算不算一序」未定义。**裁定（实现侧既定事实）**：代码里 `nullptr` 是**第一个**检查 ⇒ 固定序 = **5 序**，`nullptr` 为**第 1 序**、第 4 序为**身份**。⛔ **端口层序不含方向序** —— 端口层全程只判**事务类型**（`is_transaction_type`），方向违例在 codec 层 `require_direction`（drain 阶段抛）⇒ 序标注**不得**把「方向」写进端口层（critic 第 2 轮 BLOCKER：上轮写成「第 2 序即方向」仍是错的）。
 
 **落地方式（critic 第 1 轮 BLOCKER 3 的要求）**：**枚举只写一处** —— `tlm-unit-packet-port`（packet-plane）改为 5 序并声明自己是**唯一枚举真源**；`tlm-unit-port-consolidation` 侧**只留引用**、不再复述枚举 ⇒ 归档后两份 main spec 不会对同一代码路径给出不同的固定顺序 SHALL（AC-1 ①②）。
 
@@ -143,7 +143,7 @@ ADR-X.20（其 Verification 章全部判据行）/ ADR-X.15 / ADR-X.18 / 真源 
 
 | 风险 | 档次 | 对策 |
 |---|---|---|
-| 断言绑定 architect 未同步的 doc17 §6 ⇒ 恒红 | 高 | §3.3 的机制细化：断言真源 = 审计表清单；doc17 同步登记为 architect 侧项 |
+| 断言绑定 architect 未同步的 doc17 §6 ⇒ 恒红 | 高 | **锚 = doc17 §6**（architect 写集，**不属本 change 写集**）⇒ 非恒真；doc17 §6 增删 P 编号时须**同步补/删测试标签**，否则判据①恒红 ⇒ 已登记为 architect 侧同步项（§3.3） |
 | 改 spec 措辞时把「所有权」语义改弱 | 高 | AC-1 明写「所有权结论未被削弱」（未入队 ⇒ 调用方仍持有）；delta 的所有权句逐条对照 port-consolidation |
 | 区间记法残留（其他 spec 也用） | 中 | 本 change 只改本 capability 的 3 处；其余登记（不在 scope） |
 | 审计表「逐条」被质疑不可机检 | 中 | §5.1 的双向差集 + 命令输出内嵌 + 6 列结构 |

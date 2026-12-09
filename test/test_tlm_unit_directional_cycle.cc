@@ -296,8 +296,8 @@ TEST_CASE("DC-B9: 两个互不相交环（req 环 + resp 环）⇒ resp 环未�
     // **现状锁定（取证）**：环检测**先查 req 桶**，命中即 `fail_hard` + `return false`
     //   ⇒ resp 桶永不被检 ⇒ req 环被报出（含 RqA / RqB），而 **resp 环的实例名不出现**
     //   ⇒ `PPR-18`「两方向子图各含一环 ⇒ **分别报出**」的字面要求**当前未被满足**
-    //   ⚠️ 本用例记录**实况**（恒真 ⇒ 无判别力）；若将来实现改为分别报出 ⇒ 本用例转红
-    //      ⇒ 提醒更新 AC-3 的裁决结论（这正是该护栏的价值）
+    //   ⚠️ 本用例是**现状锁定 tripwire**（不是「无判别力」的恒真断言）：实现改为分别报出 ⇒
+    //      本用例**必红** ⇒ 提醒更新 AC-3 的裁决结论（这正是该护栏的价值）
     REQUIRE(r.stderr_text.find("RqA") != std::string::npos);
     REQUIRE(r.stderr_text.find("RqB") != std::string::npos);
     REQUIRE(r.stderr_text.find("RsC") == std::string::npos);

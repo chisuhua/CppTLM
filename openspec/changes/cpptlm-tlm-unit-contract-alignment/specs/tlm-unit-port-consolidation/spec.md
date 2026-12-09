@@ -7,7 +7,7 @@
 出向 `send()` 一经调用即**消费原包**（成功 / 校验失败 / 投递失败【含「未投递」】**全部路径**）⇒ 调用方 **永不**释放
 （⛔ 含 `catch` 中；⛔ 含「端口未绑定」——该副本亦由 `send` 内部释放）。
 ⛔ SHALL NOT 存在第二套**外部 Packet 平面**端口实现（含 `include/poc/`）。
-**入向端口的校验序** SHALL 以 `tlm-unit-packet-port` 的**固定顺序**为准（该 Requirement 是**唯一**枚举处）⇒ 本 Requirement **不复述**本地枚举；⛔ 「端口层只做三项 / 不含方向·身份」类表述**作废**（固定序**含方向序与身份序**）。
+**入向端口的校验序** SHALL 以 `tlm-unit-packet-port` 的**固定顺序**为准（该 Requirement 是**唯一**枚举处）⇒ 本 Requirement **不复述**本地枚举；⛔ 「端口层只做三项 / 不含方向·身份」类表述**作废**（固定序**含身份序**；⛔ **不含方向序** —— 方向违例在 codec 层 `require_direction` / drain 阶段判定）。
 
 #### Scenario: POR-01 —— 异常路径不二次释放（recv 校验抛 / drain 处理抛 两路径）
 
