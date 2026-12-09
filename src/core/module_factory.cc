@@ -801,6 +801,40 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
 
     // ========================
+    // ── D3 唯一性守卫（ADR-X.22 D3）：exposed external label 跨顶层唯一 + 不与自身端口同名 ──
+    //    ⚠️ 仅检查**本层** module_instances（嵌套层由内层 factory 各自检查）。
+    {
+        std::unordered_map<std::string, const SimModule*> seen_label;
+        for (auto& [name, mod] : module_instances) {
+            if (!mod) continue;
+            std::unordered_set<std::string> local;
+            auto check_label = [&](const std::string& lab) -> bool {
+                if (lab.empty()) return true;
+                if (!local.insert(lab).second) {
+                    fail_hard("exposed external label 在同一模块内重复: " + name + "." + lab);
+                    return false;
+                }
+                if (mod->getPortManager().getDownstreamPort(lab) ||
+                    mod->getPortManager().getUpstreamPort(lab)) {
+                    fail_hard("exposed label 与自身端口标签同名: " + name + "." + lab);
+                    return false;
+                }
+                auto it2 = seen_label.find(lab);
+                if (it2 != seen_label.end() && it2->second != mod) {
+                    fail_hard("exposed external label 跨顶层重复: " + lab + " (" +
+                              it2->second->getName() + " / " + name + ")");
+                    return false;
+                }
+                seen_label[lab] = mod;
+                return true;
+            };
+            for (const auto& c : mod->getOutputConfigs())
+                if (!check_label(c.external_label)) return false;
+            for (const auto& c : mod->getInputConfigs())
+                if (!check_label(c.external_label)) return false;
+        }
+    }
+
     // 5. 使用 ConnectionResolver 处理 connections
     // ========================
 

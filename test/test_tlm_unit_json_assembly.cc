@@ -54,11 +54,21 @@ public:
     std::string get_module_type() const override { return "PlainMod"; }
 };
 
+/// 带自身端口标签 + 可声明 outputs 的 SimModule（D3 唯一性守卫）
+class ExposedProbe : public SimModule {
+public:
+    explicit ExposedProbe(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
+        getPortManager().addDownstreamPort(this, {4}, {}, "dup");
+    }
+    std::string get_module_type() const override { return "ExposedProbe"; }
+};
+
 void ensure_registered() {
     static bool once = false;
     if (once) return;
     ModuleFactory::registerModule<HookProbe>("HookProbe");
     ModuleFactory::registerModule<PlainMod>("PlainMod");
+    ModuleFactory::registerModule<ExposedProbe>("ExposedProbe");
     once = true;
 }
 
@@ -143,6 +153,35 @@ TEST_CASE("AC-3: on_assembled 幂等（守卫内首次执行只 1 次）",
     p.on_assembled();
     REQUIRE(g_hook_calls == 2);   // 进入 2 次
     REQUIRE(g_body_calls == 1);   // 守卫内只执行 1 次
+}
+
+TEST_CASE("D3: exposed label 与自身端口同名 ⇒ 硬错误",
+          "[tlm_unit][json-assembly][layering]") {
+    auto r = run_factory(json{
+        {"modules", json::array({json{{"name", "m"}, {"type", "ExposedProbe"},
+                                      {"outputs", json::array({json{{"internal", "x"},
+                                                                   {"external", "dup"}}})}}})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("与自身端口标签同名") != std::string::npos);
+}
+
+TEST_CASE("D3: exposed label 跨顶层重复 ⇒ 硬错误",
+          "[tlm_unit][json-assembly][layering]") {
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "m1"}, {"type", "ExposedProbe"},
+                 {"outputs", json::array({json{{"internal", "a"}, {"external", "E"}}})}},
+            json{{"name", "m2"}, {"type", "ExposedProbe"},
+                 {"outputs", json::array({json{{"internal", "b"}, {"external", "E"}}})}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("跨顶层重复") != std::string::npos);
 }
 
 TEST_CASE("AC-4: 钩子失败 ⇒ instantiateAll false + stderr 含壳名（不崩）",
