@@ -1073,6 +1073,17 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         DPRINTF(CONN, "[CONN] Skipped duplicate connection %s -> %s\n",
                                 src_full.c_str(), dst_full.c_str());
                     } else {
+                        // ── B-9：两端 isBound() 守卫（ADR-X.15 决策 2b；⛔ 不得降级为 warning）──
+                        const bool src_bound = src_port->isBound();
+                        const bool dst_bound = dst_port->isBound();
+                        if (src_bound || dst_bound) {
+                            // ⛔ 两端侧别都进消息（AC-5：stderr 须同时含 `src` 与 `dst` 字面）
+                            fail_hard(std::string("端口已被绑定，拒绝静默覆盖既有 PortPair（src ") +
+                                      (src_bound ? "已绑定" : "未绑定") + " / dst " +
+                                      (dst_bound ? "已绑定" : "未绑定") + "）: " + src_full +
+                                      " -> " + dst_full);
+                            continue; // 不建 pair / 不 setDelay / 不 insert processed
+                        }
                         processed_connections.insert(conn_key);
                         port_pairs_.push_back(std::make_unique<PortPair>(src_port, dst_port));
                         src_port->setDelay(latency);

@@ -2,8 +2,12 @@
 // 端到端测试：加载 configs/ 下 7 个新增配置文件并验证可实例化
 // 覆盖新模块类型/新特性的真实文件测试（之前只用 inline JSON 测试）
 // 标签：[e2e][config][new-configs]
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <iterator>
+#include <unistd.h>
 #include "chstream_register.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
@@ -166,15 +170,36 @@ TEST_CASE("E2E: Load wildcard_patterns.json — tests wildcard pattern matching"
     REQUIRE(factory.getInstance("cpus_2") != nullptr);
     REQUIRE(factory.getInstance("cpus_3") != nullptr);
 
-    // Verify group: prefix in connections
+    // Verify group: prefix in connections（B-9：新形态 group 在 src）
     bool has_group_ref = false;
     for (const auto& c : config["connections"]) {
-        if (c["dst"].get<std::string>().find("group:") != std::string::npos) {
+        const std::string s = c.value("src", std::string{});
+        const std::string d = c.value("dst", std::string{});
+        if (s.find("group:") != std::string::npos || d.find("group:") != std::string::npos) {
             has_group_ref = true;
             break;
         }
     }
     REQUIRE(has_group_ref);
+
+    // B-9 AC-4：group:cpus(4) → shared_l1 裸 dst ⇒ 4 个独立 upstream 端口全被绑定
+    //（无 silent drop；无 Step 6 静默双绑）
+    auto* l1 = factory.getInstance("shared_l1");
+    REQUIRE(l1 != nullptr);
+    REQUIRE(l1->hasPortManager());
+    const auto& ups = l1->getPortManager().getUpstreamPorts();
+    INFO("shared_l1 upstream ports = " << ups.size());
+    REQUIRE(ups.size() == 4);
+    for (auto* p : ups) REQUIRE(p->isBound());
+
+    for (const char* cn : {"cpus_0", "cpus_1", "cpus_2", "cpus_3"}) {
+        auto* cpu = factory.getInstance(cn);
+        REQUIRE(cpu != nullptr);
+        const auto& dns = cpu->getPortManager().getDownstreamPorts();
+        INFO(cn << " downstream ports = " << dns.size());
+        REQUIRE(dns.size() == 1);
+        REQUIRE(dns[0]->isBound());
+    }
 }
 
 TEST_CASE("E2E: Load fan_in_cluster.json — tests fan-in topology (4→1→1)",
@@ -226,4 +251,129 @@ TEST_CASE("E2E: Bulk load all 7 new configs — instantiateAll returns true",
         INFO("Config: " << cfg_path);
         REQUIRE(factory.instantiateAll(config));
     }
+}
+
+// ────────────────────────────────────────────────────────────────────
+// B-9: Step 6 端口双绑守卫（ADR-X.15 决策 2b / ADR-X.23 F-19）
+//   ⚠️ 复用 test_tlm_unit_directional_cycle.cc 的 capture_stderr（dup/dup2）；
+//      跨文件匿名 namespace 不可共享 ⇒ 本文件复制一份（既有先例：多测试文件各有副本）。
+// ────────────────────────────────────────────────────────────────────
+namespace {
+std::string b9_capture_stderr(const std::function<void()>& fn) {
+    std::fflush(stderr);
+    const int saved = dup(fileno(stderr));
+    std::string base = std::filesystem::exists("/tmp/opencode") ? "/tmp/opencode" : "/tmp";
+    std::string tmpl = base + "/cpptlm_b9XXXXXX";
+    std::vector<char> buf(tmpl.begin(), tmpl.end());
+    buf.push_back('\0');
+    const int fd = mkstemp(buf.data());
+    dup2(fd, fileno(stderr));
+
+    fn();
+
+    std::fflush(stderr);
+    dup2(saved, fileno(stderr));
+    close(saved);
+    close(fd);
+
+    std::ifstream in(buf.data());
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::remove(buf.data());
+    return text;
+}
+
+struct B9Run {
+    bool ok = false;
+    std::string err;
+};
+
+B9Run b9_run(const json& cfg) {
+    REGISTER_CHSTREAM;
+    B9Run r;
+    EventQueue eq;
+    r.err = b9_capture_stderr([&] {
+        ModuleFactory factory(&eq);
+        r.ok = factory.instantiateAll(cfg);
+    });
+    return r;
+}
+} // namespace
+
+TEST_CASE("B-9 AC-1: 1 裸 src -> N dst ⇒ 双绑硬错误（src 端）",
+          "[e2e][config][new-configs][b9]") {
+    auto r = b9_run(json{
+        {"modules", json::array({
+            json{{"name", "shared_l1"}, {"type", "CacheTLM"}},
+            json{{"name", "mem0"}, {"type", "MemoryTLM"}},
+            json{{"name", "mem1"}, {"type", "MemoryTLM"}},
+        })},
+        {"groups", json{{"mems", json::array({"mem0", "mem1"})}}},
+        {"connections", json::array({
+            json{{"src", "shared_l1"}, {"dst", "group:mems"}, {"latency", 1}},
+        })},
+    });
+    INFO("stderr: " << r.err);
+    REQUIRE_FALSE(r.ok);
+    // AC-5 三要素：守卫子串 + `src` 字面 + `dst` 字面 + 两端端点全文
+    REQUIRE(r.err.find("端口已被绑定") != std::string::npos);
+    REQUIRE(r.err.find("src") != std::string::npos);
+    REQUIRE(r.err.find("dst") != std::string::npos);
+    REQUIRE(r.err.find("shared_l1") != std::string::npos);
+    // dst 端点全文：Step 6 内层循环的 dst_full 是**展开后**的名字（mem0 / mem1），不是 group:mems
+    REQUIRE(r.err.find("mem1") != std::string::npos);
+}
+
+TEST_CASE("B-9 AC-2 现状锁定: 带标签 dst 走 Step 7b ⇒ Step 6 守卫不触发（无自动 dst 负例）",
+          "[e2e][config][new-configs][b9]") {
+    // AC-2（防御性）：Step 6 的「带标签 dst 被多次命中」路径实测**不可达** ——
+    // 带标签端口的 PortManager 端口 count=0（不经 Step 6 的 getUpstreamPort(label)），
+    // 走 Step 7b（ch_req_in[idx]）/ exposed ⇒ 无独立自动 dst 负例。
+    // ⚠️ 本用例只断言「**不触发 Step 6 守卫**」；它**不**区分「走 Step 7b 实际接线」与
+    // 「两条连接被静默丢弃」（当前无判别手段）。
+    // 用途：若该路径将来改走 Step 6（dst 端二次绑定 ⇒ 守卫 ⇒ ok=false），本用例转红
+    // ⇒ 须补 dst 端负例（AC-2 回归为决定性）。
+    auto r = b9_run(json{
+        {"modules", json::array({
+            json{{"name", "a"}, {"type", "CacheTLM"}},
+            json{{"name", "x"}, {"type", "MemoryTLM"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "a.0"}, {"dst", "x.0"}},
+            json{{"src", "a.1"}, {"dst", "x.0"}},
+        })},
+    });
+    INFO("stderr: " << r.err);
+    REQUIRE(r.ok);
+}
+
+TEST_CASE("B-9 正控: 同模块不同端口 / 裸名 N→1 ⇒ 不误报",
+          "[e2e][config][new-configs][b9]") {
+    // 正控 C：同模块不同端口 a.0->x.0 / a.1->x.1
+    auto rc = b9_run(json{
+        {"modules", json::array({
+            json{{"name", "a"}, {"type", "CacheTLM"}},
+            json{{"name", "x"}, {"type", "MemoryTLM"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "a.0"}, {"dst", "x.0"}},
+            json{{"src", "a.1"}, {"dst", "x.1"}},
+        })},
+    });
+    INFO("stderr C: " << rc.err);
+    REQUIRE(rc.ok);
+
+    // 正控 D：裸名 N→1（group:cpus -> l1 裸 dst，每条连接新建 dst 端口）
+    auto rd = b9_run(json{
+        {"modules", json::array({
+            json{{"name", "c0"}, {"type", "CacheTLM"}},
+            json{{"name", "c1"}, {"type", "CacheTLM"}},
+            json{{"name", "l1"}, {"type", "MemoryTLM"}},
+        })},
+        {"groups", json{{"cpus", json::array({"c0", "c1"})}}},
+        {"connections", json::array({
+            json{{"src", "group:cpus"}, {"dst", "l1"}, {"latency", 1}},
+        })},
+    });
+    INFO("stderr D: " << rd.err);
+    REQUIRE(rd.ok);
 }

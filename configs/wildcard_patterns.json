@@ -1,6 +1,6 @@
 {
   "name": "Wildcard Patterns Configuration",
-  "description": "Tests wildcard pattern matching for src/dst connections (RegexMatcher engine) — bulk-connect 4 cpus_* to shared cache",
+  "description": "Tests wildcard pattern matching for src/dst connections (RegexMatcher engine) — bulk-connect group:cpus (4 cpus) to shared cache. ⚠️ 不得改写为 1 裸 src → N dst（如 shared_l1 → group:mems）——那是 Step 6 PortPair 静默双绑形态（B-9 后为硬错误）。",
   "modules": [
     { "name": "cpus_0", "type": "CPUTLM" },
     { "name": "cpus_1", "type": "CPUTLM" },
@@ -15,10 +15,6 @@
     "mems": ["mem0", "mem1"]
   },
   "connections": [
-    { "src": "cpus_0", "dst": "shared_l1", "latency": 1, "bandwidth": 50 },
-    { "src": "cpus_1", "dst": "shared_l1", "latency": 1, "bandwidth": 50 },
-    { "src": "cpus_2", "dst": "shared_l1", "latency": 1, "bandwidth": 50 },
-    { "src": "cpus_3", "dst": "shared_l1", "latency": 1, "bandwidth": 50 },
-    { "src": "shared_l1", "dst": "group:mems", "latency": 10, "bandwidth": 200 }
+    { "src": "group:cpus", "dst": "shared_l1", "latency": 1, "bandwidth": 50 }
   ]
 }
