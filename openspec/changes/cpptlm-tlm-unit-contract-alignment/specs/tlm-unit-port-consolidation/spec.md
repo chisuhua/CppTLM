@@ -1,0 +1,26 @@
+## MODIFIED Requirements
+
+### Requirement: tlm-unit-port-ownership-single-source
+
+跨 `TlmUnit` 外部 Packet 端口的所有权 SHALL 只有**一条**契约，由 `include/core/` 的端口实现承载：
+入向原包由接收方用统一 RAII 守卫释放（所有权在**入队成功时**转移——`recvReq` 抛异常 ⇒ 该次 `recvReq` 的入参**未被端口接管**）；
+出向 `send()` 一经调用即**消费原包**（成功 / 校验失败 / 投递失败【含「未投递」】**全部路径**）⇒ 调用方 **永不**释放
+（⛔ 含 `catch` 中；⛔ 含「端口未绑定」——该副本亦由 `send` 内部释放）。
+⛔ SHALL NOT 存在第二套**外部 Packet 平面**端口实现（含 `include/poc/`）。
+**入向端口的校验序** SHALL 以 `tlm-unit-packet-port` 的**固定顺序**为准（该 Requirement 是**唯一**枚举处）⇒ 本 Requirement **不复述**本地枚举；⛔ 「端口层只做三项 / 不含方向·身份」类表述**作废**（固定序**含方向序与身份序**）。
+
+#### Scenario: POR-01 —— 异常路径不二次释放（recv 校验抛 / drain 处理抛 两路径）
+
+- **WHEN** 入向包在**端口 `recvReq` 校验**阶段抛（校验序见 `tlm-unit-packet-port` 的固定顺序）**或**在单元 **`on_tick` drain 处理**阶段抛（方向/身份违例 `require_direction` / 业务对拍失败 / 通道违例）
+- **THEN** 该入向包 SHALL 只被释放一次：
+  - `recvReq` 抛 ⇒ 该包**未入队**、未被端口接管 ⇒ **直接调用 `recvReq` 的调用方仍拥有** ⇒ 由调用方释放
+    （若该包是经 `send` 投递的**副本**，则原件已被 `send` 消费、副本由 `send` 内部的 catch 释放 ⇒ 调用方同样**不得**释放）
+  - drain 处理抛 ⇒ 包**已入队**、所有权已转移接收方 ⇒ 由 `tlm_unit::PacketReleaseGuard` 释放
+- **AND** 进程退出时 `~PacketPool` SHALL NOT 报告 `double free`（池 freelist 无重复指针）
+
+#### Scenario: POR-02 —— 只有 core 的外部 Packet 端口实现
+
+- **WHEN** 扫描 `include/poc/` 与 `include/core/`
+- **THEN** `grep -rn "class PacketInPort\|class PacketOutPort" include/poc/` SHALL 为 0
+- **AND** PoC 单元的**外部 Packet 平面**端口 SHALL 是 `TlmUnitPacketPortInitiator/Target` 的实例
+- **AND** 壳↔叶 **ChStream 平面**端口 SHALL 用 `ChStream*Port` / `ShellInletPort` / `ShellOutletPort`（不在本禁令内——平面不同，见 `ADR-X.21` D3b）
