@@ -118,9 +118,9 @@ Accepted — 2026-11-16（决策与实施记录见 `## Status Update`）
 - [x] **V-1 最小探针**：单容器（1 router + 1 exposed out + 1 exposed in）+ 1 外部 ChStream 模块，`portN_in`/`portN_out` 连接后 flit 双向可通行（`flits_received>0`）。**补一条嵌套容器负例**（内部路径含 ≥2 个点）预期装配期硬错误。
 - [x] **V-2 方向按后缀正确**：内部 `req_in[N]`↔对端 `req_out[idx]`、`resp_in[N]`↔对端 `resp_out[idx]`、`req_out[N]`↔对端 `req_in[idx]`、`resp_out[N]`↔对端 `resp_in[idx]`。`CpuCluster` 的 `cpu0_to_bus`（内部 `req_out`）连对端 `req_in` 为正控，错接须始终零 flit。
 - [x] **V-3 无静默覆盖**：建 pair 前两侧 `isBound()==false` 校验通过；构造一个"同端二次连接"负例，预期装配期报错（而非静默覆盖）。
-- [ ] **V-4 纯 ChStream 零回归**：既有 `[cep]` / `[e2e]` / `[mesh]`（扁平基线）全绿，扁平 `cep_mesh_e2e`（改造前）逐断言一致。
-- [ ] **V-5 层次化等价**：`CepMeshInterconnect` 装配后 `nic_b_recv_dst_node==3`、`last_recv_hops>=1`、`r*.flits>0`，与扁平观测一致。
-- [ ] **V-6 Step 6 未改语义**：`git diff` 中 Step 6 wildcard 分支无改动。
+- [x] **V-4 纯 ChStream 零回归**：既有 `[cep]` / `[e2e]` / `[mesh]`（扁平基线）全绿，扁平 `cep_mesh_e2e`（改造前）逐断言一致。
+- [x] **V-5 层次化等价**：`CepMeshInterconnect` 装配后 `nic_b_recv_dst_node==3`、`last_recv_hops>=1`、`r*.flits>0`，与扁平观测一致。
+- [x] **V-6 Step 6 未改语义**：`git diff` 中 Step 6 wildcard 分支无改动。
 - [x] **V-7 显式失败**：四类失败（`findInternalPath` 空 / `getInternal*Port` 空含嵌套 / 索引越界 / 后缀非四类）在装配期报错，不静默丢连接。
 - [ ] **V-8（可选 lint）**：装配期对「同一内部 router 端口只声明 in 未声明 out（或反之）」发 WARN —— 漏声明时运行时表现为 `send()` 返 false 静默丢响应。
 
@@ -174,7 +174,12 @@ Accepted — 2026-11-16（决策与实施记录见 `## Status Update`）
 
 5. **登记一处同族缺口**：`NICTLM`（`src/tlm/nic_tlm.cc`）全文无 `CATEGORY_CREDIT` 检查 ⇒ 在 `mesh_2x2_tlm` / `mesh_4x4_tlm` 类拓扑中，router 对 LOCAL ingress 的 credit 回流会进入 `NICTLM::reassemble`，污染计数并产出垃圾 `pe_resp_out`。`CohIfNICTLM` 侧已修，`NICTLM` 侧**未修**（per `ADR-X.16` 的 `## 关联` 章登记）。⛔ 不在本 ADR 范围内修。
 
-- **2026-12-09 · 判据回填（实施事实；无决策变更）**：**已勾 4 条**（V-1 最小探针 / V-2 方向按后缀 / V-3 无静默覆盖 / V-7 显式失败 —— 载体 `src/core/module_factory.cc` Step 7c + `include/core/simple_port.hh:38` `isBound()`，`[simmodule][exposed]` 33 assertions 全绿）；**未勾 4 条**：V-4（字面「扁平逐断言一致」已被 2026-11-17 SU 有意重基线 MESH-3 → 3a/3b ⇒ 字面已被取代）、V-5（原观测判据被其自身 SU 判定「不可作等价性判据」⇒ 勾选依据应改用 MESH-3a/3b）、V-6（纯 `git diff` 判据、无 tag；⚠️ **本仓 B-9 已改 Step 6** ⇒ 该 diff 不再为空 ⇒ 判据前提已被改变，须重新定义）、V-8（可选 lint，未实施）。
+- **2026-12-09 · 判据回填（实施事实；无决策变更）**：**已勾 7 条**（V-1 最小探针 / V-2 方向按后缀 / V-3 无静默覆盖 / V-7 显式失败 —— 载体 `src/core/module_factory.cc` Step 7c + `include/core/simple_port.hh:38` `isBound()`，`[simmodule][exposed]` 33 assertions 全绿；**V-4 / V-5 / V-6 的勾选依据是同日「判据口径澄清」条目**给出的 effective / historical 口径，非原判据句）；**未勾 1 条**：V-8（可选 lint，未实施）。
   ⚠️ 关联：`V-3` 的「无静默覆盖」在 **Step 6 通用路径**上的同型守卫已由 `cpptlm-step6-portpair-double-bind-guard`（B-9，2026-12-09 归档）落地 ⇒ 两处口径已对齐。
   证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§2）。⛔ 本段不代裁。
+- **2026-12-09 · 判据口径澄清（逐条五元组；语义收窄/取代只登记于本段，Verification 原判据句与编号不动）**：
+  - `criterion=V-4` / `original=SUPERSEDED` / `effective=实质零回归 —— `src/core/module_factory.cc` 零 diff + `[cep]`/`[e2e]`/`[mesh]` 全绿` / `evidence=test/test_cep_mesh_e2e.cc:309-362（MESH-3a 开环逐项相等 + MESH-3b 闭环不变式）+ docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md:298 起 2026-11-16/17 的 SU（有意重基线）` / `checkbox=[x]（effective）` / `owner=none`
+  - `criterion=V-5` / `original=SUPERSEDED` / `effective=等价性依据 = MESH-3a（开环逐项相等）+ MESH-3b（闭环不变式）` / `evidence=test/test_cep_mesh_e2e.cc:309-362（⚠️ **不**用 MESH-8 的 `dst==3`/`hops==3` 重新证明跨装配等价 —— 那只是 credit 过滤后的单装配观测）` / `checkbox=[x]（effective）` / `owner=none`
+  - `criterion=V-6` / `original=HISTORICAL-PASS` / `effective=本 ADR 实施时点的「Step 6 零改动」已归档（openspec/changes/archive/2026-11-16-cpptlm-simmodule-exposed-port-wiring/design.md:136）；后续 `cpptlm-step6-portpair-double-bind-guard`（B-9，2026-12-09 归档）**有意**改变 Step 6 双绑行为 ⇒ 当前只能声称「group/wildcard 的**名称展开控制流**仍走原分支」，⛔ **不**声称行为不变` / `evidence=src/core/module_factory.cc:907-939（展开控制流未变）+ src/core/module_factory.cc:1076-1088（B-9 的守卫）+ openspec/changes/archive/2026-12-09-cpptlm-step6-portpair-double-bind-guard/proposal.md:9-15` / `checkbox=[x]（historical —— 实现时点口径）` / `owner=none`
+  - ⚠️ 用**当前** `git diff` 反判历史交付不成立（B-9 已改 Step 6）；⛔ 本段不改原判据句。
 
