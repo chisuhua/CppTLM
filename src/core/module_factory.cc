@@ -951,6 +951,36 @@ bool ModuleFactory::instantiateAll(const json& config) {
         int latency = conn.value("latency", 0);
         json exclude_list = conn.value("exclude", json::array());
 
+        // ── D3(b)：父 inline `connections` 引用父自身 ⇒ 硬错误（ADR-X.22 D3）──
+        //    ⚠️ 判定点 = **原始端点串**（展开**之前**）：Step 6 的端点展开恒走通配分支
+        //    （`Wildcard::match(pattern, str)` 首参是**模式** ⇒ `match("*", spec)` 恒真；
+        //    非 `regex:` 前缀 ⇒ 按字面匹配**实例名**）⇒ dotted 端点（`shell.pkt_out`）
+        //    **永不进入** `src_names` ⇒ 在展开**之后**判定**永不触发**
+        //    （实测：判据红且消息未出现 ⇒ 定位到此处）。
+        //    ⚠️ 仅**内层** factory 判定（`host_ != nullptr`）：内层处理的是**父的
+        //    inline `connections`**（父的子命名空间）；顶层 `connections` 引用顶层模块合法。
+        //    ⛔ 仅判**字面**端点（`group:` / `regex:` 前缀除外）+「本层无同名实例」
+        //    ⇒ 子模块与父同名时**不误伤**（零误伤面）。
+        if (host_ != nullptr) {
+            auto is_literal = [](const std::string& s) {
+                return !ModuleGroup::isGroupReference(s) && !RegexMatcher::isRegexPattern(s);
+            };
+            auto names_host = [&](const std::string& s) {
+                auto [m, p] = parsePortSpec(s);
+                return m == host_->getName() &&
+                       module_instances.find(m) == module_instances.end() &&
+                       object_instances.find(m) == object_instances.end();
+            };
+            if (is_literal(src_spec) && names_host(src_spec)) {
+                fail_hard("父 inline connections 不得引用父自身: " + src_spec);
+                continue;
+            }
+            if (is_literal(dst_spec) && names_host(dst_spec)) {
+                fail_hard("父 inline connections 不得引用父自身: " + dst_spec);
+                continue;
+            }
+        }
+
         std::vector<std::string> src_names, dst_names;
 
         // 处理通配符和组连接

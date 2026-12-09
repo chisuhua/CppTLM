@@ -267,3 +267,38 @@ TEST_CASE("D5: parent 链 + unitName + reset 不双复位 + 壳 tick 驱动 leaf
     shell->reset(ResetConfig(/*hier=*/true));
     REQUIRE(leaf->reset_count == 1);
 }
+
+// ── U1 / D3(b)：父 inline `connections` 引用父自身 ⇒ 硬错误 ──
+
+TEST_CASE("D3(b): 父 inline connections 引用父自身 ⇒ 硬错误",
+          "[tlm_unit][json-assembly][layering]") {
+    // 父的 inline `connections` 引用父自身的名字（此前查不到 ⇒ 静默丢弃）
+    auto r = run_factory(json{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "ShellUnitProbe"},
+            {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
+            {"connections", json::array({json{{"src", "shell.pkt_out"},
+                                             {"dst", "leaf.req_in"}}})},
+        }})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("父 inline connections 不得引用父自身") != std::string::npos);
+}
+
+TEST_CASE("D3(b): 子模块与父同名 ⇒ 不误伤（零误伤面）",
+          "[tlm_unit][json-assembly][layering]") {
+    // 父名 "shell"、子名也 "shell" ⇒ 端点 "shell.req_out" 指的是**子** ⇒ 不得判为引用父自身
+    auto r = run_factory(json{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "ShellUnitProbe"},
+            {"modules", json::array({json{{"name", "shell"}, {"type", "LeafUnitProbe"}}})},
+            {"connections", json::array({json{{"src", "shell.req_out"},
+                                             {"dst", "shell.req_in"}}})},
+        }})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.stderr_text.find("父 inline connections 不得引用父自身") == std::string::npos);
+}

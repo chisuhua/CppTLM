@@ -69,11 +69,11 @@
 
 **Files:** `src/core/module_factory.cc`（内层 factory 的父自身引用守卫 + Step 7c 消息带来源）、测试
 
-- [ ] Step 1 失败测试：父 inline `connections` 的端点模块名 == 宿主名 ⇒ 硬错误（变异：去校验 ⇒ 静默丢弃 ⇒ 必红）；同 link L3 + L2/外层双写 ⇒ 硬错误且**消息含绑定来源**（区分「壳自接」vs「外层双写」）。
-- [ ] Step 2 验证失败。
-- [ ] Step 3 实现 D3(b) 守卫（内层 factory，`host_ != nullptr` 时判定）+ D3(a) 消息增强（依赖 Task 9 的 binder tag ⇒ 若顺序受阻则拆两个 commit）。
-- [ ] Step 4 通过。
-- [ ] Step 5 延后 commit（U1）。
+- [x] Step 1 失败测试：父 inline `connections` 的端点模块名 == 宿主名 ⇒ 硬错误（变异：去校验 ⇒ 静默丢弃 ⇒ 必红）；同 link L3 + L2/外层双写 ⇒ 硬错误且**消息含绑定来源**（区分「壳自接」vs「外层双写」）。
+- [x] Step 2 验证失败。
+- [x] Step 3 实现 D3(b) 守卫（内层 factory，`host_ != nullptr` 时判定，**判定点 = 原始端点串**；见 design §2.3b.1 的端点展开语义陷阱）。⏳ D3(a) 的**消息增强**（带绑定来源）依赖 Task 9 的 binder tag ⇒ 拆到 Task 9 一并落地。
+- [ ] Step 4 通过（D3(b) 已绿；D3(a) 消息随 Task 9 验收）。
+- [ ] Step 5 延后 commit（U1 —— D3(b) 已单独提交；D3(a) 消息随 Task 9 的 U4c 提交）。
 
 ### Task 6: U3 `set_host` + parent 链（AC-9）
 

@@ -116,6 +116,25 @@
   ⇒ 零误伤面（子模块名与宿主名同名属非法 JSON，另由既有唯一性口径覆盖）。
 - 依赖 U3 的 `set_host`（无宿主指针则内层 factory 无从知道父是谁 ⇒ 本项必须排在 U3 之后）。
 
+#### 2.3b.1 判定点必须在**原始端点串**（展开之前）—— Step 6 端点展开的语义陷阱
+
+⚠️ **实测踩坑**：把判定放在 Step 6 的 `src_names` 展开**之后** ⇒ 判据**永不触发**
+（消息未出现、只看到上层 `nested assembly failed`）。根因 = Step 6 的端点展开语义：
+
+| 事实 | 证据 |
+|---|---|
+| `Wildcard::match(pattern, str)` 的**首参是模式** | `include/utils/wildcard.hh:10` |
+| 展开条件写作 `Wildcard::match("*", src_spec)` | `module_factory.cc` Step 6 ⇒ 恒为 **true**（`^.*$` 匹配任意串） |
+| ⇒ **恒走通配展开分支**，`else { src_names.push_back(src_spec); }` 是**死代码** | 同上 |
+| 展开分支按**字面**匹配**实例名**（非 `regex:` 前缀 ⇒ `Wildcard::match(spec, name)`） | ⇒ dotted 端点（`shell.pkt_out`）**永不进入** `src_names` |
+
+⇒ Step 6 实际只解析：① 裸实例名（`"xbar"` 字面匹配自身）、② `group:` 引用、
+③ `regex:`/通配模式、④ **L1 直通**（dotted spec 指向壳自身的 Packet 端口）。
+⇒ **D3(b) 的判定必须落在原始端点串 `conn["src"]` / `conn["dst"]` 上**（展开前）。
+
+⚠️ 附带观察（**本 change 不改**）：上述「`else` 分支死代码」是既有实现的语义地雷，
+但修正它会**全局改变连接解析语义** ⇒ 超出本 change 范围 ⇒ 仅登记（供后续独立立项评估）。
+
 ### 2.4 AC-14 生产壳（全要素）
 
 ≥1 个**生产** `TlmUnit` 派生类（packet 端口 + inline modules + 单层 re-exposed + `on_assembled()`）+ 示例 JSON + packet 往返 1 笔（`TxnBlock` 8 字段相等）+ **注册 `payload_type`**（M5 已落地，否则边界校验拒收）+ `--list-types` 含该类型。
