@@ -41,6 +41,7 @@ SimObject (基类 — 所有仿真模块)
 | `tlm_unit_packet_port.hh` | — | `TlmUnitPacketPortInitiator/Target`（外部 Packet 平面薄端口；`ADR-X.21` D2 / `ADR-X.22` D1）|
 | `tlm_unit_packet_guard.hh` | — | `tlm_unit::PacketReleaseGuard`（入向 Packet 的 RAII 释放守卫；**所有权单一真源**；`ADR-X.21` D5） |
 | `tlm_unit_shell_port.hh` | — | `tlm_unit::ShellInletPort<BundleT>`（壳↔叶 ChStream 入向端口：交付适配器后释放原包；`ADR-X.22` D6） |
+| `tlm_unit_packet_shell.hh` | — | `TlmUnitPacketShell`（**生产** TlmUnit 壳：外部 Packet 平面 + 壳内 ChStream 平面 + `on_assembled()` 内接；`ADR-X.22` D6 / AC-14 可用物）|
 | `payload_type_registry.hh` | — | payload `type_id` 注册表（单一定义单元） |
 
 ## core ↔ poc 边界（2026-12-06 M1~M3 确立）
@@ -53,6 +54,7 @@ SimObject (基类 — 所有仿真模块)
 | 外部 Packet 平面端口 | `tlm_unit_packet_port.hh`（`TlmUnitPacketPortInitiator/Target`） | ⛔ **不得**再定义第二套（`PacketInPort`/`PacketOutPort` 已删除） |
 | 入向 Packet 释放守卫 | `tlm_unit_packet_guard.hh`（`tlm_unit::PacketReleaseGuard`） | ⛔ **不得**再定义同义类 |
 | 壳↔叶 ChStream 入向端口 | `tlm_unit_shell_port.hh`（`tlm_unit::ShellInletPort<BundleT>`） | `poc::ShellInPort<B>` = **别名**（保 `ADR-X.22:72` 引用解析） |
+| 生产壳样板 | `tlm_unit_packet_shell.hh`（`TlmUnitPacketShell`） | ⛔ 不得以测试 fixture 冒充生产壳（AC-14）；后续壳照此实现 |
 | 壳→叶 ChStream 出向端口 | —（生产 `cpptlm::ChStreamInitiatorPort` 即可） | `poc::ShellOutletPort`（覆写 `recvResp` 释放+计数 / `getCurrentCycle` null 守卫） |
 
 ⚠️ **平面不可混**：外部 Packet 平面（`TlmUnitPacketPort*`）与壳↔叶 ChStream 平面（`ChStream*Port`）是**两个平面**

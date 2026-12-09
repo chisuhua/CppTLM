@@ -82,7 +82,7 @@ include/                 # 所有 .hh 头文件（src/ 仅放 .cc, 无混用）
   modules_cluster.hh     # REGISTER_MODULE 参数化入口 (9 个 SimModule 派生类集中注册)
 
 src/                    # .cc 实现 + main.cpp
-  core/                  # module_factory / connection_resolver / param_parser / plugin_loader / topology_*
+  core/                  # module_factory / connection_resolver / param_parser / plugin_loader / topology_* / tlm_unit_packet_shell
   tlm/                   # router_tlm / nic_tlm / link_tlm / cache_tlm / crossbar_tlm / coherent_xbar_tlm
   tlm/cluster/           # SimModule 派生类 .cc 实现 (P2-P5 9 类 + gpu_internal_fabric / soc_internal_noc)
   tlm/pcie/              # ★ 7 阶段 PCIe EP 实现 (.cc) —— 18 个 .cc (含 Phase 8 M1 接线)

@@ -226,6 +226,17 @@ public:
     /// ⚠️ 不影响任何装配行为（⛔ 不得据此做分支）。
     void set_config_source(const std::string& path) { config_source_ = path; }
 
+    /// 采纳**壳钩子自建**的 pair（ADR-X.22 V22-19「钩子所建 pair 已入图」）
+    ///
+    /// 动机：壳在 `on_assembled()` 里自建的 `PortPair` 若**不**进入本 factory 的
+    /// `port_pairs_` ⇒ 装配期环检测图**看不见**它 ⇒ 壳内接线形成的环漏检。
+    /// ⇒ 壳把自建 pair 交给宿主 factory ⇒ 图与所有权同时归位。
+    ///
+    /// ⚠️ 所有权随之转移给本 factory（`port_pairs_`）⇒ 壳**不得**再持有同一 pair。
+    /// ⚠️ 生命周期：factory 是壳的成员 ⇒ pair 随壳销毁；端口由壳持有 ⇒
+    ///    `PortPair` 不析构端口（仅 2 指针）⇒ 无双删。
+    void adoptExternalPair(std::unique_ptr<PortPair> p);
+
     SimObject* getInstance(const std::string& name) const {
         auto it = instances.find(name);
         return it != instances.end() ? it->second.get() : nullptr;

@@ -2242,6 +2242,19 @@ bool ModuleFactory::instantiateAll(const json& config) {
             SimplePort::s_bind_guard = true;
             unit->on_assembled();
             SimplePort::s_bind_guard = false;
+
+            // ── 采纳钩子自建的 pair（ADR-X.22 V22-19「钩子所建 pair 已入图」）──
+            //    壳的 `on_assembled()` 自建的 `PortPair` 若不进本 factory 的
+            //    `port_pairs_` ⇒ 本 factory 的环检测图看不见 ⇒ 壳内接线成环漏检。
+            //    ⚠️ 由**调用钩子的 factory** 收集（而非壳自己找 factory）⇒
+            //    顶层壳的 pair 也能进入**顶层** factory 的图（其 Step 9 在钩子之后）。
+            {
+                std::vector<std::unique_ptr<PortPair>> hook_pairs;
+                unit->collectExternalPairs(hook_pairs);
+                for (auto& p : hook_pairs) {
+                    adoptExternalPair(std::move(p));
+                }
+            }
         } catch (const std::exception& e) {
             SimplePort::s_bind_guard = false;   // 异常路径也须复位（⛔ 不得泄漏到后续装配）
             // B-4 部分修复：失败时撤销本层 registerInstance（全量悬垂修复不在此）
@@ -2355,6 +2368,15 @@ std::vector<std::string> ModuleFactory::unconsumed_bridges() const {
     }
     std::sort(dead.begin(), dead.end());
     return dead;
+}
+
+/// 采纳壳钩子自建的 pair（ADR-X.22 V22-19「钩子所建 pair 已入图」）
+/// ⇒ 进入 `port_pairs_` ⇒ 装配期环检测图可见（所有权随之转移给本 factory）
+void ModuleFactory::adoptExternalPair(std::unique_ptr<PortPair> p) {
+    if (!p) {
+        return;
+    }
+    port_pairs_.push_back(std::move(p));
 }
 
 void ModuleFactory::startAllTicks() {

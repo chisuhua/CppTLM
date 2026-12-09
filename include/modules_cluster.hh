@@ -16,6 +16,7 @@
 #define MODULES_CLUSTER_HH
 
 #include "core/module_factory.hh"
+#include "core/tlm_unit_packet_shell.hh" // 2026-12-10: 生产 TlmUnit 壳（ADR-X.22 D6 / AC-14 可用物）
 #include "tlm/cep/cep_mesh_interconnect.hh" // 2026-11-16: CEP 互联拓扑容器(蓝图由 params.template 承载)
 #include "tlm/cluster/apu_soc.hh"
 #include "tlm/cluster/cache_cluster.hh"
@@ -107,5 +108,10 @@ const bool _reg_pciecontrollerip_short =
 // 必须能通过 ModuleFactory 按 "GpuInternalFabric" 短名查表。
 const bool _reg_gpuinternalfabric_short =
     (ModuleFactory::registerModule<tlm::cluster::GpuInternalFabric>("GpuInternalFabric"), true);
+
+// 2026-12-10: 生产 TlmUnit 壳（change `cpptlm-tlm-unit-json-assembly` · AC-14 可用物）
+// ⛔ 类型名不含 `poc` 子串（ADR-X.22 V22-17 的命名约束）。
+const bool _reg_tlmunitpacketshell =
+    (ModuleFactory::registerModule<TlmUnitPacketShell>("TlmUnitPacketShell"), true);
 
 #endif // MODULES_CLUSTER_HH

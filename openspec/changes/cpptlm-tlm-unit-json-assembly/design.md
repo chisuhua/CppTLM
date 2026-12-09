@@ -156,6 +156,19 @@
 
 ⚠️ **doc 同步义务**（Task 11 收口时必做）：`include/core/AGENTS.md` 文件表 + `docs/REPO-MAP.md` 逐文件清单 +（若新增 `src/` 文件）`src/core/AGENTS.md`。
 
+#### 2.5.1 实际落地（与实现一致）
+
+| 要素 | 实际落点 |
+|---|---|
+| 类 | `include/core/tlm_unit_packet_shell.hh` + `src/core/tlm_unit_packet_shell.cc`（`core/tlm_unit_packet_shell.cc` 进 `src/CMakeLists.txt` 的显式源清单） |
+| 注册 | `include/modules_cluster.hh` ⇒ `const bool _reg_tlmunitpacketshell = (ModuleFactory::registerModule<TlmUnitPacketShell>("TlmUnitPacketShell"), true);` |
+| 参数准入 | `include/core/param_admission.hh` 白名单 += `"TlmUnitPacketShell"`（⇒ AC-1 的「端口存在性不依赖 `params`」在**生产类型**上也成立） |
+| 示例拓扑 | `configs/tlm_unit_packet_shell.json`（壳 + `MemoryTLM` leaf + 单层 re-exposed `mem.req_out → req_out`） |
+| 方向约定 | 外部请求入口 = `TlmUnitPacketPortTarget`（`recvReq` 入队）；外部响应出口 = `TlmUnitPacketPortInitiator`（`direction=Response` ⇒ 落环检测 resp 子图）；壳内请求出口 = `ChStreamInitiatorPort`；壳内响应入口 = `ShellInletPort<CacheRespBundle>` |
+| 身份流转 | 外部请求 ⇒ `decode_external_request` ⇒ `ShellOutstanding::begin`（请求腿 arm）⇒ `encode_shell_request` ⇒ 壳内 Bundle；leaf 响应 ⇒ `ShellOutstanding::complete_from_leaf`（**强制覆写身份** ⇒ 叶子漏写无害）⇒ `encode_external_response` ⇒ 外部 Packet |
+| 环检测入图 | 钩子自建的 2 条 pair 经 `collectExternalPairs()` 移交 ⇒ 由**调用钩子的 factory** 采纳进 `port_pairs_` ⇒ Step 9 的环检测图可见（AC-12） |
+| 判据 | `[tlm_unit][json-assembly][ac14]`：示例拓扑可装配 + 类型已注册 + 类型名无 `poc` 子串；Packet 往返 1 笔且 `TxnBlock` **8 字段**逐一相等 |
+
 #### 2.5.1 生产壳的接线三步（Packet 平面 ↔ 壳内 ChStream 平面）
 
 壳同时持有**两个平面**的端口（⛔ 平面不可混 —— `ADR-X.21 D3b`）：
@@ -263,3 +276,24 @@ objective §5 row 7（Step 7b ChStream 二次绑定，`ADR-X.22:296` 同型缺�
 - **跨层环**（`top → mid.exposed → leaf → top`）per-layer 结构性漏检，属范围外（ADR-X.22 D7）；过渡纪律：嵌套壳 + 跨层回边 ❌ 禁用（文档级禁令可 grep）。
 - **B-4 全量悬垂修复**不在本 change（只做「失败撤销本层 registerInstance」）。
 - **B-5/B-8** 不在本 change。
+
+## 8. C2 的 AC-14 盲区③ 退役说明（台账 obj-tlm-unit-assembly §11 item 5 的载体）
+
+⛔ **不改已归档的 C2 文本**（归档语义不可改）⇒ 本节是**修正说明**的载体。
+
+**盲区③ 原文**（`cpptlm-tlm-unit-directional-cycle-detection` 的 AC-14 登记③）：
+「**同一端口被两个 pair 绑定**时（Step 6 通用路径无 `isBound()` 守卫）⇒ 该端口的**单个**方向属性
+被多条边共享、无法表达「不同 pair 承载不同方向」；且被覆盖的第一条 pair 是**单向半孤儿**
+（`src` 侧被改路、`dst1.send()` 仍落 src）⇒ 其方向语义**不可信**、处置**未定义**。」
+
+**本 change 落地 ⇒ 盲区③ 退役**（台账的退役条件「B-9 或 D3b 落地」已满足，且二者均已落地）：
+
+| 盲区③ 的子面 | 现状（本 change 后） | 证据 |
+|---|---|---|
+| 「同一端口被两个 pair 绑定」可静默发生 | ⛔ **不再可能**：Step 6 的 B-9 `isBound()` 守卫 + Step 7c 的 exposed/Packet 守卫 + **壳钩子期的作用域化 bind guard**（§2.1.2）三处覆盖 ⇒ 撞已绑定端口 ⇒ 硬错误 | 判据 `[tlm_unit][json-assembly][bind-source]`（反向冲突正例 + 零误伤负例） |
+| 「端口的单个方向属性被多条边共享」 | ⛔ 不再出现：绑定唯一 ⇒ 方向属性有唯一归属（`BindSource` 与 `direction()` 一一对应） | §2.1.1 的打标表 + `describe_bind()` 诊断 |
+| 「被覆盖的第一条 pair 是单向半孤儿 ⇒ 方向语义不可信」 | ⛔ 半孤儿不再产生（覆盖即硬错误 ⇒ 不存在「被覆盖」这一步） | 同上 |
+| 「处置未定义」 | ✅ **已定义**：硬错误 + stderr 指明既有绑定的**来源**与对端（`source=…` / `peer=…`） | §2.1.1 的消息增强（3 处 `isBound` 守卫） |
+
+⚠️ **仍属范围外**（⛔ 不因本节退役而声称闭合）：盲区①（同层**代码级**转发成环不在图内）与
+盲区②（`getOwner()==nullptr` 的 pair 被静默丢弃）⇒ 二者仍按 C2 的登记处理。

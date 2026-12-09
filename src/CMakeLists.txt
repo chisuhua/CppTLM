@@ -18,6 +18,7 @@ set(CORE_SOURCES
     core/payload_type_registry.cc
     core/topology_node.cc
     core/topology_parser.cc
+    core/tlm_unit_packet_shell.cc
     # utils
     utils/dynamic_loader.cc
     # tlm (Phase 7: RouterTLM + NICTLM + LinkTLM + Phase 2 SimModule 容器 + Phase 3 ChStream helpers)

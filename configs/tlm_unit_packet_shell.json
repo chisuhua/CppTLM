@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "description": "TlmUnitPacketShell 示例拓扑：生产壳 + ChStream leaf（单层 re-exposed）",
+  "modules": [
+    {
+      "name": "shell",
+      "type": "TlmUnitPacketShell",
+      "modules": [
+        {
+          "name": "mem",
+          "type": "MemoryTLM",
+          "params": { "capacity_gb": 1 }
+        }
+      ],
+      "outputs": [
+        { "internal": "mem.req_out", "external": "req_out" }
+      ]
+    }
+  ],
+  "connections": []
+}

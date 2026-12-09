@@ -10,6 +10,17 @@
 //   - 外部只暴露 Packet 端口；Bundle 不出 TlmUnit
 //   - 边界解码在单元入口处直接调用（不依赖 EventQueue::run() 包裹，见 design.md §5）
 //
+// ── B-6 禁令（可 grep；ADR-X.22 V22-22 / change cpptlm-tlm-unit-json-assembly）──
+//
+// ⛔ **TlmUnit 派生类不得在自身装配路径中二次调用 `instantiateAll`**（自建装配）。
+//    基类 `SimModule::simulate_instantiate` 已负责装配 inline `modules`（子命名空间）；
+//    派生类若**同时**使用基类 inline `modules` 又自建装配并二次 `instantiateAll`
+//    ⇒ 同一批实例被装配两次 ⇒ 端口 / pair 重复绑定 ⇒ 半装配。
+//    ✅ **合法**：只用基类 inline `modules`（本契约路径）；或只用自建装配
+//    （⛔ 此时**不得**在 JSON 条目里声明 inline `modules`）。
+//    ⛔ 禁的是「**两者同时用**」，⛔ **不得一刀切**拒绝 inline `modules`
+//    （合法用法普遍存在 —— 既有 7 处 module entry 用内嵌 `connections` / `modules`）。
+//
 // 作者: CppTLM Team
 // 日期: 2026-12-02
 #ifndef CORE_TLM_UNIT_HH
@@ -50,6 +61,16 @@ public:
     /// 基类默认无操作；子类负责本层接线（幂等由子类保证）。
     /// ⛔ 不复用 init() / incorporate_parent 承担本职责。
     virtual void on_assembled() {}
+
+    /// 交出钩子自建的 pair（ADR-X.22 V22-19「钩子所建 pair 已入图」）
+    ///
+    /// 动机：壳在 `on_assembled()` 里建的 `PortPair` 若不进 factory 的 `port_pairs_`
+    /// ⇒ 装配期环检测图看不见 ⇒ 壳内接线形成的环漏检。
+    /// ⇒ 由**调用钩子的 factory** 在钩子之后统一收集并采纳 ⇒ 图与所有权同时归位。
+    ///
+    /// ⚠️ 所有权随移交转移（`out` 拿到后，壳**不得**再持有）。
+    /// ⚠️ 基类默认无（不建 pair）；派生类覆写以移交。
+    virtual void collectExternalPairs(std::vector<std::unique_ptr<PortPair>>& /*out*/) {}
 
     /// PoC 外部边界探针（测试替身覆写；生产装配走 JSON `instantiateAll`，本 change 未接线）
     virtual int sendRequest(Packet* pkt) { (void)pkt; return 0; }

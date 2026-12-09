@@ -106,6 +106,11 @@ inline std::set<std::string, std::less<>>& param_admission_table() {
         //     · 无 `params` 也加载一次 ⇒ `ssp_id` 必填**真值**唯一（`:455-462`）
         //   ⇒ 消除「参数被静默忽略而配置仍为绿」的假绿面。
         "SspDrivenProtocolEngine",
+        // ── change `cpptlm-tlm-unit-json-assembly`（ADR-X.22 D1 / AC-1 · AC-14）────
+        //   `TlmUnitPacketShell`：**零参数**类型（构造期注册端口 ⇒ 端口存在性不依赖
+        //   `params`）⇒ 准入后「无 `params` 也加载一次」路径成立（未知键仍报错）。
+        //   ⚠️ 准入的意义 = 「JSON 写不写 `params` 都不影响端口注册」（AC-1 的前提）。
+        "TlmUnitPacketShell",
     };
     return table;
 }

@@ -10,10 +10,15 @@
 #include "core/chstream_module.hh"
 #include "core/tlm_unit.hh"
 #include "core/tlm_unit_packet_port.hh"
+#include "core/tlm_unit_packet_shell.hh"
+#include "core/packet_pool.hh"
+#include "ext/txn_block_ext.hh"
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <cstdio>
+#include <type_traits>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -95,18 +100,21 @@ public:
 
 // ── D3(a) 判据夹具：带 Packet 端口的叶 / 壳 / 顶层对端 ──
 
-/// 叶单元：一个出向 Packet 端口（构造期 mirrorExisting 注册 —— 类型级声明）
+/// 叶单元：出向 + 入向 Packet 端口（构造期 mirrorExisting 注册 —— 类型级声明）
 class PktLeafUnit : public TlmUnit {
 public:
     explicit PktLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
         pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
             n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
         getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
     }
     std::string get_module_type() const override { return "PktLeafUnit"; }
 
 private:
     std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
 };
 
 /// 顶层对端：一个入向 Packet 端口
@@ -131,6 +139,8 @@ public:
     }
 
     void on_assembled() override {
+        if (wired_) return;   // 幂等守卫（AC-3：调 2 次不得重复建 pair）
+        wired_ = true;
         for (const auto& [name, obj] : internal_factory->getAllInstances()) {
             auto* leaf = dynamic_cast<PktLeafUnit*>(obj.get());
             if (!leaf) continue;
@@ -143,11 +153,90 @@ public:
         }
     }
 
+    /// 移交钩子自建的 pair（ADR-X.22 V22-19「钩子所建 pair 已入图」）
+    void collectExternalPairs(std::vector<std::unique_ptr<PortPair>>& out) override {
+        for (auto& p : pairs_) {
+            out.push_back(std::move(p));
+        }
+        pairs_.clear();
+    }
+
     std::string get_module_type() const override { return "PktShellUnit"; }
 
 private:
     std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
     std::vector<std::unique_ptr<PortPair>> pairs_;
+    bool wired_ = false;
+};
+
+/// 壳单元：钩子建**成环**的两条接线（AC-12「钩子所建 pair 已入图」判据夹具）
+class CycleShellUnit : public TlmUnit {
+public:
+    explicit CycleShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+            n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+        getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+    }
+
+    void on_assembled() override {
+        if (wired_) return;
+        wired_ = true;
+        for (const auto& [name, obj] : internal_factory->getAllInstances()) {
+            auto* leaf = dynamic_cast<PktLeafUnit*>(obj.get());
+            if (!leaf) continue;
+            auto* leaf_out = leaf->getPortManager().getDownstreamPort("pkt_out");
+            auto* leaf_in = leaf->getPortManager().getUpstreamPort("pkt_in");
+            auto* shell_out = getPortManager().getDownstreamPort("pkt_out");
+            auto* shell_in = getPortManager().getUpstreamPort("pkt_in");
+            if (!leaf_out || !leaf_in || !shell_out || !shell_in) continue;
+            pairs_.push_back(std::make_unique<PortPair>(leaf_out, shell_in, BindSource::kShellHook));
+            pairs_.push_back(std::make_unique<PortPair>(shell_out, leaf_in, BindSource::kShellHook));
+        }
+    }
+
+    void collectExternalPairs(std::vector<std::unique_ptr<PortPair>>& out) override {
+        for (auto& p : pairs_) {
+            out.push_back(std::move(p));
+        }
+        pairs_.clear();
+    }
+
+    std::string get_module_type() const override { return "CycleShellUnit"; }
+
+private:
+    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
+    std::vector<std::unique_ptr<PortPair>> pairs_;
+    bool wired_ = false;
+};
+
+/// 带参数声明的叶单元（AC-1：params 准入判据夹具）
+class ParamLeafUnit : public TlmUnit {
+public:
+    explicit ParamLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+            n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+        getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+    }
+    // SimModule 家族的参数自读形态（per sim_object.hh 的 set_config_with 三段式）
+    void set_config(const json& params) override {
+        SimModule::set_config_with(params, [this, &params]() { load_param("count", count_, 2); });
+    }
+    std::string get_module_type() const override { return "ParamLeafUnit"; }
+    int count() const { return count_; }
+
+private:
+    int count_ = 0;
+    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+};
+
+/// 只做暴露、不做内接的壳单元（AC-6 判定顺序夹具 —— 避免钩子占用被测端口）
+class ExposeShellUnit : public TlmUnit {
+public:
+    explicit ExposeShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+    std::string get_module_type() const override { return "ExposeShellUnit"; }
 };
 
 void ensure_registered() {
@@ -162,6 +251,9 @@ void ensure_registered() {
     ModuleFactory::registerModule<PktLeafUnit>("PktLeafUnit");
     ModuleFactory::registerModule<PktShellUnit>("PktShellUnit");
     ModuleFactory::registerModule<PktPeerUnit>("PktPeerUnit");
+    ModuleFactory::registerModule<CycleShellUnit>("CycleShellUnit");
+    ModuleFactory::registerModule<ParamLeafUnit>("ParamLeafUnit");
+    ModuleFactory::registerModule<ExposeShellUnit>("ExposeShellUnit");
     once = true;
 }
 
@@ -479,4 +571,210 @@ TEST_CASE("D3(a): 无外层接线时壳钩子内接成功（守卫零误伤）",
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.ok);
     REQUIRE(r.stderr_text.find("source=") == std::string::npos);
+}
+
+// ── Task 10：B-6 禁令（可 grep）+ V22-20 冻结面 + AC-12 钩子 pair 入图 ──
+
+// V22-20：`simulate_instantiate` 签名不变（锁源 = include/core/sim_module.hh）
+// ⚠️ 变异：把返回类型改成 `bool` ⇒ 本 static_assert 编译必红（且 ≥9 个 override 同时失配）
+static_assert(std::is_same_v<decltype(&SimModule::simulate_instantiate),
+                             void (SimModule::*)(const json&)>,
+              "ADR-X.22 V22-20：simulate_instantiate 签名不得变（返回类型仍为 void）");
+
+TEST_CASE("B-6: 『自建装配 + 基类 inline modules』禁令可 grep",
+          "[tlm_unit][json-assembly][b6]") {
+    std::ifstream f(std::string(CPPTLM_SOURCE_DIR) + "/include/core/tlm_unit.hh");
+    REQUIRE(f.good());
+    std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    REQUIRE(text.find("B-6 禁令") != std::string::npos);
+    REQUIRE(text.find("instantiateAll") != std::string::npos);
+    // ⛔ 禁的是「两者同时用」⇒ 文档须写明**不得一刀切**拒绝 inline modules
+    REQUIRE(text.find("一刀切") != std::string::npos);
+}
+
+TEST_CASE("AC-12: 钩子所建 pair 已入图 ⇒ 壳内成环被检出",
+          "[tlm_unit][json-assembly][ac12]") {
+    // 壳钩子建 leaf→shell 与 shell→leaf 两条接线（成环）⇒ 若 pair 已入图 ⇒ 检出
+    // 变异：壳不移交 pair（不调 collectExternalPairs）⇒ 图里没有该环 ⇒ 必红
+    auto r = run_factory(json{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "CycleShellUnit"},
+            {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})},
+        }})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("装配期检测到环") != std::string::npos);
+}
+
+// ── Task 1（D1 端口声明 · AC-1 / AC-2）──
+
+TEST_CASE("AC-1: 有 params / 无 params 的端口注册结果相同",
+          "[tlm_unit][json-assembly][port-decl]") {
+    // 夹具类型临时准入（`register_param_admitted` 自述「仅测试夹具…使用」）
+    cpptlm::register_param_admitted("ParamLeafUnit");
+
+    // 探针：装配结果 + 端口集合（标签集合用「下游端口数 + 关键端口是否存在」表达）
+    auto probe = [](const json& cfg) {
+        EventQueue eq;
+        ModuleFactory factory(&eq);
+        const bool ok = factory.instantiateAll(cfg);
+        std::string out = ok ? "ok" : "fail";
+        auto* inst = factory.getInstance("leaf");
+        if (inst) {
+            auto& pm = inst->getPortManager();
+            out += "/" + std::to_string(pm.getDownstreamPorts().size());
+            out += (pm.getDownstreamPort("pkt_out") ? "/pkt_out" : "/no-pkt_out");
+        }
+        return out;
+    };
+
+    json cfg_with = {
+        {"modules", json::array({json{{"name", "leaf"}, {"type", "ParamLeafUnit"},
+                                       {"params", json{{"count", 7}}}}})},
+        {"connections", json::array()},
+    };
+    json cfg_without = {
+        {"modules", json::array({json{{"name", "leaf"}, {"type", "ParamLeafUnit"}}})},
+        {"connections", json::array()},
+    };
+    REQUIRE(probe(cfg_with) == probe(cfg_without));
+    REQUIRE(probe(cfg_with).find("/pkt_out") != std::string::npos);
+}
+
+TEST_CASE("AC-2: 纯数字端口标签 ⇒ 硬错误（⛔ 不作 ChStream 端口索引）",
+          "[tlm_unit][json-assembly][port-decl]") {
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "leaf"}, {"type", "PktLeafUnit"}},
+            json{{"name", "peer"}, {"type", "PktPeerUnit"}},
+        })},
+        {"connections", json::array({json{{"src", "leaf.0"}, {"dst", "peer.pkt_in"}}})},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("纯数字") != std::string::npos);
+}
+
+// ── Task 4（D4 端点判定顺序 · AC-6）──
+
+TEST_CASE("AC-6: D4 判定顺序 —— TlmUnit 自身端口优先于 exposed 路径",
+          "[tlm_unit][json-assembly][classification]") {
+    // 「leaf」声明过 exposed（EO）**且**有自己的 Packet 端口 pkt_out：
+    //   旧顺序（③ exposed 先判）⇒ findInternalPath("pkt_out") 落空 ⇒ 硬错误①；
+    //   新顺序（② 自身端口先判）⇒ 命中自身端口 ⇒ 装配成功。
+    // 对端走 exposed 路径（shell.EO2）⇒ 该连接**不会**在 Step 6 被消费 ⇒ 必到 Step 7c
+    // ⇒ 判定的正是 `classify_endpoint` 的顺序。
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "leaf"}, {"type", "PktLeafUnit"},
+                 {"modules", json::array({json{{"name", "sub"}, {"type", "PktLeafUnit"}}})},
+                 {"outputs", json::array({json{{"internal", "sub.pkt_out"},
+                                              {"external", "EO"}}})}},
+            json{{"name", "shell"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "leaf2"}, {"type", "PktLeafUnit"}}})},
+                 // ⚠️ dst 侧的 exposed 解析走 `getInternalInputPort` ⇒ 必须指向**目标端口**
+                 {"outputs", json::array({json{{"internal", "leaf2.pkt_in"},
+                                              {"external", "EO2"}}})}},
+            json{{"name", "peer"}, {"type", "PktPeerUnit"}},
+        })},
+        {"connections", json::array({json{{"src", "leaf.pkt_out"}, {"dst", "shell.EO2"}}})},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+}
+
+// ── Task 11 / AC-14：生产 TlmUnit 壳（可用物）──
+
+namespace {
+
+/// 构造一笔合法的外部请求包（带 TxnBlock；payload_type 必须已注册）
+Packet* make_external_request(const tlm_unit::TxnBlock& block) {
+    Packet* pkt = PacketPool::get().acquire();
+    pkt->type = PKT_REQ;
+    pkt->payload->set_data_length(8);
+    tlm_unit::replace_txn_block(*pkt->payload, block);
+    return pkt;
+}
+
+}  // namespace
+
+TEST_CASE("AC-14: 生产壳示例拓扑可装配 + 类型已注册",
+          "[tlm_unit][json-assembly][ac14]") {
+    ensure_registered();
+    std::ifstream f(std::string(CPPTLM_SOURCE_DIR) + "/configs/tlm_unit_packet_shell.json");
+    REQUIRE(f.good());
+    json cfg = json::parse(f);
+
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(cfg));
+
+    auto* shell = dynamic_cast<TlmUnitPacketShell*>(factory.getInstance("shell"));
+    REQUIRE(shell != nullptr);
+    // 生产壳的类型名不得含 `poc` 子串（ADR-X.22 V22-17）
+    REQUIRE(shell->get_module_type().find("poc") == std::string::npos);
+    // 类型已进 ModuleFactory 注册表（`--list-types` 的同一真源）
+    // ⚠️ 必须绑定到局部变量：`getRegisteredTypes()` 返回**临时** vector ⇒
+    //    对两次调用的结果取 begin/end 会得到**不同容器**的迭代器（UB ⇒ 假阴性）
+    const std::vector<std::string> registered_types = ModuleFactory::getRegisteredTypes();
+    const bool registered =
+        std::any_of(registered_types.begin(), registered_types.end(),
+                    [](const std::string& t) { return t == "TlmUnitPacketShell"; });
+    REQUIRE(registered);
+}
+
+TEST_CASE("AC-14: 生产壳 Packet 往返 1 笔（TxnBlock 8 字段相等）",
+          "[tlm_unit][json-assembly][ac14]") {
+    ensure_registered();
+    std::ifstream f(std::string(CPPTLM_SOURCE_DIR) + "/configs/tlm_unit_packet_shell.json");
+    REQUIRE(f.good());
+    json cfg = json::parse(f);
+
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(cfg));
+    auto* shell = dynamic_cast<TlmUnitPacketShell*>(factory.getInstance("shell"));
+    REQUIRE(shell != nullptr);
+
+    // 外部对端：两个 Initiator（一发请求 / 一收响应）—— 与 PoC 的 ext_req_out/ext_resp_out 同构
+    cpptlm::TlmUnitPacketPortInitiator peer_req_out("peer.req_out", &eq, nullptr, "peer",
+                                                     cpptlm::PacketDirection::Request);
+    cpptlm::TlmUnitPacketPortInitiator peer_rsp_in("peer.rsp_in", &eq, nullptr, "peer",
+                                                     cpptlm::PacketDirection::Response);
+    auto pair1 = std::make_unique<PortPair>(&peer_req_out, shell->externalRequestIn());
+    auto pair2 = std::make_unique<PortPair>(shell->externalResponseOut(), &peer_rsp_in);
+
+    // 请求身份（payload_type 已在壳构造期注册 ⇒ 边界校验放行）
+    tlm_unit::TxnBlock block{};
+    block.handle = 4242;
+    block.parent = 0;
+    block.sibling_index = 0;
+    block.sibling_total = 1;
+    block.completion = 0;
+    block.type_id = TlmUnitPacketShell::payload_type_id();
+    block.len = 8;
+    block.flags = 0;
+
+    REQUIRE(shell->submitExternalRequest(make_external_request(block)));
+
+    // 跑若干拍：壳转发 → leaf 处理 → 壳回外部响应（leaf 延迟可达数百拍）
+    for (int i = 0; i < 600 && !peer_rsp_in.hasResponse(); ++i) {
+        shell->tick();
+    }
+    REQUIRE(peer_rsp_in.hasResponse());
+    Packet* rsp = peer_rsp_in.drainResponse();
+    REQUIRE(rsp != nullptr);
+
+    // TxnBlock 8 字段逐一相等（壳强制覆写身份 ⇒ 叶子漏写无害）
+    const tlm_unit::TxnBlock got = tlm_unit::get_txn_block(*rsp->payload);
+    REQUIRE(got.handle == block.handle);
+    REQUIRE(got.parent == block.parent);
+    REQUIRE(got.sibling_index == block.sibling_index);
+    REQUIRE(got.sibling_total == block.sibling_total);
+    REQUIRE(got.completion == block.completion);
+    REQUIRE(got.type_id == block.type_id);
+    REQUIRE(got.len == block.len);
+    REQUIRE(got.flags == block.flags);
 }
