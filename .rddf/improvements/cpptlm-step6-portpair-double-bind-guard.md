@@ -11,7 +11,7 @@ type: bugfix
   - ADR-X.15
 来源: "`ADR-X.23` 2026-12-07 归档验收登记的 F-19 + `ADR-X.22` B-9 + `ADR-X.15` 决策 2b（Step 7c 既有守卫的可比先例）"
 生成时间: 2026-12-08
-状态: "🟡 待批准（2026-12-08 planner 起草 · metis 1 轮已覆盖并回填 · 设计待用户批准 · ⚠️ 若 json-assembly D3b 先落地 ⇒ 本 change 关闭）"
+状态: "✅ 已归档（2026-12-09 · rdd-builder P2 实施（commit 3f43b3dd）+ rdd-verifier 11/11 AC PASS + P3 归档 · 归档件 openspec/changes/archive/2026-12-09-cpptlm-step6-portpair-double-bind-guard/ · 验收 .rddf/reviews/cpptlm-step6-portpair-double-bind-guard-verify.md）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
@@ -82,7 +82,7 @@ roadmap_ref:
 ## Acceptance
 
 - [ ] **AC-1（⭐ 决定性，src 端；含正控）**：(a) `1 裸 src → N dst`（如 `shared_l1 → group:mems` 形态）⇒ `instantiateAll` **false** + stderr 含守卫文案 + 指明 `src`；(b) **正控**：同模块组、每端口唯一绑定（如 `a.0 → x.0` 与 `a.1 → x.1`，或裸名 N→1）⇒ `instantiateAll` **true**。二者同文件相邻，`INFO` 打印配置，证明失败可归因于双绑。
-- [ ] **AC-2（dst 端，防御性）**：守卫对**两端**都判（`src_bound` / `dst_bound` 各自 `isBound()`；评审锚点 = `src/core/module_factory.cc` Step 6 守卫分支）；⚠️ **实测（2026-12-09）**：Step 6 的「带标签 dst 被多次命中」路径**不可达** —— 带标签端口（`x.0` / `xbar.2` / `nic_a.1`）的 PortManager 端口数为 0（不经 Step 6 的 `getUpstreamPort(label)`），走 Step 7b（`ch_req_in[idx]`）/ exposed ⇒ **无独立自动 dst 负例**；dst 端覆盖 = 「两端判代码 + AC-1 负例 A（src 端）+ 正控 C/D」。
+- [ ] **AC-2（dst 端，防御性）**：守卫对**两端**都判（`src_bound` / `dst_bound` 各自 `isBound()`；评审锚点 = `src/core/module_factory.cc` Step 6 守卫分支）；⚠️ **实测（2026-12-09）**：Step 6 的「带标签 dst 被多次命中」路径在**当前代码库不可达** —— 带标签端口（`x.0` / `xbar.2` / `nic_a.1`）的 PortManager 端口数为 0（不经 Step 6 的 `getUpstreamPort(label)`），走 Step 7b（`ch_req_in[idx]`）/ exposed ⇒ **无独立自动 dst 负例**；**成立条件** = `getPortManager()` 为 lazy-create ⇒ Step 5 apply 时 `hasPortManager()==false` ⇒ `port_creations` 不落地（当前全仓无「构造期即建 PortManager 标签端口」的类型；**若将来出现，该路径将变可达 ⇒ 须补 dst 端负例**，现状锁定用例即该护栏）；dst 端覆盖 = 「两端判代码 + AC-1 负例 A（src 端）+ 正控 C/D」。
 - [ ] **AC-3（合法零新增报错，全量）**：`./test.sh --mode off`（含 `[phase6]`/`[chstream]`/`[cep]`/`[dgpu]`/`[simmodule]` + python 配置测试）+ `cmake --build build --target validate_topology` 全绿；⚠️ `test_dgpu_board_shell_full_abi.cc` 的 `nullptr→SUCCEED` 测试**无判别力**，不得作为证据。
 - [ ] **AC-4（⭐ 前置改写，可判定，⛔ 防空壳）**：`configs/wildcard_patterns.json` 改写后 ①`group:` 出现在**展开 ≥2** 的连接中（断言目标模块自建端口数 == 展开数）；②展开产生的**每个端口 `isBound()==true`**（证明无 silent drop）；③`test/test_load_new_configs.cc` wildcard 用例 **REQUIRE 条数不减少** 且新增 ≥2 条绑定类断言；④⛔ 靠删连接/放松断言达成绿。
 - [ ] **AC-5（失败形态，可机检）**：复用 `test/test_tlm_unit_directional_cycle.cc` 的 `capture_stderr`（`dup/dup2` 版），断言 stderr 同时含 `src` 字面、`dst` 字面、守卫特有子串「端口已被绑定」；断言 `instantiateAll` 返回 false；断言失败后再析构 `factory` 不崩。
