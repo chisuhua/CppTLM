@@ -46,6 +46,11 @@ public:
     /// on_tick() 调用计数（测试探针；A-2/A-18）
     int onTickCalls() const { return on_tick_calls_; }
 
+    /// 装配后钩子（ADR-X.22 D2）：本层 factory 装配完成后每层各调一次。
+    /// 基类默认无操作；子类负责本层接线（幂等由子类保证）。
+    /// ⛔ 不复用 init() / incorporate_parent 承担本职责。
+    virtual void on_assembled() {}
+
     /// PoC 外部边界探针（测试替身覆写；生产装配走 JSON `instantiateAll`，本 change 未接线）
     virtual int sendRequest(Packet* pkt) { (void)pkt; return 0; }
     virtual const Packet* lastResponse() const { return nullptr; }

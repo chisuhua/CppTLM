@@ -1,0 +1,162 @@
+// test/test_tlm_unit_json_assembly.cc
+// cpptlm-tlm-unit-json-assembly 的装配面判据（渐进落地；当前覆盖 D2 钩子 U2）
+//
+// 作者: CppTLM Team
+// 日期: 2026-12-09
+#include <catch2/catch_all.hpp>
+
+#include "core/event_queue.hh"
+#include "core/module_factory.hh"
+#include "core/tlm_unit.hh"
+
+#include <nlohmann/json.hpp>
+
+#include <cstdio>
+#include <fstream>
+#include <functional>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <unistd.h>
+
+using json = nlohmann::json;
+
+namespace {
+
+int g_hook_calls = 0;     // 每次 on_assembled 进入计数
+int g_body_calls = 0;     // 幂等守卫内“首次执行”计数
+bool g_throw_on_hook = false;
+
+/// 带幂等守卫的 TlmUnit 探针（U2 / AC-3）
+class HookProbe : public TlmUnit {
+public:
+    explicit HookProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+    void on_assembled() override {
+        ++g_hook_calls;
+        if (g_throw_on_hook) throw std::runtime_error("boom");
+        if (!assembled_once_) {   // 幂等守卫
+            assembled_once_ = true;
+            ++g_body_calls;
+        }
+    }
+    std::string get_module_type() const override { return "HookProbe"; }
+
+private:
+    bool assembled_once_ = false;
+};
+
+/// 非 TlmUnit 的 SimModule（不应被调用）
+class PlainMod : public SimModule {
+public:
+    explicit PlainMod(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
+    std::string get_module_type() const override { return "PlainMod"; }
+};
+
+void ensure_registered() {
+    static bool once = false;
+    if (once) return;
+    ModuleFactory::registerModule<HookProbe>("HookProbe");
+    ModuleFactory::registerModule<PlainMod>("PlainMod");
+    once = true;
+}
+
+struct RunResult {
+    bool ok = false;
+    std::string stderr_text;
+};
+
+std::string capture_stderr(const std::function<void()>& fn) {
+    std::fflush(stderr);
+    const int saved = dup(fileno(stderr));
+    std::string tmpl = "/tmp/opencode/jsaXXXXXX";
+    std::vector<char> buf(tmpl.begin(), tmpl.end());
+    buf.push_back('\0');
+    const int fd = mkstemp(buf.data());
+    dup2(fd, fileno(stderr));
+    fn();
+    std::fflush(stderr);
+    dup2(saved, fileno(stderr));
+    close(saved);
+    close(fd);
+    std::ifstream in(buf.data());
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    std::remove(buf.data());
+    return text;
+}
+
+RunResult run_factory(const json& cfg) {
+    ensure_registered();
+    RunResult r;
+    EventQueue eq;
+    r.stderr_text = capture_stderr([&] {
+        ModuleFactory factory(&eq);
+        r.ok = factory.instantiateAll(cfg);
+    });
+    return r;
+}
+
+}  // namespace
+
+TEST_CASE("AC-3: on_assembled 对顶层 TlmUnit 恰好一次且非 TlmUnit 不调用",
+          "[tlm_unit][json-assembly][hook]") {
+    g_hook_calls = 0;
+    g_body_calls = 0;
+    g_throw_on_hook = false;
+    auto r = run_factory(json{
+        {"modules", json::array({json{{"name", "u0"}, {"type", "HookProbe"}},
+                                 json{{"name", "p0"}, {"type", "PlainMod"}}})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+    REQUIRE(g_hook_calls == 1);   // 只 HookProbe 被调，PlainMod 不调
+}
+
+TEST_CASE("AC-3: 嵌套壳每层各一次（壳 + 子各 1 次）",
+          "[tlm_unit][json-assembly][hook]") {
+    g_hook_calls = 0;
+    g_body_calls = 0;
+    g_throw_on_hook = false;
+    auto r = run_factory(json{
+        {"modules", json::array({json{{"name", "shell"}, {"type", "HookProbe"},
+                                      {"modules", json::array({json{{"name", "child"},
+                                                                    {"type", "HookProbe"}}})}}})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+    REQUIRE(g_hook_calls == 2);   // shell 由外层 factory 调，child 由内层 factory 调，各 1 次
+    REQUIRE(g_body_calls == 2);
+}
+
+TEST_CASE("AC-3: on_assembled 幂等（守卫内首次执行只 1 次）",
+          "[tlm_unit][json-assembly][hook]") {
+    // 直接对实例连调两次，验证“幂等守卫”模式（U2 契约：调 2 次状态不变）
+    g_hook_calls = 0;
+    g_body_calls = 0;
+    g_throw_on_hook = false;
+    EventQueue eq;
+    HookProbe p("u0", &eq);
+    p.on_assembled();
+    p.on_assembled();
+    REQUIRE(g_hook_calls == 2);   // 进入 2 次
+    REQUIRE(g_body_calls == 1);   // 守卫内只执行 1 次
+}
+
+TEST_CASE("AC-4: 钩子失败 ⇒ instantiateAll false + stderr 含壳名（不崩）",
+          "[tlm_unit][json-assembly][hook]") {
+    g_hook_calls = 0;
+    g_body_calls = 0;
+    g_throw_on_hook = true;
+    auto r = run_factory(json{
+        {"modules", json::array({json{{"name", "boom_unit"}, {"type", "HookProbe"}}})},
+        {"connections", json::array()},
+    });
+    g_throw_on_hook = false;
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("on_assembled 失败") != std::string::npos);
+    REQUIRE(r.stderr_text.find("boom_unit") != std::string::npos);
+}

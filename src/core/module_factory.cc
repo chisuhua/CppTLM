@@ -2025,6 +2025,26 @@ bool ModuleFactory::instantiateAll(const json& config) {
         mod->incorporate_parent(nullptr);
     }
 
+    // ── 装配后钩子 on_assembled()（ADR-X.22 D2；限 TlmUnit，每层各一次）──
+    //    ⚠️ 只覆盖**本层** factory 的 module_instances；嵌套壳的内层 factory
+    //       在自身 instantiateAll 内各自调用（⛔ 不假定外层已覆盖）。
+    //    失败通道：吞并异常 ⇒ return false + stderr + 撤销本层 registerInstance。
+    for (auto& [name, mod] : module_instances) {
+        if (!mod)
+            continue;
+        auto* unit = dynamic_cast<TlmUnit*>(mod);
+        if (!unit)
+            continue;
+        try {
+            unit->on_assembled();
+        } catch (const std::exception& e) {
+            // B-4 部分修复：失败时撤销本层 registerInstance（全量悬垂修复不在此）
+            ModuleGroup::eraseInstance(name);
+            fail_hard("TlmUnit on_assembled 失败: " + name + " : " + e.what());
+            return false;
+        }
+    }
+
     // ── 装配期环检测（按方向子图分别进行；ADR-X.22 D7 方向维度）──
     //    节点 = 实例指针（⛔ 不按名字）；边 = port_pairs_ 中含 TlmUnit Packet 端口的 pair。
     //    边方向由**发起端**（side_a）的 TlmUnitPacketPortInitiator::direction() 承载。
