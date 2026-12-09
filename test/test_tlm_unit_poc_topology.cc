@@ -61,7 +61,7 @@ public:
 // P0b / P6 — 冒烟层与形态覆盖
 // ────────────────────────────────────────────────────────────────────────────
 
-TEST_CASE("P-1.0/P-6.3: 形态 C 冒烟 —— 裸壳父子层级递归正确", "[tlm_unit][poc][poc_s01]") {
+TEST_CASE("P-1.0/P-5.2/P-6.3: 形态 C 冒烟 —— 裸壳父子层级递归正确", "[tlm_unit][poc][poc_s01]") {
     EventQueue eq;
     poc::PocTopology topo(&eq);
     topo.build_form_c();
@@ -85,7 +85,7 @@ TEST_CASE("P-1.0/P-6.3: 形态 C 冒烟 —— 裸壳父子层级递归正确", 
 // P1 — 拓扑可达 + 事务闭环
 // ────────────────────────────────────────────────────────────────────────────
 
-TEST_CASE("P-1.1/P-1.2/P-1.3/P-1.9: 形态 A 读写闭环 + 写后读回对拍",
+TEST_CASE("P-1.1/P-1.2/P-1.3/P-1.9/P-5.9: 形态 A 读写闭环 + 写后读回对拍",
           "[tlm_unit][poc][poc_s02]") {
     EventQueue eq;
     poc::PocTopology topo(&eq);
@@ -238,7 +238,7 @@ TEST_CASE("P-6.1: 形态 B 拓扑例 —— 身份与边界语义同样成立", 
     REQUIRE(topo.traffic_gen()->last_read_value() == 0x77);
 }
 
-TEST_CASE("P-6.2a: 多入一出汇聚 —— 歧义探针恒绿 + 结论机器可读登记",
+TEST_CASE("P-6.2/P-6.2a: 多入一出汇聚 —— 歧义探针恒绿 + 结论机器可读登记",
           "[tlm_unit][poc][poc_s07]") {
     const size_t pool_before = PacketPool::get().current_usage();   // T7.2
     {
@@ -936,7 +936,7 @@ TEST_CASE("P-1.4/P-1.6 变异判别力: 中间单元重分配 handle / 改写 pa
 // P6 — 多入一出汇聚的「检测是承重的」（P-6.2b，与 P-6.2a 配对）
 // ────────────────────────────────────────────────────────────────────────────
 
-TEST_CASE("P-6.2b: 多入一出汇聚 ⇒ 检测**承重**（特定检查真的响）",
+TEST_CASE("P-6.2/P-6.2b: 多入一出汇聚 ⇒ 检测**承重**（特定检查真的响）",
           "[tlm_unit][poc][poc_s19]") {
     const size_t pool_before = PacketPool::get().current_usage();   // T7.2
     {

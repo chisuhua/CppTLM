@@ -25,7 +25,7 @@
 **Files:**
 - Verify: `openspec/specs/tlm-unit-{port-consolidation,packet-plane,poc-verification}/spec.md` · `docs/architecture/17-tlm-unit-poc-verification.md` §6 · `test/test_tlm_unit_poc_topology.cc` · `test/test_tlm_unit_poc_verification.cc`
 
-- [ ] **Step 1: 记录基线**（AC-7 前置）
+- [x] **Step 1: 记录基线**（AC-7 前置）
 
 ```bash
 cmake --build build -j2
@@ -35,7 +35,7 @@ cmake --build build -j2
 openspec validate cpptlm-tlm-unit-contract-alignment --strict
 ```
 
-- [ ] **Step 2: 核实三处失真原文**（逐字定位，⛔ 不用行号）
+- [x] **Step 2: 核实三处失真原文**（逐字定位，⛔ 不用行号）
 
 ```bash
 grep -n '只做这三项' openspec/specs/tlm-unit-port-consolidation/spec.md
@@ -43,7 +43,7 @@ grep -n '入向原包由接收方拥有' openspec/specs/tlm-unit-packet-plane/sp
 grep -n '恰好 45 条\|P-0.1`~`P-6.3' openspec/specs/tlm-unit-poc-verification/spec.md
 ```
 
-- [ ] **Step 3: 核实三个分母**（⚠️ **名抽取**，⛔ 不用含注释 grep —— 那是伪值）
+- [x] **Step 3: 核实三个分母**（⚠️ **名抽取**，⛔ 不用含注释 grep —— 那是伪值）
 
 ```bash
 # 名抽取：从 TEST_CASE( / SECTION( 的首个字符串字面量内抽（注释不计）
@@ -55,9 +55,9 @@ sed -n '/^## 6\. /,/^## 7\. /p' docs/architecture/17-tlm-unit-poc-verification.m
 grep -c 'poc_s' test/test_tlm_unit_poc_verification.cc     # ledger 的 N（另一分母）
 ```
 
-- [ ] **Step 4: 确认基线数**（记录 case/assertion 供 AC-7 对照）
+- [x] **Step 4: 确认基线数**（记录 case/assertion 供 AC-7 对照）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -67,20 +67,20 @@ grep -c 'poc_s' test/test_tlm_unit_poc_verification.cc     # ledger 的 N（另�
 - Modify（经 delta）: `openspec/specs/tlm-unit-port-consolidation/spec.md` · `openspec/specs/tlm-unit-packet-plane/spec.md` · `openspec/specs/tlm-unit-poc-verification/spec.md`
 - 已写: `openspec/changes/<name>/specs/{tlm-unit-port-consolidation,tlm-unit-packet-plane,tlm-unit-poc-verification}/spec.md`
 
-- [ ] **Step 1: 核对 delta 与原文**（MODIFIED 整块替换 ⇒ **每个 scenario 都必须保留**，⛔ 不得丢 scenario）
+- [x] **Step 1: 核对 delta 与原文**（MODIFIED 整块替换 ⇒ **每个 scenario 都必须保留**，⛔ 不得丢 scenario）
 
 ```bash
 openspec validate cpptlm-tlm-unit-contract-alignment --strict   # valid
 openspec show cpptlm-tlm-unit-contract-alignment --json --deltas-only
 ```
 
-- [ ] **Step 2: 确认 delta 覆盖 3 处失真**（POR-01 枚举 / ownership 所有权句 / POC 区间记法 + 集合定义）
+- [x] **Step 2: 确认 delta 覆盖 3 处失真**（POR-01 枚举 / ownership 所有权句 / POC 区间记法 + 集合定义）
 
-- [ ] **Step 3: 确认「所有权结论未被削弱」**（未入队 ⇒ 调用方仍持有；`recvResp` 同规则）
+- [x] **Step 3: 确认「所有权结论未被削弱」**（未入队 ⇒ 调用方仍持有；`recvResp` 同规则）
 
-- [ ] **Step 4: 验证**：`openspec validate --strict` = valid；`git diff -- openspec/specs/` 预期空（delta 未合入 main spec ⇒ 只在 change 内）
+- [x] **Step 4: 验证**：`openspec validate --strict` = valid；`git diff -- openspec/specs/` 预期空（delta 未合入 main spec ⇒ 只在 change 内）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -89,7 +89,7 @@ openspec show cpptlm-tlm-unit-contract-alignment --json --deltas-only
 **Files:**
 - Modify: `test/test_tlm_unit_poc_topology.cc` · `test/test_tlm_unit_poc_verification.cc`
 
-- [ ] **Step 1: Write the failing test**（断言先行 ⇒ 此时必红：测试侧缺 `P-5.2`/`P-5.9`/`P-6.2` 三个标签 ⇒ 判据①红）
+- [x] **Step 1: Write the failing test**（断言先行 ⇒ 此时必红：测试侧缺 `P-5.2`/`P-5.9`/`P-6.2` 三个标签 ⇒ 判据①红）
 
 ```cpp
 // test/test_tlm_unit_poc_verification.cc
@@ -101,9 +101,9 @@ openspec show cpptlm-tlm-unit-contract-alignment --json --deltas-only
 // ⛔ 不得新增 TEST_CASE（否则既有 tags == manifest 对账会因 [poc_sNN] 集合变化而红）
 ```
 
-- [ ] **Step 2: Run test to verify it fails**（缺三个标签 ⇒ 判据①红）
+- [x] **Step 2: Run test to verify it fails**（缺三个标签 ⇒ 判据①红）
 
-- [ ] **Step 3: Write minimal implementation**（**只补标签，不新增用例**）
+- [x] **Step 3: Write minimal implementation**（**只补标签，不新增用例**）
 
 ```cpp
 // test/test_tlm_unit_poc_topology.cc
@@ -112,13 +112,13 @@ openspec show cpptlm-tlm-unit-contract-alignment --json --deltas-only
 // ③ P-6.2a / P-6.2b 的用例名中同时保留父编号 P-6.2
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 ```bash
 cmake --build build -j2 && ./build/bin/cpptlm_tests "[poc]" -r compact   # 两条判据转绿
 ```
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -128,7 +128,7 @@ cmake --build build -j2 && ./build/bin/cpptlm_tests "[poc]" -r compact   # 两�
 - Modify: `test/test_tlm_unit_directional_cycle.cc`
 - Create（交付物）: 裁决请求（落 `.rddf/reviews/tlm-unit-decision-alignment-audit.md` §PPR-18）
 
-- [ ] **Step 1: 取证用例**（复用该文件既有 `run_factory` + `capture_stderr` + `BidiProbe`）
+- [x] **Step 1: 取证用例**（复用该文件既有 `run_factory` + `capture_stderr` + `BidiProbe`）
 
 ```cpp
 // 4 个双端口实例（两端均为 TlmUnitPacketPort* ⇒ 跨平面守卫不触发）：
@@ -139,17 +139,17 @@ cmake --build build -j2 && ./build/bin/cpptlm_tests "[poc]" -r compact   # 两�
 // ⛔ 不用「出现次数」计数：环路径形如 A -> B -> A，同一实例名在路径内出现 2 次 ⇒ 误判
 ```
 
-- [ ] **Step 2: 实测取证**（记录命令 + 输出）
+- [x] **Step 2: 实测取证**（记录命令 + 输出）
 
 ```bash
 cmake --build build -j2 && ./build/bin/cpptlm_tests "[tlm_unit][directional-cycle]" -r compact
 ```
 
-- [ ] **Step 3: 写五要素裁决请求**（实测事实 / 两选项成本 / 受影响条款 / 建议 / 归属与时限）⇒ 落审计表
+- [x] **Step 3: 写五要素裁决请求**（实测事实 / 两选项成本 / 受影响条款 / 建议 / 归属与时限）⇒ 落审计表
 
-- [ ] **Step 4: 验证**（⛔ **不改实现语义**：`git diff --stat -- src/ include/` 必须为空）
+- [x] **Step 4: 验证**（⛔ **不改实现语义**：`git diff --stat -- src/ include/` 必须为空）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
@@ -159,25 +159,25 @@ cmake --build build -j2 && ./build/bin/cpptlm_tests "[tlm_unit][directional-cycl
 - Create: `.rddf/reviews/tlm-unit-decision-alignment-audit.md`
 - Read: `docs/adr/ADR-X.{15,18,20}*.md` · `docs/architecture/{15,16,17}-*.md`
 
-- [ ] **Step 1: 逐条建表**（6 列：判据要点 · 实现 `文件:行`+符号名 · 测试载体 · **可复跑复核命令** · 判定 · 备注）
+- [x] **Step 1: 逐条建表**（6 列：判据要点 · 实现 `文件:行`+符号名 · 测试载体 · **可复跑复核命令** · 判定 · 备注）
 
 ```bash
 grep '^- \[ \] \*\*V-' docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md | wc -l   # 与表中行数对账
 ```
 
-- [ ] **Step 2: 「无遗漏」机检**（V id 集合与 `grep` 抽取集合**双向差集为空**）+ **命令与输出内嵌文档**
+- [x] **Step 2: 「无遗漏」机检**（V id 集合与 `grep` 抽取集合**双向差集为空**）+ **命令与输出内嵌文档**
 
-- [ ] **Step 3: 写回填清单三分类**（①可勾（附证据）②须标「未实施 + Phase」（附 Phase 与依据）③须裁定（附问题与选项））+ 列入「ADR-X.20 正文称 `V-1~V-26` 而实为更多行」这一失真
+- [x] **Step 3: 写回填清单三分类**（①可勾（附证据）②须标「未实施 + Phase」（附 Phase 与依据）③须裁定（附问题与选项））+ 列入「ADR-X.20 正文称 `V-1~V-26` 而实为更多行」这一失真
 
-- [ ] **Step 4: 3 处残留**按「已裁决不覆盖 / 与 V-14·V-15 冲突须裁定 / 登记」**重分类**（⛔ 窄字段豁免 = **V-24**）
+- [x] **Step 4: 3 处残留**按「已裁决不覆盖 / 与 V-14·V-15 冲突须裁定 / 登记」**重分类**（⛔ 窄字段豁免 = **V-24**）
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 ---
 
 ### Task 5: 检查清单（AC-7 / AC-8 / AC-9）
 
-- [ ] **检查清单**（⛔ 无红可写，不套 TDD 5 步）
+- [x] **检查清单**（⛔ 无红可写，不套 TDD 5 步）
 
 ```bash
 cmake --build build -j2
@@ -187,8 +187,8 @@ cmake --build build -j2
 ./build/bin/cpptlm_tests "[tlm_unit]" -r compact
 ./build/bin/cpptlm_tests "[cep]" -r compact
 openspec validate cpptlm-tlm-unit-contract-alignment --strict      # valid
-# ② AC-8：白名单越界检查（**全量** diff 与白名单前缀做差集 ⇒ 为空）
-git diff --name-only | grep -vE '^(openspec/specs/tlm-unit-(port-consolidation|poc-verification|packet-plane)/spec\.md|test/test_tlm_unit_poc_(topology|verification)\.cc|test/test_tlm_unit_directional_cycle\.cc|\.rddf/reviews/tlm-unit-decision-alignment-audit\.md|\.rddf/roadmap/objectives/obj-tlm-unit-assembly\.md|openspec/changes/cpptlm-tlm-unit-contract-alignment/)' || echo "无越界"
+# ② AC-8：白名单越界检查（**全量** git status 含 untracked，与白名单前缀差集 ⇒ 为空）
+git status --porcelain | awk '{print $2}' | grep -vE '^(openspec/specs/tlm-unit-(port-consolidation|poc-verification|packet-plane)/spec\.md|test/test_tlm_unit_poc_(topology|verification)\.cc|test/test_tlm_unit_directional_cycle\.cc|\.rddf/reviews/tlm-unit-decision-alignment-audit\.md|\.rddf/roadmap/objectives/obj-tlm-unit-assembly\.md|\.rddf/plans/cpptlm-tlm-unit-contract-alignment\.md|openspec/changes/cpptlm-tlm-unit-contract-alignment/|\.rddf/state/)' || echo "无越界"
 # ③ AC-9：ADR / 真源正文零 diff（architect 侧）
 git diff --name-only -- docs/adr/ docs/architecture/
 ```

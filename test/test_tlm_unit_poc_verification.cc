@@ -154,6 +154,38 @@ std::set<std::string> parse_ctest_names(const std::string& cmake) {
     return out;
 }
 
+/// B-10：从 `TEST_CASE(` / `SECTION(` 的**首个字符串字面量**内抽取 P 编号
+///   （⛔ 注释不计入 —— 含注释的 grep 是伪值：`P-6.2` 只出现在注释里）
+std::set<std::string> parse_p_ids_from_case_names(const std::string& cc) {
+    std::set<std::string> out;
+    const std::regex name_re("(?:TEST_CASE|SECTION)\\(\"([^\"]*)\"");
+    const std::regex p_re("P-[0-9]+\\.[0-9]+[a-z]?");
+    for (auto it = std::sregex_iterator(cc.begin(), cc.end(), name_re);
+         it != std::sregex_iterator(); ++it) {
+        const std::string name = (*it)[1].str();
+        for (auto p = std::sregex_iterator(name.begin(), name.end(), p_re);
+             p != std::sregex_iterator(); ++p) {
+            out.insert((*p)[0].str());
+        }
+    }
+    return out;
+}
+
+/// B-10：从真源 doc17 §6 章节区间抽取 P 编号（**判据集的真源**）
+std::set<std::string> parse_p_ids_from_doc17(const std::string& doc) {
+    std::set<std::string> out;
+    const std::size_t b = doc.find("\n## 6");
+    if (b == std::string::npos) return out;
+    const std::size_t e = doc.find("\n## 7", b);
+    const std::string sec = doc.substr(b, (e == std::string::npos ? doc.size() : e) - b);
+    const std::regex p_re("P-[0-9]+\\.[0-9]+[a-z]?");
+    for (auto p = std::sregex_iterator(sec.begin(), sec.end(), p_re);
+         p != std::sregex_iterator(); ++p) {
+        out.insert((*p)[0].str());
+    }
+    return out;
+}
+
 std::set<std::string> to_ctest_names(const std::set<std::string>& tags) {
     std::set<std::string> out;
     for (const auto& t : tags) out.insert("tlm_unit_" + t);   // poc_sNN → tlm_unit_poc_sNN
@@ -209,6 +241,37 @@ TEST_CASE("AC-POC-08/V17-9/T6.2/T6.3: 用例清单 == .cc 标签 == ctest 注册
     INFO("manifest = " << join(manifest));
     INFO("tags     = " << join(tags));
     INFO("ctest    = " << join(ctest_names));
+
+    // ⑤ B-10：判据集（锚 = 真源 doc17 §6）与测试侧 P 标签集的两条**非恒真**判据
+    //    ⛔ 锚在 doc17 §6（**不属本 change 的写集** ⇒ 非恒真）；⛔ 不与 poc_sNN 用例数（N）混用
+    {
+        const std::set<std::string> doc17_ids =
+            parse_p_ids_from_doc17(read_file("docs/architecture/17-tlm-unit-poc-verification.md"));
+        std::set<std::string> test_ids =
+            parse_p_ids_from_case_names(read_file("test/test_tlm_unit_poc_topology.cc"));
+        for (const auto& id :
+             parse_p_ids_from_case_names(read_file("test/test_tlm_unit_poc_verification.cc"))) {
+            test_ids.insert(id);
+        }
+        // 已登记拆分项（P-6.2 拆为 P-6.2a / P-6.2b；见 change design §3.3）
+        const std::set<std::string> registered_splits = {"P-6.2a", "P-6.2b"};
+
+        REQUIRE_FALSE(doc17_ids.empty());
+        INFO("doc17 P ids = " << join(doc17_ids));
+        INFO("test  P ids = " << join(test_ids));
+
+        // 判据①：doc17 §6 的**每个** P 编号在测试侧标签集中出现 ≥1 次（漏标签 ⇒ 红）
+        for (const auto& id : doc17_ids) {
+            INFO("missing P id on test side: " << id);
+            REQUIRE(test_ids.count(id) == 1);
+        }
+        // 判据②：测试侧标签集不超出「doc17 §6 ∪ 已登记拆分项」（编号漂移 ⇒ 红）
+        for (const auto& id : test_ids) {
+            if (doc17_ids.count(id) != 0 || registered_splits.count(id) != 0) continue;
+            INFO("unexpected P id on test side: " << id);
+            REQUIRE(false);
+        }
+    }
 }
 
 // ────────────────────────────────────────────────────────────────────────────

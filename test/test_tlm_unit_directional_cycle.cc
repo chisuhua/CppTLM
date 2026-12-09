@@ -275,6 +275,35 @@ TEST_CASE("DC-AC1-assembly: Response 子图成环 ⇒ 也拒（证明 resp 子�
     REQUIRE(r.stderr_text.find("环") != std::string::npos);
 }
 
+// ── B-10（AC-3）：PPR-18 装配层取证 —— 两个互不相交环 ⇒ 只报第一个 ─────────
+TEST_CASE("DC-B9: 两个互不相交环（req 环 + resp 环）⇒ resp 环未被报出",
+          "[tlm_unit][directional-cycle][b9]") {
+    // 两个**互不相交**的方向子图环：req 2-环（RqA↔RqB）+ resp 2-环（RsC↔RsD）
+    // 端点均为 TlmUnitPacketPort* ⇒ 跨平面守卫不触发；分桶按 side_a 的 direction()
+    //   ⇒ req 桶 2-环、resp 桶 2-环
+    auto r = run_factory(json{
+        {"modules", json::array({bidi_cfg("RqA"), bidi_cfg("RqB"), bidi_cfg("RsC"), bidi_cfg("RsD")})},
+        {"connections", json::array({
+            json{{"src", "RqA.req_out"}, {"dst", "RqB.req_in"}},
+            json{{"src", "RqB.req_out"}, {"dst", "RqA.req_in"}},
+            json{{"src", "RsC.resp_out"}, {"dst", "RsD.resp_in"}},
+            json{{"src", "RsD.resp_out"}, {"dst", "RsC.resp_in"}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("环") != std::string::npos);
+    // **现状锁定（取证）**：环检测**先查 req 桶**，命中即 `fail_hard` + `return false`
+    //   ⇒ resp 桶永不被检 ⇒ req 环被报出（含 RqA / RqB），而 **resp 环的实例名不出现**
+    //   ⇒ `PPR-18`「两方向子图各含一环 ⇒ **分别报出**」的字面要求**当前未被满足**
+    //   ⚠️ 本用例记录**实况**（恒真 ⇒ 无判别力）；若将来实现改为分别报出 ⇒ 本用例转红
+    //      ⇒ 提醒更新 AC-3 的裁决结论（这正是该护栏的价值）
+    REQUIRE(r.stderr_text.find("RqA") != std::string::npos);
+    REQUIRE(r.stderr_text.find("RqB") != std::string::npos);
+    REQUIRE(r.stderr_text.find("RsC") == std::string::npos);
+    REQUIRE(r.stderr_text.find("RsD") == std::string::npos);
+}
+
 // ── AC-3：装配层正例（合法双向对）─────────────────────────────────────────
 TEST_CASE("DC-AC3: 合法双向单元对装配成功", "[tlm_unit][directional-cycle][ac3]") {
     auto r = run_factory(json{
