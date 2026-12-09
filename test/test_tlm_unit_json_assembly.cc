@@ -63,12 +63,33 @@ public:
     std::string get_module_type() const override { return "ExposedProbe"; }
 };
 
+/// 叶单元探针（D5：tick / reset 计数；不递归）
+class LeafUnitProbe : public TlmUnit {
+public:
+    explicit LeafUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+    void tick() override { ++tick_count; }   // 叶不递归
+    void do_reset(const ResetConfig&) override { ++reset_count; }
+    std::string get_module_type() const override { return "LeafUnitProbe"; }
+
+    int tick_count = 0;
+    int reset_count = 0;
+};
+
+/// 壳单元探针（D5：继承 TlmUnit::tick 递归内层）
+class ShellUnitProbe : public TlmUnit {
+public:
+    explicit ShellUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+    std::string get_module_type() const override { return "ShellUnitProbe"; }
+};
+
 void ensure_registered() {
     static bool once = false;
     if (once) return;
     ModuleFactory::registerModule<HookProbe>("HookProbe");
     ModuleFactory::registerModule<PlainMod>("PlainMod");
     ModuleFactory::registerModule<ExposedProbe>("ExposedProbe");
+    ModuleFactory::registerModule<LeafUnitProbe>("LeafUnitProbe");
+    ModuleFactory::registerModule<ShellUnitProbe>("ShellUnitProbe");
     once = true;
 }
 
@@ -198,4 +219,51 @@ TEST_CASE("AC-4: 钩子失败 ⇒ instantiateAll false + stderr 含壳名（不�
     REQUIRE_FALSE(r.ok);
     REQUIRE(r.stderr_text.find("on_assembled 失败") != std::string::npos);
     REQUIRE(r.stderr_text.find("boom_unit") != std::string::npos);
+}
+
+// ── U3 / D5：parent 链 / tick / reset（V22-15 / V22-16 / V22-23）──
+
+TEST_CASE("D5: add_child 幂等（重复装配不重复 push）",
+          "[tlm_unit][json-assembly][parent]") {
+    EventQueue eq;
+    ShellUnitProbe parent("p", &eq);
+    LeafUnitProbe child("c", &eq);
+    parent.add_child(&child);
+    parent.add_child(&child);
+    REQUIRE(parent.get_children().size() == 1);
+    REQUIRE(child.get_parent() == &parent);
+}
+
+TEST_CASE("D5: parent 链 + unitName + reset 不双复位 + 壳 tick 驱动 leaf",
+          "[tlm_unit][json-assembly][parent]") {
+    ensure_registered();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    json cfg{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "ShellUnitProbe"},
+            {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
+        }})},
+        {"connections", json::array()},
+    };
+    REQUIRE(factory.instantiateAll(cfg));
+
+    auto* shell = dynamic_cast<ShellUnitProbe*>(factory.getInstance("shell"));
+    REQUIRE(shell != nullptr);
+    auto* leaf = dynamic_cast<LeafUnitProbe*>(shell->getInternalInstance("leaf"));
+    REQUIRE(leaf != nullptr);
+
+    // parent 链 + unitName 全路径
+    REQUIRE(leaf->get_parent() == shell);
+    REQUIRE(leaf->unitName() == "shell.leaf");
+
+    // 壳 tick 驱动 leaf（TlmUnit::tick 经 internal_factory 递归）
+    const int tick_before = leaf->tick_count;
+    shell->tick();
+    REQUIRE(leaf->tick_count == tick_before + 1);
+
+    // reset 递归覆盖 leaf 且不双复位（children_ 与 internal_factory 不双触发）
+    REQUIRE(leaf->reset_count == 0);
+    shell->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(leaf->reset_count == 1);
 }

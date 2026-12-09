@@ -633,6 +633,22 @@ bool ModuleFactory::instantiateAll(const json& config) {
         }
     }
 
+    // ========================
+    // 4.6. 建立 parent 链（ADR-X.22 D5 / V22-15）
+    // ========================
+    // 宿主 SimModule 经本 factory（= 其 internal_factory）把本层子实例挂上。
+    // ⚠️ 顶层 factory 无宿主（host_ == nullptr）⇒ 不建父链。
+    // ⚠️ add_child 非拥有 + 幂等（重复装配不重复 push）；tick 走 internal_factory，
+    //    故只有 reset(hierarchical) 会经 children_ 递归（V22-23 取证）。
+    // ⚠️ 嵌套层的 internal_factory 在 Step 4.5 递归即时各自跑本段 ⇒ 整条链逐层建立。
+    if (host_ != nullptr) {
+        for (auto& [name, mod] : module_instances) {
+            if (mod) {
+                host_->add_child(mod);
+            }
+        }
+    }
+
     // 端口标签是否为**纯数字**（Step 7b 的 ChStream 端口索引语法）
     //    ⇒ TlmUnit 端点的纯数字标签一律硬错误（PPR-03），⛔ 不解释为端口索引。
     auto is_all_digits = [](const std::string& label) -> bool {

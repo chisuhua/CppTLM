@@ -53,6 +53,10 @@ private:
     // 空表示调用方未声明（报错里退化为 "(source: <unspecified>)"）。
     std::string config_source_;
 
+    // 宿主（拥有本 factory 的 SimModule；F-13 落点 / ADR-X.22 D5）。
+    // 顶层 factory 无宿主 ⇒ nullptr（不建 parent 链）。
+    SimObject* host_ = nullptr;
+
     // 性能指标管理
     bool _metrics_enabled = false;
     std::unique_ptr<tlm_stats::StatGroup> _stats_root;
@@ -109,6 +113,12 @@ public:
 
     explicit ModuleFactory(EventQueue* eq) : event_queue(eq) {}
     ~ModuleFactory();
+
+    /// 宿主：拥有本 factory 的 SimModule（ADR-X.22 D5 / F-13 落点）。
+    /// `instantiateAll` 在 Step 4.5 之后把本层 module_instances 挂到宿主（`add_child`）。
+    /// ⛔ 不靠 ModuleGroup 全局表反查宿主（F-14 可被同名覆盖）。
+    void set_host(SimObject* host) { host_ = host; }
+    SimObject* get_host() const { return host_; }
 
     // 用于注册普通的 SimObject 类型
     // early-return on duplicate: cpptlm_core linked into both cpptlm_tests and

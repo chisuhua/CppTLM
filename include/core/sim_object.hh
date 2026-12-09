@@ -197,10 +197,18 @@ public:
      * @param child 子模块指针
      */
     void add_child(SimObject* child) {
-        if (child) {
-            children_.push_back(child);
-            child->set_parent(this);
+        if (!child) {
+            return;
         }
+        // 幂等（ADR-X.22 D5 / V22-15）：重复装配不得把同一 child push 两次。
+        for (SimObject* existing : children_) {
+            if (existing == child) {
+                child->set_parent(this);
+                return;
+            }
+        }
+        children_.push_back(child);
+        child->set_parent(this);
     }
     
     /**

@@ -75,7 +75,11 @@ private:
 
 public:
     explicit SimModule(const std::string& n, EventQueue* eq)
-        : SimObject(n,eq), internal_factory(std::make_unique<ModuleFactory>(eq)) {}
+        : SimObject(n,eq), internal_factory(std::make_unique<ModuleFactory>(eq)) {
+        // ADR-X.22 D5 / F-13：内层 factory 知道宿主 ⇒ instantiateAll 可为子实例
+        // 建 parent 链（⛔ 不靠 ModuleGroup 全局表反查，F-14 可被同名覆盖）。
+        internal_factory->set_host(this);
+    }
 
     virtual ~SimModule() = default;
 

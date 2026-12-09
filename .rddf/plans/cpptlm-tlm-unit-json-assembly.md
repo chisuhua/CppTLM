@@ -12,11 +12,17 @@
 
 ### Task 1: D1 端口声明（AC-1 / AC-2）
 
-**Files:** `include/core/tlm_unit.hh`（构造期注册契约注释）、`test/test_tlm_unit_json_assembly.cc`（新建）
+> ⚠️ **读码结论（2026-12-09）**：纯数字标签硬错误**已实现**（PPR-03 —— `classify_endpoint` 的
+> TlmUnit 分支 `if (is_all_digits(port_name)) return -1;`）⇒ 只需判据测试；
+> `param_admission` 白名单机制**已存在**（`include/core/param_admission.hh`：
+> `param_admission_table()` 白名单 + `is_param_admitted()` 判定 + `register_param_admitted()`
+> —— 后者自述「**生产代码不应调用**；仅测试夹具与迁移期新类型使用」）。
 
-- [ ] Step 1 写失败测试：同一派生类在「有 params」与「无 params」两份拓扑下端口注册结果相同；纯数字标签 ⇒ 硬错误。
-- [ ] Step 2 验证失败（新测试不存在 / 未实现）。
-- [ ] Step 3 最小实现：派生类构造期 `mirrorExisting*`；`param_admission` 白名单纳入；纯数字标签在端点解析硬错误（复用既有 PPR-03）。
+**Files:** `include/core/tlm_unit.hh`（构造期注册契约注释）、`test/test_tlm_unit_json_assembly.cc`（判据）
+
+- [ ] Step 1 失败测试：同一 TlmUnit 派生类在「有 `params`（已准入）」与「无 `params`（未准入）」两份拓扑下端口注册结果相同（夹具用 `register_param_admitted` 临时准入）；纯数字标签 ⇒ 硬错误（变异：还原「解释为 ChStream 端口索引」⇒ 必红）。
+- [ ] Step 2 验证失败（判据不存在 ⇒ 先见红）。
+- [ ] Step 3 最小实现：构造期注册契约注释落 `include/core/tlm_unit.hh`；生产类型的白名单条目在 Task 11 随生产壳一并落 `param_admission_table()`（⛔ 生产代码不调 `register_param_admitted`）。
 - [ ] Step 4 通过。
 - [ ] Step 5 延后 commit（按 U1/U2/U3/U4 分组）。
 
@@ -42,32 +48,41 @@
 
 ### Task 4: U1 D4 端点判定顺序 + D3 L1 fallback（AC-6 / AC-7）
 
-**Files:** `src/core/module_factory.cc`（`classify_endpoint` 顺序 + Step 6 L1 fallback）、测试
+> ⚠️ **读码结论（2026-12-09）**：D4 判定顺序（①类型 → ②自身 PortManager 标签 → ③exposed 路径 → ④硬错误）
+> 与 Step 6 的 L1 fallback **已由 C2 / B-9 实现**（`module_factory.cc` 的 `classify_endpoint` +
+> Step 6 L1 分支）⇒ 本 Task **只补测试 + 行为翻转登记**，⛔ 不重复实现。
 
-- [ ] Step 1 失败测试：顺序 = 类型→自身→exposed 且仅 TlmUnit；非 TlmUnit 端点引用自身标签仍 WARN 静默丢弃；行为翻转清单逐条（变异：恢复旧顺序 ⇒ 必红）。
-- [ ] Step 2 验证失败。
-- [ ] Step 3 实现（U1 同 commit：D4 + L1 fallback，⛔ 不拆）。
+**Files:** `test/test_tlm_unit_json_assembly.cc`（新增判据）；`src/core/module_factory.cc`（仅在测试暴露缺口时改）
+
+- [ ] Step 1 失败测试：顺序 = 类型→自身→exposed 且仅 TlmUnit（变异：恢复旧顺序 ⇒ 必红）；非 TlmUnit 端点引用自身标签仍 WARN 静默丢弃（Step 6 fallback 不启用）；「声明过 exposed + 连接引用自己的 PortManager 标签」的行为翻转逐条登记 + 全量回归既有 exposed 配置。
+- [ ] Step 2 验证失败（当前无该判据 ⇒ 先见测试红）。
+- [ ] Step 3 实现（若测试暴露缺口才改 `classify_endpoint`；否则仅补登记文档）。
 - [ ] Step 4 通过。
 - [ ] Step 5 延后 commit（U1）。
 
 ### Task 5: U1 D3 连接分层守卫（AC-6）
 
-**Files:** `src/core/module_factory.cc`（L3/L2 双写、父自身引用、exposed label 唯一性）、测试
+> ⚠️ **读码结论（2026-12-09）**：D3(c) exposed label 唯一性**已实现**（commit `ca2cde29`）；
+> D3(a)「同 link L3 + L2/外层双写」的**正向**已被 Step 7c 既有 `isBound()` 守卫覆盖
+> （`module_factory.cc:2011`，硬错误）⇒ 本 Task 只剩 **D3(b) 父 inline 引用父自身** 需新增实现
+> （依赖 U3 的 `set_host` ⇒ 必须排在 Task 6 之后），并把 D3(a) 的**消息**升级为带来源。
 
-- [ ] Step 1 失败测试：同一 link L3 + L2/外层双写 ⇒ 硬错误（变异：去校验 ⇒ 必红）；父 inline 引用父自身 ⇒ 硬错误；exposed label 跨顶层唯一 / 同模块不与自身标签同名。
+**Files:** `src/core/module_factory.cc`（内层 factory 的父自身引用守卫 + Step 7c 消息带来源）、测试
+
+- [ ] Step 1 失败测试：父 inline `connections` 的端点模块名 == 宿主名 ⇒ 硬错误（变异：去校验 ⇒ 静默丢弃 ⇒ 必红）；同 link L3 + L2/外层双写 ⇒ 硬错误且**消息含绑定来源**（区分「壳自接」vs「外层双写」）。
 - [ ] Step 2 验证失败。
-- [ ] Step 3 实现三条守卫。
+- [ ] Step 3 实现 D3(b) 守卫（内层 factory，`host_ != nullptr` 时判定）+ D3(a) 消息增强（依赖 Task 9 的 binder tag ⇒ 若顺序受阻则拆两个 commit）。
 - [ ] Step 4 通过。
 - [ ] Step 5 延后 commit（U1）。
 
 ### Task 6: U3 `set_host` + parent 链（AC-9）
 
-**Files:** `include/core/module_factory.hh` / `src/core/module_factory.cc`（`set_host`）、`include/core/sim_module.hh`（构造后设置）、`tlm_unit.hh`（`unitName()` 父链）、测试
+**Files:** `include/core/module_factory.hh` / `src/core/module_factory.cc`（`set_host` + Step 4.6 建链）、`include/core/sim_module.hh`（构造后设置）、`include/core/sim_object.hh`（`add_child` 幂等）、测试
 
-- [ ] Step 1 失败测试：`unitName()` 含父链全路径；`TlmUnitBoundaryError` 含路径；`reset()` 递归覆盖 leaf 不双复位；重复装配不重复 `add_child`；壳 tick 驱动 leaf；既有 JSON 装配 parent 链前后行为一致（`dgpu_board_v1` / nested 2/3level / apu_soc，变异：去 `set_host` ⇒ 必红）。
-- [ ] Step 2 验证失败。
-- [ ] Step 3 实现 `set_host` + `add_child` 幂等 + tick/reset。
-- [ ] Step 4 通过。
+- [x] Step 1 失败测试：`unitName()` 含父链全路径；`reset()` 递归覆盖 leaf 不双复位（`children_` 与 `internal_factory` 两路径幂等）；重复装配不重复 `add_child`；壳 tick 驱动 leaf；既有 JSON 装配 parent 链前后行为一致（变异：去 `set_host` ⇒ 必红）。
+- [x] Step 2 验证失败。
+- [x] Step 3 实现 `set_host` + `add_child` 幂等 + Step 4.6 建链。
+- [ ] Step 4 通过（待 V22-23 既有配置零回归取证）。
 - [ ] Step 5 延后 commit（U3，须先过 V22-23）。
 
 ### Task 7: U4a B-3 leaf adapter 硬错误（AC-11）
@@ -82,31 +97,50 @@
 
 ### Task 8: U4b B-7 跨层同名（AC-11）
 
-**Files:** `src/core/module_factory.cc`（同一装配内跨层同名 ⇒ 硬错误）、测试
+> ⚠️ **读码结论（2026-12-09）**：`ModuleGroup::clearAllGroups()` 只清**组表**、不清**实例注册表**
+> （`clearAll()` 因 cascade destruction double-free 被弃用）⇒ 全局实例表跨进程累积且**按名覆盖**
+> ⇒ 跨层同名**静默覆盖** + `group:` 走全局表 ⇒ **跨壳错连**。
+> ⇒ 判别口径**不能**用「全局注册计数」（残留污染 ⇒ 假红）⇒ 用**本装配内按层收集**（见 design §2.6）。
+> **既有配置影响面实测 = 0**（全量扫描 `configs/**/*.json` + `examples/**/*.json` ⇒ 0 处跨层同名）。
 
-- [ ] Step 1 失败测试：两个壳内同名 leaf + `group:` 命中 ⇒ 硬错误；既有配置零新增报错。
+**Files:** `src/core/module_factory.cc`（Step 4.6 之后的跨层同名守卫）、测试
+
+- [ ] Step 1 失败测试：两个壳内各一个同名 leaf ⇒ 硬错误（变异：去收集逻辑 ⇒ 静默覆盖 ⇒ 必红）；`group:` 命中跨壳同名 ⇒ 硬错误；既有配置零新增报错（`configs/base.json` / `cpu_group.json` / `example_emitter_soc.json` / `wildcard_patterns.json` / `examples/demo_configs/{dual_cluster_soc,soc_cluster}.json`）。
 - [ ] Step 2 验证失败。
-- [ ] Step 3 实现。
+- [ ] Step 3 实现：Step 4.6 之后，对本层每个子实例递归收集后代名字（`getInternalFactory().getAllInstances()` 逐层下探）⇒ 两子树同名集合相交 / 与本层名字相交 ⇒ `fail_hard`。
 - [ ] Step 4 通过。
 - [ ] Step 5 延后 commit（U4b）。
 
 ### Task 9: U4c D3b binder tag + 绑定来源判定（AC-8）
 
-**Files:** `include/core/simple_port.hh`（binder tag 最小字段）、`src/core/module_factory.cc`（壳绑定集 ∩ exposed 可达集 = ∅；正/反向硬错误）、测试
+> ⚠️ **读码结论（2026-12-09）**：D3b 的**正向**（壳钩子先绑 → 外层 7c 再引用）**已被 Step 7c 既有
+> `isBound()` 守卫覆盖**（`module_factory.cc:2011`）⇒ 缺的不是「再判一次」，而是
+> ① **来源不可判定**（⛔ `isBound()` 单布尔不区分「壳自接」vs「外层双写」）与
+> ② **反向缺口**（顶层壳钩子在 Step 9 ⇒ 晚于本层 7c ⇒ 钩子重绑是**静默覆盖**，无守卫）。
+> 机制前提见 `design.md §2.1.1`（对象同一性 + 时序）与 §2.1.2（作用域化 bind guard）。
 
-- [ ] Step 1 失败测试：壳钩子先绑 → 外层 7c 引用 ⇒ 硬错误；外层 7c 先绑 → 钩子重绑 ⇒ 硬错误；⛔ 单靠 isBound()；孙层再暴露不受禁止；既有配置零新增报错。
+**Files:** `include/core/simple_port.hh`（binder source tag + `boundPeer()` + 作用域化 guard 开关）、`src/core/module_factory.cc`（打标 + 消息带来源 + 钩子期 guard）、测试
+
+- [ ] Step 1 失败测试：**反向**——外层 7c 先绑 → 壳钩子随后重绑 ⇒ 硬错误（变异：去 guard ⇒ 静默覆盖 ⇒ 必红）；**正向**——壳钩子先绑 → 外层 7c 引用 ⇒ 硬错误**且消息含绑定来源**（可区分「壳自接」/「外层双写」；变异：消息不带来源 ⇒ 必红）；同一 link 双写 vs 同一端口异 peer 的消息可区分；孙层再暴露不受禁止；既有配置零新增报错。
 - [ ] Step 2 验证失败。
-- [ ] Step 3 实现 binder tag + 判定。
+- [ ] Step 3 实现：`SimplePort` 加 `BindSource` 枚举 + `bind_source_` + `boundPeer()`；`PortPair` ctor 加**带默认值**第三参（既有 12 处构造点零改动）；各建 pair 点按层打标；钩子调用前后开/关作用域化 guard（guard 开启时 `PortPair` ctor 遇已绑定端 ⇒ 抛 `std::runtime_error` ⇒ 被 Step 9 catch ⇒ `instantiateAll` 返回 false + stderr 含壳名/组件名）；Step 6 / Step 7c 既有守卫**消息增强**（硬错误语义与判定范围不变 ⇒ 零回归）。
 - [ ] Step 4 通过。
 - [ ] Step 5 延后 commit（U4c）。⚠️ 顺带闭合 objective row 7（Step 7b 同型缺口）—— 关闭动作走 planner/architect。
 
 ### Task 10: B-6 inline modules 互斥 + V22-20 冻结面（AC-12）
 
-**Files:** 文档禁令（可 grep）/ 检测；`test/test_tlm_unit_json_assembly.cc` 冻结面取证
+> ⚠️ **读码结论（2026-12-09）**：`simulate_instantiate` 基类签名 = `virtual void simulate_instantiate(const json&)`
+> （`include/core/sim_module.hh:115`），**≥9 个派生类 override**（`pcie_endpoint_ip.hh:110`（属 IC5 冻结头）
+> + `apu_soc` / `cache_cluster` / `compute_cluster` / `gpc_cluster` / `gpu_cluster` / `gpu_noc_cluster` /
+> `gpu_internal_fabric` / `cep_mesh_interconnect`）⇒ 改基类签名为 `bool` ⇒ **全部 override 失配 ⇒ 编译必红**
+> （V22-20 的「变异 ⇒ 编译必红」是**结构性**的，不靠人工保证）。
+> ⚠️ IC5 旧载体（`test_cep_engine_and_numbering_contract.cc:229-231`）里的 2 条路径磁盘不存在 ⇒ 恒真假绿 ⇒ **⛔ 不得引用为证据**。
 
-- [ ] Step 1 失败测试：inline modules + 自建装配二次 `instantiateAll` ⇒ 被拒或文档禁令可 grep；真实 5 路径零 diff；`simulate_instantiate` 签名不变（变异：改 bool ⇒ 编译红）；⛔ 不用 IC5 假绿路径作证据。
+**Files:** `include/core/tlm_unit.hh`（B-6 可 grep 文档禁令）、`test/test_tlm_unit_json_assembly.cc`（冻结面取证）
+
+- [ ] Step 1 失败测试：① B-6 —— inline `modules` + 自建装配二次 `instantiateAll` ⇒ 被拒**或**文档禁令可 grep（判据 = `grep` 命中固定标记串）；② V22-20 —— **真实 5 路径**（`include/abi/cpptlm_emulator.h` / `include/tlm/gpu/pcie_endpoint_tlm.h` / `include/bundles/pcie_bundles_tlm.hh` / `include/tlm/gpu/pcie_display_device.hh` / `include/tlm/pcie/pcie_endpoint_ip.hh`）零 diff；③ 签名不变 —— `static_assert(std::is_same_v<decltype(&SimModule::simulate_instantiate), void (SimModule::*)(const json&)>)`（编译期判据，变异改 `bool` ⇒ 编译红）；④ 冻结头 6 路径（含 `include/core/event_queue.hh`）零 diff（A-13）。
 - [ ] Step 2 验证失败。
-- [ ] Step 3 实现/写禁令。
+- [ ] Step 3 实现/写禁令（B-6 禁令落 `include/core/tlm_unit.hh` 类文档 + 固定可 grep 标记）。
 - [ ] Step 4 通过。
 - [ ] Step 5 延后 commit（U4）。
 

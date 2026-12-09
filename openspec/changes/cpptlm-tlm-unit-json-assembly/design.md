@@ -34,19 +34,137 @@
 - ⛔ 不用 `isBound()` 单布尔承载（AC-8 明令）。
 - ⚠️ 只加可诊断字段，**不加新禁令**；`PortPair`/`SimplePort` 不在冻结面 ⇒ 不撞 A-13。
 
+#### 2.1.1 方案 A 的具体落点（跨层 link 登记 = 端口上的 binder 状态）
+
+**四条机制前提（已逐条取证）**：
+
+1. **单一端口族**：`ChStreamInitiatorPort : MasterPort` · `ChStreamTargetPort : SlavePort` ·
+   `TlmUnitPacketPortInitiator/Target : Master/SlavePort` · `ShellInletPort : SlavePort`
+   ⇒ 全部派生自 `SimplePort` ⇒ **一个 binder 字段覆盖 ChStream 平面与 Packet 平面**。
+2. **跨层对象同一性**：Step 7a 以 `pm.mirrorExistingDownstreamPort("req_out", req_out_vec[i])`
+   把**同一个** `ChStreamInitiatorPort*` 同时放进 `ch_req_out[]` 与该对象的 `PortManager`
+   ⇒ 内层 L3（Step 7b 用 `ch_req_out[]`；Step 6 用 `PortManager`）与外层 exposed
+   （Step 7c 用 `getInternalOutputPort()`）落到**同一 `SimplePort*`** ⇒ peer 比对跨层成立。
+3. **时序**：外层 Step 4.5 → 内层 `instantiateAll`（Step 6/7b/7c + Step 9 钩子）→ 外层
+   Step 5/6/7b/7c ⇒ **内层绑定恒早于外层校验** ⇒ 外层可读到内层留下的 binder 状态。
+4. ⚠️ **顶层壳的钩子在本层 Step 9** ⇒ 晚于本层 Step 7c ⇒ 钩子重绑**不在**外层守卫覆盖范围内。
+
+⇒ 结论：**不需要新 registry 对象**；跨层登记的载体就是端口自身的 binder 状态
+（`SimplePort::pair` 指针跨 factory 可见，同进程同对象）。
+
+**既有覆盖与真实缺口（逐点核对 `module_factory.cc`）**：
+
+| 场景 | 现状 | 本 change 的动作 |
+|---|---|---|
+| **正向**：内层 L3 先绑 → 外层 exposed 再绑（禁令① 同 link 双写） | ✅ **已覆盖**：Step 7c 的 `isBound()` 守卫（`module_factory.cc:2011`）已硬错误 | **只增强消息**：带绑定来源 + 区分「同一 link 双写」/「同一端口异 peer」 |
+| **反向**：外层 exposed 先绑 → 壳钩子随后重绑 | ❌ **静默覆盖**（`PortPair` ctor 无条件 bind） | **新增**：钩子执行期作用域化 bind guard（§2.1.2） |
+| **同层**：Step 6 已绑 → 壳钩子重绑 | ❌ 静默覆盖 | 同上（guard 与层无关） |
+| **来源可判定**（D3b 明令 ⛔ 不得用 `isBound()` 单布尔承载） | ❌ 无来源信息 | **新增** binder source tag |
+
+- **字段**（`include/core/simple_port.hh`，纯增量，不改既有语义）：
+  - `enum class BindSource { kUnbound, kInnerAssembly, kOuterExposed, kShellHook, kTopLevelChStream }`
+  - `bind_source_` + `boundPeer()`（peer 由 `pair->side_a/side_b` 推导）；
+  - `PortPair` ctor 增加**带默认值**的第三参（source）⇒ 既有 12 处构造点零改动。
+- **打标时机**（由 factory 自身上下文判定层）：
+  | 绑定来源 | 打标 | 上下文 |
+  |---|---|---|
+  | 内层 L3（父 inline `connections`，child↔child） | `kInnerAssembly` | `host_ != nullptr`（嵌套层 factory） |
+  | 外层 L2 + 外层 `connections`（exposed 路径） | `kOuterExposed` | `host_ == nullptr` 且端点经 exposed 解析 |
+  | 顶层 ChStream（Step 7b） | `kTopLevelChStream` | 顶层 factory 的 ChStream 路径 |
+  | 壳 `on_assembled()` 内的绑定 | `kShellHook` | 由壳自身建 pair 时显式指定 |
+- **禁令① 检出**（同一 link 不得既在 L3 又在 L2 + 外层）：外层建 pair 前取 `internal_port` 的
+  既有 binder 状态 —— 既有 peer **==** 本次对端 ⇒ **同一 link 双写**；既有 peer **≠** 本次对端
+  ⇒ **同一端口异 peer**；两者均硬错误，**消息须含既有 source**（⇒「壳自接」与「外层双写」可区分）。
+- **生效范围**：⛔ 不改全局 `PortPair` 构造语义（既有 `PortPair` ctor 仍无条件 bind）；
+  新守卫只在**钩子执行期**与**装配器建 pair 的 TlmUnit 相关路径**启用
+  （非 TlmUnit 端点 ⇒ 零变化，X.21 D3 口径）。
+- **零回归风险点**：Step 6 / Step 7c 的既有 `isBound()` 守卫**保留**，仅升级为**带 source 的消息**
+  ⇒ 硬错误语义与判定范围**不变**；纯 ChStream 既有路径不新增硬错误
+  ⇒ `dgpu_board_v1` / nested 2/3level / `apu_soc` 行为不变。
+
+#### 2.1.2 反向冲突：作用域化 bind guard（钩子路径）
+
+⚠️ **顶层壳的钩子在本层 Step 9** ⇒ 晚于本层 Step 7c ⇒ 「外层先绑、钩子随后重绑」这一**反向**冲突
+无法由外层检出（外层已跑完）⇒ 需在钩子执行期间启用**作用域化守卫**：
+
+- `SimplePort` 增一个**线程局部**开关 `s_bind_guard`（默认关）；
+- `ModuleFactory` 在调用 `on_assembled()` **前后**开/关该开关（作用域化 ⇒ 装配器其它路径不受影响）；
+- 开关开启期间，`PortPair` ctor 检测到任一端 `isBound()` ⇒ 抛 `std::runtime_error`
+  ⇒ 被 Step 9 的 `try/catch` 吞并 ⇒ `instantiateAll` 返回 false + stderr（含壳名/组件名）⇒ **硬错误**；
+- ⛔ 开关关闭时 `PortPair` ctor 行为与现状**逐字节等价** ⇒ 既有 12 处构造点零影响。
+
+⇒ 两个方向都有检出：**正向**（钩子先绑 → 外层 7c 既有守卫命中，消息增强带 source）；
+**反向**（外层/Step 6 先绑 → 钩子期 guard 抛错）。
+
 ### 2.2 D5：`set_host` + `add_child` 幂等
 
 - 新增 `ModuleFactory::set_host(SimObject*)`，由 `SimModule` 构造后设置；
-- 挂点 = `instantiateAll` 内（Step 4.5 之后），⛔ 不挂 `SimModule::simulate_instantiate`；
-- `add_child` 非拥有 + 幂等（重复装配不重复 push）。
+- 挂点 = `instantiateAll` 内（Step 4.5 之后 = Step 4.6 段），⛔ 不挂 `SimModule::simulate_instantiate`；
+- `add_child` 非拥有 + 幂等（重复装配不重复 push）；
+- **reset 双复位判定**：`SimObject::reset` 走 `children_`、`SimModule::tick` 走 `internal_factory`
+  ⇒ 两条路径不重叠；全仓 `do_reset` 覆写均不自递归内部 ⇒ 加链后仅多一次**正确**递归。
 
 ### 2.3 D2：钩子异常吞并 vs 运行期异常
 
 装配期 `on_assembled()` 异常 ⇒ catch ⇒ `return false` + stderr（含壳名/组件名）+ 撤销本层 `registerInstance`；运行期 `TlmUnitBoundaryError` 仍抛穿（不改）。
 
+### 2.3b D3(b)：父 inline `connections` 引用父自身 ⇒ 硬错误
+
+- 内层 factory（`host_ != nullptr`）处理父 inline `connections` 时，端点的**模块名 == 宿主名**
+  ⇒ 硬错误（此前该引用在 `module_instances` 中查不到 ⇒ 静默丢弃）。
+- ⛔ 只判「模块名 == 宿主名」这一条；端点端口名不做任何额外解释
+  ⇒ 零误伤面（子模块名与宿主名同名属非法 JSON，另由既有唯一性口径覆盖）。
+- 依赖 U3 的 `set_host`（无宿主指针则内层 factory 无从知道父是谁 ⇒ 本项必须排在 U3 之后）。
+
 ### 2.4 AC-14 生产壳（全要素）
 
-≥1 个**生产** `TlmUnit` 派生类（packet 端口 + inline modules + 单层 re-exposed + `on_assembled()`）+ 示例 JSON + packet 往返 1 笔（`TxnBlock` 8 字段相等）+ **注册 `payload_type`**（M5 已落地，否则边界校验拒收）+ `--list-types` 含该类型（`build/` + `build-on/` 双二进制）。⛔ 不得以测试 fixture 冒充生产壳。
+≥1 个**生产** `TlmUnit` 派生类（packet 端口 + inline modules + 单层 re-exposed + `on_assembled()`）+ 示例 JSON + packet 往返 1 笔（`TxnBlock` 8 字段相等）+ **注册 `payload_type`**（M5 已落地，否则边界校验拒收）+ `--list-types` 含该类型。
+⚠️ **「双二进制」口径 = `cpptlm_sim` 与 `cpptlm_tests` 两个可执行文件分别取证**（per ADR V22-17 原文），**不是** `build/` + `build-on/` 两个构建目录 —— worktree 内无 `build-on/`，按后者取证的阻塞项是凭空的。⛔ 不得以测试 fixture 冒充生产壳。
+
+### 2.5 AC-14 生产壳的具体形态
+
+| 要素 | 落地选择 |
+|---|---|
+| 落点 | `include/core/tlm_unit_packet_shell.hh` —— TlmUnit 全族已在 `include/core/`（`tlm_unit.hh` / `tlm_unit_codec.hh` / `tlm_unit_error.hh` / `tlm_unit_packet_port.hh` / `tlm_unit_packet_guard.hh` / `tlm_unit_shell_port.hh`）⇒ **不新增目录** ⇒ 免 `AGENTS.md` STRUCTURE 树同步；仅需 `include/core/AGENTS.md` 文件表补一行 + `docs/REPO-MAP.md` 逐文件清单补一行 |
+| 类型名 | `TlmUnitPacketShell`（⛔ 不含 `poc` 子串，per V22-17） |
+| 注册 | `include/modules_cluster.hh` 追加 `const bool _reg_tlmunitpacketshell = (REGISTER_MODULE(TlmUnitPacketShell), true);`（沿用该文件 13 条先例的形态 + 注释）；实现文件进 `src/CMakeLists.txt` 的显式源清单（⛔ 禁 GLOB） |
+| 端口形态 | 壳**自持** `std::unique_ptr<TlmUnitPacketPortInitiator/Target>`（方向必填 —— 无方向构造已被 `= delete`），构造期经 `mirrorExisting{Downstream,Upstream}Port` 注册进 `PortManager` ⇒ 类型级声明 + 单一对象（⛔ 不用 `add*Port`：它只能产出普通 `MasterPort`，无法产出类型化 Packet 端口，见 `port_manager.hh:160/176`） |
+| `payload_type` | 进程内首次跨边界发送**之前**注册（`payload_type_registry::instance().register_type("...")`；边界校验 `contains_id` 会拒收未注册 id）⇒ 生产壳的静态初始化注册点或首次 `on_assembled()` 前置注册 |
+| leaf | 复用既有已注册 `ChStreamAdapterFactory` 的 ChStream 类型（`MemoryTLM` 等）⇒ 满足「leaf 另注册 `ChStreamAdapterFactory`」且⛔不新写 leaf 类 |
+| `on_assembled()` 内接 | 钩子内按**约定**从 `internal_factory->getAllInstances()` 找出唯一 ChStream leaf 并建 pair ⇒ **不依赖 `params`**（⇒ AC-1「有 params / 无 params 端口注册结果相同」不被牵连）；⛔ 建 pair 走 `PortPair` 的**带 source 第三参**（`kShellHook`）⇒ 与 Task 9 的 binder tag 同源 |
+| 往返判据 | 1 笔 Packet 经壳入向 → leaf → 出向，`TxnBlock` **8 字段**逐一相等 |
+| 双二进制取证 | `cpptlm_sim --list-types` **与** `cpptlm_tests --list-types` 分别含 `TlmUnitPacketShell`（per V22-17「两二进制分别取证」） |
+
+⚠️ **doc 同步义务**（Task 11 收口时必做）：`include/core/AGENTS.md` 文件表 + `docs/REPO-MAP.md` 逐文件清单 +（若新增 `src/` 文件）`src/core/AGENTS.md`。
+
+### 2.6 B-3 / B-7 实现落点（读码结论）
+
+**B-3（leaf adapter 缺失 ⇒ 硬错误）**
+
+- 落点 = `module_factory.cc:1184`（`No adapter factory for ChStream type`）与 `:1191`
+  （`Failed to create adapter`）两处 `DPRINTF + continue` ⇒ 改为 `fail_hard` + `return false`。
+- ⛔ 判定范围**仅限** `dynamic_cast<ChStreamModuleBase*>` 命中者（Step 7a 循环已先做类型判定）
+  ⇒ 非 ChStream 模块**零影响**。
+- 变异依据：还原 `DPRINTF + continue` ⇒ 必红。
+
+**B-7（跨层同名 ⇒ 硬错误）**
+
+- ⚠️ **关键事实**：`ModuleGroup::clearAllGroups()` 只清**组表**、**不清实例注册表**
+  （清注册表的 `clearAll()` 因 cascade destruction double-free 被弃用 —— `module_factory.cc:130-140` 注释）
+  ⇒ 全局实例表**跨整个进程累积**且**按名覆盖**（后注册者胜）⇒ 跨层同名**静默覆盖**，
+  且 `group:` 解析（`ModuleGroup::resolve`）走的是这张全局表 ⇒ **跨壳错连**。
+- ⇒ 判别口径**不能**用「全局注册计数」（被前一装配的残留污染 ⇒ 假红），
+  也不用「查全局表的父指针」（残留指针已悬垂 ⇒ UB）。
+- **采用「本装配内按层收集」判据**（纯装配期状态，无全局依赖）：
+  在 Step 4.6（parent 链已建立）之后，对本层每个子实例**递归收集其后代名字**
+  （`getInternalFactory().getAllInstances()` 逐层下探）⇒ 若两个不同子树的同名集合相交，
+  或与本层名字相交 ⇒ **跨层同名** ⇒ 硬错误。
+- 落点 = `module_factory.cc` Step 4.6 之后的守卫段（与建链同处，便于复用 parent 链）。
+- **既有配置影响面 = 0**（实测）：全量扫描 `configs/**/*.json` + `examples/**/*.json`
+  ⇒ **0 处**跨层/跨壳同名 ⇒ 硬错误不误伤任何既有配置。
+- `group:` 现役用法（`configs/base.json` / `cpu_group.json` / `example_emitter_soc.json` /
+  `wildcard_patterns.json` / `examples/demo_configs/{dual_cluster_soc,soc_cluster}.json`）
+  **全部为顶层组成员** ⇒ 不受 B-7 判据影响。
 
 ## 3. 回滚单元（ADR-X.22 §回滚路径）
 
