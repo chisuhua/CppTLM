@@ -161,9 +161,9 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
 
 ## Verification（可勾选验收判据，前瞻）
 
-- [ ] **V-1**（D1）：`TxnBlock` 8 字段零变化、Cache 族 Bundle 零 diff；方向判定读 `Packet::type`，⛔ 不读新字段
-- [ ] **V-2**（D3）：`tlm_unit::encode_external_request` 存在且独立；⛔ 仓内不出现 `encode_external_packet(..., bool)` 式合并签名
-- [ ] **V-3**（D2/D3b 正向）：`PKT_REQ` 进 `decode_external_request` 不抛；经 `encode_external_response` 出壳的包 **`type == PKT_RESP`** 且能进 `decode_external_response` 不抛（⇒ **D2 与 D3b 同批才可绿**，缺一即红）
+- [x] **V-1**（D1）：`TxnBlock` 8 字段零变化、Cache 族 Bundle 零 diff；方向判定读 `Packet::type`，⛔ 不读新字段
+- [x] **V-2**（D3）：`tlm_unit::encode_external_request` 存在且独立；⛔ 仓内不出现 `encode_external_packet(..., bool)` 式合并签名
+- [x] **V-3**（D2/D3b 正向）：`PKT_REQ` 进 `decode_external_request` 不抛；经 `encode_external_response` 出壳的包 **`type == PKT_RESP`** 且能进 `decode_external_response` 不抛（⇒ **D2 与 D3b 同批才可绿**，缺一即红）
 - [ ] **V-4**（D2 反向，可证伪）：`PKT_REQ` 包送进 `decode_external_response` ⇒ `TlmUnitBoundaryError`，消息**含单元装配路径 + 实际 type 名**。⚠️ 变异：删 D2 断言 ⇒ 本条必红
 - [x] **V-5**（D3/B-3）：ingress 分配的 handle 与其出向请求 handle 相同；单链路内 `allocate_handle()` 调用次数 == **1**
 - [x] **V-6**（D6/B-4）：转发前后 **`TxnBlock` 除 `handle` 外 7 字段逐位相等**；合成 `completion=REASSEMBLE, sibling_total=2` 的合法块 ⇒ 原样透传不重置；构造非法 `completion` ⇒ **抛**（证明「校验但不修正」）
@@ -235,4 +235,8 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
     - **附带效果**：`ADR-X.22` 的 D7 方向口径落地后，装配期判环**不再依赖人工确认无环** ⇒ E-1「替代（已采纳）」栏的「+ D2 前的人工无环确认」在 JSON 装配落地后**由机判取代**（人工确认仅在 JSON 开放前有效）。
   - ⛔ **不改变**：本 ADR 的决策内容（D1~D8，含 D3b）、Verification 判据集合、E-1~E-4 正文、Proposed 定位与既有回滚路径。
 - 2026-12-07 · **实施进度登记（PoC 归档 + 判据回填）**：`cpptlm-tlm-unit-poc` 已归档（2026-12-05，`[tlm_unit][poc]` **22 cases / 174 assertions**（2026-12-05 复测口径；⛔ 不固化计数，以实跑为准）；P-3.1/3.2/3.4 的 ASan 确定性断言交 CI backlog）⇒ **已按测试锚点回填 9 条**：V-5/V-6←`test/test_tlm_unit_poc_topology.cc:836` · V-7←`:580` · V-8/V-8b←`:368` · V-9←`:110`（+ `V-10 :444-509` · `P-1.1 :102` · `P-5.1 :786` 拼接覆盖） · V-10←`:444-509`（20 例穷举，注释直写 `AC-X18-V10`）· V-18←`:346` · V-19←`:549`。**仍 pending（5 条）**：V-1（TxnBlock/Cache Bundle 零 diff，需机械核对）· V-2/V-3/V-4（codec 出向/双向，无 `AC-X18-V*` 直接锚点；候选证据 = `test_tlm_unit_kernel.cc` 的 A-2/A-3/A-4，待逐条映射）· V-12（零回归，需实跑基线）。⇒ 本 ADR 仍 **Proposed**，转 Accepted 前置 = 上述 5 条回填完成。⚠️ **V-9 的「嵌套壳下 handle 仍逐位不变」子句无直接证据**（PoC form C 只验 tick 计数 / `unitName()` / TickEvent，无 packet 流量与 handle 断言；上游 `ADR-X.20` V-5/V-17⑤ 均未勾选）⇒ 该子句保持**未取证**，勿据 V-9 的 `[x]` 推定嵌套壳 handle 已验。
+
+- **2026-12-09 · 判据回填（实施事实；无决策变更）**：**已勾 3 条**（V-1 / V-2 / V-3 —— 载体 `[tlm_unit][poc][poc_s08]` + `[poc_ledger]`；实现 `include/core/tlm_unit_codec.hh:428-439` `encode_external_request`、`:451-461` 出向响应打标、`include/core/packet.hh:46` `is_transaction_type`）；**未勾 2 条**：V-4（方向违例已 fail-loud，但**消息子句**「装配路径 + 实际 type 名」无断言 ⇒ 部分实现）、V-12（纯运行级判据、无专属 tag ⇒ 与 ADR-X.20 `V-9` 同口径）。
+  ⚠️ 关联：本文 `V-1`/`V-2`/`V-3` 与 ADR-X.20 的 `V-15`/`V-25` 同属 P1.5 面，口径一致；本次回填**未改任何判据文本**。
+  证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§3）。⛔ 本段不代裁。
 

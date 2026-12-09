@@ -115,13 +115,13 @@ Accepted — 2026-11-16（决策与实施记录见 `## Status Update`）
 
 > 前瞻判据，供实施 change 的 verifier 对照；**不是**已完成实测日志。
 
-- [ ] **V-1 最小探针**：单容器（1 router + 1 exposed out + 1 exposed in）+ 1 外部 ChStream 模块，`portN_in`/`portN_out` 连接后 flit 双向可通行（`flits_received>0`）。**补一条嵌套容器负例**（内部路径含 ≥2 个点）预期装配期硬错误。
-- [ ] **V-2 方向按后缀正确**：内部 `req_in[N]`↔对端 `req_out[idx]`、`resp_in[N]`↔对端 `resp_out[idx]`、`req_out[N]`↔对端 `req_in[idx]`、`resp_out[N]`↔对端 `resp_in[idx]`。`CpuCluster` 的 `cpu0_to_bus`（内部 `req_out`）连对端 `req_in` 为正控，错接须始终零 flit。
-- [ ] **V-3 无静默覆盖**：建 pair 前两侧 `isBound()==false` 校验通过；构造一个"同端二次连接"负例，预期装配期报错（而非静默覆盖）。
+- [x] **V-1 最小探针**：单容器（1 router + 1 exposed out + 1 exposed in）+ 1 外部 ChStream 模块，`portN_in`/`portN_out` 连接后 flit 双向可通行（`flits_received>0`）。**补一条嵌套容器负例**（内部路径含 ≥2 个点）预期装配期硬错误。
+- [x] **V-2 方向按后缀正确**：内部 `req_in[N]`↔对端 `req_out[idx]`、`resp_in[N]`↔对端 `resp_out[idx]`、`req_out[N]`↔对端 `req_in[idx]`、`resp_out[N]`↔对端 `resp_in[idx]`。`CpuCluster` 的 `cpu0_to_bus`（内部 `req_out`）连对端 `req_in` 为正控，错接须始终零 flit。
+- [x] **V-3 无静默覆盖**：建 pair 前两侧 `isBound()==false` 校验通过；构造一个"同端二次连接"负例，预期装配期报错（而非静默覆盖）。
 - [ ] **V-4 纯 ChStream 零回归**：既有 `[cep]` / `[e2e]` / `[mesh]`（扁平基线）全绿，扁平 `cep_mesh_e2e`（改造前）逐断言一致。
 - [ ] **V-5 层次化等价**：`CepMeshInterconnect` 装配后 `nic_b_recv_dst_node==3`、`last_recv_hops>=1`、`r*.flits>0`，与扁平观测一致。
 - [ ] **V-6 Step 6 未改语义**：`git diff` 中 Step 6 wildcard 分支无改动。
-- [ ] **V-7 显式失败**：四类失败（`findInternalPath` 空 / `getInternal*Port` 空含嵌套 / 索引越界 / 后缀非四类）在装配期报错，不静默丢连接。
+- [x] **V-7 显式失败**：四类失败（`findInternalPath` 空 / `getInternal*Port` 空含嵌套 / 索引越界 / 后缀非四类）在装配期报错，不静默丢连接。
 - [ ] **V-8（可选 lint）**：装配期对「同一内部 router 端口只声明 in 未声明 out（或反之）」发 WARN —— 漏声明时运行时表现为 `send()` 返 false 静默丢响应。
 
 ---
@@ -173,3 +173,8 @@ Accepted — 2026-11-16（决策与实施记录见 `## Status Update`）
 4. **同源另一面已分离立项。** 上述 credit 回流的另一面是「LOCAL 终端侧 credit 记账饿死」（本地投递停滞），与本 ADR 的 exposed 端口数据通路无关 ⇒ 分离为 `ADR-X.16`（Accepted：Router LOCAL 端口不参与 downstream credit 流控）+ change `cpptlm-router-local-port-credit-exhaustion`（已立项）。
 
 5. **登记一处同族缺口**：`NICTLM`（`src/tlm/nic_tlm.cc`）全文无 `CATEGORY_CREDIT` 检查 ⇒ 在 `mesh_2x2_tlm` / `mesh_4x4_tlm` 类拓扑中，router 对 LOCAL ingress 的 credit 回流会进入 `NICTLM::reassemble`，污染计数并产出垃圾 `pe_resp_out`。`CohIfNICTLM` 侧已修，`NICTLM` 侧**未修**（per `ADR-X.16` 的 `## 关联` 章登记）。⛔ 不在本 ADR 范围内修。
+
+- **2026-12-09 · 判据回填（实施事实；无决策变更）**：**已勾 4 条**（V-1 最小探针 / V-2 方向按后缀 / V-3 无静默覆盖 / V-7 显式失败 —— 载体 `src/core/module_factory.cc` Step 7c + `include/core/simple_port.hh:38` `isBound()`，`[simmodule][exposed]` 33 assertions 全绿）；**未勾 4 条**：V-4（字面「扁平逐断言一致」已被 2026-11-17 SU 有意重基线 MESH-3 → 3a/3b ⇒ 字面已被取代）、V-5（原观测判据被其自身 SU 判定「不可作等价性判据」⇒ 勾选依据应改用 MESH-3a/3b）、V-6（纯 `git diff` 判据、无 tag；⚠️ **本仓 B-9 已改 Step 6** ⇒ 该 diff 不再为空 ⇒ 判据前提已被改变，须重新定义）、V-8（可选 lint，未实施）。
+  ⚠️ 关联：`V-3` 的「无静默覆盖」在 **Step 6 通用路径**上的同型守卫已由 `cpptlm-step6-portpair-double-bind-guard`（B-9，2026-12-09 归档）落地 ⇒ 两处口径已对齐。
+  证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§2）。⛔ 本段不代裁。
+

@@ -344,10 +344,10 @@ struct TxnBlock {
 |---|---|---|:---:|---|
 | P0 | 本 ADR + 本文档 | ✅ 已完成 | ✅ | ADR Accepted，真源 15 存在 |
 | P1 | `TlmUnit` 容器 + Packet-only 边界 + 两种叶子 + `TxnBlock`/`TransactionTracker` + 边界 codec（change `cpptlm-tlm-unit-kernel` · 2026-12-02） | ✅ **契约层已实施 / 生产未接线** | ✅ | `[tlm_unit]` 绿；零 `ModuleFactory` 注册；无生产装配；冻结头零 diff |
-| **P1.5** | **转发与方向契约**：`Packet::type` 承载方向 + 入向边界双向校验 + 出向请求 codec 路径 + **出向响应打标** + `ShellOutstanding` 按配对通道分槽 + V-25 判据形式收敛（change `cpptlm-tlm-unit-poc` 的 P0 节；决策源 `ADR-X.18`，**Proposed / 已实施（PoC 22 用例绿）**） | ✅ **已实施（PoC 22 用例绿；change 待归档）** | ✅ | 对象层判据绿（本文 §4.3 七步全通）+ 3 单元拓扑 PoC 取证（doc17 §6 P0~P6；`[tlm_unit][poc]` 22 cases / 289 assertions，2026-12-05）|
+| **P1.5** | **转发与方向契约**：`Packet::type` 承载方向 + 入向边界双向校验 + 出向请求 codec 路径 + **出向响应打标** + `ShellOutstanding` 按配对通道分槽 + V-25 判据形式收敛（change `cpptlm-tlm-unit-poc` 的 P0 节；决策源 `ADR-X.18`，**Proposed / 已实施（PoC 22 用例绿）**） | ✅ **已实施（PoC 22 用例绿；change 已归档 2026-12-05）** | ✅ | 对象层判据绿（本文 §4.3 七步全通）+ 3 单元拓扑 PoC 取证（doc17 §6 P0~P6；`[tlm_unit][poc]` 22 cases / 289 assertions，2026-12-05）|
 | P2 | 事务账本全闭环 + 拆分/聚合（含 error/超时/嵌套）+ `remove()`/完成语义落地 | ⏸ 规划中 | ✅ | 账本有界、迟到响应不误判、聚合 fail-loud 可证伪 |
 | P3 | 分片（记账 + `TxnBoundary` + 语义拆分）+ 其他 Bundle 族逐族裁决 | ⏸ 规划中 | ✅ | `sibling_*` 语义与拍层分离；逐族不静默保留 |
-| P4 | 时间层 tiebreak + 泄漏修复 + 单钟断言 | ⏸ 规划中 | ✅ | 同配置事件序列 hash 稳定；无 `Event` 泄漏 |
+| P4 | 时间层 tiebreak + 泄漏修复 + 单钟断言 | ⏸ 规划中 | ✅ | 同配置事件序列 hash 稳定；无 `Event` 泄漏 |；⚠️ **2026-12-09 复核**：`ADR-X.20` 的 `V-6` / `V-7`（本行对应的判据）**未落地** —— `EventQueue` 只比 `fire_time`、`run()` 不 delete Event ⇒ §8 的 R2/R3（顺序无关 / Event 不泄漏）**当前不成立** ⇒ 本行目标仍是**规划中**，不得据「P1 已实施」推断时间层已就绪
 | P5 | 试点迁移：**业务叶子先被 `TlmUnit` 壳包住**（NICTLM 等）；ChStream Bundle 接口经壳对外；旧直连路径下线 | ⏸ 规划中 | ✅ | 对外仅 Packet；Bundle 不越壳；事务信息 round-trip 不丢失 |
 | P6 | 容器迁移（ComputeCluster / CepMeshInterconnect 等）+ 可复用子拓扑蓝图化（承接 R2/R3/R4/R7）+ `TLMModule` 等 Legacy 基类生产路径清零；仅放开 `pcie_endpoint_ip.hh`（其余冻结头不动） | ⏸ 规划中 | 需治理流程 | 新业务拓扑均为 `TlmUnit` 子类；无 `TLMModule` 等 Legacy 派生 |
 

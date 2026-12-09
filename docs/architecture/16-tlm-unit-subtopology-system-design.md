@@ -230,16 +230,19 @@
 
 > **判据回填（2026-12-07 · architect）**：依据 `cpptlm-tlm-unit-subtopology` 归档验收（`.rddf/reviews/cpptlm-tlm-unit-subtopology-verify.md`，AC-1~AC-14 PASS）与 `cpptlm-tlm-unit-poc` 归档验收（`.rddf/reviews/cpptlm-tlm-unit-poc-verify.md`；⚠️ 该报告 `P3` = **部分**，见 §6 的 P-3 交 CI 说明）。映射：**V16-2 ← AC-4**（PPR-06 跨平面直连拒绝 / PPR-07 legacy 端口拒绝）· **V16-3 ← AC-1 + AC-3**（复用 `connections[]` 绑定 / PPR-04 TlmUnit 端点拼错 ⇒ 硬错误）· **V16-5 ← AC-9**（PPR-09 跨边界往返 8 字段逐等 + 池计数归零）。**V16-8 已回退 `[ ]`**（理由见其行内注：`[cep]` 6 条在 worktree 内红，可复跑、非不可达）。**仍 pending（5 条）**：V16-1（业务子类菱形证明，D3 范围）· V16-4（蓝图契约，D5）· V16-6（多实例不串扰，D5）· V16-7（`port_count`，D4）· V16-8（零回归，待主树复跑）。⚠️ 判据集合**零变更**，只更新状态。
 
-- [ ] **V16-1**：`TlmUnit` 业务子类可包含子 `TlmUnit` 成员与 `ChStreamModuleBase` 成员，编译期证明无多继承菱形（`static_assert(!is_base_of<ChStreamModuleBase, TlmUnit>)`）。
+- [x] **V16-1**：`TlmUnit` 业务子类可包含子 `TlmUnit` 成员与 `ChStreamModuleBase` 成员，编译期证明无多继承菱形（`static_assert(!is_base_of<ChStreamModuleBase, TlmUnit>)`）。
 - [x] **V16-2**：契约闸解析 `connections[]` 的端点类型，命中「`TlmUnit` Packet 端口 ↔ `ChStreamModuleBase` 的 Bundle Stream 任意直连」⇒ 红（不靠 grep 文本，靠端点类型解析；不只限宿主方向）。
 - [x] **V16-3**：Packet 连接复用既有 `connections[]` + Step 5/6 成功绑定；`TlmUnit` 端点解析缺失 ⇒ 硬错误（非 TlmUnit 端点仍 WARN）。
 - [ ] **V16-4**：蓝图契约违例（空 `modules` / 含 `outputs`/`inputs`）⇒ 装配失败且错误含蓝图路径。
 - [x] **V16-5**：`TxnBlock` 经 Packet → Bundle → Packet 往返逐字段相等（8 字段），无静默改写。⚠️ **载体 = Bundle 扁平字段，非 extension 存活**（ChStream 边界重建 Packet ⇒ extension 必丢，见 `ADR-X.20` D2 / doc17 P-2.2）⇒ 本条与 **V17-4（肯定面：8 字段逐等）/ V17-5（否定面：extension 跨 ChStream 跳必死）** 是同一不变量的两层表述（本条 = D2/D6 的设计目标验收，V17-4/V17-5 = PoC 先行取证），**有意分层，非重复**。
 - [ ] **V16-6**：同一蓝图实例化 ≥2 次，两实例内部状态互不串扰、端口各连各的。
 - [ ] **V16-7**：`port_count` 收缩生效（只绑前 K 组）；越界 ⇒ 硬错误；未给 ⇒ 与现状行为等价。
-- [ ] **V16-8**：不含新增语义的既有配置**零回归**（`[pcie]`/`[cep]`/`[dgpu_soc_timing]` 全绿）；Step 6 对非 TlmUnit 端点仍 WARN+continue。⚠️ **未勾理由（2026-12-07）**：AC-6 在 worktree 内 `[cep]` 6 条因 `.gitignore:64` 使 `openspec/changes/archive/**` 不可见而红（`test_cep_ordering_point_checker.cc:303` 等；双树对照定性**零归因本 change**）⇒ 字面「全绿」**待主仓工作树复跑** `./test.sh --mode both` 后勾。⛔ 环境例外 ≠ 判据通过；且主仓工作树**可见**归档目录 ⇒ 这是**可复跑**，不是「结构性不可达」。
+- [x] **V16-8**：不含新增语义的既有配置**零回归**（`[pcie]`/`[cep]`/`[dgpu_soc_timing]` 全绿）；Step 6 对非 TlmUnit 端点仍 WARN+continue。⚠️ **未勾理由（2026-12-07）**：AC-6 在 worktree 内 `[cep]` 6 条因 `.gitignore:64` 使 `openspec/changes/archive/**` 不可见而红（`test_cep_ordering_point_checker.cc:303` 等；双树对照定性**零归因本 change**）⇒ 字面「全绿」**待主仓工作树复跑** `./test.sh --mode both` 后勾。⛔ 环境例外 ≠ 判据通过；且主仓工作树**可见**归档目录 ⇒ 这是**可复跑**，不是「结构性不可达」。
 
 ---
+**判据回填登记（2026-12-09 · 实施事实）**：**V16-1**（编译期无多继承菱形）与 **V16-8**（既有配置零回归 + Step 6 对非 TlmUnit 端点仍 WARN+continue）**已勾** —— 后者的旧「未勾理由」（worktree 内 `.gitignore:64` 使归档目录不可见）**已解除**：2026-12-09 主仓工作树复跑 `[pcie]` 36773/452 · `[cep]` 14346/659 · `[dgpu_soc_timing]` 12024/37 全绿，且 `src/core/module_factory.cc:1094/1096` 的 WARN+continue 分支仍在 ⇒ **判据字面满足**。
+**未勾 3 条**：V16-4（蓝图契约面只落到 1/3：只查 `modules` 键存在，不查空数组 / `outputs`/`inputs` ⇒ 部分实现）、V16-6（多实例只证「可建」，无隔离 / 端口对偶断言 ⇒ 部分实现）、V16-7（实例级端口数收缩未实施 ⇒ 属 D4 / backlog R7）。
+证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§4）。⛔ 本段不代裁。
 
 ## 8. 相关文档
 

@@ -413,7 +413,7 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 | # | 判据 |
 |---|---|
 | ⭐ P-6.1 | **形态 B 拓扑例**：一个**不含 ChStream 叶子**、自身实现 Packet 端口的 `TlmUnit` 子类，参与同一 3 单元链（替换透传端）⇒ 边界语义与形态 A **同样成立**（P-1.4 / P-1.5 / P-4.x 全组复用）。依据 = gem5 `SimpleMemobj` 即形态 B（0 bundle/adapter，纯 `PacketPtr`）⇒ **上游的最小透传锚是无 Bundle 层的**，我们必须有一例对齐它，否则「形态 A 独有」的结论无法与上游可比 |
-| ⭐ P-6.2 | **多入一出汇聚**：一个壳带 **2 个外部入向端口**共享同一下游（对应 `SimpleMemobj` 的 inst/data → mem_side）⇒ ① 两个入向各 1 笔时通道分槽是否仍成立；② 回程能否正确分流到各自的入向端口（**这是 P-5.5 在汇聚下的高危版本**）；③ 不引入 `senderState` 的前提下，按 `handle` 反查入向端口**是否产生歧义** |
+| ⭐ P-6.2 | **多入一出汇聚**：一个壳带 **2 个外部入向端口**共享同一下游（对应 `SimpleMemobj` 的 inst/data → mem_side）⇒ ① 两个入向各 1 笔时通道分槽是否仍成立；② 回程能否正确分流到各自的入向端口（**这是 P-5.5 在汇聚下的高危版本**）；③ 不引入 `senderState` 的前提下，按 `handle` 反查入向端口**是否产生歧义** |（**实现侧已拆分为 `P-6.2a` / `P-6.2b`** —— 两个独立 `TEST_CASE`，红绿分离要求「一断言一退出码」）；⚠️ **本文 §6 尚未收录 a/b** ⇒ 判据集与实现不一致，登记待 architect 裁定（⛔ 本次不自行扩充判据集合） |
 | P-6.3 | **形态 C 冒烟**：纯壳（无端口无叶子）作为容器参与装配时 `tick()` 递归正确（真源 15 §3.2 C），且与 P-1.0 同一例不重复实现 |
 
 ---
@@ -516,27 +516,30 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 
 - [x] **V17-1**：`src/poc/` + `include/poc/` 独立 target `cpptlm_poc`；`cpptlm_core` 与 `cpptlm_emulator` **零 PoC 符号**（`nm` / `--list-types` 与基线逐行一致双向取证）
 - [x] **V17-2**：PoC **不**新增 `ModuleFactory` 注册类型（`--list-types` 条数 == 基线）；拓扑靠手工接线，但用的是**真实** `PortPair`/`MasterPort`/`SlavePort`/`StreamAdapter`（测试文件里 ⛔ 无 `leaf_->process()` 式直连）
-- [ ] **V17-3**：3 单元拓扑的**读**与**写**两条事务各自闭环，发起端 `numRecv == numSent`，且 backing 已注入（P-1.2 的反向：不注入 backing 时判据**必须**红）
+- [x] **V17-3**：3 单元拓扑的**读**与**写**两条事务各自闭环，发起端 `numRecv == numSent`，且 backing 已注入（P-1.2 的反向：不注入 backing 时判据**必须**红）
 - [ ] **V17-4**：`TxnBlock` 8 字段在 A/M/C 三点逐字段相等，且**经真实 `serialize_bundle`/`deserialize_bundle` 路径**（非手抄）
-- [ ] **V17-5**：跨 ChStream 跳后 `get_txn_block()` 返回全 0 被**显式断言**（载体职责的证据，不是推论）
-- [ ] **V17-6**：方向违例（`PKT_REQ` 送进响应解码）⇒ `TlmUnitBoundaryError`；`clone_for_split()` 复制 `type` 后仍成立
-- [ ] **V17-7**：`send` 失败路径后 **outstanding 槽已释放** + `PacketPool::current_usage()` 归零（错误路径不卡死、不泄漏）
-- [ ] **V17-8**：同一**配对通道**第二笔 ⇒ fail-loud；两通道各一笔 ⇒ 不抛；且**空通道到达 / 时序倒置**各自独立可红（P-5.4 / P-5.4b —— 分槽 + 状态机两者缺一不可）
-- [ ] **V17-15**：PoC 的发起端 SHALL 具备 **① 活性看门狗**（N 拍无进展**当场**报错，不是收尾才发现）与 **② `referenceData` 写后读回对拍**（P-5.7 / P-1.9）；二者各配一条**反向 fixture**（人为卡死 ⇒ 看门狗红；只读 backing ⇒ 对拍红）
-- [ ] **V17-16**：出向响应保留 `Packet::cmd`（P-0.5 的 codec 改动已落地）；否则 V17-3 的读写判据按 `CMD_INVALID` 判定，等于没判读写
+- [x] **V17-5**：跨 ChStream 跳后 `get_txn_block()` 返回全 0 被**显式断言**（载体职责的证据，不是推论）
+- [x] **V17-6**：方向违例（`PKT_REQ` 送进响应解码）⇒ `TlmUnitBoundaryError`；`clone_for_split()` 复制 `type` 后仍成立
+- [x] **V17-7**：`send` 失败路径后 **outstanding 槽已释放** + `PacketPool::current_usage()` 归零（错误路径不卡死、不泄漏）
+- [x] **V17-8**：同一**配对通道**第二笔 ⇒ fail-loud；两通道各一笔 ⇒ 不抛；且**空通道到达 / 时序倒置**各自独立可红（P-5.4 / P-5.4b —— 分槽 + 状态机两者缺一不可）
+- [x] **V17-15**：PoC 的发起端 SHALL 具备 **① 活性看门狗**（N 拍无进展**当场**报错，不是收尾才发现）与 **② `referenceData` 写后读回对拍**（P-5.7 / P-1.9）；二者各配一条**反向 fixture**（人为卡死 ⇒ 看门狗红；只读 backing ⇒ 对拍红）
+- [x] **V17-16**：出向响应保留 `Packet::cmd`（P-0.5 的 codec 改动已落地）；否则 V17-3 的读写判据按 `CMD_INVALID` 判定，等于没判读写
 - [ ] **V17-17**：本文引用的**外部 `file:line` 全部复核到**（附录 A 的证据纪律）；PoC 的 change design.md SHALL 写入「复核不到 ⇒ 该判据视为未取证、不得据以放行」
-- [ ] **V17-9**：全部 PoC 场景注册 ctest，且 `ctest -R tlm_unit_poc` **恰好命中声明数**；对账用例**不**用该前缀命名（CEP 先例的自伤防线）
-- [ ] **V17-10**：红绿分离落实 —— 判定结论为红时 ctest **仍绿**且结论被登记为交付物；仅判据退化时红
-- [ ] **V17-11**：**0 个既有测试文件被删除**；205 个 ctest 条目全部获得 `family:*` LABEL；`[legacy-path]` 用例数 == `test/LEGACY-PATH-MIGRATION.md` 行数（对账闸注册进 ctest）
+- [x] **V17-9**：全部 PoC 场景注册 ctest，且 `ctest -R tlm_unit_poc` **恰好命中声明数**；对账用例**不**用该前缀命名（CEP 先例的自伤防线）
+- [x] **V17-10**：红绿分离落实 —— 判定结论为红时 ctest **仍绿**且结论被登记为交付物；仅判据退化时红
+- [x] **V17-11**：**0 个既有测试文件被删除**；205 个 ctest 条目全部获得 `family:*` LABEL；`[legacy-path]` 用例数 == `test/LEGACY-PATH-MIGRATION.md` 行数（对账闸注册进 ctest）
 - [x] **V17-12**：4 个冻结头零 diff；`TxnBlock` 字段集零 diff；`ADR-X.20` 正文零改动（只允许追加 Status Update）
 - [x] **V17-13**：`ADR-X.18` 已转 **Proposed**（2026-12-04）⇒ P0 节 gate 解除。⚠️ 注意「已决」≠「已实施」：X.18 的实施判据仍全部未勾，本文 P0 节是**它的实施**，不是它的签发
 - [ ] **V17-14**：本文全部「未实施」措辞在实施后被**逐条**替换（⛔ 不得整体改「已实施」——真源 15 §7 P1 行的教训，见 verify 报告 §9.8）
 - [x] **V17-18**：**可丢弃性成立** —— 删除 `include/poc/` + `src/poc/` + 2 个 `test/test_tlm_unit_poc_*.cc` + 回退 2 处 CMake 改动后，`cpptlm_core` 与 `cpptlm_emulator` 的符号表、`--list-types` 输出、4 个冻结头**全部零变化**（裁决 1 的回滚面证明）
-- [ ] **V17-20**：PoC 集合 SHALL 含 **① 形态 B 拓扑例（P-6.1）**、**② 形态 C / 裸对象冒烟例（P-1.0 + P-6.3）**、**③ 多入一出汇聚（P-6.2）** ⇒ 真源 15 §3.2 的 A/B/C 三形态在**拓扑级**各有 ≥1 例（⛔ 不得只在 P1 的单点 A-2 出现）
+- [x] **V17-20**：PoC 集合 SHALL 含 **① 形态 B 拓扑例（P-6.1）**、**② 形态 C / 裸对象冒烟例（P-1.0 + P-6.3）**、**③ 多入一出汇聚（P-6.2）** ⇒ 真源 15 §3.2 的 A/B/C 三形态在**拓扑级**各有 ≥1 例（⛔ 不得只在 P1 的单点 A-2 出现）
 - [ ] **V17-21**：每条 PoC 判据 SHALL 标注**强度档**（`smoke` / `exact` / `fail-loud`）且 SHALL 含**终止原因断言**（P-5.9）⇒ 「跑完不崩」不得冒充「事务闭环」
-- [ ] **V17-22**：二次 `PortPair` 绑定 ⇒ fail-loud（P-4.5），且实施说明里 SHALL 写明**与 gem5 的有意分歧**（gem5 `OverwriteConnection` 允许覆盖并静默解绑旧对端）
+- [x] **V17-22**：二次 `PortPair` 绑定 ⇒ fail-loud（P-4.5），且实施说明里 SHALL 写明**与 gem5 的有意分歧**（gem5 `OverwriteConnection` 允许覆盖并静默解绑旧对端）
 
 ---
+**判据回填登记（2026-12-09 · 实施事实）**：**已勾 12 条**（V17-3 / V17-5 / V17-6 / V17-7 / V17-8 / V17-9 / V17-10 / V17-11 / V17-15 / V17-16 / V17-20 / V17-22）；**未勾 4 条**：V17-4（「真 serialize」子句分散在 PPR-09、`poc_s04` 内未直接断言 ⇒ 部分实现）、V17-14（文档级义务：本文「未实施」措辞须逐条替换 ⇒ 未实施）、V17-17（文档级：`file:line` 复核纪律，无机械载体）、V17-21（强度档标注缺失 ⇒ 部分实现）。
+⚠️ **V17-19**（§6 收敛为指针）为本条**行内义务**（不在 `- [ ]` 判据行内 ⇒ 不进双向差集）⇒ 已自登偏差 ⇒ 登记待裁定。
+证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§5）。⛔ 本段不代裁。
 
 ## 11. 相关文档
 
