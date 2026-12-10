@@ -310,4 +310,25 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
 - **2026-12-09 · PPR-18 方向裁定（判据文本不动；裁定 = 按规范改实现）**：
   - `criterion=PPR-18` / `original=两方向子图各含一环 ⇒ 分别报出两个环路径` / `effective=（**判据原文即为目标**，不改）` / `implementation=未满足 —— src/core/module_factory.cc:2065-2075 的 for (bucket : {&req_edges, &resp_edges}) 在**首个环命中即 fail_hard + return false** ⇒ resp 桶永不被检；已由 test/test_tlm_unit_directional_cycle.cc 的 DC-B9（4 实例 req/resp 双不相交环）实测坐实（stderr 含 req 环的 RqA/RqB，不含 resp 环的 RsC/RsD）` / `decision=①按规范改实现（⛔ 非收窄规范）：固定按 Request、Response 顺序，各取至多**一个**环 witness；两桶都检查后统一返回失败；fail_hard 只打印并置标志（src/core/module_factory.cc:744-751），可分别调用。⛔ 不要求枚举同一方向的全部环、⛔ 不要求跨环去重` / `report_format=[ModuleFactory] TlmUnit 装配期检测到环（Request）: RqA -> RqB -> RqA + [ModuleFactory] TlmUnit 装配期检测到环（Response）: RsC -> RsD -> RsC` / `checkbox=[ ]（pending —— 规范未满足）` / `owner=载体**待 planner 立项**（.rddf/improvement-suggestions.md 登记）+ 该 change 的 builder 负责改两桶报出逻辑**与**同步改写 DC-B9 的现状锁定断言` / `note=⛔ 无需 main spec 收窄；tlm-unit-assembly-cycle-detection 只要求「输出环路径」，不受影响`
   - ⚠️ 成本口径修正：本次取 ① 的理由是「**规范明确且实现成本很小**（每方向各一个 witness）」，⛔ 不是「首个环已足够」—— 后者支持 ②。
+- **2026-12-10 · V22-18 / V22-21 作用域口径澄清（由 json-assembly 归档实测 + oracle 审查触发；⛔ 条目文本 / D1~D8 / 判据集合 / 实现均不改）**：
+  - **背景**：`cpptlm-tlm-unit-json-assembly` 已归档（2026-12-10，14/14 AC PASS，`.rddf/reviews/cpptlm-tlm-unit-json-assembly-verify.md` §1 AC-11），其实施对 B-3（V22-18）/ B-7（V22-21）采用「按危害链收窄」的作用域。经 oracle 审查：**收窄方向成立**，但 V22-18/V22-21 的**字面全称表述**与各自「既有配置零新增报错（同批取证）」子句内部矛盾。本条澄清判据的**操作语义**。⚠️ **main spec 正文尚未同步**（见文末「待办」）⇒ 本 SU **不宣称归档门完全闭合**。
+  - **V22-18（B-3）操作语义澄清**：
+    - 字面「leaf 类型未注册 `ChStreamAdapterFactory` ⇒ 硬错误」未限定 leaf 宿主；危害链 R9 只在「TlmUnit 壳无链路却报成功」成立。⚠️ **F-10 的事实陈述（Step 7a 全局 `DPRINTF+continue`）不变**；本条收窄的是 **B-3 的义务范围**（按 R9 危害链），⛔ 不是推翻 F-10。
+    - **裁定**：V22-18 的「leaf」SHALL 读作「由 `TlmUnit` 实例的 `internal_factory` **直接装配的本层** `ChStreamModuleBase` 实例」，即 `host_ != nullptr && dynamic_cast<TlmUnit*>(host_) != nullptr`。
+    - `host_ == nullptr` 或宿主为非 `TlmUnit` 的 factory（含非 `TlmUnit` 嵌套容器）**维持既有 `DPRINTF + continue`**（零新增报错）。
+    - ⚠️ **本条不是递归的整棵子树 adapter 完整性检查**；生产壳「恰好一个 leaf，否则钩子失败」守卫（requirement `tlm-unit-assembly-production-types`）**独立承担**「壳无链路不得成功」。
+    - 证据：`test/test_tlm_unit_json_assembly.cc` 的 `[json-assembly][adapter]`（壳内 leaf 缺 adapter ⇒ 硬错误；顶层同类型 ⇒ 非硬错误）。
+  - **V22-21（B-7）操作语义澄清**：
+    - 字面「同一装配内跨层同名实例 ⇒ 硬错误」与子句「既有配置零新增报错」内部矛盾（本仓 GPU 集群惯例 = 兄弟子树重名 `cu0` / `compute0`；按字面实现实测打断 73 个既有用例，来源 = `.rddf/reviews/cpptlm-tlm-unit-json-assembly-verify.md` §1 AC-11 / 台账 `obj-tlm-unit-assembly.md` §11）。
+    - **裁定**：跨层同名实例**本身不触发**硬错误；当任一 `group:` 连接的 src/dst 解析结果命中**本次装配收集的歧义名**时，装配 SHALL 硬错误；未被 `group:` 引用的兄弟子树同名 SHALL NOT 仅因同名而报错。
+    - **操作口径（精确化；⛔ 不是新的全局唯一性承诺）**：① 每个 factory 使用**本次装配树**收集的歧义名，**不**以进程级全局注册表计数；② `group:` 的 src/dst resolve 结果命中歧义名即硬错误（现行实现位于 `exclude` 过滤前；若需改为 `exclude` 后，须另立判据，⛔ 不得让「命中」保持歧义）；③ **本条只关闭 R7（`group:` 跨壳错连）**，⛔ 不关闭 F-14 的跨装配残留 / 失败清理误摘 / 组表覆盖风险（F-14 全量修复另立载体）。
+    - 证据：`test/test_tlm_unit_json_assembly.cc` 的 `[json-assembly][naming]`（`group:` 命中歧义名 ⇒ 硬错误；歧义名未被 `group:` 引用 ⇒ 不报错，兄弟子树重名惯例）。
+  - **相邻契约不受影响（防误读为暗中放宽）**：本条「不建立实例名全局唯一」**不影响** D3 的 exposed external label 唯一性（`tlm-unit-connection-layering` 的独立唯一性判据）；允许兄弟子树同名**不影响** D5（parent 链用直接 `host_` 指针而非全局名字反查）。
+  - **不变项**：V22-18 / V22-21 条目文本、变异要求（还原 Step 7a `DPRINTF+continue` ⇒ 必红 / `group:` 跨壳错连 ⇒ 硬错误）、既有配置零新增报错取证；D1~D8 正文；V22-1~V22-23 判据集合；Proposed 定位；U4 的「B-3/B-7 各自独立回滚」。
+  - **关联**：`src/core/module_factory.cc`（Step 7a = B-3；Step 5.5 歧义登记 + Step 6 `group:` 用点拦截 = B-7）。
+  - **优先级**：本条与 V22-18 / V22-21 的**字面表述**冲突时，**以本条为准**（同 `:291`/`:292` 体例）；字面全称 SHALL 仅作条目编号锚，操作语义以本「裁定」为准。
+  - **V22-18 / V22-21 勾选状态**：待办 #1（main spec 正文 MODIFIED）**闭合后**方回填勾选；**闭合前 ⛔ 不得勾**（避免「实现已满足而正文仍冲突」的假绿）。
+  - **⚠️ 待办（非 architect 写集 ⇒ 交接；在闭合前归档门（main spec ↔ ADR ↔ 实现三方一致）不成立）**：
+    1. **main spec 正文同步**：`openspec/specs/tlm-unit-assembly-surface/spec.md:181` 的 requirement 正文仍为全称「同一装配内跨层同名实例 SHALL 为硬错误」（仅场景 `:185` 加了 `group:` 命中条件）⇒ **须由 planner / contract owner 走 delta spec `MODIFIED`** 改为点用点语义（「跨层同名本身不触发；`group:` resolve 命中本装配歧义名才硬错误；未被 `group:` 引用的兄弟子树同名不报错」）并补负例场景。`openspec/specs/**` 不在 architect 写集。⚠️ **scenario 不能撤销正文的全称 SHALL** ⇒ 仅写 ADR SU 不足以消除冲突。⚠️ **该义务当前无活载体** ⇒ 须由 planner **新建 change**（承载 delta spec MODIFIED）+ 在 `.rddf/improvement-suggestions.md` 登记（同本 ADR 2026-12-07 SU 的 SF-1 体例；实测 suggestions 现无该登记行）。**同批**把 `tlm-unit-leaf-adapter-registration` 正文 `:160` 的作用域一并写实（「TlmUnit leaf」= 直接装配的本层；嵌套非 TlmUnit 容器下的深层缺 adapter 由生产壳候选数守卫兜底为硬错误 ⇒ 若非正面冲突则显式登记「`:160` 无需改 + 该理由」）。
+    2. **improvement AC-11 措辞同步**：`.rddf/improvements/cpptlm-tlm-unit-json-assembly.md` 的 AC-11 按本澄清的操作语义更新（`.rddf/improvements/**` 不在 architect 写集）。
 
