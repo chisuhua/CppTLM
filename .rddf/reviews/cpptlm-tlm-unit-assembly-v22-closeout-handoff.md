@@ -82,7 +82,7 @@
 | **spec 路径** | `openspec/specs/tlm-unit-assembly-surface/spec.md` —— `### Requirement: tlm-unit-cross-layer-name-uniqueness`（现 `:179-186`）⇒ 本 change 的 delta spec `## MODIFIED` **整段替换**（归档时合并） |
 | **mutation 记录** | 既有（B-7 判据自带；本 change 未改实现 ⇒ 未做该变异） |
 | **归档后核对** | `grep -n "同一装配内跨层同名实例 SHALL 为硬错误" openspec/specs/tlm-unit-assembly-surface/spec.md` ⇒ **应无命中**（旧全称句已被替换） |
-| **⚠️ 覆盖边界（critic S3，已复核）** | 歧义判定按**直属子树根** ⇒ **同一子树根下的同名兄弟不算歧义** ⇒ 该形态的 `group:` 跨壳错连**未被关闭** ⇒ ⚠️ **R7 部分闭合**（⛔ 回填时不得写「R7 完全闭合」）⇒ 归 `ADR-X.23` F-14 另立载体（本 change ⛔ 不修）。<br>另：「歧义名集合 = 全部实例名（**含模块实例名**）」已按 critic S1 改写为与实现同真（实现 `owner_of` 起自同时持有模块实例的 `object_instances`）⇒ **模块名 ↔ 叶名**同名**会**被登记为歧义（与本 change 改写前的括注相反）。 |
+| **⚠️ 覆盖边界（critic S3，已复核；2026-12-10 architect 裁定）** | 歧义判定按**直属子树根**（`collect` 递归沿用同一 root ⇒ 「同一子树根」= **同一个顶层模块的整棵子树**）⇒ **同一子树根下的同名兄弟不算歧义** ⇒ 该形态的 `group:` 跨壳错连**未被本条关闭**。<br>⇒ **归属 = `ADR-X.22` F-14**（「`ModuleGroup` 全局 instance 登记表按名覆盖」）的**组表覆盖风险**面 —— 与 `ADR-X.22` 2026-12-10 SU 操作口径③「**本条只关闭 R7**，⛔ 不关闭 F-14 的跨装配残留 / 失败清理误摘 / **组表覆盖风险**（F-14 全量修复另立载体）」**一致** ⇒ **无需新 SU、无需新 ADR 级载体**；残留在 F-14 全量修复载体中承接（⛔ 本 change 不修）。<br>⇒ ⚠️ **回填口径**：V22-21 按 SU 澄清后的操作语义判**满足** ⇒ **勾选**；⛔ **不得**写「R7 完全闭合」（同一子树根下的同名兄弟形态未关闭）。<br>⚠️ **指针修正（architect 2026-12-10 复核发现）**：本 change 的 main spec scenario 与本交接包初稿曾把该残留误引为「`ADR-X.23` F-14」⇒ **`ADR-X.23` 的 F-14 是 `EventQueue`/`TickEvent` 泄漏（无关）** ⇒ 正确载体是 **`ADR-X.22` 的 F-14**（B-7 决策自身即以 F-14 为根因）。本交接包已更正；**main spec 正文的指针仍在 `openspec/specs/**`（不在 architect 写集）⇒ 待 builder/planner 走 delta 修正**。 |<br>另：「歧义名集合 = 全部实例名（**含模块实例名**）」已按 critic S1 改写为与实现同真（实现 `owner_of` 起自同时持有模块实例的 `object_instances`）⇒ **模块名 ↔ 叶名**同名**会**被登记为歧义（与本 change 改写前的括注相反）。 |
 | **⚠️ 无判别力载体（critic S4）** | 正文「`group:` 命中判定 SHALL 在 `exclude` 过滤**前**进行」是规范性 SHALL，但**无专测载体**（现有 `[naming]` 用例**均不带 `exclude`**）⇒ 实现漂移不会被任何用例抓到。<br>⇒ **本 change 的处置**：⛔ AC-1 ① **明令**该短语必须留在契约正文（不得降级）＋ AC-5 **钉死**用例计数（28 / 39）⇒ 补测试会改动已批准 AC ⇒ **未补**（登记为已知缺口，交 architect / planner 裁决）。<br>⇒ 两个可选修法（**需 planner 改 AC 后**才可做）：(a) 补一条「`group:` 命中歧义名 + 该名在 `exclude` 列表」的用例（钉住顺序）；(b) 把该句从契约正文移入 `design.md`（ADR SU `:324` 已把「若需改为 `exclude` 后，须另立判据」记在 SU 里，本就不要求进契约）。 |
 
 ---
@@ -167,6 +167,6 @@ openspec validate tlm-unit-assembly-surface --type spec --strict           # 归
 | 项 | 状态 | 说明 |
 |---|---|---|
 | V22-10 独立用例 | ⛔ **不做** | 由 V22-14 双向等价覆盖；**等价性待 architect 裁定**（归档前置）。若 architect 否决 ⇒ 须另立 change（不在本 change 范围）。 |
-| F-14 全量修复 | ⛔ **不做** | 「模块名 ↔ 叶名」同名残留不在 V22-21 保证内 ⇒ 归 `ADR-X.23` F-14 另立载体（`design.md` 边界 ①）。 |
+| F-14 全量修复 | ⛔ **不做** | 同名残留（同一子树根下的同名兄弟形态）不在 V22-21 的关闭范围 ⇒ 归 **`ADR-X.22` F-14**（`ModuleGroup` 全局 instance 表按名覆盖）的组表覆盖风险面，F-14 全量修复另立载体（⚠️ 原写「`ADR-X.23` F-14」为误引 —— X.23 的 F-14 是 `EventQueue`/`TickEvent` 泄漏；已由 architect 2026-12-10 更正）。 |
 | `ADR-X.22` 正文 / 判据 checkbox / Status | ⛔ **不动** | 回填与 `Accepted` 判定由 architect 在本 change 归档后做（builder 不单方面改 ADR）。 |
 | 既有 json-assembly change 的归档历史 | ⛔ **不动** | AC-11 澄清块以**文件末尾独立块**追加（不改写历史原文）。 |
