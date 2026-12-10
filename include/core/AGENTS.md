@@ -123,4 +123,6 @@ core/packet.hh
 本文件**只做前向声明**（⛔ 不 `#include` framework）⇒ **不产生 include 级依赖边**；但默认模板参数**指名**了该 framework 类型 ⇒ 属**名义依赖**，按纪律登记于此。
 ⚠️ 由此产生的**实例化约束**：`ShellInletPort<BundleT, AdapterT = cpptlm::InputStreamAdapter<BundleT>>` 的 `recvReq` 是**虚函数** ⇒ 类实例化即实例化其体 ⇒ **实例化点须能见到 `AdapterT` 的完整定义**（即须引 `framework/stream_adapter.hh`）。调用方自带 adapter 类型时可显式给出第二模板参数以解除该约束。
 
+- ⚠️ **第四条例外边（2026-12-10，`cpptlm-tlm-unit-json-assembly` 登记）**：`core/tlm_unit_packet_shell.hh` → `bundles/cache_bundles_tlm.hh` + `framework/stream_adapter.hh` + `framework/transaction_tracker.hh` —— 生产 `TlmUnit` 壳（ADR-X.22 D6）需在壳内做 Packet↔Bundle 编解码与身份 hop 记账，属边界 codec 例外；⛔ 不扩为一般规则。
+
 ⚠️ 新增 core 文件仍按上一条原则优先落 `ext/`；只有边界 codec 这类「core 层定义的转换契约」才允许直接引 bundles，且必须在此登记。

@@ -640,11 +640,17 @@ bool ModuleFactory::instantiateAll(const json& config) {
     // ⚠️ 顶层 factory 无宿主（host_ == nullptr）⇒ 不建父链。
     // ⚠️ add_child 非拥有 + 幂等（重复装配不重复 push）；tick 走 internal_factory，
     //    故只有 reset(hierarchical) 会经 children_ 递归（V22-23 取证）。
+    // ⚠️ 遍历 `object_instances`（**全量**：SimModule + 普通 SimObject），而非仅
+    //    `module_instances` —— leaf 可以是 plain SimObject（如 `MemoryTLM` 走
+    //    `REGISTER_CHSTREAM` ⇒ `registerObject`，只进 `object_instances`）。
+    //    `SimObject::reset(hierarchical)` 只走 `children_` ⇒ 漏挂会让层次 reset 跳过
+    //    plain-object leaf（ADR-X.22 D5 / V22-15「递归覆盖 leaf」不成立）。
+    //    `add_child` 幂等 ⇒ 与 `module_instances` 的重叠不会重复 push。
     // ⚠️ 嵌套层的 internal_factory 在 Step 4.5 递归即时各自跑本段 ⇒ 整条链逐层建立。
     if (host_ != nullptr) {
-        for (auto& [name, mod] : module_instances) {
-            if (mod) {
-                host_->add_child(mod);
+        for (auto& kv : object_instances) {
+            if (kv.second) {
+                host_->add_child(kv.second.get());
             }
         }
     }
@@ -1309,6 +1315,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
             //    ⛔ 顶层 ChStream 模块缺 adapter 不在此危害面内（例如只参与协议桥、
             //    不走 ChStream 数据面的模块）⇒ 维持既有 `DPRINTF + continue`（零回归）。
             if (host_ != nullptr && dynamic_cast<TlmUnit*>(host_) != nullptr) {
+                // B-4：失败路径撤销本层 registerInstance（与钩子失败通道一致）。
+                // `eraseInstance` 只摘表**不 delete** ⇒ 不会与随后的 unique_ptr 析构双删。
+                ModuleGroup::eraseInstance(name);
                 fail_hard("TlmUnit leaf 模块 '" + name + "'（type '" + type +
                           "'）未注册 ChStreamAdapterFactory（leaf adapter 缺失 ⇒ 硬错误）");
                 return false;
@@ -1322,6 +1331,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
         if (!adapter) {
             // B-3：同款硬错误（作用域同上）。
             if (host_ != nullptr && dynamic_cast<TlmUnit*>(host_) != nullptr) {
+                ModuleGroup::eraseInstance(name);   // B-4：失败路径撤销本层 registerInstance
                 fail_hard("TlmUnit leaf 模块 '" + name + "'（type '" + type +
                           "'）的 StreamAdapter 创建失败（leaf adapter 缺失 ⇒ 硬错误）");
                 return false;

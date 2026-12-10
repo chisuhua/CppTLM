@@ -8,6 +8,9 @@
 #include "core/chstream_module.hh"
 #include "core/packet_pool.hh"
 #include "core/payload_type_registry.hh"
+#include "core/tlm_unit_packet_guard.hh"
+
+#include <stdexcept>
 
 namespace {
 
@@ -45,7 +48,16 @@ void TlmUnitPacketShell::on_assembled() {
     wired_ = true;
 
     // 找唯一的 ChStream leaf（leaf 另注册 `ChStreamAdapterFactory` ⇒ 其端口已 mirror
-    // 进自己的 PortManager ⇒ 这里按标签取即可）
+    // 进自己的 PortManager ⇒ 这里按标签取即可）。
+    // ⚠️ **必须恰好 1 个候选**：0 个 = 壳无链路（ADR F-10/R9 的危害面）且会静默成功；
+    //    ≥2 个 = `getAllInstances()` 是 unordered_map ⇒ 选中谁不确定（不可复现）。
+    //    两者都属配置错误 ⇒ 硬错误（钩子失败通道捕获 ⇒ instantiateAll false + stderr）。
+    struct Candidate {
+        std::string name;
+        SimplePort* req_in;
+        SimplePort* resp_out;
+    };
+    std::vector<Candidate> candidates;
     for (const auto& [name, obj] : internal_factory->getAllInstances()) {
         if (!obj || !obj->hasPortManager()) {
             continue;
@@ -59,12 +71,23 @@ void TlmUnitPacketShell::on_assembled() {
         if (!leaf_req_in || !leaf_resp_out) {
             continue;
         }
-        pairs_.push_back(
-            std::make_unique<PortPair>(req_out_port_.get(), leaf_req_in, BindSource::kShellHook));
-        pairs_.push_back(
-            std::make_unique<PortPair>(leaf_resp_out, resp_in_port_.get(), BindSource::kShellHook));
-        break;
+        candidates.push_back(Candidate{name, leaf_req_in, leaf_resp_out});
     }
+    if (candidates.size() != 1) {
+        std::string names;
+        for (const auto& c : candidates) {
+            if (!names.empty()) names += ", ";
+            names += c.name;
+        }
+        throw std::runtime_error(
+            "TlmUnitPacketShell '" + getName() + "' 需要恰好 1 个 ChStream leaf（req_in/resp_out " +
+            "标签齐备），实际 " + std::to_string(candidates.size()) + " 个" +
+            (names.empty() ? std::string() : "（候选: " + names + "）"));
+    }
+    pairs_.push_back(std::make_unique<PortPair>(req_out_port_.get(), candidates[0].req_in,
+                                                BindSource::kShellHook));
+    pairs_.push_back(std::make_unique<PortPair>(candidates[0].resp_out, resp_in_port_.get(),
+                                                BindSource::kShellHook));
 }
 
 void TlmUnitPacketShell::collectExternalPairs(std::vector<std::unique_ptr<PortPair>>& out) {
@@ -87,6 +110,9 @@ void TlmUnitPacketShell::tick() {
     if (req_in_->hasRequest()) {
         Packet* pkt = req_in_->drainRequest();
         if (pkt) {
+            // ⚠️ `drainRequest` 把所有权交给了壳 ⇒ 壳负责释放。RAII 守卫覆盖**正常返回**
+            //    与**异常展开**两条路径（decode / encode 可能抛 `TlmUnitBoundaryError`）。
+            tlm_unit::PacketReleaseGuard guard(pkt);
             const tlm_unit::TxnBlock block = tlm_unit::decode_external_request(
                 pkt, tlm_unit::InboundMode::strict, unitName(), TransactionTracker::instance());
             // 壳↔叶 配对通道：请求腿 arm（回声驱动选腿 · ADR-X.18 D4）
@@ -96,9 +122,6 @@ void TlmUnitPacketShell::tick() {
             tlm_unit::encode_shell_request(block, bundle, unitName());
             req_out_ad_.write(bundle);
             const bool sent = req_out_ad_.send(req_out_port_.get(), PKT_REQ);
-
-            // ⚠️ `drainRequest` 把所有权交给了壳 ⇒ 壳负责释放
-            PacketPool::get().release(pkt);
 
             if (!sent) {
                 outstanding_.abort_request();

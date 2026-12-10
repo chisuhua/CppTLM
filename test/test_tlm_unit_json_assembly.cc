@@ -98,6 +98,19 @@ public:
     std::string get_module_type() const override { return "NoAdapterChModule"; }
 };
 
+/// plain `SimObject` leaf（非 SimModule、非 ChStream）—— 回归判据：
+/// Step 4.6 必须把**全量** `object_instances` 挂进 `children_`，否则层次 reset 跳过
+/// plain-object leaf（ADR-X.22 D5 / V22-15；生产形态 = `MemoryTLM`）。
+class PlainObjectLeaf : public SimObject {
+public:
+    explicit PlainObjectLeaf(const std::string& n, EventQueue* eq) : SimObject(n, eq) {}
+    void tick() override {}
+    void do_reset(const ResetConfig&) override { ++reset_count; }
+    std::string get_module_type() const override { return "PlainObjectLeaf"; }
+
+    int reset_count = 0;
+};
+
 // ── D3(a) 判据夹具：带 Packet 端口的叶 / 壳 / 顶层对端 ──
 
 /// 叶单元：出向 + 入向 Packet 端口（构造期 mirrorExisting 注册 —— 类型级声明）
@@ -248,6 +261,7 @@ void ensure_registered() {
     ModuleFactory::registerModule<LeafUnitProbe>("LeafUnitProbe");
     ModuleFactory::registerModule<ShellUnitProbe>("ShellUnitProbe");
     ModuleFactory::registerObject<NoAdapterChModule>("NoAdapterChModule");
+    ModuleFactory::registerObject<PlainObjectLeaf>("PlainObjectLeaf");
     ModuleFactory::registerModule<PktLeafUnit>("PktLeafUnit");
     ModuleFactory::registerModule<PktShellUnit>("PktShellUnit");
     ModuleFactory::registerModule<PktPeerUnit>("PktPeerUnit");
@@ -430,6 +444,33 @@ TEST_CASE("D5: parent 链 + unitName + reset 不双复位 + 壳 tick 驱动 leaf
     REQUIRE(leaf->reset_count == 0);
     shell->reset(ResetConfig(/*hier=*/true));
     REQUIRE(leaf->reset_count == 1);
+}
+
+TEST_CASE("D5: 层次 reset 覆盖 plain SimObject leaf（非 SimModule）",
+          "[tlm_unit][json-assembly][parent]") {
+    // 回归 BLOCKER：Step 4.6 若只遍历 `module_instances` ⇒ plain-object leaf 不进 children_
+    // ⇒ 层次 reset 跳过它（生产壳的 leaf = MemoryTLM，正是 plain SimObject 形态）。
+    ensure_registered();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    json cfg{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "ShellUnitProbe"},
+            {"modules", json::array({json{{"name", "pleaf"}, {"type", "PlainObjectLeaf"}}})},
+        }})},
+        {"connections", json::array()},
+    };
+    REQUIRE(factory.instantiateAll(cfg));
+
+    auto* shell = dynamic_cast<ShellUnitProbe*>(factory.getInstance("shell"));
+    REQUIRE(shell != nullptr);
+    auto* pleaf = dynamic_cast<PlainObjectLeaf*>(shell->getInternalInstance("pleaf"));
+    REQUIRE(pleaf != nullptr);
+    REQUIRE(pleaf->get_parent() == shell);
+
+    REQUIRE(pleaf->reset_count == 0);
+    shell->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(pleaf->reset_count == 1);
 }
 
 // ── U1 / D3(b)：父 inline `connections` 引用父自身 ⇒ 硬错误 ──
@@ -777,4 +818,7 @@ TEST_CASE("AC-14: 生产壳 Packet 往返 1 笔（TxnBlock 8 字段相等）",
     REQUIRE(got.type_id == block.type_id);
     REQUIRE(got.len == block.len);
     REQUIRE(got.flags == block.flags);
+
+    // 所有权已随 drainResponse 移交调用方 ⇒ 用例结束前释放（⛔ 测试层泄漏）
+    PacketPool::get().release(rsp);
 }

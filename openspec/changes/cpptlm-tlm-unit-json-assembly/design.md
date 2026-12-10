@@ -62,7 +62,7 @@
 | **来源可判定**（D3b 明令 ⛔ 不得用 `isBound()` 单布尔承载） | ❌ 无来源信息 | **新增** binder source tag |
 
 - **字段**（`include/core/simple_port.hh`，纯增量，不改既有语义）：
-  - `enum class BindSource { kUnbound, kInnerAssembly, kOuterExposed, kShellHook, kTopLevelChStream }`
+  - `enum class BindSource { kNone, kInnerAssembly, kOuterExposed, kShellHook, kTopLevelAssembly, kManual }`
   - `bind_source_` + `boundPeer()`（peer 由 `pair->side_a/side_b` 推导）；
   - `PortPair` ctor 增加**带默认值**的第三参（source）⇒ 既有 12 处构造点零改动。
 - **打标时机**（由 factory 自身上下文判定层）：
@@ -70,7 +70,7 @@
   |---|---|---|
   | 内层 L3（父 inline `connections`，child↔child） | `kInnerAssembly` | `host_ != nullptr`（嵌套层 factory） |
   | 外层 L2 + 外层 `connections`（exposed 路径） | `kOuterExposed` | `host_ == nullptr` 且端点经 exposed 解析 |
-  | 顶层 ChStream（Step 7b） | `kTopLevelChStream` | 顶层 factory 的 ChStream 路径 |
+  | 顶层 ChStream（Step 7b） | `kTopLevelAssembly` | 顶层 factory 的 ChStream 路径 |
   | 壳 `on_assembled()` 内的绑定 | `kShellHook` | 由壳自身建 pair 时显式指定 |
 - **禁令① 检出**（同一 link 不得既在 L3 又在 L2 + 外层）：外层建 pair 前取 `internal_port` 的
   既有 binder 状态 —— 既有 peer **==** 本次对端 ⇒ **同一 link 双写**；既有 peer **≠** 本次对端
@@ -101,8 +101,15 @@
 - 新增 `ModuleFactory::set_host(SimObject*)`，由 `SimModule` 构造后设置；
 - 挂点 = `instantiateAll` 内（Step 4.5 之后 = Step 4.6 段），⛔ 不挂 `SimModule::simulate_instantiate`；
 - `add_child` 非拥有 + 幂等（重复装配不重复 push）；
+- **挂载范围 = 全量 `object_instances`**（SimModule + 普通 `SimObject`），**不是**仅 `module_instances`。
+  `ChStreamModuleBase : SimObject` ⇒ leaf 可以是 plain object（如 `MemoryTLM` 走
+  `REGISTER_CHSTREAM` ⇒ `registerObject`，只进 `object_instances`）。漏挂 ⇒ `SimObject::reset`
+  只走 `children_` ⇒ 层次 reset 跳过 plain-object leaf（V22-15「递归覆盖 leaf」不成立）。
 - **reset 双复位判定**：`SimObject::reset` 走 `children_`、`SimModule::tick` 走 `internal_factory`
   ⇒ 两条路径不重叠；全仓 `do_reset` 覆写均不自递归内部 ⇒ 加链后仅多一次**正确**递归。
+  （`add_child` 幂等 ⇒ `module_instances` 与 `object_instances` 的重叠不重复 push。）
+- **B-4 失败撤销**：钩子失败通道与 B-3 两条新硬错误路径都 `ModuleGroup::eraseInstance(name)`
+  （只摘表不 delete，⛔ 不用会 delete 的 `unregisterInstance`）。
 
 ### 2.3 D2：钩子异常吞并 vs 运行期异常
 
@@ -152,7 +159,8 @@
 | leaf | 复用既有已注册 `ChStreamAdapterFactory` 的 ChStream 类型（`MemoryTLM` 等）⇒ 满足「leaf 另注册 `ChStreamAdapterFactory`」且⛔不新写 leaf 类 |
 | `on_assembled()` 内接 | 钩子内按**约定**从 `internal_factory->getAllInstances()` 找出唯一 ChStream leaf 并建 pair ⇒ **不依赖 `params`**（⇒ AC-1「有 params / 无 params 端口注册结果相同」不被牵连）；⛔ 建 pair 走 `PortPair` 的**带 source 第三参**（`kShellHook`）⇒ 与 Task 9 的 binder tag 同源 |
 | 往返判据 | 1 笔 Packet 经壳入向 → leaf → 出向，`TxnBlock` **8 字段**逐一相等 |
-| 双二进制取证 | `cpptlm_sim --list-types` **与** `cpptlm_tests --list-types` 分别含 `TlmUnitPacketShell`（per V22-17「两二进制分别取证」） |
+| 双二进制取证 | `cpptlm_sim --list-types` 输出含 `TlmUnitPacketShell`；`cpptlm_tests`（Catch2 不接受 `--list-types`）取**同一** `ModuleFactory::getRegisteredTypes()` 进程内断言（V22-17「两二进制分别取证」的可执行形态） |
+| 入向 Packet 释放 | 壳 `tick()` 用 `tlm_unit::PacketReleaseGuard`（ADR-X.21 D5）⇒ 解码/编码抛错时也释放，无双释放（`send` 恒消费、`drainRequest` 单次移交） |
 
 ⚠️ **doc 同步义务**（Task 11 收口时必做）：`include/core/AGENTS.md` 文件表 + `docs/REPO-MAP.md` 逐文件清单 +（若新增 `src/` 文件）`src/core/AGENTS.md`。
 
@@ -176,13 +184,14 @@
 | 平面 | 端口 | 类型 | 用途 |
 |---|---|---|---|
 | 外部 Packet | `pkt_out` / `pkt_in` | `cpptlm::TlmUnitPacketPortInitiator` / `...Target` | 边界收发（`send` 消费包） |
-| 壳内 ChStream | `req_out` / `resp_in` / `resp_out` / `req_in` | `cpptlm::ChStreamInitiatorPort` / `ShellInletPort<BundleT>` / `ChStreamTargetPort` | 与 leaf 的 4 端口接线（PoC `poc_unit.hh` 的同款结构，**core 化**） |
+| 壳内 ChStream | `req_out` / `resp_in` | `cpptlm::ChStreamInitiatorPort` / `ShellInletPort<CacheRespBundle>` | 与 leaf 的 2 端口接线（leaf 侧只需 `req_in` / `resp_out`） |
 
 三步（`on_assembled()` 内）：
 
-1. **接线**：4 个 `PortPair`（leaf.req_out ↔ shell.req_in、leaf.resp_out ↔ shell.resp_in、
-   shell.req_out ↔ leaf.req_in、shell.resp_out ↔ leaf.resp_in）——
-   源标记 `BindSource::kShellHook`（D3a）⇒ 冲突可判定。
+1. **接线**：**恰好 1 个** ChStream leaf（`req_in` + `resp_out` 标签齐备）⇒ 2 个 `PortPair`
+   （shell.req_out ↔ leaf.req_in、leaf.resp_out ↔ shell.resp_in）——
+   源标记 `BindSource::kShellHook`（D3a）⇒ 冲突可判定。候选数 ≠ 1 ⇒ 硬错误（0 = 壳无链路；
+   ≥2 = 选中不确定）。
 2. **入向请求**：外部 `pkt_in` 收到 `Packet` ⇒ `tlm_unit::decode_external_request` 得 `TxnBlock`
    ⇒ `tlm_unit::encode_shell_request` 得 `CacheReqBundle` ⇒ 发往 leaf.req_in。
 3. **出向响应**：leaf.resp_out 收到 `CacheRespBundle` ⇒ `tlm_unit::encode_external_response`

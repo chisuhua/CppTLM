@@ -137,11 +137,11 @@ JSON 装配 SHALL 建立 parent 链（宿主 `SimModule` 经其 `internal_factor
 生产 `TlmUnit` 派生类 SHALL 进 `cpptlm_core` 并注册 `ModuleFactory`（leaf 另需注册 `ChStreamAdapterFactory`）；PoC 类 SHALL 保持零注册。
 
 - 新生产类型名 SHALL NOT 含 `poc` 子串。
-- `--list-types` SHALL 在 `cpptlm_sim` 与 `cpptlm_tests` **两二进制分别取证**；新增类型不触发「无 poc 子串」闸的红。
+- 注册表真源 SHALL 两二进制分别取证：`cpptlm_sim --list-types` 直接输出；`cpptlm_tests`（Catch2 不接受 `--list-types`）取同一 `ModuleFactory::getRegisteredTypes()` 的进程内断言。新增类型不触发「无 poc 子串」闸的红。
 
 #### Scenario: PoC 零注册保持且新类型名无 poc
 
-- **WHEN** 装配全套并输出 `--list-types`（双二进制）
+- **WHEN** 装配全套并分别取两二进制的注册表真源（`cpptlm_sim --list-types` / `cpptlm_tests` 进程内注册表）
 - **THEN** PoC 零注册断言 SHALL 保持绿；新生产类型名 SHALL 不含 `poc` 子串
 
 ### Requirement: tlm-unit-leaf-adapter-registration
