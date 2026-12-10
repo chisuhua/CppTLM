@@ -39,7 +39,7 @@
 **全量**（`.rddf/wt/cpptlm-tlm-unit-json-assembly`，`cpptlm_tests -r junit`）：
 
 ```
-testcases=3091  failed=6      新增失败=0   已知例外缺失=0
+testcases=3093  failed=6      新增失败=0   已知例外缺失=0
 ```
 
 6 个失败**精确匹配**已知环境例外（`openspec/changes/archive/**` 被 `.gitignore` 排除 ⇒ worktree 内读不到）：
@@ -49,9 +49,9 @@ testcases=3091  failed=6      新增失败=0   已知例外缺失=0
 
 ⇒ **主仓同 3 组用例全绿**（`[cep][ordering-point]` 76/8 · `[cep][scenario-reconciliation]` 44/4 · `[cep][stub-cache-core]` 224/14）⇒ 环境例外**非本次引入**。
 
-⚠️ **3090 → 3091**：critic 第 1 轮返工新增 1 条判据（「层次 reset 覆盖 plain SimObject leaf」）。
+⚠️ **3090 → 3093**：critic 第 1 轮返工新增 3 条判据（1 条 BLOCKER 闭合判据 + 2 条「候选数 ≠ 1」判据）。
 
-**目标标签**：`[tlm_unit]` 1101/131 · `[simmodule][exposed]` 33/10 · `[chstream]` 190/49 · `[pcie]` 36773/452 · `[axi]` 563/61 · `[poc_ledger]` 172/6 ⇒ **fail=0**；`[cep]` 6 failed（= 已知例外）。
+**目标标签**：`[tlm_unit]` 1110/133 · `[simmodule][exposed]` 33/10 · `[chstream]` 190/49 · `[pcie]` 36773/452 · `[axi]` 563/61 · `[poc_ledger]` 172/6 ⇒ **fail=0**；`[cep]` 6 failed（= 已知例外）。
 
 **既有配置零新增报错**（10/10 rc=0）：`dgpu_board_v1` · `dgpu_soc_minimal_v1` · `dgpu_soc_timing_v1` ·
 `example_emitter_nested` · `example_simmodule_nested_2level` · `example_simmodule_nested_3level_static` ·
@@ -107,7 +107,9 @@ testcases=3091  failed=6      新增失败=0   已知例外缺失=0
   ① D3(b) 判定点错放在端点展开之后 ⇒ 判据红 ⇒ 移到原始端点串；
   ② B-3/B-7 首版作用域过宽 ⇒ 分别打断 `CC-05 ②`（+1 失败）与 73 个既有用例 ⇒ 收窄；
   ③ AC-14 的两处**测试代码**缺陷（`std::any_of` 跨临时容器的迭代器；exposed dst 指向发起端端口）⇒ 修正判据。
-- **critic 第 1 轮返工**：1 轮（1 BLOCKER + 7 SHOULD_FIX，见 §9）。
+- **critic 评审**：**2 轮（预算用尽 2/2）** —— 第 1 轮 REJECT（1 BLOCKER + 7 SHOULD_FIX + 5 NITS）⇒ 返工；
+  第 2 轮（复审）APPROVE_WITH_CONDITIONS / mergeable: yes / **无 BLOCKER** ⇒ 复审的 SHOULD_FIX ①（补判据与契约）已修，
+  ② 已写入 design.md 不变量；其余记 notes/backlog。**不再开第 3 轮**（超预算需用户批准）。
 - **已知环境例外**：6 个（**非本次引入**，主仓同 3 组全绿 ⇒ 已证）。
 
 ---
@@ -148,6 +150,31 @@ testcases=3091  failed=6      新增失败=0   已知例外缺失=0
 - N2 `SimplePort::s_bind_guard` 是 public static，任何代码可翻转 ⇒ **未改**，记 notes（建议收窄访问）。
 - N3 `param_admission` 的 `TlmUnitPacketShell` 恒零参数（后续加 `params` 会因未知键硬错误）⇒ **未改**，记 notes。
 - N4 测试层 `drainResponse()` 取出的响应包未释放 ⇒ **已修**（用例结束前 `PacketPool::get().release(rsp)`）。
+
+### 9.3b critic 第 2 轮（复审）结论与处置
+
+**结论**：`APPROVE_WITH_CONDITIONS` · **mergeable: yes** · **无 BLOCKER**（第 1 轮 BLOCKER 已闭合，见其逐环核对表）。
+⚠️ 复审同样**未实跑**（静态取证）⇒ 其「验证建议」由本方实跑执行：
+
+| 复审的验证建议 | 本方实跑结果 |
+|---|---|
+| ① 目标判据 24 cases 全绿 | ✅ 复跑为 **85 assertions / 26 cases** 全绿（复审时为 24 cases，其后本方按复审 SHOULD_FIX ① 又补 2 条 ⇒ 26） |
+| ② **变异**：Step 4.6 退回 `module_instances` ⇒ 新判据必红 | ✅ **必红**：`test_tlm_unit_json_assembly.cc:469` `pleaf->get_parent() == shell` 失败（3 cases / 1 failed） |
+| ③ **变异**：去掉 `!= 1` 守卫改「取首个」⇒ 预期无用例变红 | ✅ **已消除该缺口**：先补 2 条判据 + delta spec requirement，再变异 ⇒ **2 failed / 2 passed**（两条新用例必红） |
+| ④ 全量回归 3091 / 6 环境例外 | ✅ 最终 **3093 cases / 6 failed**（6 个精确匹配已知例外，新增 0） |
+| ⑤ 范围外修复 `[msix]` 60/60 | ✅ **60/60 通过**（修复后实测；修复前 2/60 挂死） |
+| ⑥ 10 份既有配置 rc=0 | ✅ 10/10 rc=0 |
+| ⑦ 归档门（architect 澄清 V22-21/V22-18） | ⚠️ **仍未闭合** —— 见 §9.4（属 architect 域，需切 architect 追加 ADR Status Update） |
+
+**复审 SHOULD_FIX 处置**：
+
+| # | 指认 | 处置 |
+|---|---|---|
+| ① | 「候选数 ≠ 1 ⇒ 硬错误」只落在 design.md，delta spec 无 requirement、无判据 ⇒ 可无声回归 | **已修**（commit `c3206614`）：delta spec 加 requirement + scenario；新增 2 条判据（候选数 0 / ≥2）；**变异验证两条新用例必红** |
+| ② | `children_` 语义从「直属 SimModule 子模块」变为「本层全部实例」，design.md 未写成显式不变量 | **已修**（design.md §2.2 补「挂载范围 = 全量 `object_instances`」+ 理由 + 「`add_child` 幂等」；复审另证 `children_` 当前**唯一**消费者 = `SimObject::reset` 递归 ⇒ 今日无副作用） |
+| N1 | `ModuleGroup::eraseInstance(name)` 按**全局名键**摘表 ⇒ 同名跨层可能误摘他层条目（既存 F-14 类风险） | **未改**，记 backlog（钩子失败通道早就是同一模式 ⇒ 非本轮引入） |
+| N2（范围外） | `coalesce_stop_` destroy 后**从不复位** ⇒ destroy→init 后合并器静默失效 | **未改**，登记（该缺陷**本轮之前即存在**，本轮修复既未引入也未修复） |
+| N3 | 0 候选报错文案未区分成因 | **已修**（文案补成因提示 + 类型名） |
 
 ### 9.4 critic 关于 focus #1（B-3 / B-7 作用域收敛）的正式答复（原文登记）
 
