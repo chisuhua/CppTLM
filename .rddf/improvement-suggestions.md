@@ -140,4 +140,4 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-assembly-v22-closeout](improvements/cpptlm-tlm-unit-assembly-v22-closeout.md) | P1 · 🟢 **已起草**（待用户批准 · metis 1 轮已回填 · 立项前 spike 2 项） | `ADR-X.22` 2026-12-10 SU + `.rddf/reviews/ADR-X.22-V22-evidence-audit.md` · 前置 = json-assembly 已归档 | 2026-12-10 |
+| [cpptlm-tlm-unit-assembly-v22-closeout](improvements/cpptlm-tlm-unit-assembly-v22-closeout.md) | P1 · 🔵 **实施中**（2026-12-10 user 批准 → `rdd-builder` P0 立项 → P1 plan → P2 实施；metis 1 轮已回填 · spike 2 项已结） | `ADR-X.22` 2026-12-10 SU + `.rddf/reviews/ADR-X.22-V22-evidence-audit.md` · 前置 = json-assembly 已归档 | 2026-12-10 |

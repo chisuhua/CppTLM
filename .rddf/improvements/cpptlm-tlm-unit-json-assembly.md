@@ -149,3 +149,25 @@ roadmap_ref:
 | N10 | **AC-12 冻结面抄 IC5 组名 = 假绿** | **采纳**：AC-12 改「真实 5 路径零 diff」；IC5 假绿修复登记为 **另案（backlog：修复 IC5 冻结面载体路径假绿）**。 |
 | N11 | **范围声明整段誊写 ADR ⇒ 漂移** | **不采纳（本轮）**：留待 builder P0 生成 `proposal.md` 时以 proposal 为唯一执行真源收敛。 |
 | N12 | **双真源：图模型口径寄居下游 `X.22` D7** | **部分采纳**：本文件只以引用式承接（⛔ 不复制定义）；口径真源统一（写进 `X.21` SU）登记为 architect 义务。 |
+
+## 事后澄清（2026-12-10，post-archive amendment）
+
+> **来源**：`ADR-X.22` 2026-12-10 `## Status Update`（V22-18 / V22-21 作用域口径澄清）
+> + `.rddf/reviews/ADR-X.22-V22-evidence-audit.md`（V22 逐条证据审计）。
+> **变更载体**：change `cpptlm-tlm-unit-assembly-v22-closeout`
+> （delta spec `openspec/changes/cpptlm-tlm-unit-assembly-v22-closeout/specs/tlm-unit-assembly-surface/spec.md` 的 `## MODIFIED` × 2）。
+> **⛔ 本块不改写 AC-11 历史原文**（归档历史不可变）—— 仅为事后澄清，与上方 AC-11 并列阅读。
+
+- **AC-11（main spec 正文与实现口径一致）** 的补充裁定：
+  - **`tlm-unit-cross-layer-name-uniqueness`** —— 跨层同名实例**本身 SHALL NOT** 触发硬错误；
+    硬错误仅在 `group:` 连接的 src/dst 解析结果命中**本次装配**收集的歧义名时触发
+    （判定在 `exclude` 过滤**前**；`host_ == nullptr` 的顶层 factory 维持既有行为）。
+    标题沿用历史名（改名会波及既有引用）⇒ 正文**不再断言实例名全局唯一**。
+  - **`tlm-unit-leaf-adapter-registration`** —— 适用范围 = 由 `TlmUnit` 实例的
+    `internal_factory` **直接装配的本层** `ChStreamModuleBase` 实例；
+    `host_ == nullptr` 或宿主为非 `TlmUnit` 的 factory 维持既有 `DPRINTF + continue`
+    （零新增报错）。
+- **B-3 作用域收窄**（与上条同源）：`tlm-unit-leaf-adapter-registration` 的硬错误
+  **仅**覆盖「宿主是 TlmUnit 壳的 leaf」；⛔ 不得读作「所有 ChStream 模块」。
+- **B-7 判定点收敛**（与第 1 条同源）：跨层同名的判定点是 **`group:` 连接命中歧义名**
+  （点用点）⇒ 未被 `group:` 引用的兄弟子树同名**不报错**（既有配置零新增报错）。

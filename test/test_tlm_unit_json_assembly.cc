@@ -13,6 +13,7 @@
 #include "core/tlm_unit_packet_shell.hh"
 #include "core/packet_pool.hh"
 #include "ext/txn_block_ext.hh"
+#include "utils/module_group.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -306,6 +307,35 @@ RunResult run_factory(const json& cfg) {
     return r;
 }
 
+/// V22-7 harness：**在 factory 存活期内**取 `ModuleGroup` 注册表快照。
+///
+/// ⚠️ 判据落点：`src/core/module_factory.cc:2271`（Step 9 钩子 catch 块）的
+///    `ModuleGroup::eraseInstance(name)`。
+/// ⚠️ **为何取存活期快照**：`instances = std::move(object_instances)` 在
+///    `src/core/module_factory.cc:2330`（**晚于**钩子失败的 return false `:2273`）
+///    ⇒ 失败路径上 `instances` **从未被填充** ⇒ `~ModuleFactory`（`:131-139`）的
+///    逐名清名循环**遍历空表** ⇒ 失败 factory 的析构**不清任何名**。
+///    ⇒ 存活期取样是**更早、更直接**的观察点（不依赖析构行为）；「事后断言」
+///    同样有判别力，但本 harness 不依赖它 ⇒ 判据更稳。
+struct LiveRunResult {
+    bool ok = false;
+    std::string stderr_text;
+    std::vector<std::string> live_registered_names;   // factory 存活期快照
+};
+
+LiveRunResult run_factory_live(const json& cfg) {
+    ensure_registered();
+    LiveRunResult r;
+    EventQueue eq;
+    r.stderr_text = capture_stderr([&] {
+        ModuleFactory factory(&eq);
+        r.ok = factory.instantiateAll(cfg);
+        // 存活期取样（factory 仍活着 ⇒ 析构清名尚未发生）
+        r.live_registered_names = ModuleGroup::getRegisteredInstanceNames();
+    });
+    return r;
+}
+
 }  // namespace
 
 TEST_CASE("AC-3: on_assembled 对顶层 TlmUnit 恰好一次且非 TlmUnit 不调用",
@@ -397,6 +427,47 @@ TEST_CASE("AC-4: 钩子失败 ⇒ instantiateAll false + stderr 含壳名（不�
     REQUIRE_FALSE(r.ok);
     REQUIRE(r.stderr_text.find("on_assembled 失败") != std::string::npos);
     REQUIRE(r.stderr_text.find("boom_unit") != std::string::npos);
+}
+
+// ── V22-7（ADR-X.22 D2/B-4）：失败路径**撤销本层 registerInstance** ──
+//
+// ⚠️ 判据落点：`src/core/module_factory.cc:2271`（Step 9 钩子 catch 块）
+//    `ModuleGroup::eraseInstance(name)` —— 撤销发生在 **factory 存活期内**。
+// ⚠️ 证据强度标注：「重跑成功」只证明**失败后无残留污染**（新 factory + 同一
+//    配置 ⇒ 装配成功、钩子被调 1 次）；它**不直接**证明被测的 `eraseInstance`
+//    生效 ⇒ 撤销的**直接**证据 = 下面的**存活期断言**（变异 M1 判红）。
+//
+// 变异：删 `src/core/module_factory.cc:2271` 的 `ModuleGroup::eraseInstance(name);`
+//      ⇒ 本用例必红（存活期快照里仍有 `boom_unit`）。
+TEST_CASE("V22-7: 钩子失败 ⇒ 撤销本层 registerInstance（存活期）⇒ 新 factory 重跑成功",
+          "[tlm_unit][json-assembly][v22-7]") {
+    const json cfg = json{
+        {"modules", json::array({json{{"name", "boom_unit"}, {"type", "HookProbe"}}})},
+        {"connections", json::array()},
+    };
+
+    // ── 失败路径：钩子抛异常 ⇒ 装配失败 ⇒ 本层 registerInstance 被撤销 ──
+    g_hook_calls = 0;
+    g_body_calls = 0;
+    g_throw_on_hook = true;
+    auto r = run_factory_live(cfg);
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("on_assembled 失败") != std::string::npos);
+    // 存活期断言：失败壳名**不在** ModuleGroup 注册表
+    const auto& names = r.live_registered_names;
+    REQUIRE(std::find(names.begin(), names.end(), "boom_unit") == names.end());
+
+    // ── 重跑：同一份合法配置 + **新 factory** ⇒ 成功（零回归）──
+    // ⚠️ 只证明「失败后无残留污染」；撤销的直接证据 = 上面的**存活期断言**。
+    g_throw_on_hook = false;
+    g_hook_calls = 0;
+    g_body_calls = 0;
+    auto r2 = run_factory(cfg);
+    INFO("stderr: " << r2.stderr_text);
+    REQUIRE(r2.ok);
+    REQUIRE(g_hook_calls == 1);
+    REQUIRE(g_body_calls == 1);
 }
 
 // ── U3 / D5：parent 链 / tick / reset（V22-15 / V22-16 / V22-23）──
@@ -612,6 +683,73 @@ TEST_CASE("D3(a): 无外层接线时壳钩子内接成功（守卫零误伤）",
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.ok);
     REQUIRE(r.stderr_text.find("source=") == std::string::npos);
+}
+
+// ── V22-14 正向（ADR-X.22 D3b）：壳钩子**先绑** → 外层**再引用**同一端口 ──
+//
+// ⚠️ 判据落点：`src/core/module_factory.cc:2019-2023` 的 `isBound()` 守卫
+//    （位于 **Step 7c**「SimModule 暴露端口 ↔ 顶层 ChStream 端点」的
+//    D7b TlmUnit Packet 分支内；块首 `src/core/module_factory.cc:1876`）。
+// ⚠️ **层数要点**：单层**不可达** —— 1 层时外层 Step 7c 早于 Step 9（钩子），
+//    钩子尚未绑定 ⇒ 走不到本守卫；≥2 层时内层工厂的 Step 9 在外层 Step 4.5 内
+//    完成 ⇒ 钩子先绑 ⇒ 外层 Step 7c 见已绑定。
+// ⚠️ **方向要点**：exposed 端点必须放 **dst 侧**（`peer.pkt_out → mid.E`）——
+//    放 src 侧（`mid.E → peer`）时 `getInternalOutputPort("shell.pkt_in")` 解析为
+//    nullptr（壳无下游同名端口）⇒ **先被「跨平面连接被拒」短路**，到不了本守卫。
+// ⚠️ **深度要点**：exposed 内部路径深度须 = 1（`shell.pkt_in`）⇒ 深度 > 1 触发
+//    单层上限硬错误（`src/core/module_factory.cc:1969`）。
+//
+// 变异（实测结论，⚠️ 两方向由**两道互补防线**兜住，**不是**同一守卫）：
+//   · 删 `:2021` 的 `isBound()` 守卫 ⇒ **仅本正向用例红**（反向仍绿）；
+//   · 关掉 `src/core/module_factory.cc:2252` 的 `SimplePort::s_bind_guard = true;`
+//     ⇒ **仅反向用例红**（正向仍绿）—— 反向由 `include/core/simple_port.hh:101`
+//     的作用域化 bind guard（`PortPair` ctor 抛错）兜住。
+// ⇒ 任何一道失效都只暴露一个方向 ⇒ **两道都是承重的**。详见本 change 的
+//    `openspec/changes/cpptlm-tlm-unit-assembly-v22-closeout/design.md` §1.3。
+json v22_14_forward_topology(bool with_outer_conn) {
+    // 第 3 层：leaf
+    json leaf = json{{"name", "leaf"}, {"type", "PktLeafUnit"}};
+    // 第 2 层：shell（其钩子把 leaf.pkt_out 内接到 shell.pkt_in ⇒ source=shell-hook）
+    json shell = json{{"name", "shell"}, {"type", "PktShellUnit"},
+                      {"modules", json::array({leaf})}};
+    // 第 1 层：mid（暴露 shell 的 pkt_in；⚠️ 输入端口放 inputs）
+    // ⚠️ **显式构造 + push_back**（⛔ 不用 `json::array({json{...}})` 嵌套 brace-init：
+    //    该写法在前序已出现 `json::array({lvalue})` 后会命中 nlohmann 3.11.2 / GCC 的
+    //    重载解析脆弱点 ⇒ 编译报「no matching function for call to basic_json」）。
+    json exposed = json{{"internal", "shell.pkt_in"}, {"external", "E"}};
+    json inputs = json::array();
+    inputs.push_back(exposed);
+    json mid = json{{"name", "mid"}, {"type", "PktShellUnit"},
+                    {"modules", json::array({shell})},
+                    {"inputs", inputs}};
+    // 顶层对端（发起端）
+    json peer = json{{"name", "peer"}, {"type", "PktLeafUnit"}};
+
+    json conns = json::array();
+    if (with_outer_conn) {
+        conns.push_back(json{{"src", "peer.pkt_out"}, {"dst", "mid.E"}});
+    }
+    return json{
+        {"modules", json::array({mid, peer})},
+        {"connections", conns},
+    };
+}
+
+TEST_CASE("V22-14: 正向冲突（壳钩子先绑 → 外层再引用同一端口）⇒ 硬错误 + source=shell-hook",
+          "[tlm_unit][json-assembly][bind-source]") {
+    auto r = run_factory(v22_14_forward_topology(true));
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    // 硬错误来自 `:2019-2023` 的 isBound 守卫（⛔ 非「跨平面连接被拒」）
+    REQUIRE(r.stderr_text.find("TlmUnit Packet 端口已被绑定") != std::string::npos);
+    // ⛔ 来源可判定：既有绑定来自**壳钩子** ⇒ 与反向用例的 source=outer-exposed 成对
+    REQUIRE(r.stderr_text.find("source=shell-hook") != std::string::npos);
+
+    // 零误伤对照：同一拓扑**去掉外层引用** ⇒ 钩子内接成功、装配通过
+    auto r2 = run_factory(v22_14_forward_topology(false));
+    INFO("stderr: " << r2.stderr_text);
+    REQUIRE(r2.ok);
+    REQUIRE(r2.stderr_text.find("source=") == std::string::npos);
 }
 
 // ── Task 10：B-6 禁令（可 grep）+ V22-20 冻结面 + AC-12 钩子 pair 入图 ──
