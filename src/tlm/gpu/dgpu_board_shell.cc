@@ -1107,7 +1107,16 @@ namespace tlm::gpu {
         // Step 3.5 (C3): stop + notify + join 合并 timer 线程 — 必须在析构任一成员之前,
         // 保证 joinable 线程不泄漏、也不在已析构 board 上运行 (确定性析构 per §2.5 #10:
         // stop_ → poison → join → destruct; 此处 stop 顺序: stop_ → cv notify → join)
-        coalesce_stop_.store(true);
+        //
+        // ⚠️ **必须持 `coalesce_mu_` 再置位**（与 `coalesce_arm_or_drain` /
+        //    `set_msix_coalesce_timeout` / `coalesce_force_flush` 的既有纪律一致）:
+        //    否则存在**丢唤醒窗口** —— timer 线程可能已判谓词为假、尚未注册等待,
+        //    本次 `notify_all()` 无人接收 ⇒ 线程永不被唤醒 ⇒ 下面的 `join()` 永久阻塞。
+        //    （实证: 修复前 `[msix]` 用例 ~3% 挂死；根因与本仓任何其它改动无关。）
+        {
+            std::lock_guard<std::mutex> lock(coalesce_mu_);
+            coalesce_stop_.store(true);
+        }
         coalesce_cv_.notify_all();
         if (coalesce_timer_.joinable()) {
             coalesce_timer_.join();
