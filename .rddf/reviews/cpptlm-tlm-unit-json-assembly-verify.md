@@ -39,19 +39,21 @@
 **全量**（`.rddf/wt/cpptlm-tlm-unit-json-assembly`，`cpptlm_tests -r junit`）：
 
 ```
-testcases=3093  failed=6      新增失败=0   已知例外缺失=0
+testcases=3093  failed=0      （归档后在 main 上的复验）
 ```
 
-6 个失败**精确匹配**已知环境例外（`openspec/changes/archive/**` 被 `.gitignore` 排除 ⇒ worktree 内读不到）：
-`CEP OrderingPoint: S1-7 (β) 裁决登记` · `CEP delta: 每个 capability 的 Scenario 数 == 锚点数` ·
-`CEP delta: 锚点点名的仓内文件真实存在` · `CEP delta: 两个 capability 的锚点文件并集覆盖 ≥ 2 个文件` ·
-`CEP delta: 锚点点名的 ctest 用例真实存在` · `CEP Stub: 不可验证条款(#1/#4)降级登记且不进 spec`。
+⚠️ **两处口径**（同一份源码、两个根）：
 
-⇒ **主仓同 3 组用例全绿**（`[cep][ordering-point]` 76/8 · `[cep][scenario-reconciliation]` 44/4 · `[cep][stub-cache-core]` 224/14）⇒ 环境例外**非本次引入**。
+| 复验位置 | 结果 | 差异原因 |
+|---|---|---|
+| **worktree**（实施期，`.rddf/wt/cpptlm-tlm-unit-json-assembly`） | 3093 cases / **6 failed** | `openspec/changes/archive/**` 被 `.gitignore:64` 排除 ⇒ worktree 内**读不到**归档目录 ⇒ 6 个 CEP 锚点/场景用例因「锚点点名的仓内文件真实存在」而失败（**环境例外**，非本次引入；主仓同 3 组用例全绿 ⇒ 已证） |
+| **main**（归档后复验） | 3093 cases / **0 failed** | main 内存在 `openspec/changes/archive/2026-12-10-cpptlm-tlm-unit-json-assembly/` ⇒ 那 6 个用例读到锚点文件 ⇒ 全部转绿 |
+
+⇒ 两种口径下**新增失败均为 0**，且 main 上全绿。
 
 ⚠️ **3090 → 3093**：critic 第 1 轮返工新增 3 条判据（1 条 BLOCKER 闭合判据 + 2 条「候选数 ≠ 1」判据）。
 
-**目标标签**：`[tlm_unit]` 1110/133 · `[simmodule][exposed]` 33/10 · `[chstream]` 190/49 · `[pcie]` 36773/452 · `[axi]` 563/61 · `[poc_ledger]` 172/6 ⇒ **fail=0**；`[cep]` 6 failed（= 已知例外）。
+**目标标签**（main 上）：`[tlm_unit][json-assembly]` 85 assertions / 26 cases · `[tlm_unit]` 1110/133 · `[simmodule][exposed]` 33/10 · `[chstream]` 190/49 · `[poc_ledger]` 172/6 ⇒ **fail=0**；`[msix]` 死锁回归 **0/60 挂死**。
 
 **既有配置零新增报错**（10/10 rc=0）：`dgpu_board_v1` · `dgpu_soc_minimal_v1` · `dgpu_soc_timing_v1` ·
 `example_emitter_nested` · `example_simmodule_nested_2level` · `example_simmodule_nested_3level_static` ·
@@ -192,3 +194,16 @@ testcases=3093  failed=6      新增失败=0   已知例外缺失=0
 **归因实验（决定性）**：`[msix]` 隔离运行 —— 本 change 修复版 **2/60 挂死** vs **HEAD（不含本 change 任何修复）2/60 挂死** ⇒ 速率一致 ⇒ **与本 change 无关**（且 `src/tlm/gpu/dgpu_board_shell.cc` 不在本 change 的 diff 内）。
 **处置**：单独 commit `75838878` 修复（按该文件既有纪律「持锁改状态 → 解锁 → `notify_all()`」）⇒ 修复后 `[msix]` **60/60 通过**，全量回归跑通。
 ⚠️ **范围声明**：该修复**不属于** `cpptlm-tlm-unit-json-assembly` 的契约面，单独成 commit 便于拆分；建议另立 change 追认（详见交付报告）。
+
+---
+
+## 11. 归档后在 main 上复验时发现的**构建产物完整性事故**（环境侧，非代码缺陷）
+
+**现象**：归档完成、main 重建后跑全量回归 ⇒ **SIGSEGV**（exit=139，JUnit 只记到 2732/3093）。隔离复现：`test/test_stats_accuracy.cc:17`（`StatsAccuracyTest CountAndBytes`）⇒ 崩在 `MockConsumer` 析构 ⇒ `free(0x555500000000)`（指针被写坏）。
+**valgrind 定位**：`Mismatched new/delete size value: 200` —— 分配时 `sizeof(UpstreamPort<MockConsumer>)` = **208**、删除时 = **200** ⇒ 两个 TU 对 `SimplePort` **布局认知不一致**（本 change 给 `SimplePort` 加了 `BindSource bind_source_` 成员 ⇒ +8 B）。
+**根因（不是代码缺陷）**：构建过程中**一次被 SIGTERM 打断的 `cmake --build`** 损坏了 ninja 的依赖记录（`.ninja_deps`）⇒ 9 个 test TU 的 `.o` **丢失了对 `include/core/simple_port.hh` 等 8 个改动头的依赖** ⇒ ninja 误判其「最新」⇒ **永不重编** ⇒ 旧布局 `.o` 与新布局 `.o` 混入同一二进制 ⇒ 模板 `UpstreamPort<MockConsumer>` 的 COMDAT 析构实例被链接器挑到旧布局版本 ⇒ 堆损坏。
+  - 证据：`ninja -t deps <obj>` 对这 9 个 `.o` **不再列出** `simple_port.hh`（count=0）；而 `g++ -MM` 重算的真实依赖**确实包含**它。
+  - 定位方法（可复用）：`g++ -MM -Iinclude -Iinclude/core -Isrc -Itest <TU>` 取真实依赖，与 `.o` 的 mtime 比对（mtime 早于改动头的 mtime ⇒ 陈旧）。
+**处置**：删除这 9 个陈旧 `.o` → ninja 重编并重建依赖记录 ⇒ 该用例 **10/10 通过**、`[stats][accuracy]` 绿、valgrind **0 errors** ⇒ 全量回归重跑通过（见 §2 更新数字）。
+⚠️ **教训（建议另立载体）**：**增量构建被中断 ⇒ ninja 依赖记录可能损坏 ⇒ 陈旧 `.o` 混入二进制 ⇒ 表现为随机 SIGSEGV / 假绿**。
+  ⇒ 建议：① CI/本地在**中断过构建**后强制 `cmake --build build --clean-first`（或至少 `rm -rf build/.ninja_deps`）；② 把「`g++ -MM` 真实依赖 vs `.o` mtime」的一致性检查做成脚本闸（可捕获此类混排）；③ 本仓 `build/` 目录在 worktree 与 main 间复用时更需警惕。
