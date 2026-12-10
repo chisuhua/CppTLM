@@ -17,7 +17,7 @@ type: feature
   ② V22-7 / V22-14 正向 无直接测试证据。⚠️ 本 change 是 builder 实施；V22 判据回填与 Accepted 判定
   由 architect 在**本 change 归档后**做（⛔ 不在本 change 内改 ADR）。
 生成时间: 2026-12-10
-状态: "🟢 已起草（2026-12-10 planner 起草 · metis 1 轮已回填 · 设计待用户批准 · ⚠️ 立项前须先完成 §立项前 spike 的两项结论）"
+状态: "✅ 已批准（2026-12-10 user 批准 · metis 1 轮已回填 · 可进 rdd-builder P0 · ⚠️ 立项前须先完成 §立项前 spike 的两项结论）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
