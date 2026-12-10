@@ -12,7 +12,7 @@ type: feature
   - ADR-X.17
 来源: 决策源 `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md`（Proposed · oracle 2 轮 + critic 2 轮 · 最终 PASS / mergeable yes / scope_exceeded false）· Parent = `ADR-X.21`（Proposed）
 生成时间: 2026-12-04
-状态: "🟢 可立项（2026-12-07 解阻：前置 cpptlm-tlm-unit-subtopology 已归档 + TlmUnitPacketPort 已在 include/core/；⚠️ 与 C2 同改 classify_endpoint ⇒ 串行，C2 先；2026-12-04 planner 起草 · 范围 = ADR-X.22 的 D1（param_admission 部分）/D2/D3b/D4/D5/D6/B-3/B-7 + V22 判据 · metis 1 轮 12 条已处置 · ⚠️ D7 per-layer 归 subtopology、方向维度归 C2）"
+状态: "✅ 已归档（2026-12-10；14/14 AC PASS · verdict cache `verification_state=passed` · critic 2 轮：第 1 轮 1 BLOCKER 已闭合，第 2 轮 APPROVE_WITH_CONDITIONS · 归档目录 `openspec/changes/archive/2026-12-10-cpptlm-tlm-unit-json-assembly/` · delta 并入 `openspec/specs/tlm-unit-assembly-surface/spec.md`（12 requirement）· 验收 `.rddf/reviews/cpptlm-tlm-unit-json-assembly-verify.md` · ⚠️ 残留：`ADR-X.22` V22-21/V22-18 字面口径与实现收敛不一致 ⇒ 须 architect 追加 Status Update 澄清。原：🟢 可立项（2026-12-07 解阻：前置 cpptlm-tlm-unit-subtopology 已归档 + TlmUnitPacketPort 已在 include/core/；⚠️ 与 C2 同改 classify_endpoint ⇒ 串行，C2 先；2026-12-04 planner 起草 · 范围 = ADR-X.22 的 D1（param_admission 部分）/D2/D3b/D4/D5/D6/B-3/B-7 + V22 判据 · metis 1 轮 12 条已处置 · ⚠️ D7 per-layer 归 subtopology、方向维度归 C2）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
