@@ -130,3 +130,14 @@
 |---|---|---|---|
 | [cpptlm-port-manager-ownership-lifetime](improvements/cpptlm-port-manager-ownership-lifetime.md) | **P0** · ✅ **已归档**（2026-12-07） | `ADR-X.23`（Proposed · 0 BLOCKER）· 范围 = D1~D8 + V23-1~V23-9 判据（+ metis 增补 9 条决定性 AC）· CI 绿门按**窄声明** | 2026-12-07 |
 | [cpptlm-tlm-unit-directional-cycle-detection](improvements/cpptlm-tlm-unit-directional-cycle-detection.md) | P1 · ✅ **已归档**（2026-12-08） | `ADR-X.22` 2026-12-07 SU（方向维度）· 范围 = V22-19 + V22-19b 展开为 15 条 AC（+ delta spec MODIFIED）· 前置 = 上一行 | 2026-12-07 |
+
+## 2026-12-10 · ADR-X.22 转 Accepted 收口批次（1 份）
+
+> **来源**：`ADR-X.22` 2026-12-10 `## Status Update`（V22-18/V22-21 作用域口径澄清）+ `.rddf/reviews/ADR-X.22-V22-evidence-audit.md`（architect 的 V22 逐条证据审计）。
+> **性质**：把 `ADR-X.22 → Accepted` 的两类**跨角色前置**合并为一个 closeout change —— ① main spec 正文 `## MODIFIED` × 2（`tlm-unit-cross-layer-name-uniqueness` `:181` 全称 SHALL → 点用点；`tlm-unit-leaf-adapter-registration` `:160` → 直接装配的本层）② V22-7 / V22-14 正向 补测 ③ improvement AC-11 澄清块 + suggestions 登记。
+> **审查轨迹**：ADR 层已完成 oracle（REJECT→精确化）+ critic（APPROVE_WITH_CONDITIONS · mergeable yes）；本 improvement 层 metis 1 轮（20 条 findings）已回填见其 `## metis 结论` 段。⚠️ 立项前须先完成该 improvement 的 §立项前 spike 两项（`instantiateAll` 重入 / V22-14 ≥2 层拓扑可达性）。
+> **边界**：⛔ 不改实现逻辑 / 不改 `ADR-X.22` 正文·判据·Status（architect 归档后回填 + 判 Accepted）/ ⛔ 不动 F-14 全量。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-assembly-v22-closeout](improvements/cpptlm-tlm-unit-assembly-v22-closeout.md) | P1 · 🟢 **已起草**（待用户批准 · metis 1 轮已回填 · 立项前 spike 2 项） | `ADR-X.22` 2026-12-10 SU + `.rddf/reviews/ADR-X.22-V22-evidence-audit.md` · 前置 = json-assembly 已归档 | 2026-12-10 |
