@@ -39,7 +39,7 @@
 **全量**（`.rddf/wt/cpptlm-tlm-unit-json-assembly`，`cpptlm_tests -r junit`）：
 
 ```
-testcases=3090  failed=6      新增失败=0   已知例外缺失=0
+testcases=3091  failed=6      新增失败=0   已知例外缺失=0
 ```
 
 6 个失败**精确匹配**已知环境例外（`openspec/changes/archive/**` 被 `.gitignore` 排除 ⇒ worktree 内读不到）：
@@ -49,7 +49,9 @@ testcases=3090  failed=6      新增失败=0   已知例外缺失=0
 
 ⇒ **主仓同 3 组用例全绿**（`[cep][ordering-point]` 76/8 · `[cep][scenario-reconciliation]` 44/4 · `[cep][stub-cache-core]` 224/14）⇒ 环境例外**非本次引入**。
 
-**目标标签**：`[tlm_unit]` 1095/130 · `[simmodule][exposed]` 33/10 · `[chstream]` 190/49 · `[pcie]` 36773/452 · `[axi]` 563/61 · `[poc_ledger]` 172/6 ⇒ **fail=0**；`[cep]` 6 failed（= 已知例外）。
+⚠️ **3090 → 3091**：critic 第 1 轮返工新增 1 条判据（「层次 reset 覆盖 plain SimObject leaf」）。
+
+**目标标签**：`[tlm_unit]` 1101/131 · `[simmodule][exposed]` 33/10 · `[chstream]` 190/49 · `[pcie]` 36773/452 · `[axi]` 563/61 · `[poc_ledger]` 172/6 ⇒ **fail=0**；`[cep]` 6 failed（= 已知例外）。
 
 **既有配置零新增报错**（10/10 rc=0）：`dgpu_board_v1` · `dgpu_soc_minimal_v1` · `dgpu_soc_timing_v1` ·
 `example_emitter_nested` · `example_simmodule_nested_2level` · `example_simmodule_nested_3level_static` ·
@@ -100,11 +102,12 @@ testcases=3090  failed=6      新增失败=0   已知例外缺失=0
 
 ## 7. 已用轮次
 
-- **验收轮次**：1 轮（无失败项 ⇒ 无返工轮）。
+- **验收轮次**：2 轮（第 1 轮 14/14 PASS；第 2 轮 = critic 第 1 轮返工后的复跑，仍 14/14 PASS）。
 - **实施期返工**：3 次（均在本 change 内修正 ⇒ 非跨 change 返工）：
   ① D3(b) 判定点错放在端点展开之后 ⇒ 判据红 ⇒ 移到原始端点串；
   ② B-3/B-7 首版作用域过宽 ⇒ 分别打断 `CC-05 ②`（+1 失败）与 73 个既有用例 ⇒ 收窄；
   ③ AC-14 的两处**测试代码**缺陷（`std::any_of` 跨临时容器的迭代器；exposed dst 指向发起端端口）⇒ 修正判据。
+- **critic 第 1 轮返工**：1 轮（1 BLOCKER + 7 SHOULD_FIX，见 §9）。
 - **已知环境例外**：6 个（**非本次引入**，主仓同 3 组全绿 ⇒ 已证）。
 
 ---
@@ -113,3 +116,52 @@ testcases=3090  failed=6      新增失败=0   已知例外缺失=0
 
 **14/14 AC PASS**；全量回归零新增失败；冻结面零 diff；遗留清扫干净 ⇒
 **`cpptlm-tlm-unit-json-assembly` 的实施与验收完成，可进入归档流程**（归档 = `openspec archive` + delta spec 合并进 `openspec/specs/tlm-unit-assembly-surface/`，属 planner/rdd-builder P3 阶段，**不在本报告范围**）。
+
+---
+
+## 9. critic 第 1 轮评审（架构面 · `build, plan` 档）与返工记录
+
+**评审结论**：REJECT（`mergeable: no`）· 1 BLOCKER + 7 SHOULD_FIX + 5 NITS。
+⚠️ critic 的 `shell` 权限被拒 ⇒ 其结论为**静态取证**；下表的「核实」列 = 本方逐条**实跑/读码**复核结果。
+
+### 9.1 BLOCKER（已闭合）
+
+| # | critic 指认 | 本方核实 | 处置 |
+|---|---|---|---|
+| B1 | **D5「reset 层次递归覆盖 leaf」对生产形态未交付** ⇒ 归档会把假契约冻进主 spec。证据链：Step 4.6 只遍历 `module_instances` ⇒ `MemoryTLM`（`REGISTER_CHSTREAM` ⇒ `registerObject`）不进 `children_` ⇒ `SimObject::reset` 只走 `children_` ⇒ plain-object leaf 永不复位；且原判据 leaf 是 `LeafUnitProbe(TlmUnit)` ⇒ **假绿** | **成立**（逐环核实：`ChStreamModuleBase : SimObject`；`modules[]` 里非 module-registry 类型只进 `object_instances`；`SimModule` 无 `reset/do_reset` 覆写；`configs/tlm_unit_packet_shell.json` 的 leaf 正是 `MemoryTLM`） | **已修**（commit `d7ccb6ea`）：Step 4.6 改遍历全量 `object_instances`（`add_child` 幂等 ⇒ 不重复）；**新增判据**「层次 reset 覆盖 plain SimObject leaf」（`PlainObjectLeaf` 夹具，`registerObject`）⇒ 变异（只挂 `module_instances`）必红 |
+
+### 9.2 SHOULD_FIX（已修 6 项；1 项登记为归档门）
+
+| # | 指认 | 处置 |
+|---|---|---|
+| S1 | 生产壳 `on_assembled()` 找不到 leaf 时**静默成功（0 pair）**；`break` + `unordered_map` 迭代序 ⇒ 多 leaf 时选中者不确定 | **已修**：候选数 ≠ 1 ⇒ 硬错误（报候选名）⇒ 消除「壳无链路 + 静默」与不可复现 |
+| S2 | `drainRequest()` 移交所有权后，decode/encode 抛 `TlmUnitBoundaryError` ⇒ **Packet 泄漏** | **已修**：改用既有 `tlm_unit::PacketReleaseGuard`（`include/core/AGENTS.md` 已规定 ⛔ 不得再定义同义类）⇒ 正常与异常展开两条路径都释放；无双释放（`send` 恒消费） |
+| S3 | design.md 与实现不符：壳内 ChStream 平面写「4 端口 / 4 个 `PortPair`」，实现是 2 端口 2 pair；枚举名 `kUnbound`/`kTopLevelChStream` 漂移 | **已修**：design.md 改写为与实现一致（2 端口 2 pair + 候选数判据；枚举名 `kNone`/`kTopLevelAssembly`） |
+| S4 | 新 core 文件的 3 条 `bundles/`+`framework/` include 边**未在 `include/core/AGENTS.md` 登记**（该文件明写「必须在此登记」） | **已修**：登记为「第 4 条例外边」（2026-12-10） |
+| S5 | AC-10 / V22-17 的「`--list-types` 双二进制分别取证」在 `cpptlm_tests` 侧**不可执行**（Catch2 不接受该开关）⇒ 归档冻结后 verifier 会重复踩 | **已修**（delta spec 正文）：改为「两二进制各自的注册表真源取证」（`cpptlm_sim --list-types` / `cpptlm_tests` 进程内 `getRegisteredTypes()` 断言） |
+| S6 | B-3 新增的 `return false` 路径**不撤销本层 `registerInstance`** ⇒ ModuleGroup 留下已析构对象裸指针 | **已修**：两条 B-3 路径均 `ModuleGroup::eraseInstance(name)`（只摘表**不 delete** ⇒ 与随后的 `unique_ptr` 析构无双删）；与钩子失败通道纪律一致 |
+| S7 | 跨平面守卫早于钩子执行 ⇒ 钩子自建 pair 逃过该守卫 | **未改（登记）**：生产壳钩子只接 ChStream 端口（不产跨平面 pair）⇒ 当前无实际危害；改动需调整守卫与钩子的相对次序 ⇒ 影响面超出本 change ⇒ 记入 backlog |
+
+### 9.3 NITS
+
+- N1 `BindSource::kManual` 零使用（手写接线点仍走默认 `kNone`）⇒ **未改**，记 notes（要么在这些点显式传 `kManual`，要么删枚举值）。
+- N2 `SimplePort::s_bind_guard` 是 public static，任何代码可翻转 ⇒ **未改**，记 notes（建议收窄访问）。
+- N3 `param_admission` 的 `TlmUnitPacketShell` 恒零参数（后续加 `params` 会因未知键硬错误）⇒ **未改**，记 notes。
+- N4 测试层 `drainResponse()` 取出的响应包未释放 ⇒ **已修**（用例结束前 `PacketPool::get().release(rsp)`）。
+
+### 9.4 critic 关于 focus #1（B-3 / B-7 作用域收敛）的正式答复（原文登记）
+
+- **B-3（leaf adapter 硬错误）**：收窄到「宿主是 TlmUnit 壳的 leaf」**可接受，不构成 design_drift** —— 危害链（ADR R9「leaf adapter 缺失 ⇒ 壳无链路」）只在 TlmUnit leaf 成立；且 delta spec 本身写的就是「`TlmUnit` leaf 类型未注册 ⇒ 硬错误」⇒ 实现与 delta spec 逐条吻合。
+- **B-7（跨层同名）**：收窄到「`group:` 命中歧义名才硬错误」**不判 BLOCKER**（delta spec 与实现自洽；ADR V22-21 与「既有配置零新增报错」在本仓 GPU 层级上自相矛盾；收敛方向有 73 例实测取证且已按规程登记升级）。
+  ⚠️ **归档门**：P3 archive 前必须由 architect 追加 `ADR-X.22` Status Update 澄清 V22-21（及 V22-18）口径，并同步 improvement AC-11；否则合并后的主 spec 会与不可变 ADR 正面冲突。
+
+---
+
+## 10. 评审期间发现的**预存在**缺陷（不属于本 change，但阻塞了回归取证）
+
+**现象**：全量回归第一次跑**挂死**（5.5 小时零输出）⇒ 阻塞本 change 的验收取证。
+**定位**（gdb 双线程栈）：`test_cpptlm_emulator_msix.cc:27` → `EmulatorHandleGuard` → `cpptlm_emulator_destroy` → `DGpuBoard::destroy` → `std::thread::join()`；另一线程停在 `DGpuBoard::coalesce_timer_loop` 的**带谓词 `cv.wait`**（`src/tlm/gpu/dgpu_board_shell.cc:276`）。
+**根因**：`destroy()` 的 `coalesce_stop_.store(true); coalesce_cv_.notify_all();` **未持 `coalesce_mu_`** ⇒ 丢唤醒窗口（timer 线程已判谓词为假、尚未注册等待 ⇒ 本次 notify 无人接收 ⇒ 线程永不被唤醒 ⇒ `join()` 永久阻塞）。该文件其余三个 coalesce 状态修改点（`coalesce_arm_or_drain` / `set_msix_coalesce_timeout` / `coalesce_force_flush`）**均持锁** ⇒ `destroy()` 是唯一破例者。
+**归因实验（决定性）**：`[msix]` 隔离运行 —— 本 change 修复版 **2/60 挂死** vs **HEAD（不含本 change 任何修复）2/60 挂死** ⇒ 速率一致 ⇒ **与本 change 无关**（且 `src/tlm/gpu/dgpu_board_shell.cc` 不在本 change 的 diff 内）。
+**处置**：单独 commit `75838878` 修复（按该文件既有纪律「持锁改状态 → 解锁 → `notify_all()`」）⇒ 修复后 `[msix]` **60/60 通过**，全量回归跑通。
+⚠️ **范围声明**：该修复**不属于** `cpptlm-tlm-unit-json-assembly` 的契约面，单独成 commit 便于拆分；建议另立 change 追认（详见交付报告）。
