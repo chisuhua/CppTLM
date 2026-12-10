@@ -9,7 +9,7 @@
 - **Author**: architect（build agent · architect mode）
 - **Parent**: `ADR-X.21`（TlmUnit 外部 Packet 平面契约 · Proposed）。本 ADR **只补** X.21 未覆盖的两面（端口注册时机与装配后接线 / 连接引用分层与端点判定），⛔ **不重裁** X.21 的 D1~D8。
 - **关联 change**: `backlog: cpptlm-tlm-unit-json-assembly`（待 planner 立项；本文为其前置，⛔ 不含实施）。
-- **AC 映射**: V22-1~V22-23 为前瞻判据；立项后回填 change AC 编号。**已回填（2026-12-08）**：V22-19 ← `cpptlm-tlm-unit-subtopology` AC-10；**V22-19b ← `cpptlm-tlm-unit-directional-cycle-detection` AC-1 / AC-4 / AC-5 / AC-8 / AC-12**（方向维度）。
+- **AC 映射**: V22-1~V22-23 为前瞻判据；立项后回填 change AC 编号。**已回填（2026-12-08）**：V22-19 ← `cpptlm-tlm-unit-subtopology` AC-10；**V22-19b ← `cpptlm-tlm-unit-directional-cycle-detection` AC-1 / AC-4 / AC-5 / AC-8 / AC-12**（方向维度）。**已回填（2026-12-11）**：其余判据的 **change AC 映射以 `.rddf/reviews/ADR-X.22.md` §2 逐条证据表为准**（判据 → 证据命令 → 等级 → 限定）；其中 V22-7 ← `cpptlm-tlm-unit-assembly-v22-closeout` AC-3（本次新增专测 + 变异 M1）、V22-14 ← 同 change AC-4（本次新增正向专测 + 变异 M2/M3）、V22-10 / V22-21 / V22-2 **未勾**（理由见 `## Status Update` 2026-12-11 条）。
 - **审稿报告**: `.rddf/reviews/ADR-X.22.md`（oracle → critic；审查者只读，由 architect 誊写）。
 - **前置依赖**: `ADR-X.21` 的 **D2 change**（`TlmUnitPacketPort` 落地）。在此之前 V22-1/V22-2/V22-3/V22-12 是**前瞻判据、不可执行**（见 D6）。
 
@@ -211,32 +211,32 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
 
 ## Verification（可勾选验收判据）
 
-> 编号 `V22-<n>` 独立，⛔ 不覆盖、不重编号 X.21 的 V-1~V-8。⭐ 附**决定性变异**。V22-1/2/3/12 在 X.21 D2 change 落地前为**前瞻判据**（D6）。
+> 编号 `V22-<n>` 独立，⛔ 不覆盖、不重编号 X.21 的 V-1~V-8。⭐ 附**决定性变异**。⚠️ **前瞻属性解除（2026-12-11）**：V22-1/2/3/12 原为「X.21 D2 change 落地前的前瞻判据（不可执行）」⇒ **该前置已落地**（`include/core/tlm_unit_packet_port.hh` 在册 · 其来源 change `cpptlm-tlm-unit-subtopology` 已归档（2026-12-05）· X.21 已 Proposed）⇒ **四条的「不可执行」属性解除**，可按判据取证；⚠️ 其中 **V22-2 的取证仍未闭合**（见 `## Status Update` 2026-12-11 条 —— 判据要求的「**未准入**」拓扑从未被装配 ⇒ 其决定性变异无判别力）。
 
-- [ ] **V22-1**（D1）：端口类型级 C++ 声明 + `mirrorExisting*`；⛔ 无 JSON 端口键；⛔ 无 `add{Up,Down}streamPort`。
+- [x] **V22-1**（D1）：端口类型级 C++ 声明 + `mirrorExisting*`；⛔ 无 JSON 端口键；⛔ 无 `add{Up,Down}streamPort`。 （2026-12-11 回填 · 证据 §2 · ◐ 限定：TlmUnit 端口声明面）
 - [ ] **V22-2**（D1 ⭐）：同一类分别在**有 `params`** 与**无 `params`** 且未准入的两份拓扑下装配 ⇒ 端口注册结果**相同**；**变异**：改为只在 `set_config` 注册 ⇒ 无 `params` 那份必红。
-- [ ] **V22-3**（D1）：标签非空且非纯数字；纯数字 ⇒ 装配期硬错误。
-- [ ] **V22-4**（D2）：`on_assembled()` 对每个 factory 的顶层 **`TlmUnit`** 恰好一次（计数器）；嵌套壳不被调 2 次；非 `TlmUnit` 的 `SimModule` 不被调用。
-- [ ] **V22-5**（D2 ⭐）：幂等 —— 调 2 次后 pair 数 / `isBound()` / 计数不变；**变异**：去守卫 ⇒ 必红。
-- [ ] **V22-6**（D2 ⭐）：钩子失败 ⇒ `instantiateAll` 返回 **false** + stderr 含壳名与组件名；进程不崩；**变异**：去掉 Step 9 的 `catch` ⇒ 必红。
-- [ ] **V22-7**（D2/B-4）：失败路径**撤销本层 `registerInstance`**（`eraseInstance`）；重跑合法配置仍成功。⚠️ 全量悬垂修复归 B-4，⛔ 不作本 change 判据。
-- [ ] **V22-8**（D2）：JSON 拓扑下接线**不依赖** `init()`（工厂不调 `init()` ⇒ 接线仍成立）。
-- [ ] **V22-9**（D3）：L1/L2/L3/L4 分工；父 inline `connections` 引用**父自身** ⇒ 装配期硬错误；`parent.child.label` 不可表达 ⇒ 有明确报错。
+- [x] **V22-3**（D1）：标签非空且非纯数字；纯数字 ⇒ 装配期硬错误。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-4**（D2）：`on_assembled()` 对每个 factory 的顶层 **`TlmUnit`** 恰好一次（计数器）；嵌套壳不被调 2 次；非 `TlmUnit` 的 `SimModule` 不被调用。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-5**（D2 ⭐）：幂等 —— 调 2 次后 pair 数 / `isBound()` / 计数不变；**变异**：去守卫 ⇒ 必红。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-6**（D2 ⭐）：钩子失败 ⇒ `instantiateAll` 返回 **false** + stderr 含壳名与组件名；进程不崩；**变异**：去掉 Step 9 的 `catch` ⇒ 必红。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-7**（D2/B-4）：失败路径**撤销本层 `registerInstance`**（`eraseInstance`）；重跑合法配置仍成功。⚠️ 全量悬垂修复归 B-4，⛔ 不作本 change 判据。 （2026-12-11 回填 · 证据 §2 · 本次新增专测 + 变异 M1 判红）
+- [x] **V22-8**（D2）：JSON 拓扑下接线**不依赖** `init()`（工厂不调 `init()` ⇒ 接线仍成立）。 （2026-12-11 回填 · 证据 §2 · ◐ 读码级，无专测）
+- [x] **V22-9**（D3）：L1/L2/L3/L4 分工；父 inline `connections` 引用**父自身** ⇒ 装配期硬错误；`parent.child.label` 不可表达 ⇒ 有明确报错。 （2026-12-11 回填 · 证据 §2 · 分工结构性读码 ◐）
 - [ ] **V22-10**（D3 ⭐）：同一 link 同时走 L3 与 L2+外层 ⇒ 硬错误；**变异**：去校验 ⇒ 必红（静默覆盖）。
-- [ ] **V22-11**（D3）：exposed label 跨顶层全局唯一；同模块内 exposed label ≠ 自身标签；违例 ⇒ 硬错误；既有配置零新增报错（同批取证）。
-- [ ] **V22-12**（D4 ⭐）：判定顺序 = 类型 → 自身 → exposed，且**仅 TlmUnit 端点**生效；**变异**：恢复旧顺序 ⇒ 必红；**负例**：非 TlmUnit 端点引用自身标签仍 `WARN` 静默丢弃（Step 6 fallback 不启用）。
-- [ ] **V22-13**（D4）：行为翻转清单（「声明过 exposed + 引用自身标签」硬错误① ⇒ 自身命中）逐条登记；既有 exposed 配置（`cep_mesh_e2e` / `cep_ssp_e2e` / `dgpu_board_v1` / `example_simmodule_nested_2level` / `..._3level_static`）+ `test_simmodule_exposed_port_wiring.cc` 全量回归。
-- [ ] **V22-14**（D3b）：壳 `on_assembled()` 绑定集 ∩ exposed 可达集 = ∅；绑定来源可区分（binder tag 或「已内接不得外露」判定）；⛔ 单靠 `isBound()`；孙层再暴露**不受本 ADR 禁止**（归 X.21 D2）；既有配置零新增报错（同批取证）。
-- [ ] **V22-15**（D5）：JSON 装配后 `unitName()` 含父链全路径；`TlmUnitBoundaryError` 含该路径；`reset()` 递归覆盖 leaf 且**不双复位**（`children_` 递归与 `internal_factory` 两条路径幂等）；重复装配不重复 `add_child`。
-- [ ] **V22-16**（D5）：壳 `tick()` 驱动内层 leaf（计数递增）。
-- [ ] **V22-17**（D6）：PoC 零注册断言保持绿（F-19）；新生产类型名**不含 `poc` 子串**；`--list-types` 在 `cpptlm_sim` 与 `cpptlm_tests` **两二进制分别取证**。
-- [ ] **V22-18**（B-3 ⭐）：leaf 类型未注册 `ChStreamAdapterFactory` ⇒ 装配期硬错误；**变异**：还原 Step 7a `DPRINTF+continue` ⇒ 必红；既有配置零新增报错（同批取证）。
+- [x] **V22-11**（D3）：exposed label 跨顶层全局唯一；同模块内 exposed label ≠ 自身标签；违例 ⇒ 硬错误；既有配置零新增报错（同批取证）。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-12**（D4 ⭐）：判定顺序 = 类型 → 自身 → exposed，且**仅 TlmUnit 端点**生效；**变异**：恢复旧顺序 ⇒ 必红；**负例**：非 TlmUnit 端点引用自身标签仍 `WARN` 静默丢弃（Step 6 fallback 不启用）。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-13**（D4）：行为翻转清单（「声明过 exposed + 引用自身标签」硬错误① ⇒ 自身命中）逐条登记；既有 exposed 配置（`cep_mesh_e2e` / `cep_ssp_e2e` / `dgpu_board_v1` / `example_simmodule_nested_2level` / `..._3level_static`）+ `test_simmodule_exposed_port_wiring.cc` 全量回归。 （2026-12-11 回填 · 证据 §2 · 翻转清单 ◐）
+- [x] **V22-14**（D3b）：壳 `on_assembled()` 绑定集 ∩ exposed 可达集 = ∅；绑定来源可区分（binder tag 或「已内接不得外露」判定）；⛔ 单靠 `isBound()`；孙层再暴露**不受本 ADR 禁止**（归 X.21 D2）；既有配置零新增报错（同批取证）。 （2026-12-11 回填 · 证据 §2 · 本次新增正向专测 + 变异 M2/M3 各自判红）
+- [x] **V22-15**（D5）：JSON 装配后 `unitName()` 含父链全路径；`TlmUnitBoundaryError` 含该路径；`reset()` 递归覆盖 leaf 且**不双复位**（`children_` 递归与 `internal_factory` 两条路径幂等）；重复装配不重复 `add_child`。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-16**（D5）：壳 `tick()` 驱动内层 leaf（计数递增）。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-17**（D6）：PoC 零注册断言保持绿（F-19）；新生产类型名**不含 `poc` 子串**；`--list-types` 在 `cpptlm_sim` 与 `cpptlm_tests` **两二进制分别取证**。 （2026-12-11 回填 · 证据 §2 · 双二进制取证）
+- [x] **V22-18**（B-3 ⭐）：leaf 类型未注册 `ChStreamAdapterFactory` ⇒ 装配期硬错误；**变异**：还原 Step 7a `DPRINTF+continue` ⇒ 必红；既有配置零新增报错（同批取证）。 （2026-12-11 回填 · 证据 §2 · main spec 正文已合并 + 正/负例绿）
 - [x] **V22-19**（D7）：per-layer 环检测覆盖每层；跨层环形态有**显式报错或文档禁令**（⛔ 不得静默栈溢出）；过渡纪律可 grep 到。**证据（2026-12-08 回填）**：`cpptlm-tlm-unit-subtopology` 归档（AC-10 PASS —— PPR-13 跨实例环 / PPR-14 自环 / **嵌套层内环 ⇒ 每层各自检测**）+ 本 ADR `:125`（跨层环**声明为范围外**）+ `:127`（**过渡纪律**：嵌套壳 + 跨层回边 ❌ 禁用，文档级禁令）。
 - [x] **V22-19b**（D7 · 方向维度 · **2026-12-08 新增可勾载体 + 回填**）：① 合法双向单元对 ⇒ 装配**成功**；② 同方向 `A→B→A` ⇒ 硬错误 + stderr 含环路径；③ 判定 SHALL 复用 `classify_endpoint`；④ 判据逻辑 SHALL 存在于 `public static` 纯函数且可由合成边表直接断言。**证据**：`cpptlm-tlm-unit-directional-cycle-detection`（2026-12-08 归档，**15/15 AC PASS**，`.rddf/reviews/cpptlm-tlm-unit-directional-cycle-detection-verify.md`）—— ① = AC-1 / PPR-16；② = AC-1 + AC-4 / PPR-13（WHEN 收窄为「**同一方向子图内**」）；③ = **落点分解**（依据 = 本 ADR 2026-12-07 SU 的「**分工（不得混称「复用」）**」条：spec 的「复用 `classify_endpoint`」指**模块级平面归属**，**端口级类型判定是新增能力**；与 main spec `:112` 一致）：**模块级平面归属**复用 `classify_endpoint`（分类入口 = Step 5 `:759` / Step 7c `src/core/module_factory.cc:1716`/`:1722`；Step 6 L1 为既有直连路径，其模块级归属走 `dynamic_cast<TlmUnit*>`）＋ **端口级类型判定**用 `dynamic_cast<TlmUnitPacketPortInitiator/Target>`（requirement 明列为**新增能力**，落在同一端点解析阶段；AC-8 / **PPR-17**：裸 `MasterPort` 一端 ⇒ **硬错误**，原 `is_tlm_pkt_port` 盲区**不再静默漏检**）；④ = AC-5（`public static detect_cycle(const std::vector<CycleEdge>&)`，同输入同输出 + 入参未改）+ AC-12（合成边表覆盖空图 / 单点 / 自环 / 2-环 / 3-环 / 链 / 多连通分量 / 跨两子图）。⚠️ **判据内容零变更（Verification 条目 +1）** —— V22-19b 早已在 2026-12-07 SU 的 Decision 段「判据补充」条**定义**（原文未动），本条只补**可勾载体 + 回填状态**；与 V22-19 的分层 = **per-layer（每层各自）** vs **方向（请求/响应子图各自）**，非重复。
-- [ ] **V22-20**（冻结面 ⭐）：**两组**冻结头零 diff —— `ADR-DGPU-08` §2.4 组 + `INV-CEP-07-IC5` 组；**真实路径** = `include/abi/cpptlm_emulator.h`、`include/tlm/gpu/pcie_endpoint_tlm.h`、`include/bundles/pcie_bundles_tlm.hh`、`include/tlm/gpu/pcie_display_device.hh`、`include/tlm/pcie/pcie_endpoint_ip.hh`；`simulate_instantiate` 签名不变（锁源 = `include/core/sim_module.hh:104-107`，`pcie_endpoint_ip.hh` 的 `override` 属 IC5）；**变异**：签名改 `bool` ⇒ 编译必红。⚠️ 现有 IC5 载体（`test_cep_engine_and_numbering_contract.cc:229-231`）里的 `include/tlm/pcie/pcie_bundles_tlm.hh` 与 `include/tlm/gpu/pcie_endpoint_ip.hh` **磁盘不存在** ⇒ 该两条 `file_modified` 断言恒真（假绿），⛔ 不得引用为证据。
+- [x] **V22-20**（冻结面 ⭐）：**两组**冻结头零 diff —— `ADR-DGPU-08` §2.4 组 + `INV-CEP-07-IC5` 组；**真实路径** = `include/abi/cpptlm_emulator.h`、`include/tlm/gpu/pcie_endpoint_tlm.h`、`include/bundles/pcie_bundles_tlm.hh`、`include/tlm/gpu/pcie_display_device.hh`、`include/tlm/pcie/pcie_endpoint_ip.hh`；`simulate_instantiate` 签名不变（锁源 = `include/core/sim_module.hh:104-107`，`pcie_endpoint_ip.hh` 的 `override` 属 IC5）；**变异**：签名改 `bool` ⇒ 编译必红。⚠️ 现有 IC5 载体（`test_cep_engine_and_numbering_contract.cc:229-231`）里的 `include/tlm/pcie/pcie_bundles_tlm.hh` 与 `include/tlm/gpu/pcie_endpoint_ip.hh` **磁盘不存在** ⇒ 该两条 `file_modified` 断言恒真（假绿），⛔ 不得引用为证据。 （2026-12-11 回填 · 证据 §2）
 - [ ] **V22-21**（B-7）：同一装配内跨层同名实例 ⇒ 硬错误（`group:` 连接不得跨壳错连）；既有配置零新增报错（同批取证）。
-- [ ] **V22-22**（B-6）：TlmUnit 子类同时用基类 inline `modules` + 自建装配 ⇒ 被拒（或文档禁令可 grep）。
-- [ ] **V22-23**（D5 ⭐）：既有 JSON 装配在 parent 链落地**前后**，`reset(hierarchical)` / `tick()` 行为一致（`configs/dgpu_board_v1.json`、`example_simmodule_nested_2level.json`、`..._3level_static.json` + `apu_soc`/cluster 系），差异项逐条登记；**变异**：去掉 `set_host` ⇒ 必红。
+- [x] **V22-22**（B-6）：TlmUnit 子类同时用基类 inline `modules` + 自建装配 ⇒ 被拒（或文档禁令可 grep）。 （2026-12-11 回填 · 证据 §2）
+- [x] **V22-23**（D5 ⭐）：既有 JSON 装配在 parent 链落地**前后**，`reset(hierarchical)` / `tick()` 行为一致（`configs/dgpu_board_v1.json`、`example_simmodule_nested_2level.json`、`..._3level_static.json` + `apu_soc`/cluster 系），差异项逐条登记；**变异**：去掉 `set_host` ⇒ 必红。 （2026-12-11 回填 · 证据 §2 · ◐ 变异无专测已登记）
 
 ---
 
@@ -332,3 +332,29 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
     1. **main spec 正文同步**：`openspec/specs/tlm-unit-assembly-surface/spec.md:181` 的 requirement 正文仍为全称「同一装配内跨层同名实例 SHALL 为硬错误」（仅场景 `:185` 加了 `group:` 命中条件）⇒ **须由 planner / contract owner 走 delta spec `MODIFIED`** 改为点用点语义（「跨层同名本身不触发；`group:` resolve 命中本装配歧义名才硬错误；未被 `group:` 引用的兄弟子树同名不报错」）并补负例场景。`openspec/specs/**` 不在 architect 写集。⚠️ **scenario 不能撤销正文的全称 SHALL** ⇒ 仅写 ADR SU 不足以消除冲突。⚠️ **该义务当前无活载体** ⇒ 须由 planner **新建 change**（承载 delta spec MODIFIED）+ 在 `.rddf/improvement-suggestions.md` 登记（同本 ADR 2026-12-07 SU 的 SF-1 体例；实测 suggestions 现无该登记行）。**同批**把 `tlm-unit-leaf-adapter-registration` 正文 `:160` 的作用域一并写实（「TlmUnit leaf」= 直接装配的本层；嵌套非 TlmUnit 容器下的深层缺 adapter 由生产壳候选数守卫兜底为硬错误 ⇒ 若非正面冲突则显式登记「`:160` 无需改 + 该理由」）。
     2. **improvement AC-11 措辞同步**：`.rddf/improvements/cpptlm-tlm-unit-json-assembly.md` 的 AC-11 按本澄清的操作语义更新（`.rddf/improvements/**` 不在 architect 写集）。
 
+
+- **2026-12-11 · V22 判据回填（收口载体 `cpptlm-tlm-unit-assembly-v22-closeout` 归档后；⛔ D1~D8 / 判据文本 / 判据集合 均不改；⛔ **Status 仍为 Proposed**）**：
+  - **触发与前置闭合**：change `cpptlm-tlm-unit-assembly-v22-closeout` 已归档（2026-12-10；delta 合并进 `openspec/specs/tlm-unit-assembly-surface/spec.md`，`~ 2 modified` / `+0 ~2 -0 →0`）⇒ 2026-12-10 SU 的「待办 #1（main spec 正文 MODIFIED）」**已闭合** ⇒ V22-18 / V22-21 解除「⛔ 不得勾」限制。**Verification 前言的「前瞻判据（不可执行）」属性同步解除**（V22-1/2/3/12 的 X.21 D2 前置已落地）。
+  - **本次勾选 19 条**：V22-1 / 3 / 4 / 5 / 6 / 7 / 8 / 9 / 11 / 12 / 13 / 14 / 15 / 16 / 17 / 18 / 20 / 22 / 23（+ 此前已勾的 V22-19 / V22-19b ⇒ **24 条中 21 条已勾**）。**逐条证据（判据 → 证据命令 → 等级 → 限定）见 `.rddf/reviews/ADR-X.22.md` §2**。
+  - **本次不勾 3 条**（三者的**未闭合性质不同**，不可混称「实现已被证伪」）：
+    - **V22-10**（同一 link 同时走 L3 与 L2+外层 ⇒ 硬错误；**变异去校验必红**）—— **取证缺口**：本次新增的 V22-14 正向用例**不是**本判据的 same-link 场景（首绑来源 = `on_assembled()` 的 shell-hook；拓扑内**无 L3 inline `connections`**）⇒ 只能证「**端口二次绑定**这一末端防线会拦住壳钩子冲突」，**不能**证「L3+L2 双写场景」已被取证；通用（非 Packet）平面亦仅有读码级守卫（`src/core/module_factory.cc:1250-1262`）⇒ 其**决定性变异未做**。⇒ 后续载体：真 same-link 取证 change（L3 inline + L2 exposed 双写拓扑，**两平面各覆盖** + 对**实际承重守卫**变异）。
+    - **V22-21**（跨层同名 ⇒ `group:` 跨壳错连 ⇒ 硬错误）—— **① 契约语义缺口 + ② 实现缺口**：① 「SU 未定义候选集 ⇒ 属实现口径 ⇒ 判据已满足」是**循环论证**（候选集决定哪些错连被拒，属**契约语义**）⇒ 须先由 SU 定义**目标候选集 + 排除项**；② 当前实现**不满足**宽候选集 —— `collect()`（`src/core/module_factory.cc:828-841`）遇**同名模块**即 `continue` ⇒ **不递归其子树** ⇒ 该子树内的同名 leaf **不进入**歧义集（**实证**：两壳各含同名 leaf ⇒ 命中；两壳各含**同名模块**、其内各有同名 leaf ⇒ **不命中**）⇒ 与 main spec 现正文「候选集 = 装配树内全部实例名」**不符**。
+    - **V22-2**（有 / 无 `params` 且**未准入**的两份拓扑 ⇒ 端口注册结果相同；**变异**：改为只在 `set_config` 注册 ⇒ 无 `params` 那份必红）—— **取证缺口**：唯一专测 `AC-1: 有 params / 无 params 的端口注册结果相同`（`test/test_tlm_unit_json_assembly.cc:792`）**先调 `register_param_admitted("ParamLeafUnit")`** ⇒ 两份拓扑**都已准入** ⇒ 判据要求的「**未准入**」拓扑**从未被装配**；且已准入类型即使无 `params` 也 `cfg_src = &kEmptyParams`（`module_factory.cc:515-517`）⇒ `set_config` **仍被调用** ⇒ 在该夹具下把端口注册移入 `set_config`，**两份拓扑仍都会注册** ⇒ 该用例对其 ⭐ 决定性变异**无判别力**。⇒ 后续载体：新增**未准入**夹具（端口集不依赖配置 ⇒ 不必准入）+ 「无 `params`」拓扑断言端口存在 + 「端口注册移入 `set_config`」变异必红。⚠️ main spec 同场景（`tlm-unit-assembly-surface/spec.md` 的「有 params 与无 params 注册结果相同」）**同样带「未准入」限定** ⇒ 契约侧同源未取证。
+  - **⚠️ 因本次回填而**新发现**的 main spec 假契约（须修）**：main spec `openspec/specs/tlm-unit-assembly-surface/spec.md` 的 requirement 正文 **`:181`**（「…命中**本次装配**收集的歧义名（同名**实例名**出现于不同来源：顶层 / 不同直属子树根）时，装配 SHALL 硬错误」）+ scenario「歧义名集合口径」的 **`:195`**（「装配树内某一实例名出现于**不同来源**…；**候选集含模块实例名与对象实例名**」）+ **`:196`**（「该名 SHALL 被登记为歧义…」）**合起来蕴含**「装配树内的同名实例（含同名模块的子树内实例）SHALL 被登记为歧义」⇒ 而实现的 `collect()`（`src/core/module_factory.cc:830-837`）在遇**同名模块**时 `continue` ⇒ **该模块的子树不参与收集** ⇒ 其内同名 leaf **不进入**歧义集 ⇒ **正文强于实现** ⇒ 属假契约（**本次归档即引入 ⇒ 须修**）。⚠️ **引用纠正**：本条初稿曾把该处正文写作「候选集 = 装配树内**全部实例名**（含模块实例名）」⇒ 该措辞**只存在于归档 change 的 `design.md:80`**，**不在 main spec**（`:195` 的实际措辞为「候选集**含**模块实例名与对象实例名」）⇒ 检索 main spec 会 0 命中 ⇒ 已按 `:181` / `:195` / `:196` 三句原文改引（**结论与处置不变**）。⚠️ **合并后文本的「候选集」范围介于「装配树内全集」与「实现实际收集到的」之间** ⇒ **正是下一轮 architect SU 须择一的点**。**处置三要素**：
+    - **目标态（待定，由 architect 在下一轮 SU 择定）**：候选集应由**设计**定义（装配树内的**实例名全集**，同名模块**不阻断**其子树收集），而非由实现的「同名即剪枝」现状反推。
+    - **两条备选**：**(a) 宽契约 + 修剪枝**（**requirement 正文 `:181` 的候选集口径**保留「装配树内全集」含义 ⇒ 实现须改为同名模块**不剪枝**、并补 `exclude` 顺序用例 ⇒ 改动面 = `collect()` 一处 + 2 用例）· **(b) 窄契约 + 收窄正文**（**`:181` / `:195`** 收窄为「**本次装配树实际收集到的**歧义名（同名模块出现时其子树不再递归）」⇒ 零实现改动，但把实现缺口写进契约）。⇒ **本轮不择一**（择一属架构决策，须先有候选集 SU）。
+    - **⚠️ 该义务当前无活载体**（本 ADR 2026-12-07 SU 的 **SF-1 体例**：「义务无活载体 ⇒ 静默失效」）⇒ 须由 **planner 新建 change**（承载 delta spec MODIFIED + 实现/测试）**并在 `.rddf/improvement-suggestions.md` 登记**（SF-1 体例）⇒ `.rddf/improvement-suggestions.md` 实测**无**「ADR-X.22 F-14 / 假契约 / 候选集 / V22-10」任一登记行。⚠️ `openspec/specs/**` 不在 architect 写集 ⇒ **交 builder / planner**。
+  - **⚠️ 指针更正 + 载体具名（SF-2）**：上条与交接包初稿把同名残留归「`ADR-X.23` F-14」⇒ **误引**（`ADR-X.23` 的 F-14 是 `EventQueue`/`TickEvent` 泄漏；且台账 `obj-tlm-unit-assembly.md:158` 里唯一的「F-14」载体 `cpptlm-eventqueue-tickevent-ownership` **正是这一条** ⇒ 同名撞车）⇒ 正确载体 = **`ADR-X.22` 的 F-14**（`ModuleGroup` 全局 instance 表按名覆盖；B-7 决策自身即以 F-14 为根因，见 `:144`）⇒ **该载体在台账/建议登记中亦不存在** ⇒ 建议**具名载体** `cpptlm-module-group-instance-registry-fix`（承接：组表覆盖风险 + 剪枝缺口 + R7 残余）⇒ **当前无活载体 ⇒ 须 planner 立项登记**。交接包已更正（commit `c96247bf`）；main spec 同款指针待同批 delta 一并修正。
+  - **⚠️ 落序守卫（新增）**：main spec 的收窄 delta **不得先于 architect 的候选集 SU 落地** —— 否则再次出现「契约先定 / 实现后追」或反向「实现先定 / 契约照抄」；且 V22-10 沿用本轮已立的**时序倒置不倒填**纪律。
+  - **残留登记（不改判据文本）**：
+    - **R7 部分闭合**：按 2026-12-10 SU 操作口径③「本条只关闭 R7，⛔ 不关闭 F-14 的跨装配残留 / 失败清理误摘 / **组表覆盖风险**（F-14 全量修复另立载体）」⇒ 「同一子树根下的同名兄弟」形态**正属** F-14 的组表覆盖风险面 ⇒ **无需新 SU、无需新 ADR 级载体** ⇒ 归上述**具名载体**（当前无活载体 ⇒ 须 planner 立项登记）。⛔ 回填措辞**不得**写「R7 完全闭合」。
+    - **PPR-18 两桶报出**（两方向子图各含一环 ⇒ SHALL **分别**报出）：实现仍在首个环 `fail_hard` 后 `return false`（`src/core/module_factory.cc:2314-2323`）⇒ 第二桶的环**永不报出** ⇒ main spec `openspec/specs/tlm-unit-packet-plane/spec.md` 的 PPR-18 场景**当前未满足**。**归属裁定**：该场景落在 **X.21 的 capability**（`tlm-unit-packet-plane`）⇒ 阻塞 **X.21** 的 Accepted；**V22-19b 的判据面是「同一方向子图内」**（本 ADR 判据文本未要求两桶分别报出）⇒ **V22-19b 的已勾状态不被推翻** ⇒ 本 ADR 不因 PPR-18 而挂起。
+    - **⚠️ NIT-1 · main spec 存在另一条**未取证**的 SHALL**：`openspec/specs/tlm-unit-assembly-surface/spec.md:65`（`tlm-unit-connection-layering`）「同一条 link SHALL NOT 同时出现在 L3 与『L2 + 外层 connections』；违例 SHALL 硬错误」= **V22-10 的契约** ⇒ V22-10 未取证 ⇒ 该 SHALL **无证据支撑**（性质 = 「未取证」，不同于 V22-21 的「强于实现」）⇒ 与 V22-10 取证 change 同批闭合或显式标注未取证状态。
+    - **`group:` 命中顺序（`exclude` 前）无判别力载体**：main spec 正文含该 SHALL，但现有 `[naming]` 用例**均不带 `exclude`** ⇒ 实现漂移不会被任何用例抓到 ⇒ 补测归入 B-7 修复 change。
+    - **V22-2 专测夹具顺序依赖（既有缺陷，非本次引入）**：该用例**不调用** `ensure_registered()` ⇒ 单独跑 `[port-decl]` **红**、套件内绿 ⇒ ⚠️ **补这一行只解决夹具顺序，不解决「未准入」场景缺失与「变异不红」** ⇒ 两条 follow-up 须分别登记。
+    - **V22-23 的「变异去 `set_host` 必红」无专测**（审计 §3.1 记为**手工验证**）⇒ 与 V22-10 同口径登记（行为回归绿已取证；决定性变异无专测载体）。
+  - **⚠️ 时序倒置（如实登记）**：V22-10 的 architect 等价性确认在交接包与 improvement 中被写为「**归档前置**」⇒ **实际是先归档、后裁定**（本条 SU 即该裁定的落点）⇒ **不得**把该确认倒填为「归档前已确认」。本次结论是**不勾**，故不产生「前置条件被事后补票」的后果；但该表述错误**须**在 follow-up 的 improvement 文本中更正。
+  - **AC-2 判据形式（architect 不单方面降判据）**：improvement AC-2 字面要求「`openspec validate --specs --strict` = valid」⇒ **本仓不可满足** —— 全仓 **94 passed / 58 failed**，且 58 项**全部为 WARNING（0 error）**：46 条「Purpose 占位」+ 72 条「Requirement 过长」⇒ 与本 change 无关的既有治理债。⇒ 由 **planner / AC owner** 出具 post-hoc waiver（建议形式：① 旧全称句 0 命中 ② change 级 strict validation 有效 ③ 归档前后**规范化 issue 集合逐项相等**（非仅比计数；须附**可归档的基线快照文件**））；另建议优先以小 change 把**本 spec 自身的 Purpose 占位**改成真 Purpose ⇒ 本 spec 自身 strict-valid（比长期豁免更干净）。
+  - **责任划分（本轮起）**：① **architect（下一轮 SU）** —— 定义候选集**目标态 + 排除项**，并在「宽契约 + 修剪枝」/「窄契约 + 收窄正文」中**择一**（V22-21 的真正前置）；② **planner** —— 为「main spec 收窄 + F-14 指针更正 + V22-10 取证 + V22-2 未准入夹具与变异 + V22-21 实现/测试 + AC-2 waiver + 具名载体立项」**新建 change 并在 `.rddf/improvement-suggestions.md` 登记**（SF-1 体例）；③ **builder** —— 同批 change 内实现/测试（含 `exclude` 顺序用例、V22-2 夹具、V22-23 变异载体）。
+  - **Status**：本 ADR **仍为 Proposed** —— 「V22 判据全勾」未达成（**V22-10 / V22-21 / V22-2** 未勾）⇒ **不转 Accepted**。剩余门槛 = ① V22-10 取证（两平面）② V22-21 候选集 SU → 实现/测试 ③ V22-2 未准入夹具 + 决定性变异 ④ main spec 假契约与 F-14 指针的 delta 修正（须有活载体）⑤ AC-2 waiver ⑥ 具名载体立项。
+  - **关联**：change `cpptlm-tlm-unit-assembly-v22-closeout`（2026-12-10 归档）· 交接包 `.rddf/reviews/cpptlm-tlm-unit-assembly-v22-closeout-handoff.md` · 审稿报告 `.rddf/reviews/ADR-X.22.md`（§2 证据表 / §3 oracle 复核 / §4 critic 处置）· 证据审计 `.rddf/reviews/ADR-X.22-V22-evidence-audit.md`。
