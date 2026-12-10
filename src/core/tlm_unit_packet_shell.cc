@@ -79,10 +79,17 @@ void TlmUnitPacketShell::on_assembled() {
             if (!names.empty()) names += ", ";
             names += c.name;
         }
+        // ⛔ 成因提示（排障免回查 JSON）：0 个 = 壳内无 ChStream leaf / leaf 非 ChStream /
+        //    端口标签不叫 req_in·resp_out；≥2 个 = 壳内有多于一个候选（`unordered_map`
+        //    迭代序不确定 ⇒ 取首个不可复现）。
+        const std::string hint = candidates.empty()
+                                     ? "（未找到 ChStream leaf：确认壳内 leaf 是 ChStreamModuleBase、"
+                                       "已注册 ChStreamAdapterFactory，且端口标签为 req_in/resp_out）"
+                                     : "（请只保留 1 个 ChStream leaf）";
         throw std::runtime_error(
-            "TlmUnitPacketShell '" + getName() + "' 需要恰好 1 个 ChStream leaf（req_in/resp_out " +
-            "标签齐备），实际 " + std::to_string(candidates.size()) + " 个" +
-            (names.empty() ? std::string() : "（候选: " + names + "）"));
+            get_module_type() + " '" + getName() + "' 需要恰好 1 个 ChStream leaf"
+            "（req_in/resp_out 标签齐备），实际 " + std::to_string(candidates.size()) + " 个" +
+            (names.empty() ? std::string() : "（候选: " + names + "）") + hint);
     }
     pairs_.push_back(std::make_unique<PortPair>(req_out_port_.get(), candidates[0].req_in,
                                                 BindSource::kShellHook));

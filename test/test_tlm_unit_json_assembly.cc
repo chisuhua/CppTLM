@@ -766,6 +766,49 @@ TEST_CASE("AC-14: 生产壳示例拓扑可装配 + 类型已注册",
     REQUIRE(registered);
 }
 
+TEST_CASE("AC-14: 生产壳的 ChStream leaf 候选数 0 ⇒ 硬错误（⛔ 不得静默成功）",
+          "[tlm_unit][json-assembly][ac14]") {
+    ensure_registered();
+    // 壳内只有**非 ChStream** 的 plain object ⇒ 候选数 0
+    // ⛔ 变异：还原「静默跳过 ⇒ 0 pair 且装配报成功」⇒ 本用例必红
+    auto r = run_factory(json{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "TlmUnitPacketShell"},
+            {"modules", json::array({json{{"name", "pleaf"}, {"type", "PlainObjectLeaf"}}})},
+        }})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("TlmUnitPacketShell") != std::string::npos);
+    REQUIRE(r.stderr_text.find("恰好 1 个 ChStream leaf") != std::string::npos);
+    REQUIRE(r.stderr_text.find("实际 0 个") != std::string::npos);
+}
+
+TEST_CASE("AC-14: 生产壳的 ChStream leaf 候选数 ≥2 ⇒ 硬错误（⛔ 取首个即不可复现）",
+          "[tlm_unit][json-assembly][ac14]") {
+    ensure_registered();
+    // 两个 ChStream leaf（MemoryTLM）⇒ 候选数 2
+    // ⛔ 变异：还原「取首个候选」（unordered_map 迭代序不确定）⇒ 本用例必红
+    auto r = run_factory(json{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "TlmUnitPacketShell"},
+            {"modules", json::array({
+                json{{"name", "mem0"}, {"type", "MemoryTLM"}, {"params", json{{"capacity_gb", 1}}}},
+                json{{"name", "mem1"}, {"type", "MemoryTLM"}, {"params", json{{"capacity_gb", 1}}}},
+            })},
+        }})},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("恰好 1 个 ChStream leaf") != std::string::npos);
+    REQUIRE(r.stderr_text.find("实际 2 个") != std::string::npos);
+    // 候选名须列出（诊断可定位；⛔ 顺序不保证 ⇒ 不做顺序断言）
+    REQUIRE(r.stderr_text.find("mem0") != std::string::npos);
+    REQUIRE(r.stderr_text.find("mem1") != std::string::npos);
+}
+
 TEST_CASE("AC-14: 生产壳 Packet 往返 1 笔（TxnBlock 8 字段相等）",
           "[tlm_unit][json-assembly][ac14]") {
     ensure_registered();

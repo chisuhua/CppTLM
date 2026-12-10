@@ -137,12 +137,18 @@ JSON 装配 SHALL 建立 parent 链（宿主 `SimModule` 经其 `internal_factor
 生产 `TlmUnit` 派生类 SHALL 进 `cpptlm_core` 并注册 `ModuleFactory`（leaf 另需注册 `ChStreamAdapterFactory`）；PoC 类 SHALL 保持零注册。
 
 - 新生产类型名 SHALL NOT 含 `poc` 子串。
+- 生产 `TlmUnit` 壳在 `on_assembled()` 中 SHALL 绑定**恰好 1 个** ChStream leaf（`req_in` + `resp_out` 标签齐备）；候选数 0 或 ≥2 SHALL 硬错误（⛔ 静默跳过 ⇒ 壳无链路且装配报成功；⛔ 取首个 ⇒ `unordered_map` 迭代序不确定 ⇒ 不可复现）。
 - 注册表真源 SHALL 两二进制分别取证：`cpptlm_sim --list-types` 直接输出；`cpptlm_tests`（Catch2 不接受 `--list-types`）取同一 `ModuleFactory::getRegisteredTypes()` 的进程内断言。新增类型不触发「无 poc 子串」闸的红。
 
 #### Scenario: PoC 零注册保持且新类型名无 poc
 
 - **WHEN** 装配全套并分别取两二进制的注册表真源（`cpptlm_sim --list-types` / `cpptlm_tests` 进程内注册表）
 - **THEN** PoC 零注册断言 SHALL 保持绿；新生产类型名 SHALL 不含 `poc` 子串
+
+#### Scenario: 生产壳的 ChStream leaf 候选数不为 1 ⇒ 硬错误
+
+- **WHEN** 装配一个生产 `TlmUnit` 壳，其内 ChStream leaf 候选数为 0（无 leaf / leaf 非 ChStream）或 ≥2
+- **THEN** 装配 SHALL 硬错误，stderr SHALL 含壳名与候选名（变异：还原「取首个候选」或「静默跳过 0 pair」⇒ 必红）
 
 ### Requirement: tlm-unit-leaf-adapter-registration
 
