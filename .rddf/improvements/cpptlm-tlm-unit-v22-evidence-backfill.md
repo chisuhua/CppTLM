@@ -8,7 +8,7 @@ type: feature
 依赖: [ADR-X.22, cpptlm-tlm-unit-assembly-v22-closeout, cpptlm-tlm-unit-b7-ambiguity-candidate-set]
 来源: ADR-X.22 2026-12-11 SU（V22-2 / V22-10 取证缺口 + V22-23 变异载体缺失）+ critic 轮 1 BLOCKER B1 + metis 1 轮（21 findings）
 生成时间: 2026-12-11
-状态: "🟡 待审查（planner 起草 · 零实现改动 · 零依赖可立即开工）"
+状态: "✅ 已批准（2026-12-11 user 批准「按建议顺序切角色并执行」· metis 1 轮 21 findings 已回填 · 零依赖可立即开工 · ⛔ 零实现改动）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---

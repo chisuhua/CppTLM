@@ -2,7 +2,7 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-11T01:43:20.536968+00:00",
+  "planner_complete_at": "2026-12-11T05:18:09.239883+00:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
     {
@@ -21,7 +21,10 @@
       "blocking": null,
       "metis_rounds": 1,
       "ac_count": 10,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-v22-evidence-backfill.md"
+      "path": ".rddf/improvements/cpptlm-tlm-unit-v22-evidence-backfill.md",
+      "approved": true,
+      "approved_by": "user",
+      "approved_at": "2026-12-11"
     },
     {
       "name": "cpptlm-tlm-unit-v22-residual-governance",
@@ -33,12 +36,14 @@
       "path": ".rddf/improvements/cpptlm-tlm-unit-v22-residual-governance.md"
     }
   ],
-  "proposals_approved_count": 0,
+  "proposals_approved_count": 1,
   "features_active": [],
-  "awaiting_builder": [],
+  "awaiting_builder": [
+    "cpptlm-tlm-unit-v22-evidence-backfill"
+  ],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-assembly"
   ],
-  "notes": "ADR-X.22 剩余门槛收口批次（2026-12-11）：3 份 improvement 经 metis 1 轮（21 findings 全采纳）。执行序建议：evidence-backfill（零依赖可立即开工）→ architect 候选集 SU → b7-ambiguity-candidate-set → residual-governance 的 AC-1/AC-4。⚠️ ADR-X.22 仍为 Proposed（V22 21/24，V22-2/V22-10/V22-21 未勾）。"
+  "notes": "ADR-X.22 剩余门槛收口批次（2026-12-11）：3 份 improvement 经 metis 1 轮（21 findings 全采纳）。✅ user 已批准 cpptlm-tlm-unit-v22-evidence-backfill（②）⇒ awaiting_builder。①②的剩余阻塞：① 等 architect 的候选集 SU（第一顺位 = 三口径裁定）；③ 等 user 的 AC-2 waiver 书面授权。执行序：②（builder 立项 + 实施）→ architect 候选集 SU → ① → ③ 的 AC-1/AC-4。⚠️ ADR-X.22 仍为 Proposed（V22 21/24：V22-2/V22-10/V22-21 未勾）。"
 }
