@@ -204,3 +204,162 @@
 | 14 | **时序倒置表述**：V22-10 的「归档前置」表述须在 follow-up 的 improvement 文本中更正（实际先归档后裁定） | 文本 | **planner** |
 | 15 | **落序守卫**：main spec 的收窄 delta **不得先于 architect 的候选集 SU** 落地 | 流程 | **architect（下一轮 SU）** + planner（立项时登记该前置） |
 | 16 | **NIT-2 · 前序 json-assembly 验收报告 AC-5** 声称的「不依赖 init」专测在 `test/` 零命中（前序报告过 claim） | 记录 | **仅记录**（⛔ 不改前序归档件） |
+
+---
+
+# 附：候选集口径裁定 SU 的审稿记录（2026-12-11 · architect）
+
+> **用途**：`ADR-X.22` 的 **V22-21** 判据（「同一装配内跨层同名实例 ⇒ `group:` 跨壳错连 ⇒ 硬错误」）因**契约语义未定** + **实现缺口**而无法勾选 ⇒ 本记录承载该 SU 裁定的**推导与证据**（metis gap 分析 / oracle 对抗式审查 / critic 审稿 / 事实核对），ADR 正文只留**决策本体**。
+> **本 SU 不勾 V22-21、不转 Accepted**（`ADR-X.22:355-359` 其余门槛原样保留）。
+
+## 六、口径分解与事实核对（architect 自查）
+
+### 6.1 三处措辞的逐字比对
+
+| 口径 | 位置 | 措辞要点 | 状态 |
+|---|---|---|---|
+| **A** | `openspec/specs/tlm-unit-assembly-surface/spec.md:181/:195/:196` | 「装配树内某一实例名…；**候选集含模块实例名与对象实例名**」；「同一子树根下的同名兄弟 SHALL NOT 视为歧义」 | **活契约面**（与已归档 delta **逐字一致**） |
+| **B** | `.rddf/improvements/cpptlm-tlm-unit-assembly-v22-closeout.md:79`（+ 归档 change `proposal.md:56`） | 「同名实例集合 = 装配树内**对象/叶**实例名（模块实例名仅作 root、不作候选）」 | **未进 main spec**：被 critic **S1 反转**（理由「与实现同真」）⇒ 属 improvement↔spec 的**描述漂移** |
+| **C** | `ADR-X.22:344` | 「候选集应由**设计**定义（装配树内的**实例名全集**，同名模块**不阻断**其子树收集），而非由实现的『同名即剪枝』现状反推」 | ADR 的**目标态描述**（未择一） |
+
+### 6.2 关键事实核对（architect 实测）
+
+| # | 事实 | 证据 |
+|---|---|---|
+| F1 | main spec 与**已归档** delta **逐字一致** ⇒ A 是活契约面；B 从未进入契约面 | `diff` archive delta vs main spec ⇒ 0 差异 |
+| F2 | **缺口精确表述**：同名**模块本身会被登记为歧义**，但 `continue` ⇒ **其子树不被递归** ⇒ 子树内实例名不入候选集 ⇒ A 的「装配树内某一实例名…」**强于实现** ⇒ 假契约 | `src/core/module_factory.cc:816-847` |
+| F3 | 「与实现同真」是**循环论证**（ADR `:344` 明文反对「由实现现状反推契约」）⇒ 不能作为 K 选择的理由 | `ADR-X.22:344` |
+| F4 | 「模块实例 vs 对象/叶实例」**不是稳定类型分类**：`TlmUnit` 继承 `SimModule`；测试里的 `LeafUnitProbe` / `ShellUnitProbe` **同为** `TlmUnit` ⇒ K2 无稳定判据 | `include/core/tlm_unit.hh` + `test/test_tlm_unit_json_assembly.cc:74-90` |
+| F5 | **per-factory 范围是 ADR 既有裁定**（非本轮新造）：「每个 factory 使用**本次装配树**收集的歧义名，**不**以进程级全局注册表计数」 | `ADR-X.22:322` 操作口径① |
+| F6 | **`host_` 句在 ADR 自身也不属 B-7**：`ADR-X.22:318` 的 `host_` 句在 **B-3 / V22-18** 段；**V22-21** 的操作语义段 `:321-325` **无**此句 ⇒ main spec 的 B-7 requirement 误置 | `ADR-X.22:318` vs `:321-325` |
+| F7 | **实现对 `host_` 无门控** ⇒ 删除该句**不改行为**；⛔ 收窄为「仅 TlmUnit 宿主」会**撤销**非 TlmUnit 容器的既有防线（`CpuCluster : SimModule` 是真实形态） | `src/core/module_factory.cc:816-847`；`configs/example_simmodule_nested_2level.json` |
+| F8 | **顶层正例确实在 `host_ == nullptr` 的 factory**：`run_factory` 建默认 `ModuleFactory` ⇒ `host_` 为 null ⇒ 与 main spec `:181` 的该句**直接矛盾** | `test/test_tlm_unit_json_assembly.cc:299-307` / `:611-629` |
+| F9 | **harm 链未闭合**：`ModuleGroup::resolve()` 返回**字符串**、不取实例指针（字面成员原样加入；wildcard 只取名字）；Step 6 随后在**当前 factory 局部** `object_instances`/`module_instances` 查 ⇒ 「全局表按名覆盖 ⇒ 连到另一棵子树」**不能**由现有实现直接推出 | `include/utils/module_group.hh:97-121`；`src/core/module_factory.cc:1118-1179` |
+| F10 | 既有正例只证明**专属 guard 触发**；其 `dst` 可能独立触发 **PPR-15** ⇒ 「修复前也红」⇒ 用例必须断言**专属消息**才具判别力 | `test/…:611-629`；`src/core/module_factory.cc:1168-1179` |
+| F11 | **静态层新增报错面 = 0**：扫描 86 份 config ⇒ 跨子树同名 **0**；含 `group:` 引用的 7 份（`base`/`cpu_group`/`example_emitter_soc`/`soc_cluster_a`/`wildcard_patterns`/`dual_cluster_soc`/`soc_cluster`）引用名**均不跨子树同名** | architect 静态扫描（脚本见 §8） |
+| F12 | **同层重名不是「后者覆盖前者」**：`module_instances[name] = new_module.get()`（`:458`）与 `object_instances[name] = std::move(new_module)`（`:459`）**不同步** ⇒ 旧 module 被析构而 `module_instances[name]` **无 erase** ⇒ 留下**悬垂 raw 指针** ⇒ 属**非法输入 / 独立校验缺口**（`validateConfig` `src/core/module_factory_validate.cc:200` **不查**名字唯一性） | `src/core/module_factory.cc:455-466` |
+| F13 | `library_gpu_demo.json` **无 `group:` 且连接为空** ⇒ 不可作「group 零新增报错」的核心证据（可作崩溃 / 性能回归） | `configs/library_gpu_demo.json:100-103` |
+| F14 | 顶层模块**同时**进 `module_instances` 与 `object_instances`（同一实例两张表）⇒ 顶层模块名**天然**进入候选集 ⇒ 与 SU 的「不区分动态类型」一致 | `src/core/module_factory.cc:458-459` |
+| F15 | `ROOT(r)` 的 `r` 可为任意 `SimModule` 派生（**含** `TlmUnit` 派生，如 `TlmUnitPacketShell`）⇒ SU 的「直属 `SimModule`」表述已涵盖 | `src/core/module_factory.cc:452-459` |
+| F16 | F-14 指针误引确认：`ADR-X.22` F-14 = `ModuleGroup` 全局 instance 表按名覆盖（**正确载体**）；`ADR-X.23` F-14 = EventQueue/TickEvent 泄漏 ⇒ main spec `:196` 误引 | `ADR-X.22:35` vs `ADR-X.23:40` |
+| F17 | 具名载体 `cpptlm-module-group-instance-registry-fix` **尚未立项**（无草稿、无登记行）⇒ 按 SF-1 体例「义务无活载体 ⇒ 静默失效」，当前处于失效态 | `grep` 全仓 |
+
+## 七、metis gap 分析（1 轮 · 2026-12-11 · 21 findings 全采纳）
+
+> metis 产出为**材料**（无判定行）⇒ 逐条采纳记录于 §7.2；其**关键修正**见 §7.1。
+
+### 7.1 metis 抓到的 3 处 architect 判断缺口（已修正）
+
+| # | architect 原判断 | metis 修正 | 处置 |
+|---|---|---|---|
+| M1 | 「三口径互斥 ⇒ 择一」 | 实为 **K 轴（候选资格）× T 轴（遍历完整性）两维**：A/C 只在 K1 上一致；B 是 K2 且**对 T 轴无完整答案** ⇒ 「选 (a)」不等于「所有问题都定了」 | SU 改为 **K×T 显式决策**，回退形态命名 **K1+T0** |
+| M2 | 「main spec 的 `host_` 句与顶层正例矛盾」 | 更强：**该句在 ADR 自身也不属 B-7**（属 B-3/V22-18）⇒ 是 main spec **偏离 ADR 操作语义**的第三处假契约 | SU 明确「**删除**（非收窄）」，并引 F6/F7 |
+| M3 | 「harm 改写为『禁止 `group:` 使用歧义裸名』」 | 还需补 **harm witness 缺口**（现有正例只证 guard 触发）与 **同层重名≠覆盖语义**（F12） | SU 6.3 收窄 harm + witness 登记为**限期调查**；第四类排除项改按 F12 表述 |
+
+### 7.2 metis findings 处置表（21 条）
+
+| # | metis 结论摘要 | 处置 |
+|---|---|---|
+| 1 | 「本次装配」无 per-factory / 整棵定义 | **采纳** ⇒ SU 6.2 写死「当前 factory `F` 的本层 + 后代 internal factory 构成的有限所有权子树」 |
+| 2 | 「来源：顶层 / 直属子树根」无操作定义 | **采纳** ⇒ SU 6.2 定义 `LOCAL(F)` / `ROOT(r)`（r = F 的直属 `SimModule`，其整棵子树共享同一 root） |
+| 3 | 「同名实例」= 次数还是对象身份 | **采纳** ⇒ 6.2「歧义名 = 同一名字对应 ≥2 个不同来源；同来源多次不新增歧义」+ 第四类排除项（共享 / 环 = 非法输入） |
+| 4 | 「排除名字 ≠ 剪掉子树」 | **采纳** ⇒ SU 6.1 T1「同名不阻断子树遍历」（T3 夹具据此设计） |
+| 5 | `host_` 条款与顶层正例冲突 | **采纳** ⇒ SU 6.4 删除（并按 F7 拒绝「收窄为 TlmUnit 宿主」） |
+| 6 | B 的状态「被丢弃」不准确（实为同 change 内被 S1 反转） | **采纳** ⇒ §6.1 改写为「被 critic S1 反转 ⇒ 未进 main spec」+ 交办 planner **末尾追加事后澄清块**（不改写历史） |
+| 7 | 「零新增报错」判据口径不清（rc=0 / stderr / 硬错误） | **采纳** ⇒ T13 改为**前后 pass 集合差集** + T6 正控（歧义集扩大本身不报错） |
+| 8 | 「`group:` 命中」= 字面成员还是 wildcard 展开后 | **采纳** ⇒ T8（wildcard 展开名同样检查，且隔离进程级注册表状态） |
+| 9 | 「跨壳错连」缺 witness | **采纳** ⇒ SU 6.3 收窄 harm + witness 限期调查（不预设为必能构造） |
+| 10 | 「R7 只关闭 group: 跨壳错连」中「跨壳」无定义 | **采纳** ⇒ SU 6.3 明确本条只保证**当前 factory 装配子树内**；跨 factory / 跨装配 ⇒ F-14 |
+| 11-21 | （AI slop 风险 / 缺失验收标准 / 边界情况 / 建议修改 的其余条目） | **采纳并落入 SU 6.4~6.8**（`exclude` 用例已存在不重复交办、`library_gpu_demo` 不作核心证据、同层重名单列、禁止「自动回落」、禁 visited、禁 slop 文本） |
+
+> **验收矩阵的 16 条（T1~T16）经 oracle 修正后落为 SU 6.6 的 T1~T15**（T16「排除项表四列表格」并入 6.5 的五类表 + owner 映射）。
+
+## 八、oracle 对抗式审查（2026-12-11 · 裁定层 · REJECT ⇒ 已按 12 条建议重写）
+
+> **判定**：**REJECT**（方向**保留** K1+T1；要求修正 harm 表述 / 作用域表述 / 取消「自动回落」/ 集合语义改写 / 禁 visited / 排除项五类化 / 验收矩阵修正）。
+> **审查域**：其他审查（非治理面）· 意图陈述已含「要解决的问题 + 范围边界」。
+
+### 8.1 oracle 的 12 条建议 ⇒ 逐条处置
+
+| # | oracle 建议 | 处置 |
+|---|---|---|
+| O1 | **harm 链未由实现支撑**：`ModuleGroup::resolve()` 返回字符串、不取指针；Step 6 在本 factory 局部表查 ⇒ 「跨壳错连」不能由现有实现推出；现有正例只证 guard 触发（`dst` 可能独立触发 PPR-15） | **采纳** ⇒ SU「裁决三」把收益收窄为「**禁止用 `group:` 引用多来源实例名（目标标识不确定）**」+ ⛔ 不声称错连已证 + **R7 仍部分闭合** + 缓解列读法以本条为准（同 `:329` 体例） |
+| O2 | **K1 理由过强 / K2 无操作分类**（`TlmUnit` 继承 `SimModule`；`LeafUnitProbe`/`ShellUnitProbe` 同为 `TlmUnit`） | **采纳** ⇒ 改用「**单一符号命名空间**」理由（schema 未建立两个命名空间；歧义性先于端口/动态类型解析）+ ⛔ 不用「同一错连向量」+ K2 明文作废 |
+| O3 | **per-factory 边界下「禁止歧义裸名」不自洽**（组表/实例表是进程级） | **采纳** ⇒ 保留局部边界（`:322` ① 已是 ADR 既有裁定）+ 显式写「本条只保证**当前 factory 装配子树内**；⛔ 不保证跨 factory / 跨装配 / 进程级 group 解析正确」+ 跨 factory 归 F-14 |
+| O4 | **「裸名」前提不完整**（dotted 成员 `dup.pkt_out`；现实现按完整字符串比较） | **采纳** ⇒ SU「裁决二」判定点写「按**实例名部分**命中」+ T9 专测 + **delta 范围显式含该条**（critic SF5 追认） |
+| O5 | **条件式落地把裁定权责交给回归结果** | **采纳** ⇒ **取消自动回落**：本条直接裁定 K1+T1；实测红 ⇒ 停止实现与 delta + **architect 追加新 SU**；回退形态命名 **K1+T0** |
+| O6a | `host_` 句：删除 ✅ 但**不得收窄**（收窄会撤销非 TlmUnit 容器的既有防线） | **采纳** ⇒ SU「裁决四」= 删除，并按 F7 说明收窄的反效果 |
+| O6b | **同层重名 ≠「后者覆盖前者」**（两表不同步 ⇒ 悬垂 raw 指针） | **采纳** ⇒ 第四类排除项改按 F12 表述；⛔ 不得写「visited 去重」合法化 |
+| O6c | **`library_gpu_demo.json` 无判别力**（无 `group:` 且连接为空） | **采纳** ⇒ T13 改为**前后 pass 集合差集** + 明确该配置**不得**作核心证据 |
+| O7 | **验收矩阵需补判别力而非加数量** | **采纳** ⇒ T1/T2 断言专属消息；T2 改三层；T3 的 `y` 只存在于「会被剪掉的那次」子树内；T8 覆盖 wildcard + 字面；T9 dotted；T10 perspective；T13 差集；T14 单跑 + 套件跑；新增 T15 退化读法 |
+| O8 | **排除项表四类不够** | **采纳** ⇒ 扩为**五类**（规范拒绝 / 明确允许 / 合法但不保证 / 非法未定义 / 正交解析问题），并把「正交解析问题」**拆三行**（critic SF10 追认） |
+| O9 | **SU 须显式处理既有工件冲突** | **采纳** ⇒ SU「裁决七」对齐 `:324` / `:348` / `:355-359`；「裁决八」把 closeout improvement 事后澄清块、③ 条件式范围改确定、main-spec F-14 正向断言、①/② 边界全部列入交办 |
+| O10 | **禁止 slop 文本**（「相关实例」「自动窄契约」「零回归 ⇔ 错连证明」等） | **采纳** ⇒ 全部改写为可枚举判据（命令取完备性、专属消息断言、差集判据）；「零回归」⛔ 不再被用作错连证明 |
+
+### 8.2 oracle 抓到的、本轮**新增**的事实更正
+
+| # | 更正 | 影响 |
+|---|---|---|
+| N1 | **AC-1② 的通用平面承重守卫行号错误**（`:1250-1262` B-9 不承重；实际 `:2170-2174`） | 已写入 V22-10 回填行 + 交办 planner 回落 improvement 文本（见「九」） |
+| N2 | **本轮新增的 `exclude` 用例标题/tag 写作 `V22-10`，实属 B-7 / V22-21 面** | 交办 builder 改 tag + **同批更正**已入库证据报告的计数与过滤口径（critic SF6 追认） |
+| N3 | **`host_` 句在 ADR 自身也不属 B-7**（`:318` vs `:321-325`） | 第三处假契约 ⇒ SU「裁决四」删除 |
+
+## 九、critic 审稿（arch 档 · 2026-12-11 · 轮 1）
+
+### 9.1 结论
+
+- **判定**：`APPROVE_WITH_CONDITIONS` · **mergeable: yes** · **scope_exceeded: false** · **0 BLOCKER**
+- **审查对象**：本轮增量（候选集 SU 段 + V22-2 / V22-10 两行回填）· ⛔ 未重审 D1~D8 正文与既有 V22 判据文本。
+- **critic 认定的 BLOCKER 四类逐项核对**：未与已签批 ADR 冲突（K1/T1 与 `:344` 同向；per-factory 与 `:322` ① 一致；`exclude` 前判定与 `:324` ② + main spec `:181` 一致；K2 走**取代流程**而非静默冲突）· 备选与取舍齐备（K1/K2 有理由、T1/T0 有命名与差分、回滚单列）· 无二义到无法实施（来源定义由 T13/T15 兜底）· 未把未决写成已决（三个未闭合点均有处置）。
+
+### 9.2 SHOULD_FIX（10 条）逐条处置
+
+| # | critic 意见 | 处置（已落盘） |
+|---|---|---|
+| SF1 | `ROOT(r)` 写「整棵子树」⇒ 含 `r` 自身 ⇒ 每个直属模块名恒为歧义（与 T13、perspective 自相矛盾） | **已改**：「`ROOT(r)` = **`r` 的后代实例（不含 `r` 自身）**；`r` 自身的实例名归 `LOCAL(F)`」+ ⚠️ 退化读法警示 + **T15** 专测 |
+| SF2 | T12「半修版 ⇒ T1/T2/T3 全红」与 T1/T2 互斥（半修版下 T1 仍绿、T2 仍绿） | **已改**：T12 分列 ⇒ ① 全量恢复 `continue` ⇒ T1/T2/T3 全红；② 半修版 ⇒ **仅 T3 红**（T1/T2 只判全量剪枝）+ ⚠️ 半修版期望为**推演**，builder 以实测为准并回报 |
+| SF3 | counterfactual witness 调查项**无承接方**（重演「义务无活载体 ⇒ 静默失效」） | **已补**：「裁决八」builder 行新增 witness 限期调查 + **记录位置**（新 change 的 `design.md` + handoff）+ 四选一如实记录 |
+| SF4 | 与 ① AC-4 的「退回分支 B」触发条件**相斥** | **已补**：「裁决七」② 明写 ① AC-4 的触发条件**被本条覆盖** ⇒ 改为「停止实现 + 追加新 SU」；并入 planner 交办第 ⑦ 项 |
+| SF5 | delta 范围清单**漏两条**已裁定语义 | **已补**：「裁决八」planner（delta 范围）行显式含 ① K1 精确化（全集 + 含模块实例名 + 同名不阻断子树收集）② 删除 `host_` 句 ③ F-14 指针正向替换 ④ **dotted 成员按实例名部分命中** |
+| SF6 | T7 改 tag 与**本 commit 的 V22-10 回填证据**冲突（`[v22-10]` 3 例 10 assertions 口径失效） | **已改两处**：(a) V22-10 回填行**只引用两平面用例**（case 名级证据 + M1/M2b 变异），⛔ 不引用含 exclude 用例的整组计数 ⇒ 改 tag 不使回填失效；(b) T7 交办加「**同批更正**已入库证据报告中的用例计数与过滤口径」 |
+| SF7 | V22-10 回填行未承接 `:340` 的**过期指针**（`:1250-1262` 读码级守卫） | **已改**：回填行加「⚠️ **指针更正**：`:340` 所记 `:1250-1262` 经实测**不承重**（关掉 B-9 后用例仍全绿）⇒ 实际承重 = `:2170-2174`，**以本行为准**」 |
+| SF8 | 「R7 仍部分闭合」与 `:324` ③「本条只关闭 R7」未显式对齐（实施方会读到两条互斥陈述） | **已改**：「裁决三」写明「**`R7` 缓解列（`:193`）的读法以本条为准**（同 `:329` 体例）：本条关闭的是『**歧义引用**』面；『**跨壳错连**』面**未关闭且未证实**」 |
+| SF9 | 缺**本决策自身**的回滚路径（delta 归档后不可单元 revert ⇒ 实现回滚后契约变宽） | **已补**：「裁决七」⑤ 回滚单元 = T1 实现 + delta **同批**；归档后不可单元 revert ⇒ 回滚路径 = **另立修正 change**（改窄正文 + 还原 `collect()`） |
+| SF10 | 排除项 ⑤ 一行混装三类归属不同的形态 | **已改**：⑤ 拆成 **⑤a dotted**（归本条）/ **⑤b 未注册字面成员**（既有 Step 6 行为，不由本条规范）/ **⑤c 组名覆盖**（F-14 组表面）三行，各自给「进入候选集 / 是否硬错误 / 载体」 |
+
+### 9.3 NITS（5 条）逐条处置
+
+| # | nit | 处置 |
+|---|---|---|
+| N1 | 「裁决二」把共享所有权 / 包含环指向「第五类」 | **已改** ⇒ 指向**第四类**（非法 / 未定义输入） |
+| N2 | 回填日期写「2026-12-12」（未来日期） | **已改** ⇒ 全部改为 **2026-12-11** |
+| N3 | reviews 编号体例（既有中文数字 `一`~`五`） | **已改** ⇒ 本轮各节用「六」~「九」，SU 段内交叉引用亦改中文数字 |
+| N4 | T13「现存全部含 `group:` 的配置」应可枚举 | **已改** ⇒ 写明命令口径 `grep -l '"group:' configs/*.json examples/**/*.json`（architect 实测 **7** 份） |
+| N5 | T1~T16 与新 change 的 AC 会形成双份真源 | **已改** ⇒ T16 ⑥ 加「**change 的 AC 由本矩阵单向派生**，矩阵不随 change 漂移」 |
+
+### 9.4 critic 的验证建议（4 条）⇒ 交办 / 本轮处置
+
+| # | 建议 | 处置 |
+|---|---|---|
+| V1 | 实测 T12 两个变体的红绿（推演：全量恢复 ⇒ T1/T2/T3 红；半修版 ⇒ 仅 T3 红） | **交办 builder**（T12 + ⚠️ 推演标注 + 实测回报） |
+| V2 | 验证来源定义的退化读法（顶层模块名被 `group:` 引用） | **已入矩阵 T15** |
+| V3 | 复核 `[v22-10]` 3 例 10 assertions 的可复算来源（改 tag 时同步计数口径） | **已改**（SF6 的两处处置） |
+| V4 | delta 落地后逐句核对 main spec `:181`/`:195`/`:196` 仍蕴含「装配树内全集」，且 `:160` 仍自带 `host_` 句 | **已入矩阵 T16 ②⑤** |
+
+## 十、本轮交办登记（architect 登记 · 承接方见「裁决八」）
+
+| # | 交办项 | 承接方 | 载体 / 落点 | 状态 |
+|---|---|---|---|---|
+| 1 | 去剪枝实现 + main-spec delta 的**新 change**（含 K1/T1 精确化、删除 `host_` 句、F-14 指针正向替换、dotted 实例名部分命中） | planner（立项）→ builder（实施） | 新 change（⛔ 不占用 ① ② 的既有 AC） | ⏳ 待立项 |
+| 2 | ③ `v22-residual-governance` 的「条件式范围」改为**确定包含剪枝修复** | planner | `.rddf/improvements/cpptlm-tlm-unit-v22-residual-governance.md` | ⏳ 待改 |
+| 3 | closeout improvement `:79` 的 K2 句 **末尾追加事后澄清块**（⛔ 不改写历史） | planner | `.rddf/improvements/cpptlm-tlm-unit-assembly-v22-closeout.md` | ⏳ 待追加 |
+| 4 | 立项并登记 `cpptlm-module-group-instance-registry-fix`（F-14 全量范围） | planner | `.rddf/improvements/**` + `improvement-suggestions.md` | ⏳ 待立项（**当前无活载体 ⇒ SF-1 失效态**） |
+| 5 | 回落 ② 的 AC-1② 行号更正（通用平面承重守卫 = `:2170-2174`） | planner | `.rddf/improvements/cpptlm-tlm-unit-v22-evidence-backfill.md` | ⏳ 待改 |
+| 6 | 修正 `improvement-suggestions.md` 中 ② 的状态列（🟡 → ✅） | planner | `.rddf/improvement-suggestions.md` | ⏳ 待改 |
+| 7 | 改写 ① AC-4 的触发条件为「停止实现 + 追加新 SU」 | planner | `.rddf/improvements/cpptlm-tlm-unit-b7-ambiguity-candidate-set.md` | ⏳ 待改 |
+| 8 | T1~T15 判别用例 + T12 两个变异变体 | builder | 新 change | ⏳ 待实施 |
+| 9 | `exclude` 用例标题/tag 由 `V22-10` 改到 B-7 / V22-21 面 + **同批更正**已入库证据报告的计数与过滤口径 | builder | `test/test_tlm_unit_json_assembly.cc` + `.rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-{verify,handoff}.md` | ⏳ 待实施 |
+| 10 | counterfactual witness 限期调查（四选一如实记录） | builder | 新 change 的 `design.md` + handoff | ⏳ 待调查 |
+| 11 | V22-21 回填（待 1 + 8 完成） | architect | `docs/adr/ADR-X.22…` | ⏳ 阻塞中 |
+| 12 | AC-2 waiver（`openspec validate --specs --strict` 字面不可满足） | **user**（书面授权） | ③ 的 AC-1 | ⏳ 待授权 |
+
