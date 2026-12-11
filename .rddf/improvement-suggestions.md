@@ -138,9 +138,24 @@
 > **审查轨迹**：ADR 层已完成 oracle（REJECT→精确化）+ critic（APPROVE_WITH_CONDITIONS · mergeable yes）；本 improvement 层 metis 1 轮（20 条 findings）已回填见其 `## metis 结论` 段。⚠️ 立项前须先完成该 improvement 的 §立项前 spike 两项（`instantiateAll` 重入 / V22-14 ≥2 层拓扑可达性）。
 > **边界**：⛔ 不改实现逻辑 / 不改 `ADR-X.22` 正文·判据·Status（architect 归档后回填 + 判 Accepted）/ ⛔ 不动 F-14 全量。
 > **实施状态（2026-12-10 · builder）**：`cpptlm-tlm-unit-assembly-v22-closeout` **已归档**（`openspec/changes/archive/2026-12-10-cpptlm-tlm-unit-assembly-v22-closeout/`）· 7/7 task · delta 已合并进 `openspec/specs/tlm-unit-assembly-surface/spec.md`（`~ 2 modified`，其余 10 个 requirement 逐字未动）· verifier verdict cache **6 pass + AC-2 partial**（AC-2 为 post-archive 判据 ⇒ `verification_state=passed`）· critic 轮 1 `APPROVE_WITH_CONDITIONS`（mergeable yes / 0 BLOCKER / 6 SHOULD_FIX 全处置，见 `.rddf/reviews/cpptlm-tlm-unit-assembly-v22-closeout-arch-review.md`）· 交接包 `.rddf/reviews/cpptlm-tlm-unit-assembly-v22-closeout-handoff.md`（V22-7/10/14/18/21 逐条证据 + mutation 记录）。
-> **⚠️ 交 planner（builder 不手改 objective）**：`.rddf/roadmap/objectives/obj-tlm-unit-assembly.md` §5 **row 12** 状态仍为「🟢 可立项」⇒ 实际已归档；§12 状态更新协议规定该文件**唯一写入方 = `rdd-planner`** ⇒ builder **未改**（曾改后按 §12 撤回）⇒ 请 planner 将 row 12 改为「✅ 已归档（2026-12-10）」并在 §11 追加 sprint-review 行。
+> **⚠️ 交 planner（builder 不手改 objective）**：`.rddf/roadmap/objectives/obj-tlm-unit-assembly.md` §5 **row 12** 状态仍为「🟢 可立项」⇒ 实际已归档；§12 状态更新协议规定该文件**唯一写入方 = `rdd-planner`** ⇒ builder **未改**（曾改后按 §12 撤回）⇒ ✅ **已于 2026-12-11 由 planner 更正**：row 12 → 「✅ 已归档（2026-12-10）」+ §11 已追加 sprint-review 行（本行保留 2026-12-10 的交接原文，不改写历史表述）。
 > **⚠️ 交 architect（ADR 回填前置）**：V22-10 等价性裁定待确认；V22-21 按「**R7 部分闭合**」口径回填（同一子树根下同名兄弟不算歧义 ⇒ 归 F-14）；V22-18 / V22-21 待 main spec 正文合并后（**已合并**）即可勾选。
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cpptlm-tlm-unit-assembly-v22-closeout](improvements/cpptlm-tlm-unit-assembly-v22-closeout.md) | P1 · ✅ **已归档**（2026-12-10 · 7/7 task · verifier 6 pass + AC-2 partial ⇒ `verification_state=passed` · critic 轮 1 `APPROVE_WITH_CONDITIONS` / 0 BLOCKER · 归档件 `openspec/changes/archive/2026-12-10-cpptlm-tlm-unit-assembly-v22-closeout/`） | `ADR-X.22` 2026-12-10 SU + `.rddf/reviews/ADR-X.22-V22-evidence-audit.md` · 前置 = json-assembly 已归档 | 2026-12-10 |
+
+## 2026-12-11 · ADR-X.22 剩余门槛收口批次（3 份）
+
+> **来源**：`ADR-X.22` 2026-12-11 `## Status Update`（V22 判据回填 21/24 · 3 条未勾的具名理由 + 16 项交办登记）+ critic 轮 1/2（`REJECT` → `APPROVE_WITH_CONDITIONS` / 0 BLOCKER）+ oracle 裁定复核（`REJECT` ⇒ architect 方案撤回重做）。
+> **性质**：把 `ADR-X.22` 转 `Accepted` 的剩余门槛拆成**三块**（按**可写性/前置依赖**拆，不按优先级拆）：① 候选集契约语义（等 architect SU）② 纯取证（零依赖可立即开工）③ 治理与授权（ADR 放行关键路径）。
+> **审查轨迹**：本批 3 份经 **metis 1 轮**（覆盖 3 份，两次会话合并共 21 findings）⇒ **全部采纳并逐条回填**（各份 `## metis 结论` 节留痕）。⚠️ metis 审出并已修正的事实错误：V22-23 **已是 `[x]`**（真实未勾 = V22-2 / V22-10 / V22-21）⇒ 「21/24 → 24/24」不成立（真实上限 **23/24**）；且**候选集存在三处互斥口径**（main spec `:195` 含模块实例名 / closeout improvement `:79` 仅对象·叶名 / `ADR-X.22:344` 全集）⇒ ① 的第一顺位产物改为**三口径裁定**。
+> **建议执行序**：②（零依赖，可立即开工）→ **architect 的候选集 SU**（① 的前置）→ ① → ③ 的 AC-1 / AC-4。
+> **change 数量预算**：本批 3 份合计 **Proposed change ≤ 3**（KPI：`AGENTS.md`「Proposed ≤3」）⇒ ① 的 delta 草案**只出交接包文本片段**、⛔ 不在 `openspec/changes/` 下建空 change 占 slot。
+> **本批 planner 已直接完成（非 improvement 的 AC）**：objective §5 **row 12 → 「✅ 已归档（2026-12-10）」** + §11 sprint-review 行（§12 唯一写入方 = planner）；`.rddf/improvement-suggestions.md:141` 的过期断言（「row 12 仍为 🟢 可立项…请 planner 改」）已追加事实更正（保留 2026-12-10 的交接原文，不改写历史表述）。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-b7-ambiguity-candidate-set](improvements/cpptlm-tlm-unit-b7-ambiguity-candidate-set.md) | P1 · 🟡 **待审查**（决策包形态 · ⛔ 落地前须 architect 候选集 SU 拍板） | `ADR-X.22` 2026-12-11 SU（B-7 候选集 + main spec 假契约 + F-14 指针）· 三口径裁定为第一顺位产物 | 2026-12-11 |
+| [cpptlm-tlm-unit-v22-evidence-backfill](improvements/cpptlm-tlm-unit-v22-evidence-backfill.md) | P1 · 🟡 **待审查**（零实现改动 · 零依赖可立即开工） | `ADR-X.22` 2026-12-11 SU（V22-2 / V22-10 取证缺口 + V22-23 变异载体缺失）+ critic 轮 1 BLOCKER B1 | 2026-12-11 |
+| [cpptlm-tlm-unit-v22-residual-governance](improvements/cpptlm-tlm-unit-v22-residual-governance.md) | P1 · 🟡 **待审查**（治理面 · AC-1 需 user 书面授权） | `ADR-X.22` 2026-12-11 SU（无活载体风险 + AC-2 判据形式）+ critic SF-1/SF-2/SF-5/NIT-3 | 2026-12-11 |
