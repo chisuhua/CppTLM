@@ -183,3 +183,13 @@ revision_count: 1
 - **实现面 + main-spec delta + 判别用例** ⇒ `cpptlm-tlm-unit-b7-ambiguity-implementation`（A）。
 - **F-14 残余（组表覆盖 / 跨装配残留 / 失败清理误摘）+ 残余闭合** ⇒ `cpptlm-module-group-instance-registry-fix`。
 - **V22-21 的回填** ⇒ architect（待 A + 判别用例落地）⇒ 回填时保留「**R7 仍部分闭合 /『跨壳错连』面未关闭且未证实**」的限定。
+
+
+---
+
+## 事后更正块 · 时序倒置（2026-12-12 · ⛔ 不改写上方历史正文）
+
+> **更正内容**：本 improvement 及其对应 change 的历史表述把「V22-10 的取证 / 判据回填」写成「**归档前置**」⇒ **时序倒置** —— 实际发生顺序是「**先归档、后裁定**」。
+> **事实**：本 change 于 **2026-12-10** 归档；`ADR-X.22` 的 V22 判据回填与候选集裁定发生于 **2026-12-11**（SU + `## Status Update`）⇒ 归档**在先**，裁定**在后**。
+> **如实登记位置**：`docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md` 的 **2026-12-11 `## Status Update`** 已按「**时序倒置不倒填**」纪律登记该事实（⛔ 不把后发生的裁定伪装成归档时的前置条件）。
+> **判据**：`git diff --numstat` 对本文件显示**纯新增**（⛔ 历史正文 0 删除）+ 本块含更正后的表述。

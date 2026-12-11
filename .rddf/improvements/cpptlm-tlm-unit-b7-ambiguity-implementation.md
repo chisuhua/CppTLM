@@ -8,7 +8,7 @@ type: feature
 依赖: [ADR-X.22, cpptlm-tlm-unit-b7-ambiguity-candidate-set, cpptlm-tlm-unit-v22-evidence-backfill]
 来源: ADR-X.22 2026-12-11 候选集口径裁定 SU（K1+T1 · 裁决一~八）+ oracle 轮 1（REJECT · 12 条建议）+ critic 轮 1（APPROVE_WITH_CONDITIONS · 10 SHOULD_FIX + 5 NITS）
 生成时间: 2026-12-11
-状态: "🟡 待审查（planner 起草 · 实施载体 · ⛔ 落地前须 user 批准 · ⛔ delta 不得先于 architect 的候选集 SU（ADR-X.22:348 落序守卫））"
+状态: "✅ 已批准（2026-12-11 user 批准「批准」· planner 起草 · 实施载体 · ⛔ delta 不得先于 architect 的候选集 SU（ADR-X.22:348 落序守卫）· 立项须走 rdd-builder P0）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---

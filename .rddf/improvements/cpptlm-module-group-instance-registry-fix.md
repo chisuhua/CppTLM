@@ -8,7 +8,7 @@ type: bugfix
 依赖: [ADR-X.22, ADR-X.23, cpptlm-tlm-unit-b7-ambiguity-implementation]
 来源: ADR-X.22 2026-12-11 候选集口径裁定 SU（裁决八第 ④ 项 · 具名载体立项登记）+ ③ `cpptlm-tlm-unit-v22-residual-governance` AC-4（条件式范围已解除）+ ADR-X.22:325（2026-12-10 SU「F-14 全量修复另立载体」）
 生成时间: 2026-12-11
-状态: "🟡 待审查（planner 起草 · F-14 全量修复载体 · ⛔ 落地前须 user 批准 · 剪枝缺口的实现由 cpptlm-tlm-unit-b7-ambiguity-implementation 承接）"
+状态: "✅ 已批准（2026-12-11 user 批准「批准」· planner 起草 · F-14 全量修复载体 · ⚠️ 立项时点依赖 A 的实现面落地（剪枝缺口的实现由 cpptlm-tlm-unit-b7-ambiguity-implementation 承接）· 立项须走 rdd-builder P0）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---

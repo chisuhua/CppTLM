@@ -2,7 +2,7 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-11T15:50:54.338602+00:00",
+  "planner_complete_at": "2026-12-11T16:01:40.448694+00:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
     {
@@ -42,7 +42,10 @@
       "blocking": "user 批准（planner 起草 · 零依赖可开工 · ⛔ delta 不得先于 architect SU）",
       "metis_rounds": 0,
       "ac_count": 11,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-b7-ambiguity-implementation.md"
+      "path": ".rddf/improvements/cpptlm-tlm-unit-b7-ambiguity-implementation.md",
+      "approved": true,
+      "approved_by": "user",
+      "approved_at": "2026-12-11"
     },
     {
       "name": "cpptlm-module-group-instance-registry-fix",
@@ -51,15 +54,20 @@
       "blocking": "user 批准（planner 起草 · 依赖 A 的实现面落地后闭合残余）",
       "metis_rounds": 0,
       "ac_count": 7,
-      "path": ".rddf/improvements/cpptlm-module-group-instance-registry-fix.md"
+      "path": ".rddf/improvements/cpptlm-module-group-instance-registry-fix.md",
+      "approved": true,
+      "approved_by": "user",
+      "approved_at": "2026-12-11"
     }
   ],
-  "proposals_approved_count": 1,
+  "proposals_approved_count": 3,
   "features_active": [],
-  "awaiting_builder": [],
+  "awaiting_builder": [
+    "cpptlm-tlm-unit-b7-ambiguity-implementation"
+  ],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-assembly"
   ],
-  "notes": "ADR-X.22 剩余门槛收口（2026-12-11）：① 候选集口径 SU 已落定（K1+T1）· ② 证据回填 change 已归档（验收 10/10 PASS）⇒ ADR-X.22 = 23/24（仅剩 V22-21）。planner 本轮已完成交办 7 项：新建 A（去剪枝实现 + main-spec delta）与 B（F-14 具名载体）两份 improvement（HARD-GATE 过）· ① AC-1 标注已由 SU 闭合 + AC-4 触发条件被覆盖 + AC-3/5/6/7 转交 A · ② 末尾追加行号更正块 · ③ 条件式范围解除 + 具名载体草稿已建 · suggestions 登记行新增 A/B + ①/②/③ 状态列更正 · 台账追加 2 行。⏳ 待办：user 批准 A 与 B → builder 立项实施 → architect 回填 V22-21 → ③ 的 AC-1（AC-2 waiver，需 user 书面授权）。"
+  "notes": "ADR-X.22 收口（2026-12-12）：① 候选集口径 SU 已落定（K1+T1）· ② 证据回填 change 已归档（验收 10/10 PASS）⇒ ADR-X.22 = 23/24（仅剩 V22-21）。✅ user 2026-12-11 批准 A（去剪枝实现 + main-spec delta）与 B（F-14 具名载体）⇒ awaiting_builder = [A]（B 依赖 A 的实现面落地）。✅ user 授权 planner 代签 AC-2 waiver ⇒ waiver 落 .rddf/improvement-approved.md（四字段可 grep + 三条判据实测 + 与 verdict AC-2=partial 对账 + 可复算 recipe）⇒ ③ 的 AC-1/AC-3/AC-4/AC-6/AC-8 闭合；⏳ AC-2/AC-7 待 builder 补交接包、AC-5 待 Purpose 归零、AC-9 待 builder。⏳ 下一步：builder 立项 A（rdd-builder P0）→ 实施 + delta + T1~T15 → architect 回填 V22-21。"
 }

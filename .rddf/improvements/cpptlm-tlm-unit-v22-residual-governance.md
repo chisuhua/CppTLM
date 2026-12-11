@@ -8,7 +8,7 @@ type: chore
 依赖: [ADR-X.22, cpptlm-tlm-unit-assembly-v22-closeout, cpptlm-tlm-unit-b7-ambiguity-candidate-set, cpptlm-tlm-unit-v22-evidence-backfill]
 来源: ADR-X.22 2026-12-11 SU（无活载体风险 + AC-2 判据形式）+ critic 轮 1/2 的 SF-1/SF-2/SF-5/NIT-3 + metis 1 轮（21 findings）
 生成时间: 2026-12-11
-状态: "🟡 待审查（planner 起草 · 治理面 · AC-1 需 user 书面授权 · 部分项本轮已由 planner 直接完成）"
+状态: "🟡 待审查（planner 起草 · 治理面 · ✅ AC-1 已由 user 授权 planner 代签（2026-12-11 授权 / 2026-12-12 代签落盘）· ✅ AC-3/AC-4/AC-6/AC-8 已闭合 · ◐ AC-2/AC-7 待 builder 补交接包 · ❌ AC-5 待 Purpose 归零 · ❌ AC-9 待 builder）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---
@@ -59,15 +59,15 @@ roadmap_ref:
 
 ## Acceptance
 
-- [ ] **AC-1（AC-2 waiver · user 授权 · 决定性）**：存在 waiver 文件且含**四字段**（`授权人` / `日期` / `授权形式` / 三条判据口径）⇒ 授权人 = **`user`**（或 planner 经 user 授权代签 ⇒ 须记授权来源）⇒ 字段名可 grep。⚠️ **不可得处置**：未获授权 ⇒ 本 AC 记 **blocked** + 交接包显式写「**因此 `ADR-X.22` 的归档门不得静默通过**」⇒ ⛔ 未获授权前**不得**把 AC-2 判为 pass、⛔ 不得由 architect 单方面追认。
-- [ ] **AC-2（基线快照 · 可复算 recipe 写死）**：基线 = **`git show bcbe13a4:openspec/specs/tlm-unit-assembly-surface/spec.md`**（= 归档提交 `7d35b8b8` 的父提交 ⇒ 归档前树；⚠️ 归档已于 2026-12-10 完成 ⇒ **不可能现取**快照 ⇒ 必须按该 commit 重建）；当前 = 工作树版本；两侧分别跑 `openspec validate --specs --strict --json` ⇒ 产出**排序后**（spec id / requirement / level / message）的 issue 集合 JSON ⇒ `diff` 两个集合文件 ⇒ 「逐项相等」结论入交接包。⛔ **仅计数相等（94/58）不足为证**。
-- [ ] **AC-3（waiver 与已判 passed 的 verdict 对账）**：waiver 明确写它是 `.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-assembly-v22-closeout.json`（`verification_state=passed`）的**唯一依据**（或该缓存状态被更新为带 waiver 的形态）⇒ ⇒ 归档门的「passed」有据可依，而非流程状态推断。
-- [ ] **AC-4（具名载体已立项登记 · 范围已确定）**：`cpptlm-module-group-instance-registry-fix` 有 improvement 草稿 + `.rddf/improvement-suggestions.md` 登记行 ⇒ 草稿范围**确定含剪枝修复**（architect 2026-12-11 SU 裁定 K1+T1 ⇒ **条件式范围解除**）⇒ 且四方**分工**写明（契约语义 = ① / 实现面 + delta + 判别用例 = A / 治理面 = 本份 / **F-14 组表覆盖 · 跨装配残留 · 失败清理误摘 + 残余闭合** = 具名载体）⇒ `ADR-X.22` F-14 的残余**有 owner**（SF-1 失效态解除）。⚠️ 若 suggestions 写入被 role-gate 拒绝 ⇒ 按 What Changes 7 的 fallback 留证。
-- [ ] **AC-5（本 spec 自身 strict-valid · 先测后写）**：先跑 `openspec validate tlm-unit-assembly-surface --type spec --strict --json` 取该 spec 的 issue **全集**并写进交接包 ⇒ 若只含 Purpose 类 ⇒ 归零后 **rc=0**；若含「正文 >500」（`:181` requirement 段实测 **399 字符**、正文 **342 字符** ⇒ 当前**未**命中，但 ① 的改写可能使其命中）⇒ 则本 AC 降为「Purpose 类 issue 归零」，「严格 valid」归并入既有 `cpptlm-spec-purpose-batch1/3` 轨（**不另立第三条轨**）⇒ 且 ① 的 `:181` 改写落地后**须再复测一次**。
-- [ ] **AC-6（仓级治理债已登记 · 口径绑定时点 · 不挟持本 ADR）**：以 `openspec validate --specs --strict --json` 的当前输出为真源，登记行写「**n failed spec / m issue，时点 = <commit>**」（当前实测：`94 passed / 58 failed (152 items)`，时点 = commit `7d35b8b8` 后；⚠️ **58 = failed spec 数**，issue 数另计 ⇒ ⛔ 不与 issue 数混排）⇒ 并显式写「**不作为** `ADR-X.22` 的前置依赖」。
-- [ ] **AC-7（表述更正块 · 不改历史正文）**：在 `cpptlm-tlm-unit-assembly-v22-closeout.md` 与对应 handoff 的**文件末尾**追加更正块，把「归档前置」更正为「先归档、后裁定（时序倒置，已在 ADR 2026-12-11 SU 如实登记）」⇒ 判据 = `git diff --numstat` 显示**纯新增**（⛔ 历史正文 0 删除）+ 追加块内含更正后的表述。
-- [ ] **AC-8（#16 / NIT-2 记录的载体）**：`.rddf/reviews/ADR-X.22.md` §5 第 16 项（「前序 json-assembly 验收报告 AC-5 的『不依赖 init』专测在 `test/` 零命中」⇒ 前序报告过 claim）已被登记为「**仅记录、不修复**」⇒ 判据 = 该项在审稿报告 §5 中存在且带「仅记录」标注。
-- [ ] **AC-9（交接包 · 路径钉死 + 责任人）**：交接包落 `.rddf/reviews/<change>-handoff.md`，列出本份各 AC 的证据命令 → 等级 → **责任人**（user 授权项 / planner 可写项 / builder 项）⇒ architect 与 AC owner 拿到即知谁欠什么 ⇒ 并记录 AC-1 未获授权时的「归档门不得静默通过」结论。
+- [x] **AC-1（AC-2 waiver · user 授权 · 决定性）**（✅ **2026-12-12 满足**（user 授权日 = 2026-12-11）：user 授权 planner 代签 ⇒ waiver 记录落 `.rddf/improvement-approved.md`「AC-2 waiver 记录」，含**四字段**（`授权人`/`日期`/`授权形式`/`三条判据口径`）可 grep + **授权来源**可追溯 ⇒ 本 AC 闭合）：存在 waiver 文件且含**四字段**（`授权人` / `日期` / `授权形式` / 三条判据口径）⇒ 授权人 = **`user`**（或 planner 经 user 授权代签 ⇒ 须记授权来源）⇒ 字段名可 grep。⚠️ **不可得处置**：未获授权 ⇒ 本 AC 记 **blocked** + 交接包显式写「**因此 `ADR-X.22` 的归档门不得静默通过**」⇒ ⛔ 未获授权前**不得**把 AC-2 判为 pass、⛔ 不得由 architect 单方面追认。
+- [ ] **AC-2（基线快照 · 可复算 recipe 写死）**（◐ **部分闭合**：基线 recipe + 两侧规范化 issue 集合 + **逐项相等**结论（基线 118 / 当前 118 ⇒ 相等；本 spec 1 / 1 ⇒ 相等）已落 `.rddf/improvement-approved.md`「AC-2 waiver 记录」（含可复算 recipe 与内嵌快照）；⛔ **剩余**：本 AC 末句要求的「『逐项相等』结论入**交接包**」未完成 —— 交接包属 builder/verifier 写面（⛔ planner 不可写）⇒ 归交办项）：基线 = **`git show bcbe13a4:openspec/specs/tlm-unit-assembly-surface/spec.md`**（= 归档提交 `7d35b8b8` 的父提交 ⇒ 归档前树；⚠️ 归档已于 2026-12-10 完成 ⇒ **不可能现取**快照 ⇒ 必须按该 commit 重建）；当前 = 工作树版本；两侧分别跑 `openspec validate --specs --strict --json` ⇒ 产出**排序后**（spec id / requirement / level / message）的 issue 集合 JSON ⇒ `diff` 两个集合文件 ⇒ 「逐项相等」结论入交接包。⛔ **仅计数相等（94/58）不足为证**。
+- [x] **AC-3（waiver 与已判 passed 的 verdict 对账）**（✅ **2026-12-12 满足**（user 授权日 = 2026-12-11）：对账对象 = `.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-assembly-v22-closeout.json`（`verification_state: passed` / `failed_acs: []` / tip `693a7147`），其中 **AC-2 的 status = `partial`**（post-archive 判据，归档前 main spec 尚未被替换 ⇒ 字面未满足）⇒ 本 waiver 覆盖的正是**该条 partial** ⇒ 对账关系已在 waiver 文件内显式写明）：waiver 明确写它是 `.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-assembly-v22-closeout.json`（`verification_state=passed`）的**唯一依据**（或该缓存状态被更新为带 waiver 的形态）⇒ ⇒ 归档门的「passed」有据可依，而非流程状态推断。
+- [x] **AC-4（具名载体已立项登记 · 范围已确定）**（✅ **2026-12-12 满足**（user 授权日 = 2026-12-11）：草稿 `.rddf/improvements/cpptlm-module-group-instance-registry-fix.md`（7 AC · HARD-GATE 过）+ suggestions 登记行已加 + 范围**确定含剪枝修复**（SU 裁定 K1+T1 ⇒ 条件解除）+ 四方分工写明 ⇒ `ADR-X.22` F-14 的残余**有 owner**）：`cpptlm-module-group-instance-registry-fix` 有 improvement 草稿 + `.rddf/improvement-suggestions.md` 登记行 ⇒ 草稿范围**确定含剪枝修复**（architect 2026-12-11 SU 裁定 K1+T1 ⇒ **条件式范围解除**）⇒ 且四方**分工**写明（契约语义 = ① / 实现面 + delta + 判别用例 = A / 治理面 = 本份 / **F-14 组表覆盖 · 跨装配残留 · 失败清理误摘 + 残余闭合** = 具名载体）⇒ `ADR-X.22` F-14 的残余**有 owner**（SF-1 失效态解除）。⚠️ 若 suggestions 写入被 role-gate 拒绝 ⇒ 按 What Changes 7 的 fallback 留证。
+- [ ] **AC-5（本 spec 自身 strict-valid · 先测后写）**（❌ **未闭合**：实测本 spec 唯一 issue = **Purpose 段占位句**（WARNING）⇒ `--specs --strict` 下本 spec 仍 rc=1 ⇒ 归 `cpptlm-spec-purpose-*` 轨，⛔ 不在本 waiver 覆盖范围）：先跑 `openspec validate tlm-unit-assembly-surface --type spec --strict --json` 取该 spec 的 issue **全集**并写进交接包 ⇒ 若只含 Purpose 类 ⇒ 归零后 **rc=0**；若含「正文 >500」（`:181` requirement 段实测 **399 字符**、正文 **342 字符** ⇒ 当前**未**命中，但 ① 的改写可能使其命中）⇒ 则本 AC 降为「Purpose 类 issue 归零」，「严格 valid」归并入既有 `cpptlm-spec-purpose-batch1/3` 轨（**不另立第三条轨**）⇒ 且 ① 的 `:181` 改写落地后**须再复测一次**。
+- [x] **AC-6（仓级治理债已登记 · 口径绑定时点 · 不挟持本 ADR）**（✅ **2026-12-12 满足**（user 授权日 = 2026-12-11）：见本文件末尾「## 仓级治理债登记（AC-6）」段 ⇒ **58 failed spec / 118 issue，时点 = commit `4fd37a6f`**；⚠️ 58 = failed **spec** 数，issue 数另计（118）⇒ ⛔ 不混排；且**不作为** `ADR-X.22` 的前置依赖）：以 `openspec validate --specs --strict --json` 的当前输出为真源，登记行写「**n failed spec / m issue，时点 = <commit>**」（当前实测：`94 passed / 58 failed (152 items)`，时点 = commit `7d35b8b8` 后；⚠️ **58 = failed spec 数**，issue 数另计 ⇒ ⛔ 不与 issue 数混排）⇒ 并显式写「**不作为** `ADR-X.22` 的前置依赖」。
+- [ ] **AC-7（表述更正块 · 不改历史正文）**（◐ **部分闭合**：closeout improvement 的更正块已追加（⛔ 纯新增，历史正文 0 删除）；⚠️ 该块为**候选集口径**澄清 ⇒ AC-7 要求的**时序倒置**（「归档前置」→「先归档、后裁定」）更正块已同批追加；⛔ **剩余**：**对应 handoff**（`.rddf/reviews/…-handoff.md`）的更正块归 builder 面（⛔ planner 不可写）⇒ 归交办项）：在 `cpptlm-tlm-unit-assembly-v22-closeout.md` 与对应 handoff 的**文件末尾**追加更正块，把「归档前置」更正为「先归档、后裁定（时序倒置，已在 ADR 2026-12-11 SU 如实登记）」⇒ 判据 = `git diff --numstat` 显示**纯新增**（⛔ 历史正文 0 删除）+ 追加块内含更正后的表述。
+- [x] **AC-8（#16 / NIT-2 记录的载体）**（✅ **2026-12-12 满足**（user 授权日 = 2026-12-11）：`.rddf/reviews/ADR-X.22.md:206` §5 第 16 项存在且带「**仅记录**（⛔ 不改前序归档件）」标注）：`.rddf/reviews/ADR-X.22.md` §5 第 16 项（「前序 json-assembly 验收报告 AC-5 的『不依赖 init』专测在 `test/` 零命中」⇒ 前序报告过 claim）已被登记为「**仅记录、不修复**」⇒ 判据 = 该项在审稿报告 §5 中存在且带「仅记录」标注。
+- [ ] **AC-9（交接包 · 路径钉死 + 责任人）**（⛔ **归 builder**：交接包落 `.rddf/reviews/<change>-handoff.md`（⛔ planner 写集不含）⇒ 归交办项；⚠️ 本份各 AC 的**责任人**已在本文件「## 责任人映射」段写明，可直接转写）：交接包落 `.rddf/reviews/<change>-handoff.md`，列出本份各 AC 的证据命令 → 等级 → **责任人**（user 授权项 / planner 可写项 / builder 项）⇒ architect 与 AC owner 拿到即知谁欠什么 ⇒ 并记录 AC-1 未获授权时的「归档门不得静默通过」结论。
 
 ## Capabilities
 
@@ -120,3 +120,45 @@ roadmap_ref:
 | P2-21 | 缺 #16（NIT-2 记录）的载体 | **采纳**：AC-8 |
 | P2-17 | ③ 应按「可写性」拆（planner 可写 vs 需 user 授权）⇒ 不做的小事不被授权卡住 | **部分采纳**：不拆成 4 份（用户已批准 3 份切分）⇒ 改以 **What Changes 6「本轮已由 planner 直接完成」** + 各 AC 标注写入方 + AC-1 的 blocked 处置 ⇒ 达成同一目的 |
 | 隐藏意图 | ③ 的真实用途是**给已判 passed 的归档补合法性外衣**（归档已于 2026-12-10 完成 ⇒ waiver 不改变既成事实，价值只在「下次审计可引」） | **采纳**：AC-3 明写「waiver 是该 verdict cache `passed` 的**唯一依据**」⇒ 把「事后合法性」的定位写实，而非伪装成归档门守卫 |
+
+
+---
+
+## 仓级治理债登记（AC-6 · 口径绑定时点）
+
+> **真源**：`openspec validate --specs --strict --json` 的**当前**输出（⛔ 非人工计数）· **时点 = commit `4fd37a6f`**（2026-12-12 实测）。
+
+| 口径 | 值 | 说明 |
+|---|---|---|
+| **failed spec 数** | **58** | ⚠️ `58` = **failed spec** 数，⛔ **不与 issue 数混排**（issue 数另计 = **118**） |
+| **passed spec 数** | **94** | — |
+| **items 总数** | **152** | 与「94 + 58 = 152」自洽 ✅ |
+| **issue 总数** | **118** | **全部 = `WARNING`，`error` = 0** ⇒ 无 error 级失败 |
+| **本 spec（`tlm-unit-assembly-surface`）的 issue** | **1** | 唯一 = **Purpose 段占位句**（WARNING）⇒ 归 `cpptlm-spec-purpose-*` 轨（⇒ 本份 AC-5 未闭合的原因） |
+| **与前序记录的一致性** | ✅ 一致 | `.rddf/reviews/cpptlm-tlm-unit-assembly-v22-closeout-handoff.md:109` 记「rc=1，94 passed / 58 failed (152 items)」⇒ **治理债未增未减** |
+
+**⛔ 不作为 `ADR-X.22` 的前置依赖**（本债跨 spec 既有，与本 ADR 无关；`ADR-X.22` 的 Accepted 门槛**不含**「全仓 `--specs --strict` = valid」）。
+
+**归属**：独立治理债 ⇒ 归既有 `cpptlm-spec-purpose-*` 轨（Purpose 占位类）+ Requirement 过长类；⛔ 不因 `ADR-X.22` 收口而扩大为前置。
+
+## 责任人映射（AC-9 的可转写内容 · ⛔ 交接包本身归 builder）
+
+| AC | 责任人 | 状态 |
+|---|---|---|
+| AC-1 waiver 授权 | **user**（2026-12-11 会话授权 planner 代签） | ✅ 已闭合（waiver 落 `.rddf/improvement-approved.md`） |
+| AC-2 基线快照 + 逐项相等 | **planner**（已做，落 waiver 文件）· 交接包补写 = **builder** | ◐ 部分闭合（交接包未补） |
+| AC-3 verdict 对账 | **planner**（已做，落 waiver 文件） | ✅ 已闭合 |
+| AC-4 具名载体登记 | **planner**（草稿 + 登记行已做） | ✅ 已闭合 |
+| AC-5 本 spec strict-valid | **planner**（归 `cpptlm-spec-purpose-*` 轨） | ❌ 未闭合（Purpose 占位） |
+| AC-6 治理债登记 | **planner**（已做） | ✅ 已闭合 |
+| AC-7 表述更正块 | **planner**（closeout improvement 已追加）· handoff 补写 = **builder** | ◐ 部分闭合 |
+| AC-8 #16 载体 | **planner**（已核对 `.rddf/reviews/ADR-X.22.md:206`） | ✅ 已闭合 |
+| AC-9 交接包 | **builder**（`.rddf/reviews/<change>-handoff.md`） | ❌ 未开工（⛔ planner 写集不含） |
+
+## 交办（planner 侧收口后的剩余）
+
+| # | 事项 | 承接方 | 落点 |
+|---|---|---|---|
+| 1 | 交接包补写「逐项 issue 集合相等」结论 + **时序倒置**更正块 + 本份 AC 的证据命令 → 等级 → 责任人 | **builder** | `.rddf/reviews/cpptlm-tlm-unit-v22-residual-governance-handoff.md` |
+| 2 | 本 spec 的 Purpose 占位归零（⇒ AC-5 闭合） | planner / builder | `cpptlm-spec-purpose-*` 轨 |
+| 3 | ① `b7-ambiguity-candidate-set` 的 AC-2 剩余项（**三方映射表**：实现行号 \| spec 句 \| 关系） | planner | ① 的 AC-2 |
