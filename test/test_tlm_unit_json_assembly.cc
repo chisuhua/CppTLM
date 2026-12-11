@@ -791,6 +791,9 @@ TEST_CASE("AC-12: 钩子所建 pair 已入图 ⇒ 壳内成环被检出",
 
 TEST_CASE("AC-1: 有 params / 无 params 的端口注册结果相同",
           "[tlm_unit][json-assembly][port-decl]") {
+    // ⚠️ AC-3：`ensure_registered()` 必须在本用例内显式调用 —— 否则 `[port-decl]`
+    //    **单跑**时 `ParamLeafUnit` 类型未注册 ⇒ 装配失败 ⇒ 「只在套件内绿」。
+    ensure_registered();
     // 夹具类型临时准入（`register_param_admitted` 自述「仅测试夹具…使用」）
     cpptlm::register_param_admitted("ParamLeafUnit");
 
@@ -1002,4 +1005,245 @@ TEST_CASE("AC-14: 生产壳 Packet 往返 1 笔（TxnBlock 8 字段相等）",
 
     // 所有权已随 drainResponse 移交调用方 ⇒ 用例结束前释放（⛔ 测试层泄漏）
     PacketPool::get().release(rsp);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// change `cpptlm-tlm-unit-v22-evidence-backfill` —— V22-2 / V22-10 / V22-23 取证
+//   判据真源 = `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md` 的
+//   V22-2（未准入夹具）/ V22-10（L3 + L2+外层 同一 link 双写）/ V22-23（去 set_host）
+//   ⛔ 零实现改动：本段只加**测试**。
+// ═══════════════════════════════════════════════════════════════════════════
+namespace {
+
+/// V22-2 夹具：**未准入**的 TlmUnit 派生类（端口集**不依赖配置** ⇒ 不必准入）。
+/// ⚠️ ⛔ **不得**放进 `ensure_registered()` —— 否则任何先跑的用例都会把它变「已准入」
+///    ⇒ 判据要求的「未准入」拓扑又变成「两份都准入」（= critic 轮 1 BLOCKER B1 的同型）。
+///    ⇒ 本类只由 `ensure_v22_2_registered()`（本用例专用的注册器）登记。
+class UnadmittedLeafUnit : public TlmUnit {
+public:
+    explicit UnadmittedLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+            n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+        getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+    }
+    std::string get_module_type() const override { return "UnadmittedLeafUnit"; }
+
+private:
+    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
+};
+
+/// V22-2 的**专用**注册器（⛔ 不并入 `ensure_registered()`，理由见上）。
+/// ⚠️ 只登记**类型**（`registerModule`）⇒ 与「参数准入」（`register_param_admitted`）无关
+///    ⇒ 本夹具始终保持**未准入**。
+void ensure_v22_2_registered() {
+    static bool once = false;
+    if (once) return;
+    ModuleFactory::registerModule<UnadmittedLeafUnit>("UnadmittedLeafUnit");
+    once = true;
+}
+
+/// V22-2 探针：装配一份拓扑 ⇒ 返回「ok|端口数|关键端口存在」的可比字符串。
+/// ⚠️ 用例内必须先断言 `is_param_admitted("UnadmittedLeafUnit") == false`（反恒真自证）。
+std::string v22_2_port_probe(bool with_params) {
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    json entry = json{{"name", "leaf"}, {"type", "UnadmittedLeafUnit"}};
+    if (with_params) entry["params"] = json{{"count", 7}};
+    json cfg{{"modules", json::array({entry})}, {"connections", json::array()}};
+    const bool ok = factory.instantiateAll(cfg);
+    std::string out = ok ? "ok" : "fail";
+    auto* inst = factory.getInstance("leaf");
+    if (inst) {
+        auto& pm = inst->getPortManager();
+        out += "/" + std::to_string(pm.getDownstreamPorts().size());
+        out += (pm.getDownstreamPort("pkt_out") ? "/pkt_out" : "/no-pkt_out");
+    }
+    return out;
+}
+
+/// V22-10（Packet 平面）拓扑：**同一 link** 同时走 L3（inline `connections`）与
+/// L2 + 外层 `connections`。
+/// ⚠️ exposed 内部路径深度必须 = 1（`mid.pkt_out`）⇒ 深度 > 1 会先撞单层上限硬错误
+///    （`src/core/module_factory.cc:1969`）⇒ 那不是目标守卫。
+json v22_10_packet_topology() {
+    json mid = json{{"name", "mid"}, {"type", "PktLeafUnit"}};
+    json peer2 = json{{"name", "peer2"}, {"type", "PktPeerUnit"}};
+    json outer = json{{"name", "outer"}, {"type", "PktShellUnit"},
+                      {"modules", json::array({mid, peer2})},
+                      // L3：outer 的 inline `connections`（其子命名空间内 mid↔peer2）
+                      {"connections", json::array({json{{"src", "mid.pkt_out"},
+                                                         {"dst", "peer2.pkt_in"}}})},
+                      // L2：outer 暴露**直接子** mid 的端口（深度 1）
+                      {"outputs", json::array({json{{"internal", "mid.pkt_out"},
+                                                   {"external", "MO"}}})}};
+    json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
+    return json{
+        {"modules", json::array({outer, peer})},
+        // 外层 `connections`：引用**同一 link** 的一端 ⇒ 应触发 Step 7c 的 isBound 守卫
+        {"connections", json::array({json{{"src", "outer.MO"}, {"dst", "peer.pkt_in"}}})},
+    };
+}
+
+/// V22-10（通用 ChStream 平面）拓扑：同构，但端点用 ChStream 端口。
+/// ⚠️ 外层对端**必须用数字索引**（`peer.1` = 其 `req_in`；L4）⇒ 用 `peer.req_in[0]`
+///    会被「不是数字索引」提前拒绝（`src/core/module_factory.cc` 的 exposed 校验）。
+json v22_10_generic_topology() {
+    json box = json{{"name", "box"}, {"type", "RouterTLM"},
+                    {"params", {{"node_x", 1}, {"node_y", 0}, {"mesh_x", 2}, {"mesh_y", 2}}}};
+    json peer2 = json{{"name", "peer2"}, {"type", "RouterTLM"},
+                      {"params", {{"node_x", 3}, {"node_y", 0}, {"mesh_x", 4}, {"mesh_y", 4}}}};
+    json outer = json{{"name", "outer"}, {"type", "ProbeChContainer"},
+                      {"modules", json::array({box, peer2})},
+                      {"connections", json::array({json{{"src", "box.req_out[0]"},
+                                                         {"dst", "peer2.req_in[0]"}}})},
+                      {"outputs", json::array({json{{"internal", "box.req_out[0]"},
+                                                   {"external", "BO"}}})}};
+    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
+                     {"params", {{"node_x", 5}, {"node_y", 0}, {"mesh_x", 6}, {"mesh_y", 6}}}};
+    return json{
+        {"modules", json::array({outer, peer})},
+        {"connections", json::array({json{{"src", "outer.BO"}, {"dst", "peer.1"}}})},
+    };
+}
+
+/// V22-10 通用平面的容器夹具（SimModule，只用基类内联 `modules` 能力）。
+class ProbeChContainer : public SimModule {
+public:
+    explicit ProbeChContainer(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
+    std::string get_module_type() const override { return "ProbeChContainer"; }
+};
+
+}  // namespace
+
+// ── V22-10（D3 禁令①）：同一 link 同时走 L3 与 L2 + 外层 `connections` ⇒ 硬错误 ──
+//
+// ⚠️ 断言**具体守卫文案**（⛔ 不仅 `!ok`）⇒ 排除「因 `processed_connections` 去重旁路
+//    （`src/core/module_factory.cc:1246` 命中即 `DPRINTF` 跳过、**不** Error）而假绿」；
+//    同时断言 `src_full -> dst_full` 与既有绑定的来源（`source=inner-assembly` ⇒ 既有
+//    绑定来自 L3 inline `connections`）。
+// 变异（各自守卫**分别**变异 ⇒ 每次只红一个平面 ⇒ 证明两个平面的承重守卫独立）：
+//   · 删 `src/core/module_factory.cc:2021` 的 `isBound()` 守卫 ⇒ **仅 Packet 平面用例红**；
+//   · 关 `src/core/module_factory.cc:2170`（**Step 7c 暴露端口路径**）的 isBound 守卫
+//     ⇒ **仅通用平面用例红**（实测：装配**静默成功**、stderr 为空 ⇒ 该守卫是唯一防线）。
+//     ⚠️ 实测更正：通用平面的承重守卫**不是** B-9（`:1250-1262`）—— 关掉 B-9 后本用例
+//     仍绿（暴露端口路径在 B-9 之前就已建立绑定并走自己的守卫）⇒ B-9 对 L3+exposed
+//     双写不承重（B-9 的承重面见 EXP-3 等 `[simmodule][exposed]` 用例）。
+TEST_CASE("V22-10: 同一 link 同时走 L3 与 L2+外层 ⇒ 硬错误（Packet 平面）",
+          "[tlm_unit][json-assembly][v22-10]") {
+    auto r = run_factory(v22_10_packet_topology());
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    // Step 7c D7b 的 isBound 守卫（`src/core/module_factory.cc:2019-2023`）
+    REQUIRE(r.stderr_text.find("TlmUnit Packet 端口已被绑定") != std::string::npos);
+    // 既有绑定来自 L3 inline `connections`（内层 factory ⇒ source=inner-assembly）
+    REQUIRE(r.stderr_text.find("source=inner-assembly") != std::string::npos);
+    // src_full -> dst_full（证明是**外层**连接撞上既有绑定）
+    REQUIRE(r.stderr_text.find("outer.MO -> peer.pkt_in") != std::string::npos);
+}
+
+TEST_CASE("V22-10: 同一 link 同时走 L3 与 L2+外层 ⇒ 硬错误（通用 ChStream 平面）",
+          "[tlm_unit][json-assembly][v22-10]") {
+    ModuleFactory::registerModule<ProbeChContainer>("ProbeChContainer");
+    auto r = run_factory(v22_10_generic_topology());
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    // Step 7c 暴露端口路径的 isBound 守卫（`src/core/module_factory.cc:2170-2174`）
+    // ⚠️ 实测：关掉 B-9（`:1250-1262`）本用例仍绿 ⇒ B-9 不是本场景的承重守卫。
+    REQUIRE(r.stderr_text.find("端口已被绑定，拒绝静默覆盖既有 PortPair") != std::string::npos);
+    REQUIRE(r.stderr_text.find("source=inner-assembly") != std::string::npos);
+    REQUIRE(r.stderr_text.find("outer.BO -> peer.1") != std::string::npos);
+}
+
+// ── V22-2（D1）：未准入夹具在「无 params」拓扑下端口仍存在 ──
+//
+// ⚠️ 反恒真自证：`register_param_admitted` 是**进程级静态** ⇒ 本夹具可能被同文件其它用例
+//    提前准入 ⇒ 用例内必须**断言它确实未准入**，否则「两份都准入」的历史坑会复发。
+// 变异：把 `UnadmittedLeafUnit` 的 `mirrorExisting*` 两行移入 `set_config`
+//      ⇒ **仅**「未准入 + 无 params」分支红（「未准入 + 有 params」仍绿 ⇒ `set_config` 被调用）
+//      ⇒ 证明两份拓扑的差异确由**准入态**驱动。
+TEST_CASE("V22-2: 未准入夹具在无 params 拓扑下端口仍存在（变异：注册移入 set_config ⇒ 必红）",
+          "[tlm_unit][json-assembly][v22-2]") {
+    ensure_v22_2_registered();
+    // 反恒真自证：本夹具**确实未准入**
+    REQUIRE_FALSE(cpptlm::is_param_admitted("UnadmittedLeafUnit"));
+    // 「有 params」与「无 params」两份拓扑 ⇒ 端口注册结果**相同**
+    REQUIRE(v22_2_port_probe(/*with_params=*/true) == v22_2_port_probe(/*with_params=*/false));
+    // 「无 params」那份的端口**存在**（未准入 ⇒ `set_config` 被跳过 ⇒ 端口仍由构造期注册）
+    REQUIRE(v22_2_port_probe(/*with_params=*/false).find("/pkt_out") != std::string::npos);
+}
+
+// ── `group:` 命中判定在 `exclude` 过滤**前**（main spec 正文 SHALL 的判别力载体）──
+//
+// ⚠️ 实现侧一致：`ambiguous_names` 判定在 `src/core/module_factory.cc:1073`/`:1096`，
+//    `filterExcluded` 在 `:1115-1116` ⇒ 写进 `exclude` 也**挡不住**歧义硬错误。
+//    ⇒ 该语义是「期望」还是「缺陷」**请 architect 确认**（已在交接包登记）。
+TEST_CASE("V22-10: group: 命中歧义名且该名在 exclude 列表 ⇒ 仍硬错误（命中判定在过滤前）",
+          "[tlm_unit][json-assembly][v22-10]") {
+    json leaf_a = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
+    json leaf_b = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
+    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({leaf_a})}};
+    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({leaf_b})}};
+    json peer = json{{"name", "peer"}, {"type", "PktLeafUnit"}};
+    auto r = run_factory(json{
+        {"modules", json::array({s1, s2, peer})},
+        {"groups", json{{"g", json::array({"dup"})}}},
+        // ⚠️ `exclude` 是**连接内**字段（`src/core/module_factory.cc:1032`
+        //    `conn.value("exclude", json::array())`）⇒ 不是顶层键。
+        {"connections", json::array({json{{"src", "group:g"},
+                                          {"dst", "peer.pkt_in"},
+                                          {"exclude", json::array({"dup"})}}})},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("命中跨层同名实例") != std::string::npos);
+}
+
+// ── V22-23（D5 ⭐）：parent 链落地 ⇒ unitName 全路径 + 层次 reset 递归到 leaf ──
+//
+// ⚠️ **变异载体**：「去掉 `set_host`」⇒ **必红**。可观测断言（下述 3 条，缺一即变异不红）：
+//   ① `leaf->get_parent() == shell`      ← 父链未落地 ⇒ 红
+//   ② `leaf->unitName() == "shell.leaf"`  ← 父链未落地 ⇒ 退化为 "leaf" ⇒ 红
+//   ③ `shell->reset(hier=true)` ⇒ `leaf->reset_count == 1` ← 叶不进父的 `children_`
+//      ⇒ 层次 reset 不递归 ⇒ 红
+// 变异点 = `include/core/sim_module.hh:81`（`internal_factory->set_host(this)`）
+//   ⇒ 移除后内层 factory 的 `host_ == nullptr`
+//      ⇒ `src/core/module_factory.cc:650-653` 不再 `host_->add_child(...)`
+//      ⇒ 上面 3 条全红。
+// ⚠️ 与既有 `[parent]` 用例的关系：本用例是**专门**的变异载体（判据点名 + 变异点写死），
+//    既有用例覆盖行为本身（不重复其断言职责）。
+TEST_CASE("V22-23: 变异去掉 set_host ⇒ 父链 / unitName / 层次 reset 必红",
+          "[tlm_unit][json-assembly][v22-23]") {
+    ensure_registered();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    json cfg{
+        {"modules", json::array({json{
+            {"name", "shell"}, {"type", "ShellUnitProbe"},
+            {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
+        }})},
+        {"connections", json::array()},
+    };
+    REQUIRE(factory.instantiateAll(cfg));
+
+    auto* shell = dynamic_cast<ShellUnitProbe*>(factory.getInstance("shell"));
+    REQUIRE(shell != nullptr);
+    auto* leaf = dynamic_cast<LeafUnitProbe*>(shell->getInternalInstance("leaf"));
+    REQUIRE(leaf != nullptr);
+
+    // ⚠️ 三条可观测断言用 `CHECK`（非 `REQUIRE`）⇒ 变异后**三条都执行并各自报红**
+    //    （`REQUIRE` 在首条失败即中止用例 ⇒ 只能看到 ① ⇒ 证据弱）。
+    // ① 父链落地（变异 ⇒ nullptr）
+    CHECK(leaf->get_parent() == shell);
+    CHECK(shell->get_children().size() == 1);
+    // ② unitName 含父链全路径（变异 ⇒ 退化为 "leaf"）
+    CHECK(leaf->unitName() == "shell.leaf");
+    // ③ 层次 reset 递归到 leaf 且不双复位（变异 ⇒ 叶不在 children_ ⇒ reset_count 仍 0）
+    CHECK(leaf->reset_count == 0);
+    shell->reset(ResetConfig(/*hier=*/true));
+    CHECK(leaf->reset_count == 1);
 }
