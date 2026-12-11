@@ -156,6 +156,8 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-b7-ambiguity-candidate-set](improvements/cpptlm-tlm-unit-b7-ambiguity-candidate-set.md) | P1 · 🟡 **待审查**（决策包形态 · ⛔ 落地前须 architect 候选集 SU 拍板） | `ADR-X.22` 2026-12-11 SU（B-7 候选集 + main spec 假契约 + F-14 指针）· 三口径裁定为第一顺位产物 | 2026-12-11 |
-| [cpptlm-tlm-unit-v22-evidence-backfill](improvements/cpptlm-tlm-unit-v22-evidence-backfill.md) | P1 · 🟡 **待审查**（零实现改动 · 零依赖可立即开工） | `ADR-X.22` 2026-12-11 SU（V22-2 / V22-10 取证缺口 + V22-23 变异载体缺失）+ critic 轮 1 BLOCKER B1 | 2026-12-11 |
-| [cpptlm-tlm-unit-v22-residual-governance](improvements/cpptlm-tlm-unit-v22-residual-governance.md) | P1 · 🟡 **待审查**（治理面 · AC-1 需 user 书面授权） | `ADR-X.22` 2026-12-11 SU（无活载体风险 + AC-2 判据形式）+ critic SF-1/SF-2/SF-5/NIT-3 | 2026-12-11 |
+| [cpptlm-tlm-unit-b7-ambiguity-candidate-set](improvements/cpptlm-tlm-unit-b7-ambiguity-candidate-set.md) | P1 · 🔁 **部分闭合**（决策包 · ✅ AC-1 已由 architect 2026-12-11 候选集 SU 闭合（K1+T1）· AC-3/5/6/7 的落地面已转交 `cpptlm-tlm-unit-b7-ambiguity-implementation` · AC-4 触发条件已被 SU 覆盖） | `ADR-X.22` 2026-12-11 SU（B-7 候选集 + main spec 假契约 + F-14 指针）· 三口径裁定为第一顺位产物 | 2026-12-11 |
+| [cpptlm-tlm-unit-v22-evidence-backfill](improvements/cpptlm-tlm-unit-v22-evidence-backfill.md) | P1 · ✅ **已批准**（2026-12-11 user 批准）· ✅ **已归档**（change `cpptlm-tlm-unit-v22-evidence-backfill`，2026-12-11；验收 10/10 PASS） | `ADR-X.22` 2026-12-11 SU（V22-2 / V22-10 取证缺口 + V22-23 变异载体缺失）+ critic 轮 1 BLOCKER B1 | 2026-12-11 |
+| [cpptlm-tlm-unit-v22-residual-governance](improvements/cpptlm-tlm-unit-v22-residual-governance.md) | P1 · 🟡 **待审查**（治理面 · AC-1 需 user 书面授权 · ✅ AC-4 的条件式范围**已解除**（SU 裁定 K1+T1）且具名载体草稿已建） |
+| [cpptlm-tlm-unit-b7-ambiguity-implementation](improvements/cpptlm-tlm-unit-b7-ambiguity-implementation.md) | P1 · 🟡 **待审查**（实施载体 · 去剪枝实现 + main-spec delta 四条语义 + T1~T15 判别用例 + T12 两变体 · ⛔ delta 不得先于 architect SU（`:348` 落序守卫）） | `ADR-X.22` 2026-12-11 候选集 SU（裁决一~八 + 验收矩阵 T1~T16）· oracle REJECT 12 条 + critic 10 SHOULD_FIX 全吸收 | 2026-12-11 |
+| [cpptlm-module-group-instance-registry-fix](improvements/cpptlm-module-group-instance-registry-fix.md) | P1 · 🟡 **待审查**（F-14 全量修复载体 · 组表按名覆盖 / 跨装配残留 / 失败清理误摘 + 残余闭合 · 剪枝缺口的**实现**由 A 承接） | `ADR-X.22:325`（F-14 全量修复另立载体）+ `:359` ⑥ 具名载体门槛 + ③ 的 AC-4（条件已解除） | 2026-12-11 | `ADR-X.22` 2026-12-11 SU（无活载体风险 + AC-2 判据形式）+ critic SF-1/SF-2/SF-5/NIT-3 | 2026-12-11 |

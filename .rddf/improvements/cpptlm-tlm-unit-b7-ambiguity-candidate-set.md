@@ -8,7 +8,7 @@ type: chore
 依赖: [ADR-X.22, ADR-X.21, ADR-X.23, cpptlm-tlm-unit-assembly-v22-closeout, cpptlm-tlm-unit-v22-evidence-backfill, cpptlm-tlm-unit-v22-residual-governance]
 来源: ADR-X.22 2026-12-11 SU（B-7 候选集 + main spec 假契约 + F-14 指针）+ metis 1 轮（21 findings）
 生成时间: 2026-12-11
-状态: "🟡 待审查（planner 起草 · 决策包形态 · ⛔ 落地前须 architect 的候选集 SU 拍板）"
+状态: "🔁 部分闭合（planner 起草 · 决策包形态 · ✅ AC-1 已由 architect 2026-12-11 候选集 SU 闭合（K1+T1）· AC-3/5/7 的实现面已转交 cpptlm-tlm-unit-b7-ambiguity-implementation · AC-4 的触发条件已被 SU 覆盖）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---
@@ -71,16 +71,16 @@ roadmap_ref:
 
 ## Acceptance
 
-- [ ] **AC-1（三口径裁定 · 第一顺位 · 决定性）**：交接包中给出 `:195` / closeout improvement `:79` / `ADR-X.22:344` 三处口径的**裁定结论**（谁作废、谁为准、依据），且对已批准 closeout improvement 的**事后澄清块**已成文（同 json-assembly 的 AC-11 体例：文件末尾独立块，⛔ 历史原文未改写 ⇒ `git diff --numstat` 显示纯新增）⇒ 判据为「三处口径各有一句可 grep 的裁定 + 澄清块在案」。
-- [ ] **AC-2（排除项清单 + 三方映射表 · 机判）**：草案给出**排除项 ≥ 4 类**且逐类可机判：① 同层同名模块 ② `module↔leaf` 同名 ③ 共享实例跨子树 ④ `group:` 命中**模块名**而非叶名；每类给出「期望行为（登记为歧义 / 不登记 / 硬错误）」+ 判据口径。
+- [x] **AC-1（三口径裁定 · 第一顺位 · 决定性）**（✅ **已由 architect 2026-12-11 候选集 SU 闭合**：裁定为 **K1（单一符号命名空间 · 候选名 = 装配子树内任一工厂条目的实例名 · 不区分动态类型）+ T1（同名不阻断子树遍历）**，较本 AC 的「三口径」更精确（拆为 **K 轴 × T 轴**两维，回退形态命名 **K1+T0**）⇒ 产物落在 `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md` 的 2026-12-11 SU 条（经 oracle REJECT + critic APPROVE_WITH_CONDITIONS 审过））：交接包中给出 `:195` / closeout improvement `:79` / `ADR-X.22:344` 三处口径的**裁定结论**（谁作废、谁为准、依据），且对已批准 closeout improvement 的**事后澄清块**已成文（同 json-assembly 的 AC-11 体例：文件末尾独立块，⛔ 历史原文未改写 ⇒ `git diff --numstat` 显示纯新增）⇒ 判据为「三处口径各有一句可 grep 的裁定 + 澄清块在案」。
+- [ ] **AC-2（排除项清单 + 三方映射表 · 机判）**（◐ **部分闭合**：architect SU 的「裁决五」已给出**五类**排除项表（规范拒绝 / 明确允许 / 合法但不保证 / 非法未定义 / 正交解析问题，每行含「形态 · 是否入候选集 · 是否硬错误 · 依据句 · 载体 + 验收条目」）⇒ 本 AC 剩余未闭合项 = **三方映射表**（实现行号 | spec 句 | 关系），⛔ 不由 A 重复）：草案给出**排除项 ≥ 4 类**且逐类可机判：① 同层同名模块 ② `module↔leaf` 同名 ③ 共享实例跨子树 ④ `group:` 命中**模块名**而非叶名；每类给出「期望行为（登记为歧义 / 不登记 / 硬错误）」+ 判据口径。
   ⇒ **且**每条候选/排除项必须填**三方映射表**（防散文式分析、也是「是否穷举」的唯一机械判据）：`| 候选/排除项 | 实现行号 | spec 句（`:181` 或 `:195`/`:196`） | 关系（一致 / 契约强于实现 / 实现强于契约） |` ⇒ 既有排除项（`host_ == nullptr`、宿主非 `TlmUnit`、同子树根同名兄弟）**必须逐条出现**并标注 spec 是否承认。
-- [ ] **AC-3（分支 A 变异后取证 · 可判别）**：在**带分支 A 变异**的构建上取证（⛔ **不是**未变异基线 —— 现状按定义全绿 ⇒ 零信息量）：① 临时 worktree 内应用 `src/core/module_factory.cc:830-837` 的去剪枝变异；② 跑**全部 5 份 `group:` 配置**（`configs/base.json` / `cpu_group.json` / `example_emitter_soc.json` / `soc_cluster_a.json` / `wildcard_patterns.json`）+ `[json-assembly]` 全量 + `test_load_new_configs` / `test_module_group` / `test_simmodule_*`；③ 记录 **pass 集合差集**（变异前 vs 变异后）；④ 取证后 `git diff --stat -- src/ include/` **为空** ⇒ 判据为「变异后构建的 pass 集合差集已留档 + 变异已完全 revert」。
-- [ ] **AC-4（择一的判定规则 · 诚实表述）**：草案明确「分支 A 若在 AC-3 取证中出现新增报错 ⇒ 退回分支 B」这一**可机判**触发条件；并显式写明「**绿 ⇒ 不自动选 A**（仍由 architect SU 裁）」⇒ ⛔ 草案**不得**声称「择一不依赖主观判断」。
-- [ ] **AC-5（`:181` 改写片段 · 草案 + 长度约束）**：交接包含 `:181` 的改写文本片段（**明确标注为草案、非 openspec delta**）+ `:195`/`:196` 的场景改写片段 + `F-14` 指针更正（`ADR-X.23` → `ADR-X.22`）+ **改写后正文 < 500 字符**的约束（保护该 spec 的 strict-valid）。
-- [ ] **AC-6（F-14 指针可解析）**：更正后的指针可被解析 ⇒ `grep -n "F-14" docs/adr/ADR-X.22-*.md` 命中 `:35` 的 `ModuleGroup` 覆写那条 ⇒ 不再写一个指不到的指针。
-- [ ] **AC-7（落序协调 + 常驻闸设计）**：交接包给出 `:181` / `main spec:65`（NIT-1）/ `## Purpose` 三项的**同 change 或同归档窗口**落序建议 —— **建议序 = `## Purpose` 先行独立合入 → 本份的 `:181` 正文后合入 → 再复测一次**（`## Purpose` 先合会使本份的复核结论过期：正文长度变化可能新增 issue）⇒ + 常驻 grep 闸的判据与落点设计（`:181` 已收窄 ⇒ 必须能 grep 到对应 SU 日期）⇒ 交 builder 落测。
+- [ ] **AC-3（分支 A 变异后取证 · 可判别）**（⛔ **实现面已转交** `cpptlm-tlm-unit-b7-ambiguity-implementation`（A）的 AC-5「T12 决定性变异两变体」+ AC-3「T1/T2/T3 专属消息」⇒ 本份只保留**判据引用**，⛔ 不重复实现）：在**带分支 A 变异**的构建上取证（⛔ **不是**未变异基线 —— 现状按定义全绿 ⇒ 零信息量）：① 临时 worktree 内应用 `src/core/module_factory.cc:830-837` 的去剪枝变异；② 跑**全部 5 份 `group:` 配置**（`configs/base.json` / `cpu_group.json` / `example_emitter_soc.json` / `soc_cluster_a.json` / `wildcard_patterns.json`）+ `[json-assembly]` 全量 + `test_load_new_configs` / `test_module_group` / `test_simmodule_*`；③ 记录 **pass 集合差集**（变异前 vs 变异后）；④ 取证后 `git diff --stat -- src/ include/` **为空** ⇒ 判据为「变异后构建的 pass 集合差集已留档 + 变异已完全 revert」。
+- [ ] **AC-4（择一的判定规则 · 诚实表述）**（⚠️ **已被 architect 2026-12-11 SU 覆盖**：SU **取消**「自动回落」分支 —— 实测红 ⇒ **停止实现与 main-spec delta**，V22-21 保持未勾，由 architect **追加新 SU** 在「经批准迁移配置 / 保持目标但分阶段落地 / 改为 K1+T0」间重新裁定；⛔ builder **不得**依测试结果改写裁定（该动作会绕过 `ADR-X.22:348` 落序守卫））：草案明确「分支 A 若在 AC-3 取证中出现新增报错 ⇒ **停止实现 + 追加新 SU**（⛔ 不自动退 B；回退形态 = **K1+T0**，⛔ 不得叫「窄契约 / K2」—— K 轴与 T 轴正交）这一**可机判**触发条件；并显式写明「**绿 ⇒ 不自动选 A**（仍由 architect SU 裁）」⇒ ⛔ 草案**不得**声称「择一不依赖主观判断」。
+- [ ] **AC-5（`:181` 改写片段 · 草案 + 长度约束）**（⛔ **delta 面已转交** `cpptlm-tlm-unit-b7-ambiguity-implementation`（A）的 AC-1「delta 四条语义」+ AC-10「落序守卫」⇒ 本份只保留**判据引用**，⛔ 不重复写改写片段）：交接包含 `:181` 的改写文本片段（**明确标注为草案、非 openspec delta**）+ `:195`/`:196` 的场景改写片段 + `F-14` 指针更正（`ADR-X.23` → `ADR-X.22`）+ **改写后正文 < 500 字符**的约束（保护该 spec 的 strict-valid）。
+- [ ] **AC-6（F-14 指针可解析）**（⛔ **落地面已转交** `cpptlm-tlm-unit-b7-ambiguity-implementation`（A）的 AC-1 ③「main spec 指针**正向**替换为 `ADR-X.22` F-14 + 具名载体」⇒ 本份只保留**判据引用**）：更正后的指针可被解析 ⇒ `grep -n "F-14" docs/adr/ADR-X.22-*.md` 命中 `:35` 的 `ModuleGroup` 覆写那条 ⇒ 不再写一个指不到的指针。
+- [ ] **AC-7（落序协调 + 常驻闸设计）**（⚠️ **落序执行面已转交** A 的 AC-10「proposal 须引用 SU commit · delta 不得先于 SU」⇒ 本 AC 的**常驻 grep 闸设计**仍有效，⛔ 不重复实现）：交接包给出 `:181` / `main spec:65`（NIT-1）/ `## Purpose` 三项的**同 change 或同归档窗口**落序建议 —— **建议序 = `## Purpose` 先行独立合入 → 本份的 `:181` 正文后合入 → 再复测一次**（`## Purpose` 先合会使本份的复核结论过期：正文长度变化可能新增 issue）⇒ + 常驻 grep 闸的判据与落点设计（`:181` 已收窄 ⇒ 必须能 grep 到对应 SU 日期）⇒ 交 builder 落测。
 - [ ] **AC-8（登记行 · 去重：由 ③ 承担）**：本改进在 `.rddf/improvement-suggestions.md` 的登记行 + 与 `cpptlm-module-group-instance-registry-fix` 的**分工**（契约面 vs 实现面）**由 `cpptlm-tlm-unit-v22-residual-governance` 的 AC-4 一并写下**（⛔ 两处不重复写）⇒ 本 AC 只核对「本改进的登记行已存在且分工表含本改进」⇒ 残余不静默失效。
-- [ ] **AC-9（交接包路径 + change 数量预算 + 最小事实产出）**：交接包落 `.rddf/reviews/cpptlm-tlm-unit-b7-ambiguity-candidate-set-handoff.md`（**路径钉死**）；三份改进合计的 **Proposed change 数量 ≤ 3**（KPI：`AGENTS.md` 的「Proposed ≤3」）⇒ 若超限则在本包中给出合并方案。
+- [ ] **AC-9（交接包路径 + change 数量预算 + 最小事实产出）**：交接包落 `.rddf/reviews/cpptlm-tlm-unit-b7-ambiguity-candidate-set-handoff.md`（**路径钉死**）；**五份**改进（① 本份 + ② + ③ + `cpptlm-tlm-unit-b7-ambiguity-implementation` + `cpptlm-module-group-instance-registry-fix`）合计的 **Proposed change 数量 ≤ 3**（KPI：`AGENTS.md` 的「Proposed ≤3」；⚠️ 当前 active = **0** ⇒ 立项时按序占用）⇒ 若超限则在本包中给出合并方案。
   ⇒ **最小事实产出**（防「决策包」被读成空承诺）：把 AC-3 的**变异实测结论**（哪份配置 / 哪个用例被打断，附 stderr 首行）作为本份的**唯一硬结论**写进交接包与 `## Capabilities` ⇒ ⇒ 即便 architect 长期不拍板，本份也**不是**空承诺。
 
 ## Capabilities
@@ -100,7 +100,7 @@ roadmap_ref:
 ## Impact
 
 - **受影响面**：`openspec/specs/tlm-unit-assembly-surface/spec.md`（**改写片段为草案**，落地由 builder 走 delta）· `.rddf/improvements/cpptlm-tlm-unit-assembly-v22-closeout.md`（事后澄清块）· `.rddf/improvements/<本文件>` · `.rddf/reviews/<change>-handoff.md` · `ADR-X.22` 的下一轮 `## Status Update`（architect 写集）。
-- **建议执行序**：`cpptlm-tlm-unit-v22-evidence-backfill`（零依赖，可立即开工）→ **architect 的候选集 SU**（本份的前置）→ 本份 → `cpptlm-tlm-unit-v22-residual-governance` 的 AC-1 / AC-4。
+- **建议执行序**：`cpptlm-tlm-unit-v22-evidence-backfill`（✅ 已归档）→ **architect 的候选集 SU**（✅ 2026-12-11 已闭合 K1+T1）→ `cpptlm-tlm-unit-b7-ambiguity-implementation`（A · 实现面 + delta + 判别用例）→ `cpptlm-module-group-instance-registry-fix`（F-14 残余）→ architect 回填 V22-21 → `cpptlm-tlm-unit-v22-residual-governance` 的 AC-1（AC-2 waiver · 需 user 书面授权）/ AC-4（具名载体登记 · ✅ 草稿已建）。
 - **角色闸 fallback**：若 `.rddf/improvement-suggestions.md` 的写入被 role-gate 拒绝（历史先例：本文件由 builder 补登，`:47`）⇒ planner 产出**登记行文本**交 builder 落盘 + 留证（⛔ 不静默跳过）。
 - **边界**：⛔ **不提交**实现改动
 - **回滚**：产物为草案 + 取证 + 登记 ⇒ 全部可 revert；⛔ 一旦 main spec 的收窄 delta 落地 ⇒ 与既有 closeout change 同理（归档后不可单元 revert，须另立 change）。
@@ -108,7 +108,7 @@ roadmap_ref:
 
 | # | 风险 | 缓解 |
 |:--:|---|---|
-| R1 | 宽契约打断既有配置（歧义集变大 ⇒ `group:` 硬错误增多） | AC-3 的**变异后**取证（含全部 5 份 `group:` 配置）+ AC-4 的退回规则（红 ⇒ 退 B） |
+| R1 | 宽契约打断既有配置（歧义集变大 ⇒ `group:` 硬错误增多） | A 的 AC-6 **前后 pass 集合差集**（命令取全部 `group:` 配置）+ AC-4 的**停止规则**（红 ⇒ 停止实现与 delta + architect 追加新 SU，⛔ 不自动退 B） |
 | R2 | 窄契约把已知缺口合法化 ⇒ R7 危害链仍在 | 分支 B 的取舍**显式写入**契约与 SU（⛔ 不得只写「已知残留」） |
 | R3 | 候选集定义再次被实现单方漂移 | AC-1 的三口径裁定 + AC-2 的排除项清单 + AC-7 的落序闸 |
 | R4 | 落序倒置（先落 delta 再补 SU）⇒ 契约照抄实现 | AC-7 的常驻 grep 闸（不依赖一次性人工核对） |

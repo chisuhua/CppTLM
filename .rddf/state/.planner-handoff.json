@@ -2,7 +2,7 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-11T05:18:09.239883+00:00",
+  "planner_complete_at": "2026-12-11T15:50:54.338602+00:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
     {
@@ -34,16 +34,32 @@
       "metis_rounds": 1,
       "ac_count": 9,
       "path": ".rddf/improvements/cpptlm-tlm-unit-v22-residual-governance.md"
+    },
+    {
+      "name": "cpptlm-tlm-unit-b7-ambiguity-implementation",
+      "priority": "P1",
+      "category": "core-impl",
+      "blocking": "user 批准（planner 起草 · 零依赖可开工 · ⛔ delta 不得先于 architect SU）",
+      "metis_rounds": 0,
+      "ac_count": 11,
+      "path": ".rddf/improvements/cpptlm-tlm-unit-b7-ambiguity-implementation.md"
+    },
+    {
+      "name": "cpptlm-module-group-instance-registry-fix",
+      "priority": "P1",
+      "category": "core-impl",
+      "blocking": "user 批准（planner 起草 · 依赖 A 的实现面落地后闭合残余）",
+      "metis_rounds": 0,
+      "ac_count": 7,
+      "path": ".rddf/improvements/cpptlm-module-group-instance-registry-fix.md"
     }
   ],
   "proposals_approved_count": 1,
   "features_active": [],
-  "awaiting_builder": [
-    "cpptlm-tlm-unit-v22-evidence-backfill"
-  ],
+  "awaiting_builder": [],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-assembly"
   ],
-  "notes": "ADR-X.22 剩余门槛收口批次（2026-12-11）：3 份 improvement 经 metis 1 轮（21 findings 全采纳）。✅ user 已批准 cpptlm-tlm-unit-v22-evidence-backfill（②）⇒ awaiting_builder。①②的剩余阻塞：① 等 architect 的候选集 SU（第一顺位 = 三口径裁定）；③ 等 user 的 AC-2 waiver 书面授权。执行序：②（builder 立项 + 实施）→ architect 候选集 SU → ① → ③ 的 AC-1/AC-4。⚠️ ADR-X.22 仍为 Proposed（V22 21/24：V22-2/V22-10/V22-21 未勾）。"
+  "notes": "ADR-X.22 剩余门槛收口（2026-12-11）：① 候选集口径 SU 已落定（K1+T1）· ② 证据回填 change 已归档（验收 10/10 PASS）⇒ ADR-X.22 = 23/24（仅剩 V22-21）。planner 本轮已完成交办 7 项：新建 A（去剪枝实现 + main-spec delta）与 B（F-14 具名载体）两份 improvement（HARD-GATE 过）· ① AC-1 标注已由 SU 闭合 + AC-4 触发条件被覆盖 + AC-3/5/6/7 转交 A · ② 末尾追加行号更正块 · ③ 条件式范围解除 + 具名载体草稿已建 · suggestions 登记行新增 A/B + ①/②/③ 状态列更正 · 台账追加 2 行。⏳ 待办：user 批准 A 与 B → builder 立项实施 → architect 回填 V22-21 → ③ 的 AC-1（AC-2 waiver，需 user 书面授权）。"
 }
