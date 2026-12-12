@@ -1548,6 +1548,9 @@ json b7_wildcard_group_member_topology(const std::string& member) {
 ///    ⇒ 内层连接只产生「Source port not found」告警（⛔ 非硬错误）⇒ 内层视角**装配成功**。
 /// ⚠️ 内层 / 外层的对端都用 **RouterTLM + 数字端口**（同 T4 / T5 的夹具口径）
 ///    ⇒ 两端都不是 TlmUnit Packet 端口 ⇒ ⛔ 不触发跨平面守卫（否则会掩盖被测语义）。
+/// ⚠️ 顶层的 `dup` 用 **RouterTLM**（非 TlmUnit）⇒ 外层用**裸名** `dup` 引用它时
+///    ⛔ 不落 PPR-15（裸名 + TlmUnit 实例 ⇒ 另一条硬错误会掩盖被测语义）；
+///    ⇒ 本用例只承载 **perspective** 语义（dotted 成员语义归 T9 独占）。
 json b7_perspective_topology(bool outer_group_ref) {
     json dup_leaf = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
     json m = json{{"name", "m"}, {"type", "PktShellUnit"},
@@ -1561,18 +1564,18 @@ json b7_perspective_topology(bool outer_group_ref) {
                    {"groups", json{{"b7t10i", json::array({"dup"})}}},
                    {"connections", json::array({json{{"src", "group:b7t10i"},
                                                      {"dst", "peerin.1"}}})}};
-    json top_dup = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
+    json top_dup = json{{"name", "dup"}, {"type", "RouterTLM"},
+                        {"params", json{{"node_x", 3}, {"node_y", 0},
+                                        {"mesh_x", 4}, {"mesh_y", 4}}}};
     json peer_top = json{{"name", "peertop"}, {"type", "RouterTLM"},
-                          {"params", json{{"node_x", 3}, {"node_y", 0},
-                                          {"mesh_x", 4}, {"mesh_y", 4}}}};
+                          {"params", json{{"node_x", 5}, {"node_y", 0},
+                                          {"mesh_x", 6}, {"mesh_y", 6}}}};
     json topo = json{
         {"modules", json::array({sh, top_dup, peer_top})},
         {"connections", json::array()},
     };
     if (outer_group_ref) {
-        // ⚠️ 外层用 **dotted** 成员（`dup.pkt_out`）⇒ 命中判定按**实例名部分**（`dup`）
-        //    ⇒ ⛔ 不落 PPR-15（裸名 + TlmUnit 实例 ⇒ 另一条硬错误会掩盖被测语义）。
-        topo["groups"] = json{{"b7t10o", json::array({"dup.pkt_out"})}};
+        topo["groups"] = json{{"b7t10o", json::array({"dup"})}};
         topo["connections"] = json::array({json{{"src", "group:b7t10o"},
                                                  {"dst", "peertop.1"}}});
     }
@@ -1709,8 +1712,9 @@ TEST_CASE("B7 T11: 声明顺序反转 / 同拓扑重跑 ⇒ 报出的歧义名�
     const auto n2 = extract_b7_ambiguous_names(r2.stderr_text);
     const auto n3 = extract_b7_ambiguous_names(r3.stderr_text);
     INFO("stderr(run1): " << r1.stderr_text);
-    REQUIRE(n1.count("dup") == 1);
-    REQUIRE(n1.count("m") == 1);
-    REQUIRE(n1 == n2);
-    REQUIRE(n1 == n3);
+    // ⚠️ **期望集合显式写出**（非仅「相等」）⇒ 非空洞断言（集合非空 + 内容正确）
+    //    ⇒ 任一歧义名丢失（遍历顺序依赖）都会红。
+    REQUIRE(n1 == std::set<std::string>{"m", "dup"});
+    REQUIRE(n1 == n2);   // 同一拓扑跑两次 ⇒ 一致
+    REQUIRE(n1 == n3);   // 声明顺序反转 ⇒ 一致
 }
