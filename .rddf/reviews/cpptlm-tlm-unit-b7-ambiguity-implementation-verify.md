@@ -3,6 +3,7 @@
 > **判据来源**：`openspec/changes/cpptlm-tlm-unit-b7-ambiguity-implementation/proposal.md` 的 `## Acceptance` 段（11 条 AC，AC-1~AC-11）· 优先级 2（用户本次未另给验收条件）· 其判据矩阵真源 = `ADR-X.22` 的 2026-12-11 候选集 SU + 2026-12-12 验收矩阵口径修正 SU。
 > **机读判决（唯一权威）**：`.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-b7-ambiguity-implementation.json`（`codebase_commit = ff067d43a3c96b7f914793ae35c47edb6b3dd44c` = 实现分支 tip · `verification_state = passed` · `failed_acs = []` · `partial_acs = ["AC-7"]`）⇒ 本报告**不另写第二份 verdict**，只引用它 + 补它不覆盖的项（遗留清扫 + 归档后核对）。
 > **已用轮次**：**1 / 3**（`RDDF_VERIFIER_MAX_LOOPS = 3`）—— 本轮内发现并修复 1 项 AC 缺口（见 §3）。
+> **归档结果**：**P3 已完成**（`phase3_archive.sh` ⇒ delta 合入 main spec + 归档目录 `openspec/changes/archive/2026-12-13-cpptlm-tlm-unit-b7-ambiguity-implementation/` + worktree/分支清理 + iteration 记账）⇒ 归档后核对见 §5（**已执行**）。
 
 ---
 
@@ -55,15 +56,20 @@
 
 ⚠️ 范围外的既有命中（**不属本 change**，仅登记不清理）：`test/test_dgpu_mmio.cc:3,58`（`TODO T-bs-3c`）、`test/test_sdma_engine_translate_boundary.cc:46,103`（`§FIXME 跟踪`）。
 
-## 5. 归档后核对（verifier 侧待复核 · P3 之后执行）
+## 5. 归档后核对（verifier 侧 · P3 之后执行 · **已执行**）
 
-| # | 核对项 | 判据 | 预演结果（沙箱归档副本） |
+| # | 核对项 | 判据 | 实测结果（归档后 main spec） |
 |---|---|---|---|
-| 1 | `:181` / `:195` / `:196` 三句蕴含「装配树内全集」 | `grep -n "候选集" openspec/specs/tlm-unit-assembly-surface/spec.md` | ✅ 三处均含「装配树内全集 + 同名不阻断子树遍历」 |
-| 2 | `ADR-X.23.*F-14` 指针 | `grep -n "ADR-X.23.*F-14" …` ⇒ **0 命中** | ✅ rc=1（0 命中） |
-| 3 | 正向 F-14 指针 | `grep -n "ADR-X.22.*F-14\|module-group-instance-registry-fix" …` | ✅ `:196` 命中 |
-| 4 | `host_` 句 | `:160`（B-3 面）**仍在** / `:181` **已删** | ✅ 仅 `:160` 残留 |
-| 5 | 遗留清扫 | `grep -rn "TODO\|FIXME\|MUTATION\|B7-PROBE\|PROBE-T12" src/ test/`（本 change 范围） | ✅ 0 命中 |
+| 1 | `:181` / `:195` / `:196` 三句蕴含「装配树内全集」 | `grep -n "候选集" openspec/specs/tlm-unit-assembly-surface/spec.md` | ✅ `:181` = 「候选集 = 本次装配子树（当前 factory 本层 + 其后代 internal factory）内任一工厂条目的**实例名**…同名实例**不阻断**其子树遍历…dotted 成员按**实例名部分**命中；wildcard 展开名同样检查」· `:195` = 「候选集含模块实例名与对象实例名，同名实例**不阻断**其子树遍历」· `:196` = 登记/不登记 + F-14 指针 |
+| 2 | `ADR-X.23.*F-14` 指针 | `grep -n "ADR-X.23.*F-14" …` ⇒ **0 命中** | ✅ **rc=1（0 命中）** |
+| 3 | 正向 F-14 指针 | `grep -n "ADR-X.22.*F-14\|module-group-instance-registry-fix" …` | ✅ `:196` 命中 `ADR-X.22` F-14 + 具名载体 `cpptlm-module-group-instance-registry-fix` |
+| 4 | `host_` 句 | `:160`（B-3 面）**仍在** / `:181` **已删** | ✅ `grep -n "host_"` ⇒ **仅 `:160`** 命中 |
+| 5 | 遗留清扫 | `grep -rn "TODO\|FIXME\|MUTATION\|B7-PROBE\|PROBE-T12" src/ test/`（本 change 范围） | ✅ **0 命中** |
+| 6 | 归档目录 | `openspec/changes/archive/2026-12-13-<change>/` | ✅ design.md / proposal.md / specs / tasks.md + `tasks.md.archived-snapshot` 齐备（按 `.gitignore` 约定：✅ 已完成归档**不入库**，⏸ 暂存归档才 force-add） |
+| 7 | 实现与用例与验收时一致 | `git diff 34d699b6 HEAD -- src/ test/ include/` | ✅ **空**（归档后的 main 与验收时的 branch tip 逐字节一致 ⇒ 验收结论对 main 有效） |
+| 8 | 归档状态记账 | `.rddf/state/iteration.json` | ✅ `status = archived` · `tasks 10/10` · `archive_commit_sha = aa534b29` · `implementation_commit_sha = 34d699b6` |
+
+> ⚠️ 归档**未**代劳任何 ADR 改动：`ADR-X.22` 仍 23/24 · 仍 **Proposed**（V22-21 回填属 architect，见 §6 的 A1）。
 
 ## 6. 未闭合项与路由
 
