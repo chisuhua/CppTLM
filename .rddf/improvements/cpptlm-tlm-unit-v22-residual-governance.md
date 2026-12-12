@@ -161,4 +161,4 @@ roadmap_ref:
 |---|---|---|---|
 | 1 | 交接包补写「逐项 issue 集合相等」结论 + **时序倒置**更正块 + 本份 AC 的证据命令 → 等级 → 责任人 | **builder** | `.rddf/reviews/cpptlm-tlm-unit-v22-residual-governance-handoff.md` |
 | 2 | 本 spec 的 Purpose 占位归零（⇒ AC-5 闭合） | planner / builder | `cpptlm-spec-purpose-*` 轨 |
-| 3 | ① `b7-ambiguity-candidate-set` 的 AC-2 剩余项（**三方映射表**：实现行号 \| spec 句 \| 关系） | planner | ① 的 AC-2 |
+| 3 | ① `b7-ambiguity-candidate-set` 的 AC-2 剩余项（**三方映射表**：实现行号 \| spec 句 \| 关系） | planner | ✅ **已闭合（2026-12-13）**：① 的 `## 附 A：三方映射表`（9 行 + 4 条机判命令）；③ 本项无剩余动作 |
