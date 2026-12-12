@@ -164,3 +164,4 @@
 |---|---|---|
 | v1.0 | 初稿：实现两处改动 + T1/T2/T3/T9 + T12 三变体 + §4 两处夹具/判据口径问题 | `rdd-builder` P2（2026-12-12） |
 | v2.0 | T4/T5/T6/T15 落地 + T7 归位 + T8/T10/T11 落地 + T14（发现并修复 T2 的 `ensure_registered()` 缺失）+ 变体①/③ 复跑（绑定 case 名）+ T13 零回归差集（回归差集 = 0）+ witness 四选一（`no-op`）+ §6 交办清单 | `rdd-builder` P2 续（2026-12-12） |
+| v2.1 | **验收期发现并修复**：verifier 取证发现 **AC-1 ③ 缺口** —— delta 的「歧义名集合口径」场景把 main spec `:196` 的 F-14 指针**整句丢弃**（既非正向替换、也非正确移除）⇒ 归档后契约面将**失去**残余风险载体指针 ⇒ 已**正向补入** `ADR-X.22` F-14 + 具名载体 `cpptlm-module-group-instance-registry-fix`（ADR「裁决八」planner delta 范围 ③ + T16 ① 的要求）⇒ requirement body 长度不变（452 < 500）+ `openspec validate --strict` 仍 = valid | `rdd-verifier` 反馈（2026-12-12） |
