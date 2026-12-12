@@ -126,7 +126,7 @@
 | 4 | **T13 零回归差集** | ✅ **已闭合** | 见 §3.2（回归差集 = 0） |
 | 5 | **witness 限期调查**（AC-9） | ✅ **已闭合** | 四选一 = **no-op**（跨壳形态）+ W3/W4 子形态如实记录 ⇒ 见 §3.1 |
 | 6 | **AC-1 delta 四语义逐句核对** | ◐ | delta 已写且 `openspec validate --strict` = valid（正文 452 字符 < 500）；**归档后**的逐句核对待 P3（见 §7） |
-| 7 | **T7 的证据口径更正** | ⛔ **交办 architect** | 本 change 已把该用例的标题 / tag 由 `V22-10` 改到 **B-7 / V22-21 面**（tag `[b7-ambiguity]`）⇒ `[v22-10]` 的用例计数 **3 → 2**；⚠️ **同批更正** `.rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-{verify,handoff}.md` 中的用例计数与过滤口径属 **architect 写集** ⇒ **builder 不得自改** ⇒ 登记为交办条目（见 §6 交办清单） |
+| 7 | **T7 的证据口径更正** | ⛔ **交办 architect** | 本 change 已把该用例的标题 / tag 由 `V22-10` 改到 **B-7 / V22-21 面**（tag `[b7-ambiguity]`）⇒ `[v22-10]` 的用例计数 **3 → 2**；⚠️ **同批更正** `.rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-{verify,handoff}.md` 中的用例计数与过滤口径属 **architect 写集** ⇒ **builder 不得自改** ⇒ 登记为交办条目（**唯一记录处 = 交接包** §5 的 A2） |
 | 8 | **AC-11 登记行 + 四方分工** | ◐ | 登记行已存在（planner 侧）· 分工表待本 change 的 design / handoff 引用 |
 | 9 | **P2.5 / P3 归档** | ⏳ | P2.5 = **HARD pause**（需 user 裁决）· P3 前置 = verifier 验收 + 归档门 |
 
@@ -143,11 +143,8 @@
 
 ### 6.2 交办条目
 
-| 承接方 | 事项 | 载体 / 位置 |
-|---|---|---|
-| **architect** | ① **V22-21 回填**：本 change 已交付「实现 + 判别用例 + 零回归差集」⇒ 回填 V22-21（⛔ **保留**「R7 部分闭合 / 跨壳错连未被证实」限定 —— 见 §3.1 的 witness 结论 `no-op`）· ② **T7 计数口径更正**：同批更正 `.rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-{verify,handoff}.md` 中「`[v22-10]` 3 例」⇒ 现为 **2 例**（该用例已归位到 `[b7-ambiguity]`）· ③ `ADR-X.22` 的 2026-12-12 SU「6.5 交办①」第 ③ 项（delta 的「只在一侧出现却被要求登记为跨来源歧义」场景）已随 delta 修正闭合 ⇒ 回填确认 | `docs/adr/ADR-X.22…`（⛔ builder 不写） |
-| **architect** | ④ **witness 结论的处置**：`no-op` ⇒ 「跨壳错连」在当前解析机制下**不可达** ⇒ V22-21 的措辞是否需要相应收窄（**架构取舍**，builder 不得自行决定） | `docs/adr/ADR-X.22…` |
-| **planner** | ⑤ 「`group:` 配置 7 份 vs 6 份」计数口径（planner 实测 7 含 `.py` 生成器；builder 按命令取 = **6 份 JSON**）⇒ 登记口径对齐 | `.rddf/improvement-suggestions.md` |
+⛔ **交办条目的唯一记录处 = 交接包** `.rddf/reviews/cpptlm-tlm-unit-b7-ambiguity-implementation-handoff.md` §5（architect A1~A4）/ §6（planner P1~P2）
+⇒ 本文件**不重复登记**同一批条目（AC-11「各处不重复写」判据）⇒ 状态查交接包。
 
 ## 7. 归档后核对清单（P3 执行 · AC-1）
 

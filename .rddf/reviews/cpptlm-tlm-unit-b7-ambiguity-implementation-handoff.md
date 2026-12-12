@@ -24,11 +24,11 @@
 | AC-4（T4/T5/T9/T10） | `design.md` §2（T10 = 内层不歧义 / 外层歧义） | ✅ |
 | AC-5（T12 决定性变异） | `design.md` §3（变体①/②/③ 全部**绑定 case 名**） | ✅ 与 2026-12-12 SU 期望表**逐条吻合** |
 | AC-6（T13 零回归差集） | `design.md` §3.2 | ✅ 回归差集 = **0** |
-| AC-7（`exclude` 用例归位） | `design.md` §5 第 7 项 | ◐ **本载体侧已归位**；⛔ **同批更正已入库证据报告的计数口径 = architect 写集**（交办） |
+| AC-7（`exclude` 用例归位） | `design.md` §5 第 7 项 | ◐ **本载体侧已归位**；⛔ **同批更正已入库证据报告的计数口径 = architect 写集**（交办 = 本包 §5 的 A2） |
 | AC-8（T6/T8/T11/T14/T15） | `design.md` §2 + §3.3 | ✅ |
 | AC-9（witness 四选一） | `design.md` §3.1 | ✅ 结论 = **`no-op`**（见 §3） |
 | AC-10（落序守卫） | proposal 引用 architect SU commit + 实现与 delta 同批 | ✅ |
-| AC-11（登记行 + 分工） | `design.md` §6 交办清单 + §5 第 8 项 | ◐ 登记行在 planner 侧 |
+| AC-11（登记行 + 分工） | `design.md` §6.1 四方分工表 + §5 第 8 项 | ◐ 登记行在 planner 侧 |
 | AC-1（delta 四语义逐句核对） | `design.md` §7 归档后核对清单 | ⏳ **待 P3 归档后**逐句核对 |
 
 ## 3. **counterfactual witness 限期调查（AC-9）—— 四选一结论**
