@@ -1,0 +1,182 @@
+# ADR-X.24: `ModuleGroup` 装配域隔离与按 owner 归属（F-14 全量修复决策）
+
+## Status
+
+2026-12-13 · oracle 2 轮（均 REJECT · 预算用尽）· critic 2 轮（REJECT → 复审 APPROVE · mergeable yes · 0 BLOCKER）· 审稿报告 `.rddf/reviews/ADR-X.24.md` · 未实施（D3 与域重构待立项）— Proposed
+
+## Metadata
+
+- **Author**: architect（build agent · architect mode）
+- **Parent**: `ADR-X.22`（F-14 缺陷登记 · 2026-12-11 候选集 SU「裁决八」第 ④ 项点名具名载体）。**不**取代 `ADR-X.22`：V22-21「歧义引用」面已闭合，本文只承接 **F-14 家族残余**（组表覆盖 / 跨装配残留 / 误摘 / `delete` 语义）。
+- **关联 change**: `backlog: cpptlm-module-group-instance-registry-fix`（7 AC · 2026-12-11 user 已批准；本文为其**决策前置**，⛔ 不含实施）。**D3 单独拆出先行落地**（见 §Decision D3）。
+- **AC 映射**: V24-1~V24-10 为**前瞻判据**；立项后由 planner 回填 change AC 编号。
+- **审稿报告**: `.rddf/reviews/ADR-X.24.md`（oracle → critic；审查者只读，architect 誊写）。
+- **序号说明**: `ADR-X.1`~`ADR-X.23` 已占；本文取 **X.24**。
+- **范围外**: `collect()` 同名不剪枝（已由 change `cpptlm-tlm-unit-b7-ambiguity-implementation` 实现并归档）；`group:` 命中歧义名的点用硬错误（`ADR-X.22` V22-21，已闭合）；实例名**全局唯一性**（`ADR-X.22:329` 明文不建立）。
+
+---
+
+## Context（背景与问题）
+
+### 事实基础（读码，2026-12-13 · `main` `a12e9004`）
+
+| # | 事实 | 位置 |
+|---|---|---|
+| F-1 | 实例表是**进程级静态单表** `unordered_map<string, SimObject*>`：无 factory / 装配维度 | `include/utils/module_group.hh:20-23` |
+| F-2 | `registerInstance` 为 **`[name] = obj` 按名覆盖**（后注册者胜） | `:27-30` |
+| F-3 | `unregisterInstance` **`delete` 对象**再摘表 —— 与 `ModuleFactory` 的 `unique_ptr` 所有权冲突；**零调用点** | `:32-39`（grep = 0） |
+| F-4 | `eraseInstance` **只摘表不 delete**；**4 处调用**全在 `ModuleFactory` 析构 / 失败路径（另 4 处为注释/测试说明，非调用） | `:43-45`；`src/core/module_factory.cc:138,1337,1351,2288` |
+| F-5 | 组表亦进程级单表；`define` 按名覆盖；`clearAllGroups()` **只清组表** | `:67-70`、`:50-52` |
+| F-6 | `~ModuleFactory` 按名逐个 `eraseInstance` + `clearAllGroups()` ⇒ 摘除粒度是**名字** | `module_factory.cc:130-140` |
+| F-7 | `resolve()` 的 wildcard 展开**遍历全表**；字面成员**直接返回字符串**（不取指针） | `:97-122`（展开 `:111-115`） |
+| F-8 | **`ModuleFactory` 的生命周期 ≠ `instantiateAll` 的生命周期**：工厂先构造、后析构而装配只是其间一次调用 | `src/main.cpp:143-150`；`test/test_config_inheritance.cc:229-236`；`test/test_tlm_unit_json_assembly.cc:332-336` |
+| F-9 | **post-assembly 静态读是既有用法**：装配返回后 `factory` 仍存活时读 `resolve` / `getRegisteredInstanceNames` / `getAllGroupNames` | `test/test_config_inheritance.cc:235,**236**,275`（3 处 `resolve`）；`test/test_tlm_unit_json_assembly.cc:335`（存活期取样）；`src/main.cpp:170` → `include/utils/topology_dumper.hh:46,95,150` |
+| F-10 | **顶层入口不唯一**：`DGpuBoard::load_soc_config` 直接 `make_unique<DGpuSoc>` 并 `simulate_instantiate`（无外层 `ModuleFactory`）；`PcieEndpointIP::set_config` 在 Step 2 早触发 composite 装配；大量测试直接对 standalone `SimModule` 调 `simulate_instantiate` | `src/tlm/gpu/dgpu_board_shell.cc:50,72`；`src/tlm/pcie/pcie_endpoint_ip.cc:208,637`；`test/test_apu_soc_top.cc:86,123` |
+| F-11 | 失败路径**按名单点**撤销（B-4 部分修复），且发生在 `instances = std::move(object_instances)`（`:2347`）**之前** ⇒ 本批其余名字仍留在全局表 | `:1337`、`:1351`、`:2288` |
+| F-12 | **同一 `internal_factory` 二次 `instantiateAll`**：`:2347` 的 move-assign 直接析构第一批对象，**不摘第一批名字** ⇒ 悬垂名（G-2 的正常路径根因） | `:2347`；`src/tlm/cluster/tpc_cluster.cc:32,49`；`src/tlm/cluster/compute_cluster.cc:72`；`include/tlm/cep/cep_mesh_interconnect.hh:100` |
+| F-13 | `SimModule::simulate_instantiate` 是 `void` 签名且被 9+ 类覆写 ⇒ **不得**以「往 `SimModule` 加数据成员」实现域（跨类侵入） | `include/core/sim_module.hh:115`；`ADR-X.22:110` |
+| F-14 | `topology_dumper.hh:111` 对 `factory.getInstance(member)` 无空指针保护 ⇒ 读到**残留组名**会解引用空指针 | `include/utils/topology_dumper.hh:111` |
+
+### 问题（F-14 家族的四类缺口）
+
+| # | 缺口 | 危害链 | 现状 |
+|---|---|---|---|
+| G-1 | **组表按名覆盖**（F-5） | 同进程两份配置定义同名组 ⇒ 后装配者改写前者组成员 ⇒ 前者后续 `resolve` 得到错误成员 | B-7 只拦「歧义名被 `group:` 命中」，**不拦**静默改写的组定义 |
+| G-2 | **跨装配残留**（F-1/F-6/F-11/F-12） | 残留实例名留在全局表 ⇒ 后续装配的 wildcard 展开到已销毁装配的名字；更常见的是**同一工厂二次装配**留下的悬垂名 | 无清理保证；`clearAllGroups` 明确不清实例表 |
+| G-3 | **按名误摘**（F-6） | 两个 factory 注册同名 `x` ⇒ 先销毁者摘掉后者的 `x` | B-4 只做到「失败路径也撤销」，粒度仍是名字 |
+| G-4 | **`delete` 语义冲突**（F-3） | 未来调用方走 `unregisterInstance` ⇒ 与 `unique_ptr` 双重释放 | 零调用点 ⇒ 未踩雷，但公开 API 保留着雷 |
+
+**为什么不能只靠文档禁令 / 点用守卫**：G-2 发生在**正常路径**（F-12 的二次装配、F-11 的失败早退），禁令不可执行；B-7（`module_factory.cc:1086,1112`）只看「本次装配的 `ambiguous_names`（`LOCAL` vs `ROOT` 粒度）」，覆盖不到组定义覆盖、wildcard 残留、按名误摘。
+
+---
+
+## Decision（决策）
+
+**D1 — 装配域 = 显式注入 + 工厂缓存的 `AssemblyContext`（⛔ 不用 ambient 栈猜测，⛔ 不依赖 `parent_` 链）。**
+- **绑定时机**：父工厂在**创建子模块对象之后、触发其装配之前**把当前域注入子工厂的 `internal_factory`。该时点必须**早于** Step 2 的 `on_config_loaded`/`set_config`（`module_factory.cc:527`）与 Step 4.5 的 `simulate_instantiate`（`:616`）——因为 `parent_` 链直到 Step 4.6 才建立（`:650-655`），**滞后于** `:616` ⇒ `host_->get_parent()` 在装配期恒为 `nullptr`，**不可**作为域判定依据。
+- **根的确定**：**未被注入的工厂**在首次 `instantiateAll` 时**自建域并缓存**（成为根）——⛔ 不以 `host_ == nullptr` 作判据（`DGpuBoard` 的 `DGpuSoc` 由 `make_unique` 构造，其 `internal_factory` 有 `host_` 但**无外层工厂可注入**，同属「未注入 ⇒ 自建」）。⇒ 两个并存的独立装配各自独立域；`DGpuBoard` / standalone `SimModule` / `PcieEndpointIP` 早触发三种入口统一覆盖（前两者走「未注入 ⇒ 自建」，EP 在 `create()` 返回后即被外层注入）。
+- **缓存（消除域翻转）**：`ModuleFactory` 持有 `shared_ptr<AssemblyContext> ctx_`；`context()` **恒返回缓存值**，⛔ 不沿 `host_` 链重算 ⇒ Step 4.6 挂链后域**不翻转**，D2 的清理点与装配期写入点命中**同一域**。
+- **生命周期**：域由创建者持有 `shared_ptr`、子工厂共享 ⇒ 根先建、子可后析构；乱序销毁只可能发生在彼此独立的根之间（各自独立域）。
+- **静态 API 路由（唯一 ambient，范围受限）**：`instantiateAll` 期间以 RAII 维护 `thread_local ModuleFactory* current_`，**仅供无参静态 `ModuleGroup::*` 转发**；**存储与清理只认 `ctx_`**（⛔ 不按栈顶猜归属）。无工厂可路由时退回进程级默认表（legacy 独立脚本 / 纯静态调用）。
+
+**D2 — 域内登记按 `(owner, generation)` 归属；清理按批。**
+- `owner` = `ModuleFactory` 稳定序号（单调递增）；`generation` = 每次 `instantiateAll` 自增。
+- 注册条目 `(owner, gen, name) → SimObject*`。**关键清理点**：
+  1. `instantiateAll` **入口**：若本 owner 有旧代登记 ⇒ 先整批摘除（修复 F-12 的悬垂名根因）；
+  2. 失败早退：按 `(owner, gen)` **整批**撤销（不是单名，修复 F-11）；
+  3. `~ModuleFactory`：按 `(owner, *)` 整批摘除，**并只清本 owner 的组定义**（⛔ 不再 `clearAllGroups()` 全域清）。
+- 组定义同样带 `(owner, gen)`：嵌套工厂析构只影响自己的组，消除「嵌套析构抹全表」。
+
+**D3 — `unregisterInstance` 去 `delete` + `[[deprecated]]`，且**拆出为独立小 change 先行**。**
+零调用点、不依赖域模型 ⇒ 先落地拆雷（`delete` → 仅摘表，符号保留并标注 `[[deprecated("ModuleGroup never owns objects; use eraseInstance")]]`）。
+
+**D4 — 同名多 owner：域层只做确定性去重 + 诊断，⛔ 不新增硬错误面。**
+- 域层 `resolve` 的合并视图**按 owner 序号去重**（稳定顺序，避免 `unordered_map` 遍历序漂移），并输出 `conflicts()`（名字 → 参与的 owner 集合）**仅供诊断**（`DPRINTF` / topology dump 标注）。
+- **硬错误判据不变**：仍由 `ADR-X.22` V22-21 的 B-7 点用守卫按既有**来源粒度**（`LOCAL(F)` / `ROOT(r)`）承担。依据（在效契约）：main spec `:181`（Requirement `tlm-unit-cross-layer-name-uniqueness` 正文）「同一名字对应 ≥2 个**不同来源**」、`:196`（Scenario「歧义名集合口径（同名 + 不同来源）」）「**同一子树根下的同名兄弟 SHALL NOT** 视为歧义」、`ADR-X.22:493`「同一来源的重名即使被 `group:` 引用也不登记为歧义」⇒ **owner 粒度（每工厂）≠ 来源粒度**，域层冲突**不得**升级为硬错误（否则现绿正控 `B7 T3` 必转红）。
+- 若将来确需把 owner 粒度升为硬错误 ⇒ **另立 change**：改 `tlm-unit-assembly-surface` main spec（MODIFIED delta，含 `:196` 的预期翻红）+ 取代本 D4 + 换新专属文案（⛔ 不复用「跨壳错连」，该危害链按 `ADR-X.22:378`/`:510` 仍是**未证**）。
+
+**D5 — 兼容层与诚实计价（⛔ 不承诺「调用点改动为 0」）。**
+- 静态 API 签名保留（`define`/`getMembers`/`resolve`/`registerInstance`/`eraseInstance`/`getAllGroupNames`/`getRegisteredInstanceNames`），内部转发到**装配期 `current_` 指向的域**（RAII 设定）；**无工厂可路由**时退回进程级默认表（旧行为，供独立脚本 / 纯静态调用）。⛔ 不按「未装配 / 非 `SimModule` 宿主」判退化 —— 该判据不成立（装配期 `parent_` 链尚未建立，见 §Status Update 的 oracle 反驳）。
+- **调用点签名不变**（`resolve` 仅在 `module_factory.cc:1078,1107` 的装配期使用，域由 `ctx_` 缓存提供、经 `current_` 路由）；⚠️ **生产文件并非零 diff**：`include/utils/topology_dumper.hh` 必改（见下条）。
+- **post-assembly 静态读必须显式化**，清单**以命令取**（⛔ 不靠人工枚举）：
+  `grep -rn "ModuleGroup::resolve\|getRegisteredInstanceNames\|getAllGroupNames" include src test examples`
+  —— 当前命中 = `test/test_config_inheritance.cc:235,236,275`（**3 处**）+ `test/test_tlm_unit_json_assembly.cc:335` + `src/main.cpp:170` → `include/utils/topology_dumper.hh:46,95,150`。`topology_dumper` 从入参取域；测试改用 `factory.groupMembers(...)` / `factory.registeredInstanceNames()` 访问器（**测试改动计入 change scope**）。
+- **静默降级必须可诊断**：静态 API 在「无工厂可路由」而退回默认表时，SHALL 输出一次 WARN（或调试断言），⛔ 不得静默读空集（否则漏改点表现为「读到空组」而非报错）。
+- 明示不承诺：① 无实例名全局唯一性（`ADR-X.22:329`）；② 跨域 `group:` 解析未定义；③ `resolve` 仍返回 `vector<string>`（不取指针）；④ 组可见性 = **同一装配域**（跨独立装配不可见）。
+
+---
+
+## 选项对比
+
+| 选项 | 结论 | 理由 |
+|---|---|---|
+| **① 装配域（显式注入 + 未注入自建 + 缓存）+ `(owner, gen)` 分表**（采纳） | ✅ 采纳 | 同时闭合 G-1~G-4：域解决**覆盖 / 残留**，owner+gen 解决**误摘 / 二次装配残留**，D3 解 G-4；域由**创建时注入 / 未注入自建 + 缓存**确定 ⇒ 覆盖 `DGpuBoard` / standalone / 预装配三种入口，且 ambient 仅限装配期静态转发一条通路 |
+| ② 结构化 key（`(domain, owner, name)` 复合键**单表**） | ⚪ **等价备选（存储布局），不否决** | 与 ① 是**布局取舍**而非语义差异：`value` 存裸名即可零泄漏，wildcard 直接匹配裸名 ⇒ 「key 泄漏 / 须切 key」的旧否决理由不成立。选 ① 的唯一布局理由：**无二级索引时按 owner 整批摘除**在嵌套表上是 O(本 owner)，复合键单表需全表扫描（数据量小，属可接受差异） |
+| ③ 仅 owner 校验（全局单表 + owner 字段） | ❌ 否决 | 单表无法界定「哪次装配」⇒ G-1（组覆盖）与失败装配的 G-2（整批回收）原样保留；若扩展为「组与实例均带 domain+owner」则**与 ① 同构**（G-1 的组维度 + G-2 的装配维度都必须引入） |
+| ④ 最小补丁（只修 `unregisterInstance`） | ⚪ **部分采纳（拆为 D3）** | 作为全量修复不成立（不触碰 G-1~G-3），但其 `delete` 拆雷**独立成立、零回归** ⇒ 拆成先行小 change |
+| ⑤ 不改（依赖 B-7 点用守卫） | ❌ 否决 | B-7 只看本装配 `ambiguous_names`；G-1 的静默改写、G-2 的二次装配悬垂名、G-3 的按名误摘全部绕开该判定 |
+
+**冻结面判定（两组，5 个真实路径）**：`ADR-DGPU-08` §2.4 的 **4 头** = `include/tlm/gpu/pcie_endpoint_tlm.h`、`include/tlm/gpu/pcie_display_device.hh`、`include/bundles/pcie_bundles_tlm.hh`、`include/abi/cpptlm_emulator.h`
+（⚠️ `ADR-DGPU-08:116` 把第三项笔误写成 `include/tlm/gpu/...`；同文件 `:289` 才是正确路径，`ADR-X.22:236` 已登记该笔误导致的假绿）+ `INV-CEP-07-IC5` 组的 `include/tlm/pcie/pcie_endpoint_ip.hh`（`ADR-X.22:39` F-18 / `:236` V22-20：两组不同，⛔ 不得混称）。
+另锁 `SimModule::simulate_instantiate` 签名（`const json&` → `void`，F-13）与 `SimModule` 尺寸（⛔ 不为修域加数据成员）。
+`module_group.hh` 不在冻结清单内，但其变更由本文评审：**允许**「域类型 + 按 owner/gen 存储 + 静态转发逻辑」，**禁止**改 `resolve` 返回类型。
+⚠️ 它是 **`openspec/specs/module-group-wildcard/spec.md` 的实现面**（该 spec 的 Requirements 直接以 `ModuleGroup::resolve()` 与「all registered module instances」为契约对象）⇒ **受影响面**：域模型下「currently registered」须读作「当前域内（无工厂 = 默认表）」；该 spec 是否需 clarifying delta **由立项 change 评估**（⛔ 本文不预判其措辞不变）。
+
+---
+
+## Consequences（后果 / 代价）
+
+### 正面
+
+1. 四类缺口同时有结构性对策；域由**创建时注入 / 顶层自建 + 工厂缓存**确定 ⇒ 三种入口统一覆盖，且**不因 Step 4.6 的 `parent_` 挂链而翻转**（oracle 第 2 轮的两个结构性反驳均被消除）。
+2. **调用点签名不变**（生产文件仍有 diff：`include/utils/topology_dumper.hh` 必改）；域随 `shared_ptr` 缓存命中，ambient 仅限「装配期静态转发」一条通路（范围可 grep）。
+3. 二次 `instantiateAll` 的悬垂名（F-12）与失败早退的批量残留（F-11）有明确清理点。
+4. `unregisterInstance` 的雷先行拆除（D3 独立 change，零回归）。
+
+### 负面 / 代价
+
+1. `ModuleFactory` 需维护 `owner` 序号、`generation` 与 `shared_ptr<AssemblyContext>`；注入点 = **创建后（唯一注入点）**；未注入者的自建是**兜底**而非第二个注入点 ⇒ 须由 V24-8 钉住「漏注入即域分裂」。
+2. 组定义从「进程级」变「域内」⇒ **跨独立装配的组不可见**（语义收紧，需零回归取证；仓内 7 份 `group:` 配置均为**同文件定义 + 引用** ⇒ 预期无影响，但须实测）。
+3. post-assembly 静态读（命令取全量：3 处 + 1 处 + dumper 3 处）需显式化，且**生产文件 `topology_dumper.hh` 必改** ⇒ change scope 变大，⛔ 不能宣称「零改动」。
+4. **ambient 残留成本**：`thread_local current_` 让静态 `ModuleGroup::*` 的行为**依赖调用位置**；跨线程装配（A 线程装配 / B 线程销毁）与「漏复位」会串域 ⇒ 必须以 RAII 严格配对 + V24-8 ⑥ 断言复位，且该耦合无法静态消除（仅范围收窄）。
+
+### 风险
+
+| # | 风险 | 缓解 |
+|---|---|---|
+| R1 | 注入遗漏 ⇒ 子工厂自建域（域分裂） | 注入点唯一（`create()` 返回后立即注入；「未注入自建」只是兜底）；V24-8 ② 断言「同树嵌套共享同一域 id」，V24-3 的二次装配夹具覆盖「漏注入 ⇒ 清理错域」形态 |
+| R2 | 组可见性收紧打断「父定义 / 子使用」的外部配置 | 仓内 7 份配置均同文件定义 ⇒ 零回归取证；外部用户形态登记为「行为变更」并在 D5 明示 |
+| R3 | 默认表回退路径被新代码绕过 | V24-8 ⑥ 断言「装配期 `current_` 非空 / 装配后复位」；`current_` 的赋值点全在 `instantiateAll` 的 RAII 内（可 grep） |
+| R4 | 域内按名去重掩盖真实冲突（诊断缺失 ⇒ 不可观测） | `conflicts()` 诊断存在性由 V24-2b 断言；**不得**把它升级为硬错误（D4），否则 `B7 T3` 翻红 ⇒ V24-10 以「改来源粒度」变异守住契约 |
+| R5 | 复合键/嵌套表的遍历顺序影响输出（wildcard 扇出） | 去重与合并均按 owner 序号排序（确定性）；V24-6 的输出比对必须逐字节 |
+
+### 回滚路径
+
+- 兼容层 + 单 change 落地 ⇒ 回退 = revert 该 change（无持久化格式、无数据结构迁移）。
+- 若域机制出问题：§回滚第 1 项（revert 该 change）是**唯一**回滚路径 —— ⛔ 不能靠「把 `context()` 改成恒返回默认域」回到旧行为：D2 的 `(owner, gen)` 存储与批清理一旦落地，按名覆盖与跨装配残留语义已变（D3 独立，不受影响）。
+
+---
+
+## Verification（可勾选验收判据）
+
+> 每条要求 **① 正向断言 + ② 「旧实现必红」或「变异必红」**；⛔ 计数不写死（用命令取），⛔ 不以「代码看起来对」替代运行。
+
+- [ ] **V24-1（G-1 组表隔离）**：A、B 两个独立装配**同时存活**，各自定义同名组 `g`（成员不同）⇒ 在 A、B 各自上下文交叉查 `groupMembers("g")` 各得**自己的**成员。**旧实现必红**（全局表后写覆盖）。
+- [ ] **V24-2a（G-1/G-2 跨域隔离）**：A、B 两个**独立域**同时存活，各注册 `dup` 与独有实例 `a_only` / `b_only`，组 `all: ["*"]` ⇒ A 的解析含 `{dup, a_only}` 且**不含** `b_only`（双向断言）；**跨域不互报冲突**（A、B 的 `conflicts()` 各只含己方 owner）。**旧实现必红**（全局表后写覆盖 ⇒ `a_only` 丢失 / 双方看见彼此）。
+- [ ] **V24-2b（D4 同期冲突 · 诊断不升级）**：**同一域**下两个兄弟工厂 C、D 各注册 `dup`（同一 `ROOT` 下兄弟重名）⇒ 域层 `conflicts()` 含 `dup` 且列出 **2 个 owner**（诊断可见）；**同时断言** B-7 的硬错误**不触发**（`ambiguous_names` 不含该名 · `B7 T3` 保持绿）—— 即「诊断存在 ≠ 硬错误」。**变异必红**：把 Step 6 改成 owner 粒度 ⇒ 本夹具转红（契约冲突被显式暴露）。
+- [ ] **V24-3（G-2 残留 · 真实源）**：① 装配 1 在失败路径早退（Step 4.5 / 7a / 9 之一）后启动装配 2；② 同一 `internal_factory` 二次 `instantiateAll`（`TpcCluster` / `ComputeCluster` / `CepMeshInterconnect` 形态）⇒ 两次都断言**无幻影名 / 无重复名**（wildcard 命中计数为预期值）。**旧实现必红**（F-11 / F-12）。⛔ 不用「成功装配 1 → 正常析构 → 装配 2」作夹具（旧实现即绿）。
+- [ ] **V24-4（G-3 误摘）**：A、B **同线程并存**（B 后装配）；**提前销毁 A** ⇒ B 的 `x` 与 B 的同名组 `g` **同时存活**，A 的 `a_only` 已清除。**旧实现必红**（按名误摘）。
+- [ ] **V24-5（G-4 语义 · D3）**：`unregisterInstance` 不再 `delete`（析构探针计数不变）；符号保留且带 `[[deprecated]]`（以编译诊断断言，`-Werror=deprecated-declarations` 下单独 TU 验证）；Debug + ASan 无 double-free。
+- [ ] **V24-6（零回归）**：标签集合用 `--list-tags` **动态取**，必须含 `[json-assembly]` `[b7-ambiguity]` `[group]` `[config]` `[simmodule]` `[connection]` `[dgpu]` `[realip]` `[dgpu_soc_timing]`；**已入库的 5 份可运行 `group:` 配置**（`configs/cpu_group.json` / `configs/example_emitter_soc.json` / `configs/wildcard_patterns.json` / `examples/demo_configs/dual_cluster_soc.json` / `examples/demo_configs/soc_cluster.json`）`rc=0`；⚠️ `configs/soc_cluster_a.json` **不在版本库**（`.gitignore:47` 的 `configs/soc_cluster_*.json`；由 `examples/demo_e2e_hierarchical_soc.py` 生成）⇒ 若要纳入须**先跑生成器**，⛔ 不得作为「干净 checkout 可直接复现」的判据对象，且「同树 revert 实现前后」的 stdout/stderr/`topology.dot` **逐字节相同**（`topology.dot` 另做结构等价断言）。`base.json` = 模板片段（pre-existing `rc=139`，Oct-08 基线同样）⇒ ⛔ 不作为判据对象。
+- [ ] **V24-7（冻结面 · 两组 5 路径）**：`ADR-DGPU-08` §2.4 的 4 头 + `INV-CEP-07-IC5` 的 `pcie_endpoint_ip.hh` **零 diff**，且**先断言文件存在**（⛔ 不得引用不存在的 `include/tlm/pcie/pcie_bundles_tlm.hh` / `include/tlm/gpu/pcie_endpoint_ip.hh` —— `ADR-X.22:236`（V22-20 的 ⚠️ 段）已登记该假绿载体）；**真实路径**以 `include/bundles/pcie_bundles_tlm.hh` 为准（`ADR-DGPU-08:116` 的 `include/tlm/gpu/...` 为表格笔误，同文件 `:289` 正确）；`SimModule::simulate_instantiate` 签名与 `SimModule` 尺寸不变；`module_group.hh` 的 diff 白名单 = 「域类型 + 按 owner/gen 存储 + 静态转发 + D3」。
+- [ ] **V24-8（域归属 · 三入口 + 并存/乱序）**：断言 ① 独立顶层装配前**无域** ⇒ 装配中**有域**；② 同树嵌套共享**同一域 id**；③ 并存第二个独立装配得到**不同域 id**；④ 乱序销毁各自域**互不污染**；⑤ `DGpuBoard` 多卡并存、`standalone SimModule::simulate_instantiate`、`PcieEndpointIP::set_config` 早触发三条入口各有断言；⑥ `instantiateAll` 返回后、工厂析构后域状态正确复位（不吞并后续独立装配）。
+- [ ] **V24-9（witness 复测 · 四选一如实记录）**：机制变更后**重跑** `ADR-X.22` 2026-12-13 SU 的 witness，并按 `ADR-X.22:380` 的**四选一如实记录**（错误绑定 / `no-op` / PPR-15 / 其他）—— ⛔ 不得为凑结论改写四选一；**`no-op` 是合法结果**，⛔ 不得因结论为 `no-op` 就判「夹具无效」。可**附加**「本层直属 `dup` + 嵌套壳内 `dup` + wildcard `group:`」变体以扩大判别面，但变体结果同样按四选一记录。若结论变为**错误绑定** ⇒ 按 `ADR-X.22:513` 义务**一并复核** main spec `:181`/`:196`。锚点用 main spec 的 **Requirement / Scenario 标题**（⛔ 不用裸行号，delta 合并后已漂移）。
+- [ ] **V24-10（D4 契约守卫 · 变异）**：把 B-7 的来源粒度（`LOCAL` / `ROOT(r)`）**变异**为 owner 粒度 ⇒ **`B7 T3`（同一子树根下兄弟同名 · 正控）必红**；还原后复绿。⇒ 守住「域层冲突不升级为硬错误」这条 D4 边界（⛔ 不得因域层去重把 T3 变绿或让变异逃逸）。
+
+---
+
+## 关联
+
+- `ADR-X.22`（F-14 登记 · V22-21 已闭合 · 2026-12-13 SU「后续复测义务」· `:236` F-18 两组冻结头）
+- `ADR-DGPU-08` §2.4（4 头冻结清单）
+- improvement `cpptlm-module-group-instance-registry-fix`（7 AC；本文为其 AC-2 的决策前置）
+- `openspec/specs/module-group-wildcard/spec.md`（`resolve()` 通配展开 + 实例注册表契约 = 本文改动的**受影响面**；delta 评估由立项 change 承担）
+- change `cpptlm-tlm-unit-b7-ambiguity-implementation`（archive 2026-12-13；`collect()` 剪枝面已落地）
+- 事实锚点：`include/utils/module_group.hh:20-23,27-30,32-39,43-45,50-52,67-70,97-122`；`src/core/module_factory.cc:130-140,538-543,549-556,1086,1112,1337,1351,2288,2347`；`include/core/sim_module.hh:115,142`；`src/tlm/cluster/tpc_cluster.cc:32,49`；`src/tlm/cluster/compute_cluster.cc:72`；`include/tlm/cep/cep_mesh_interconnect.hh:100`；`src/tlm/gpu/dgpu_board_shell.cc:50,72`；`src/tlm/pcie/pcie_endpoint_ip.cc:208,637`；`include/utils/topology_dumper.hh:46,95,111,150`
+
+## Status Update
+
+- **2026-12-13 · 建文 + oracle 2 轮（architect）**：
+  - **第 1 轮 REJECT**：初稿 D1「栈式 ambient + `instantiateAll` 局部 `ScopeGuard`」被判定结构性错误（工厂生命周期 ≠ 装配调用；post-assembly 静态读落默认域；乱序销毁会把析构清理转发到栈顶错误域）；D2「同名多 owner 交 B-7 裁决」被指出 owner 粒度 ≠ `ROOT(r)` 粒度；V24 多条判据恒真/假绿；备选②的否决理由含事实错误。
+  - **第 2 轮复审（只验闭合）仍 REJECT**：① `parent_` 链在 Step 4.5（`:616`）时尚不存在（Step 4.6 `:650-655` 才挂），故「沿 `host_` 链定根」在装配期恒把每个嵌套壳当根；② Step 4.6 后 `context()` 若重算会翻转域 ⇒ 清理点命中另一域；③ 「无 ambient」与「静态 API 签名不变 + 调用点 0 改动」自相矛盾；④ `host_ == nullptr` 的顶层工厂共享默认表 ⇒ 与 V24-8 ③ 冲突；⑤ V24-2 同夹具含互斥断言；⑥ V24-7 仍引用不存在的 `pcie_bundles_tlm.hh` 路径；⑦ 备选②的选①理由 (b) 与其自述矛盾。
+  - **第 3 版（本稿）**：按复审的 4 点最小修订重写 D1（**创建时注入 / 顶层自建 + `shared_ptr` 缓存**，ambient 仅限装配期静态转发）、D5（回退判据改为「无工厂可路由」）、V24-2 拆为 **2a（跨域）/ 2b（同期冲突）**、V24-7 换**真实路径**并注明 `ADR-DGPU-08:116` 笔误、备选②只保留布局理由 (a)。
+  - **oracle 预算已用尽**（1 轮 + 1 次复审）⇒ 下一审查者为 **critic（arch 档）**；本文中的事实与判据仍可能含未发现缺陷，⛔ 不得据此宣称已审通过。
+- **2026-12-13 · 附：同批的 `ADR-X.22:359` 就地改写说明（机械闸修复，非判据变更）**：该行原以 `**Status**：` 开头 ⇒ 被 `scripts/docs/gen_adr_index.py:76` 的 inline 抽取命中，并按 `:112`「取最后一个词表命中」把行末「不转 Accepted」的 **Accepted** 当作状态 ⇒ 索引把仍为 Proposed 的 `ADR-X.22` 记成 `Accepted`。修法 = 去掉 `Status:` 前缀（改为 `**Status（2026-12-11 时点 · …）**`）+ 加 supersede 注，使抽取回落到 `## Status` 段 ⇒ `docs_adr_index_check.sh` 恢复 73/73 一致。⛔ 不改判据文本、⛔ 不转 Accepted（`ADR-X.22:516` 的 append-only 纪律针对**已签批**状态，本 ADR 仍 Proposed）。
+- **2026-12-13 · critic 第 1 轮（arch 档 · REJECT · mergeable no · scope_exceeded false）· finding 处置**：
+  - **B1（与在效契约冲突）**：D4 原把「同名多 owner」升级为 Step 6 硬错误 ⇒ 与 main spec `:181`/`:196` 与 `ADR-X.22:493` 冲突，且会令现绿正控 `B7 T3` 转红、复用未证的「跨壳错连」文案。**已修**：D4 收窄为「域层去重 + `conflicts()` 诊断」，**硬错误判据仍归 B-7 的来源粒度**；V24-2b 改断言「诊断可见 **且** 硬错误不触发」；V24-10 改为「把来源粒度变异为 owner 粒度 ⇒ `B7 T3` 必红」的契约守卫；若将来要升级 ⇒ 另立 change 改 main spec + 取代 D4 + 换新文案。
+  - **B2（文档自相矛盾）**：D1 已弃 `host_` 链，但 D5 / 选项① 仍写「域由 `host_` 链解析 / 域锚在 `host_` 链」，且 D1 原「未注入**且 `host_ == nullptr`**」判据漏掉 `DGpuSoc`（`make_unique` 构造、`host_ != nullptr`）。**已修**：统一为单一可机判规则「**未注入即自建并缓存**」（`host_ == nullptr` 仅作描述）；D5 / 选项① / 正面① 的 `host_` 链表述全部删除。
+  - **B3（把未决写成已决）**：V24-9 原预断「去掉守卫应出现错误绑定」并把 `no-op` 判为「夹具无效」⇒ 违反 `ADR-X.22:380` 四选一如实记录。**已修**：恢复四选一义务（`no-op` 合法），变体只作附加判别面，另补「若变红 ⇒ 复核 `:181`/`:196`」。
+  - **S1**（ambient 成本）已补负面第 4 项 · **S2**（post-assembly 清单补 `:236` + 命令取全量 + 静默降级须可诊断）已补 D5 · **S3**（`module-group-wildcard` spec 为受影响面 + delta 评估）已补冻结面判定与关联 · **S4**（`soc_cluster_a.json` 未入库）已在 V24-6 改写为「5 份已入库 + 生成器」 · **S5**（回滚第 2 项不成立）已改写为「revert 是唯一路径」。
+  - **N1**（`ADR-X.22:359` 就地改写需记录）已在下方附记 · **N2**（「生产调用点 0 改动」措辞）已改为「调用点签名不变；生产文件有 diff」 · **N3**（`module_group.hh` 与 wildcard spec 的关系）已补白名单说明。
+- **2026-12-13 · 双审完成 ⇒ Status 转 Proposed（architect）**：critic 复审判定 B1/B2/B3 全部闭合 · mergeable yes · 0 SHOULD_FIX（NIT 2 条已处置）· 审稿报告 `.rddf/reviews/ADR-X.24.md`。**⛔ 不转 Accepted**：本文未实施，且「具名载体实现 + V24 判据闭合 + user 裁决」三项前置未满足。**立项后的回填义务**：AC 映射（V24-1~V24-10 → change AC 编号）、`openspec/specs/module-group-wildcard/spec.md` 的 delta 评估、D3 拆分先行。
+- ⛔ 本文不含实施，⛔ 不改 `ADR-X.22` 判据文本。
