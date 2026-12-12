@@ -1340,6 +1340,10 @@ TEST_CASE("B7 T2: 三层嵌套同名模块 ⇒ group: 命中深层同名 leaf �
     //    且为**不同对象**。⛔ 不得以 `owner_of` 推断层数（它是「名字 → 单一来源」map，
     //    第二个同名 `m` 本就不产生新键 ⇒ 无该键**不能**推出第二层不存在）。
     {
+        // ⚠️ **必须**先注册类型：本块直接调 `instantiateAll`（不经 `run_factory`）
+        //    ⇒ 漏了 `ensure_registered()` ⇒ **单跑**本用例时类型不在注册表 ⇒ 假红
+        //    （套件内绿 ⇒ 典型的夹具顺序依赖；同 V22-2 专测的既有缺陷体例）。
+        ensure_registered();
         EventQueue eq;
         ModuleFactory factory(&eq);
         // ⚠️ 用**不含 group: 连接**的形态 ⇒ 装配成功 ⇒ 对象链可取
