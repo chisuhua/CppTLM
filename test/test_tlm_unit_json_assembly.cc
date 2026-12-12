@@ -1247,3 +1247,294 @@ TEST_CASE("V22-23: 变异去掉 set_host ⇒ 父链 / unitName / 层次 reset �
     shell->reset(ResetConfig(/*hier=*/true));
     CHECK(leaf->reset_count == 1);
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// change `cpptlm-tlm-unit-b7-ambiguity-implementation` —— 候选集 K1+T1 判别用例
+//   判据真源 = `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md` 的
+//   2026-12-11 候选集口径裁定 SU「裁决六」的 T1~T15。
+//   ⚠️ 全部断言**专属错误消息**（⛔ 不断言 `ok == false` 即可）⇒ 排除「任何硬错误都算通过」的假绿。
+//   ⚠️ tag 用 `[b7-ambiguity]`（⛔ 不混入 `[v22-10]`）⇒ 保持既有证据的过滤口径不变。
+// ═══════════════════════════════════════════════════════════════════════════
+namespace {
+
+/// T1/T2 拓扑：两壳各含**同名模块** `m`，其内各有同名 leaf `dup`。
+/// ⚠️ 同名模块 ⇒ 其子树在**修复前**被 `collect()` 剪掉 ⇒ `dup` 不入候选集 ⇒ 不报错。
+json b7_nested_same_module_topology(int depth, bool with_group_link = true) {
+    auto leaf_of = [&](const std::string& n) {
+        return json{{"name", n}, {"type", "PktLeafUnit"}};
+    };
+    // 由内向外构壳：depth 层同名模块 `m`（+ 最内层 leaf `dup`）
+    json inner = leaf_of("dup");
+    for (int i = 0; i < depth; ++i) {
+        inner = json{{"name", "m"}, {"type", "PktShellUnit"},
+                     {"modules", json::array({inner})}};
+    }
+    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({inner})}};
+    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({inner})}};
+    json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
+    // ⚠️ `with_group_link == false` ⇒ **不含** group: 连接 ⇒ 装配**成功** ⇒ 供结构断言用
+    //    （行为断言用的形态必然装配失败 ⇒ 失败路径上 `instances` 未填充 ⇒ 取不到对象链）。
+    if (!with_group_link) {
+        return json{
+            {"groups", json{{"dups", json::array({"dup"})}}},
+            {"modules", json::array({s1, s2, peer})},
+            {"connections", json::array()},
+        };
+    }
+    return json{
+        {"groups", json{{"dups", json::array({"dup"})}}},
+        {"modules", json::array({s1, s2, peer})},
+        {"connections", json::array({json{{"src", "group:dups"},
+                                          {"dst", "peer.pkt_in"}}})},
+    };
+}
+
+/// T3 拓扑：**同一子树根**下的两个分支各含同名模块 `m`；`y` **只**存在于「旧实现会剪掉的那一次
+/// 同名模块」的子树内；另一顶层含 `y`。
+/// ⚠️ 判别力：修复前 `m`（同来源）被剪 ⇒ `y` 只被收集一次（另一顶层）⇒ 单一来源 ⇒ 不歧义 ⇒ 不报错；
+///    修复后同名不剪枝 ⇒ `y` 出现于两个来源 ⇒ 歧义 ⇒ 硬错误。
+json b7_same_root_two_branches_topology() {
+    json b0 = json{{"name", "b0"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({
+                       json{{"name", "m"}, {"type", "PktShellUnit"},
+                            {"modules", json::array({json{{"name", "x0"}, {"type", "PktLeafUnit"}}})}}})}};
+    json b1 = json{{"name", "b1"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({
+                       json{{"name", "m"}, {"type", "PktShellUnit"},
+                            {"modules", json::array({json{{"name", "y"}, {"type", "PktLeafUnit"}}})}}})}};
+    json root = json{{"name", "root"}, {"type", "PktShellUnit"},
+                     {"modules", json::array({b0, b1})}};
+    // ⚠️ dst 端**必须非 TlmUnit**（ADR-X.22 2026-12-12 SU「6.1」实施约束）：
+    //    dst 若命中 TlmUnit Packet 端口 ⇒ 跨平面硬错误先发生 ⇒ `r.ok == true` 永不可满足
+    //    ⇒ 改 dst 端点，⛔ 不得删 `r.ok` 断言。
+    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
+                     {"params", json{{"node_x", 5}, {"node_y", 0},
+                                     {"mesh_x", 6}, {"mesh_y", 6}}}};
+    // ⚠️ **正控形态**：⛔ 不得再放「另一来源的同名实例」（否则该名跨来源 ⇒ 歧义 ⇒ 命中专属消息
+    //    ⇒ 与「同 root 同名兄弟不构成歧义」的断言直接矛盾）。
+    //    ⇒ group 引用的是**同名模块自身** `m`（两个 m 的来源都是 `root` ⇒ 同来源 ⇒ 不歧义）。
+    return json{
+        {"groups", json{{"ms", json::array({"m"})}}},
+        {"modules", json::array({root, peer})},
+        {"connections", json::array({json{{"src", "group:ms"},
+                                          {"dst", "peer.1"}}})},
+    };
+}
+
+/// T9 拓扑：`group:` 的成员是 **dotted** 形式（`dup.pkt_out`）。
+/// ⚠️ 修复前：命中判定按**完整字符串**比较 ⇒ `dup.pkt_out` ≠ `dup` ⇒ 漏判；
+///    修复后：按**实例名部分**比较 ⇒ 命中 ⇒ 硬错误（**新增语义**）。
+json b7_dotted_group_member_topology() {
+    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({
+                       json{{"name", "m"}, {"type", "PktShellUnit"},
+                            {"modules", json::array({json{{"name", "dup"}, {"type", "PktLeafUnit"}}})}}})}};
+    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({
+                       json{{"name", "m"}, {"type", "PktShellUnit"},
+                            {"modules", json::array({json{{"name", "dup"}, {"type", "PktLeafUnit"}}})}}})}};
+    json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
+    return json{
+        {"groups", json{{"dups", json::array({"dup.pkt_out"})}}},
+        {"modules", json::array({s1, s2, peer})},
+        {"connections", json::array({json{{"src", "group:dups"},
+                                          {"dst", "peer.pkt_in"}}})},
+    };
+}
+
+}  // namespace
+
+// ── T1：两壳各含同名模块 `m`，其内各有同名 leaf `dup` ⇒ 硬错误 ──
+//
+// ⚠️ 判别力：修复前 `collect()` 遇同名模块即 `continue` ⇒ `dup` 不入候选集 ⇒ 装配**成功**
+//    ⇒ 本用例**红**；修复后 `dup` 出现于两个来源 ⇒ 歧义 ⇒ 硬错误 ⇒ **绿**。
+TEST_CASE("B7 T1: 同名模块的子树内同名 leaf 命中 group: ⇒ 硬错误（专属消息 + 名字）",
+          "[tlm_unit][json-assembly][b7-ambiguity]") {
+    auto r = run_factory(b7_nested_same_module_topology(1));
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("命中跨层同名实例") != std::string::npos);
+    REQUIRE(r.stderr_text.find("'dup'") != std::string::npos);
+}
+
+// ── T2：同 T1 但**三层**嵌套（同名模块 → 同名模块 → leaf）⇒ 覆盖到 leaf ──
+TEST_CASE("B7 T2: 三层嵌套同名模块 ⇒ group: 命中深层同名 leaf ⇒ 硬错误",
+          "[tlm_unit][json-assembly][b7-ambiguity]") {
+    // ⚠️ **结构有效性断言**（ADR-X.22 2026-12-12 SU「6.5 交办①」）：三层必须**真的建出三层**
+    //    ⇒ 逐侧确认「外层 `m` 是 SimModule → 其内部另有**同名** `m` → 最内部存在 `dup`」
+    //    且为**不同对象**。⛔ 不得以 `owner_of` 推断层数（它是「名字 → 单一来源」map，
+    //    第二个同名 `m` 本就不产生新键 ⇒ 无该键**不能**推出第二层不存在）。
+    {
+        EventQueue eq;
+        ModuleFactory factory(&eq);
+        // ⚠️ 用**不含 group: 连接**的形态 ⇒ 装配成功 ⇒ 对象链可取
+        //    （行为断言用的形态必然失败 ⇒ 失败路径上 `instances` 未填充 ⇒ 取不到对象链）
+        REQUIRE(factory.instantiateAll(b7_nested_same_module_topology(2, /*with_group_link=*/false)));
+        for (const char* side : {"s1", "s2"}) {
+            auto* shell = dynamic_cast<PktShellUnit*>(factory.getInstance(side));
+            REQUIRE(shell != nullptr);
+            auto* m_outer = dynamic_cast<PktShellUnit*>(shell->getInternalInstance("m"));
+            REQUIRE(m_outer != nullptr);                       // 外层 m 是壳
+            auto* m_inner = dynamic_cast<PktShellUnit*>(m_outer->getInternalInstance("m"));
+            REQUIRE(m_inner != nullptr);                       // ⚠️ 其内部另有**同名** m
+            REQUIRE(m_inner != m_outer);                      // 不同对象
+            auto* dup = dynamic_cast<PktLeafUnit*>(m_inner->getInternalInstance("dup"));
+            REQUIRE(dup != nullptr);                           // 最内部存在 dup
+        }
+    }
+    auto r = run_factory(b7_nested_same_module_topology(2));
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("命中跨层同名实例") != std::string::npos);
+    REQUIRE(r.stderr_text.find("'dup'") != std::string::npos);
+}
+
+// ── T3（正控）：同一子树根下的同名兄弟模块 ⇒ **不**构成歧义 ──
+//
+// ⚠️ **判别力口径更正**（2026-12-12 · 实测）：SU 的 T3 原文假设「`y` 只存在于旧实现会剪掉的
+//    那次同名模块的子树内 ⇒ 修复前不命中」**与实现的逐层剪枝语义冲突** ——
+//    实测（临时探针打印顶层 factory 的 `owner_of`）显示：剪枝**逐层**发生 ⇒ 被剪的是
+//    「**第二个遇到的**同名模块」⇒ 它的**整个子树内容丢失**（该子树内的名字连 `owner_of`
+//    都进不去）⇒ 于是「任何另一来源也有该名」的构造**在修复前就已命中** ⇒ 原 T3 无判别力。
+//    ⇒ 本用例改为**正控**（契约守卫，修复前后皆绿）：同一子树根下的同名兄弟
+//    **SHALL NOT** 视为歧义（main spec :196）⇒ 断言 stderr **不含**专属消息。
+//    ⇒ 「同名模块的子树内容不丢」这一缺口的**判别力载体**是 T1 / T2（修复前红、修复后绿）。
+TEST_CASE("B7 T3: 同一子树根下的同名兄弟模块 ⇒ 不构成歧义（正控 · 必装配成功）",
+          "[tlm_unit][json-assembly][b7-ambiguity]") {
+    // ⚠️ 断言加固（ADR-X.22 2026-12-12 SU「6.1」）：最低断言 = **装配成功** + stderr 无 B-7 专属消息
+    //    ⇒ 排除「别的硬错误导致失败 ⇒ stderr 恰好没有专属消息」的假绿。
+    // ⚠️ 本用例**只**断言「同来源同名不被登记为歧义」⇒ ⛔ **不要求**连接实际绑定
+    //    （`group:` 成员 `m` 是嵌套实例 ⇒ 本层表查不到 ⇒ 走 DPRINTF 非硬错误）。
+    auto r = run_factory(b7_same_root_two_branches_topology());
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+    REQUIRE(r.stderr_text.find("命中跨层同名实例") == std::string::npos);
+}
+
+// ── T9：dotted `group:` 成员按**实例名部分**命中（新增语义）──
+TEST_CASE("B7 T9: dotted group 成员按实例名部分命中歧义名 ⇒ 硬错误",
+          "[tlm_unit][json-assembly][b7-ambiguity]") {
+    auto r = run_factory(b7_dotted_group_member_topology());
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("命中跨层同名实例") != std::string::npos);
+    REQUIRE(r.stderr_text.find("'dup'") != std::string::npos);
+}
+
+// ── T4 / T5 / T6 / T15：K1 的候选资格 + 正控 + 退化读法 ──
+//
+// ⚠️ T4 与 T3 构成**成对夹具**（architect 2026-12-12 SU「6.1」）：**仅来源关系不同**、其余相同
+//    ⇒ T4（不同 root ⇒ 命中专属硬错误）/ T3（同一 root ⇒ 必装配成功）。
+namespace {
+
+/// T4 拓扑：两个**不同顶层**壳各含同名**模块** `m` ⇒ `m` 跨来源 ⇒ 歧义（K1：模块名也是候选）。
+json b7_cross_root_same_module_topology() {
+    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({json{{"name", "m"}, {"type", "PktShellUnit"}}})}};
+    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"},
+                   {"modules", json::array({json{{"name", "m"}, {"type", "PktShellUnit"}}})}};
+    // ⚠️ dst 端**非 TlmUnit**（RouterTLM 数字索引）⇒ 不触发跨平面硬错误 ⇒ 可区分错误来源
+    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
+                     {"params", json{{"node_x", 5}, {"node_y", 0},
+                                     {"mesh_x", 6}, {"mesh_y", 6}}}};
+    return json{
+        {"groups", json{{"ms", json::array({"m"})}}},
+        {"modules", json::array({s1, s2, peer})},
+        {"connections", json::array({json{{"src", "group:ms"},
+                                          {"dst", "peer.1"}}})},
+    };
+}
+
+/// T5 拓扑：顶层模块 `x` + 某壳内 leaf `x` ⇒ `module ↔ 非模块对象` 同名 ⇒ 跨来源 ⇒ 歧义。
+json b7_module_vs_leaf_same_name_topology() {
+    json shell = json{{"name", "sh"}, {"type", "PktShellUnit"},
+                      {"modules", json::array({json{{"name", "x"}, {"type", "PktLeafUnit"}}})}};
+    json top_x = json{{"name", "x"}, {"type", "RouterTLM"},
+                      {"params", json{{"node_x", 7}, {"node_y", 0},
+                                      {"mesh_x", 8}, {"mesh_y", 8}}}};
+    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
+                     {"params", json{{"node_x", 9}, {"node_y", 0},
+                                     {"mesh_x", 10}, {"mesh_y", 10}}}};
+    return json{
+        {"groups", json{{"xs", json::array({"x"})}}},
+        {"modules", json::array({top_x, shell, peer})},
+        {"connections", json::array({json{{"src", "group:xs"},
+                                          {"dst", "peer.1"}}})},
+    };
+}
+
+/// T15 拓扑：**顶层模块名**被 `group:` 引用 ⇒ 该名归 `LOCAL(F)`（`ROOT(r)` 不含 `r` 自身）
+/// ⇒ **不**构成歧义 ⇒ 不得误判（退化读法防护）。
+json b7_top_level_member_topology() {
+    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
+                     {"params", json{{"node_x", 3}, {"node_y", 0},
+                                     {"mesh_x", 4}, {"mesh_y", 4}}}};
+    json peer2 = json{{"name", "peer2"}, {"type", "RouterTLM"},
+                      {"params", json{{"node_x", 5}, {"node_y", 0},
+                                      {"mesh_x", 6}, {"mesh_y", 6}}}};
+    return json{
+        {"groups", json{{"ps", json::array({"peer"})}}},
+        {"modules", json::array({peer, peer2})},
+        {"connections", json::array({json{{"src", "group:ps"},
+                                          {"dst", "peer2.1"}}})},
+    };
+}
+
+}  // namespace
+
+// ── T4：模块实例名**也是**候选（K1）── 与 T3 成对（仅来源关系不同）──
+TEST_CASE("B7 T4: 不同 root 的同名模块被 group: 命中 ⇒ 专属硬错误（与 T3 成对）",
+          "[tlm_unit][json-assembly][b7-ambiguity]") {
+    auto r = run_factory(b7_cross_root_same_module_topology());
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("命中跨层同名实例") != std::string::npos);
+    REQUIRE(r.stderr_text.find("'m'") != std::string::npos);
+}
+
+// ── T5：module ↔ 非模块对象同名 ⇒ 专属硬错误 ──
+TEST_CASE("B7 T5: 顶层模块与壳内 leaf 同名被 group: 命中 ⇒ 专属硬错误",
+          "[tlm_unit][json-assembly][b7-ambiguity]") {
+    auto r = run_factory(b7_module_vs_leaf_same_name_topology());
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("命中跨层同名实例") != std::string::npos);
+    REQUIRE(r.stderr_text.find("'x'") != std::string::npos);
+}
+
+// ── T6（正控）：歧义集扩大**本身**不报错 ──
+//
+// ⚠️ ① 无 `group:` 引用 ⇒ 成功；② `group:` 成员为**无关唯一名** ⇒ 成功。
+//    ⇒ 证明「硬错误由**具体名命中**触发」，而非「有歧义 + 有 group: 就报错」。
+TEST_CASE("B7 T6: 歧义集扩大本身不报错（无 group 引用 / 无关唯一名）",
+          "[tlm_unit][json-assembly][b7-ambiguity]") {
+    // ① 无 group: 引用
+    {
+        auto topo = b7_nested_same_module_topology(1);
+        topo["connections"] = json::array();
+        auto r = run_factory(topo);
+        INFO("stderr(无 group): " << r.stderr_text);
+        REQUIRE(r.ok);
+        REQUIRE(r.stderr_text.find("命中跨层同名实例") == std::string::npos);
+    }
+    // ② group: 成员为无关唯一名
+    {
+        auto topo = b7_nested_same_module_topology(1);
+        topo["groups"] = json{{"others", json::array({"nobody"})}};
+        topo["connections"] = json::array({json{{"src", "group:others"},
+                                                  {"dst", "peer.pkt_in"}}});
+        auto r = run_factory(topo);
+        INFO("stderr(无关唯一名): " << r.stderr_text);
+        REQUIRE(r.stderr_text.find("命中跨层同名实例") == std::string::npos);
+    }
+}
+
+// ── T15（退化读法防护）：顶层模块名被 group: 引用 ⇒ **不**误判为歧义 ──
+TEST_CASE("B7 T15: 顶层模块名被 group: 引用 ⇒ 不构成歧义（不误判）",
+          "[tlm_unit][json-assembly][b7-ambiguity]") {
+    auto r = run_factory(b7_top_level_member_topology());
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.stderr_text.find("命中跨层同名实例") == std::string::npos);
+}

@@ -833,6 +833,16 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         if (it->second != root) {
                             ambiguous_names.insert(n);
                         }
+                        // ⚠️ **同名不阻断子树遍历**（ADR-X.22 2026-12-11 候选集 SU「裁决一」T1）：
+                        //    同名模块的子树内、只在一侧出现的实例名**也必须**进入候选集
+                        //    ⇒ 否则「装配树内全部实例名」的契约是假契约（main spec :195 强于实现）。
+                        //    实测依据：剪枝是**逐层**发生的 ⇒ 被剪的是「第二个遇到的同名模块」
+                        //    ⇒ 它的**整个子树内容丢失**（该子树内的名字连 owner_of 都进不去）。
+                        //    ⛔ 不引入 visited：按名 visited 会合并同名不同对象并重造本缺口；
+                        //       全局按指针 visited 会漏掉第二条来源路径 ⇒ 隐藏跨来源歧义。
+                        if (auto* sub2 = dynamic_cast<const SimModule*>(obj.get())) {
+                            collect(sub2, root);
+                        }
                         continue;
                     }
                     owner_of.emplace(n, root);
@@ -1070,8 +1080,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
             //    ⚠️ `group:` 走 `ModuleGroup` 的**全局**实例表（按名覆盖）⇒ 命中歧义名
             //    会连到**另一棵子树**的同名实例 ⇒ 必须在**用点**拦截。
             for (const auto& n : src_names) {
-                if (ambiguous_names.count(n)) {
-                    fail_hard("group: 引用命中跨层同名实例 '" + n + "' ⇒ 跨壳错连（拒绝）");
+                // ⚠️ 按**实例名部分**比较（ADR-X.22 2026-12-11 候选集 SU「裁决二」判定点）：
+                //    resolve 结果可能是 dotted（`dup.pkt_out`）⇒ 取实例名部分，否则漏判。
+                const std::string instance_part = parsePortSpec(n).first;
+                if (ambiguous_names.count(instance_part)) {
+                    fail_hard("group: 引用命中跨层同名实例 '" + instance_part +
+                              "' ⇒ 跨壳错连（拒绝）");
                 }
             }
         } else if (RegexMatcher::isRegexPattern(src_spec) || Wildcard::match("*", src_spec)) {
@@ -1093,8 +1107,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
             dst_names = ModuleGroup::resolve(dst_spec);
             // ── B-7 判定点（dst 侧）：同 src 侧 ──
             for (const auto& n : dst_names) {
-                if (ambiguous_names.count(n)) {
-                    fail_hard("group: 引用命中跨层同名实例 '" + n + "' ⇒ 跨壳错连（拒绝）");
+                // ⚠️ 同 src 侧：按**实例名部分**比较（dotted 成员）
+                const std::string instance_part = parsePortSpec(n).first;
+                if (ambiguous_names.count(instance_part)) {
+                    fail_hard("group: 引用命中跨层同名实例 '" + instance_part +
+                              "' ⇒ 跨壳错连（拒绝）");
                 }
             }
         } else if (RegexMatcher::isRegexPattern(dst_spec) || Wildcard::match("*", dst_spec)) {
