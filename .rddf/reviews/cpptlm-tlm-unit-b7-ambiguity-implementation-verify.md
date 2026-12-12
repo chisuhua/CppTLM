@@ -1,7 +1,7 @@
 # cpptlm-tlm-unit-b7-ambiguity-implementation — 验收报告（verifier）
 
 > **判据来源**：`openspec/changes/cpptlm-tlm-unit-b7-ambiguity-implementation/proposal.md` 的 `## Acceptance` 段（11 条 AC，AC-1~AC-11）· 优先级 2（用户本次未另给验收条件）· 其判据矩阵真源 = `ADR-X.22` 的 2026-12-11 候选集 SU + 2026-12-12 验收矩阵口径修正 SU。
-> **机读判决（唯一权威）**：`.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-b7-ambiguity-implementation.json`（`codebase_commit = ff067d43a3c96b7f914793ae35c47edb6b3dd44c` = 实现分支 tip · `verification_state = passed` · `failed_acs = []` · `partial_acs = ["AC-7"]`）⇒ 本报告**不另写第二份 verdict**，只引用它 + 补它不覆盖的项（遗留清扫 + 归档后核对）。
+> **机读判决（唯一权威）**：`.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-b7-ambiguity-implementation.json`（`codebase_commit = 34d699b624a58398d57e4e7c5b6e7f3ddb2fa0b8` = 实现分支 tip · `verification_state = passed` · `failed_acs = []` · `partial_acs = ["AC-7"]` ⇒ **该 partial 已于 2026-12-13 由 architect 的计数口径更正闭合**；⚠️ 缓存的 `partial_acs` 字段仍记旧态 ⇒ **该缓存属 verifier 写集** ⇒ 交办 verifier 追记（**判定结论不变：10 pass / 1 partial→0 / 0 fail**）· 📌 指针更正：本报告初版误写 `ff067d43…`，实为 `34d699b6…`（= 报告落盘后的最后提交 · 仅文档增量 ⇒ 判定不变）） · `partial_acs = ["AC-7"]`）⇒ 本报告**不另写第二份 verdict**，只引用它 + 补它不覆盖的项（遗留清扫 + 归档后核对）。
 > **已用轮次**：**1 / 3**（`RDDF_VERIFIER_MAX_LOOPS = 3`）—— 本轮内发现并修复 1 项 AC 缺口（见 §3）。
 > **归档结果**：**P3 已完成**（`phase3_archive.sh` ⇒ delta 合入 main spec + 归档目录 `openspec/changes/archive/2026-12-13-cpptlm-tlm-unit-b7-ambiguity-implementation/` + worktree/分支清理 + iteration 记账）⇒ 归档后核对见 §5（**已执行**）。
 
@@ -75,7 +75,7 @@
 
 | # | 项 | 归属 | 路由 |
 |---|---|---|---|
-| 1 | **AC-7 的另一半**：两份已入库证据报告的「`[v22-10]` 3 例」计数 + 过滤口径更正为 2 例 | **architect**（产物属 architect / verifier 侧 ⇒ builder 不得自改） | 交办条目 **A2**（交接包 §5）⇒ **不阻塞本 change 归档**，但仓库内的计数不一致在 architect 更正前仍存在 |
+| 1 | **AC-7 的另一半**：两份已入库证据报告的「`[v22-10]` 3 例」计数 + 过滤口径更正为 2 例 | ✅ **已闭合（2026-12-13 · architect）**：更正已落 `.rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-{verify,handoff}.md`（文首更正块 + 各 3 处内联标注）⇒ `[v22-10]` = **2 例 / 8 assertions** · 联合过滤 = **4 例 / 19 assertions** · 两份报告的变异判定（M1/M2/M2b）**结论不变**（判定对象为两平面用例）；⚠️ 机读缓存的 `partial_acs` 字段仍记旧态 ⇒ **交办 verifier 追记** |
 | 2 | **V22-21 回填**（保留「R7 部分闭合 / 跨壳错连未被证实」限定 —— witness 结论为 `no-op`） | **architect** | 交办 **A1**（交接包 §5） |
 | 3 | witness 结论 `no-op` ⇒ V22-21 措辞是否收窄 | **architect**（架构取舍） | 交办 **A3** |
 | 4 | `group:` 配置计数口径（planner 记 7 含 `.py` 生成器 vs builder 按命令取 6 份 JSON） | **planner** | 交办 **P1** |

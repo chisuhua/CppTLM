@@ -5,6 +5,10 @@
 > **日期**：2026-12-11 · **change**：`openspec/changes/cpptlm-tlm-unit-v22-evidence-backfill/`
 > **设计记录**：同目录 `design.md`（拓扑 + 守卫定位 + 变异细节）。
 
+> 📌 **计数口径更正（2026-12-13 · architect · 更正块 + 内联标注，原值保留于文首）**：本包的 `[v22-10]` 计数为 **2 例 / 8 assertions**（原记「3 例 10 assertions」）—— 第 3 例即 **AC-5** 的 `exclude` 顺序载体（`V22-10: group: 命中歧义名且该名在 exclude 列表 ⇒ 仍硬错误`），已于 2026-12-13 随 change `cpptlm-tlm-unit-b7-ambiguity-implementation` 归档**归位**到 **B-7 / V22-21 面**（tag `[b7-ambiguity]` · 新用例名 `B7 T7: group: 命中歧义名且该名在 exclude 列表 ⇒ 仍硬错误（判定在过滤前）` · `test/test_tlm_unit_json_assembly.cc:1641`）⇒ `[v22-10]` 现为 **2 例**（两平面用例）· 联合过滤 `[v22-10],[v22-2],[v22-23]` 现为 **4 例 / 19 assertions**（原记 5 例 21 assertions ⇒ 差值恰为被归位的那 1 例 / 2 assertions）。
+> ⚠️ **各条变异判定（M1 / M2 / M2b）的判定对象为两平面用例 ⇒ 未受该归位影响 ⇒ 结论不变**；本次仅更正**用例计数与过滤口径**（下表 §1 / §3 / §4 三处内联标注同此说明）。
+> 📌 **§4 的「语义待 architect 裁定」已闭合**：`ADR-X.22` 2026-12-11 SU「裁决二」已裁定 —— `group:` 命中判定 SHALL 在 `exclude` 过滤**之前** ⇒ 「`exclude` 前判定」= **期望**（非缺陷）；该用例的现址见上。
+
 ## 0. 一句话结论
 
 | 判据 | 结论 | 等级 | 决定性变异 |
@@ -12,7 +16,7 @@
 | **V22-10** | ✅ 两平面各一例，命中各自**实际**承重守卫（Packet `:2019-2023` / 通用 `:2170-2174`） | ✅ 变异反证（两平面**分别**红，互不牵连） | M1 / M2b |
 | **V22-2** | ✅ 未准入夹具自证 + 两份拓扑注册结果相同 + 变异仅「未准入+无 params」红 | ✅ 变异反证 | M3 |
 | **V22-23** | ✅ parent 链 3 条可观测断言 | ✅ 变异反证（见 §3） | M4 |
-| `exclude` 顺序（AC-5） | ✅ 载体已落地；语义**待 architect 裁定**（期望 or 缺陷） | ✅ 行为取证 | —— |
+| `exclude` 顺序（AC-5） | ✅ 载体已落地；语义**已由 architect 裁定**（2026-12-11 SU「裁决二」= **期望**：命中判定在 `exclude` 过滤**之前**）⇒ 本项已闭合；载体现址 = `[b7-ambiguity]` / B7 T7（📌 见文首） | ✅ 行为取证 | —— |
 | NIT-1（AC-6） | main spec `:65` 的 V22-10 契约 SHALL ⇒ 本包 §1 即为**移交证据** | ✅ | —— |
 
 ## 1. V22-10 —— 证据命令 / 等级 / 变异记录
@@ -20,7 +24,7 @@
 **证据命令**：
 
 ```bash
-./build/bin/cpptlm_tests "[v22-10]"          # 3 例（含 exclude 顺序载体）
+./build/bin/cpptlm_tests "[v22-10]"          # **2 例**（📌 计数口径更正见文首：`exclude` 顺序载体已归位到 `[b7-ambiguity]` · B7 T7）
 ```
 
 **两平面命中守卫**：
@@ -35,7 +39,7 @@
 | 变异 | 改动 | 实测结果 |
 |---|---|---|
 | **M1** | `:2019` `if (src_pkt->isBound() \|\| dst_pkt->isBound())` → `false && …` | **仅 Packet 平面用例红**（通用平面仍绿）。补充：红线出现在 `:2020` 的具体文案断言上；装配仍失败但改由 `:2252` 的 `s_bind_guard` 兜住（消息为 `TlmUnit on_assembled 失败: outer : PortPair 创建时端口已被绑定（既有绑定 source=outer-exposed）`）⇒ 两道防线各自成立 |
-| **M2** | `:1253` B-9（`src_bound \|\| dst_bound`）→ `false && …` | **全绿（3 例 10 assertions passed）** ⇒ **B-9 对本场景不承重** |
+| **M2** | `:1253` B-9（`src_bound \|\| dst_bound`）→ `false && …` | **全绿（2 例 8 assertions passed）**（📌 计数口径更正见文首）⇒ **B-9 对本场景不承重** |
 | **M2b** | `:2170` 暴露端口路径 `isBound` → `false && …` | **仅通用平面用例红**：`r.ok` 变 true、stderr **为空** ⇒ 双写静默成功（禁令① 被违反）⇒ 该守卫是唯一防线 |
 
 > ⚠️ **对 AC-1 ② 文本的事实更正**（请 architect 在回填时采用）：改进提案 AC-1 ② 把通用平面的承重守卫写成 `:1250-1262`（B-9），实测**不成立**（M2 全绿）。实际承重 = `:2170-2174`。AC 文本的实质要求「对各自**实际**承重守卫的变异判红且绑定具体 case 名」已满足。
@@ -87,7 +91,7 @@ CHECK( leaf->reset_count == 1 )             FAILED: 0 == 1
 
 ## 4. `exclude` 顺序载体（AC-5）—— 语义待裁定
 
-**证据命令**：`./build/bin/cpptlm_tests "[v22-10]"` 的第 3 例。
+**证据命令**：`./build/bin/cpptlm_tests "[b7-ambiguity]"` 的 **`B7 T7`** 用例（`test/test_tlm_unit_json_assembly.cc:1641`）—— 📌 该用例原为 `[v22-10]` 的第 3 例，已于 2026-12-13 **归位**到 B-7 / V22-21 面（计数口径更正见文首）。
 
 **实测**：`ambiguous_names` 判定（`:1073` / `:1096`）**早于** `filterExcluded`（`:1115-1116`）⇒ 歧义名在连接的 `exclude` 列表中也**仍硬错误**（stderr 含 `命中跨层同名实例`）。
 
