@@ -132,6 +132,17 @@
 
 ## 6. 交办清单（**本 change 不执行，只登记**）
 
+### 6.1 AC-11 四方分工（**各处不重复写同一职责**）
+
+| 方 | 载体 / 范围 | 本 change 的关系 |
+|---|---|---|
+| ① **契约语义决策包** | `cpptlm-tlm-unit-b7-ambiguity-candidate-set` | AC-1 已由 architect 2026-12-11 SU 闭合；AC-3 / AC-5 / AC-7 **转交本载体**执行 |
+| **本载体** | `cpptlm-tlm-unit-b7-ambiguity-implementation` | **实现面**（`collect()` + 判定点）+ **delta 面**（4 条语义）+ **判别用例**（T1~T11 / T15） |
+| ③ **治理面** | `cpptlm-tlm-unit-v22-residual-governance` | AC-2 waiver（③）+ **具名载体登记**（`cpptlm-module-group-instance-registry-fix`）⇒ 本载体**不重复写** |
+| B **F-14 残余** | `cpptlm-module-group-instance-registry-fix` | 组表覆盖 / 跨装配残留 / 失败清理误摘 ⇒ 本载体**不修 F-14 全量**（⛔ 不引入 visited） |
+
+### 6.2 交办条目
+
 | 承接方 | 事项 | 载体 / 位置 |
 |---|---|---|
 | **architect** | ① **V22-21 回填**：本 change 已交付「实现 + 判别用例 + 零回归差集」⇒ 回填 V22-21（⛔ **保留**「R7 部分闭合 / 跨壳错连未被证实」限定 —— 见 §3.1 的 witness 结论 `no-op`）· ② **T7 计数口径更正**：同批更正 `.rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-{verify,handoff}.md` 中「`[v22-10]` 3 例」⇒ 现为 **2 例**（该用例已归位到 `[b7-ambiguity]`）· ③ `ADR-X.22` 的 2026-12-12 SU「6.5 交办①」第 ③ 项（delta 的「只在一侧出现却被要求登记为跨来源歧义」场景）已随 delta 修正闭合 ⇒ 回填确认 | `docs/adr/ADR-X.22…`（⛔ builder 不写） |
