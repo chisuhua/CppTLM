@@ -1531,12 +1531,16 @@ json b7_wildcard_group_member_topology(const std::string& member) {
     json s2 = json{{"name", "sB7T8b"}, {"type", "PktShellUnit"},
                    {"modules", json::array({json{{"name", "b7t8dup"},
                                                 {"type", "PktLeafUnit"}}})}};
-    json peer = json{{"name", "peerB7T8"}, {"type", "PktPeerUnit"}};
+    json peer = json{{"name", "peerB7T8"}, {"type", "RouterTLM"},
+                     {"params", json{{"node_x", 7}, {"node_y", 0},
+                                     {"mesh_x", 8}, {"mesh_y", 8}}}};
     return json{
         {"groups", json{{"b7t8g", json::array({member})}}},
         {"modules", json::array({s1, s2, peer})},
+        // ⚠️ 对端用 **RouterTLM + 数字端口**（同 T4 / T5 / T10 的夹具口径）
+        //    ⇒ ⛔ 不额外产生「跨平面连接被拒」这条**别的**硬错误 ⇒ stderr 只剩被测语义。
         {"connections", json::array({json{{"src", "group:b7t8g"},
-                                          {"dst", "peerB7T8.pkt_in"}}})},
+                                          {"dst", "peerB7T8.1"}}})},
     };
 }
 
@@ -1591,12 +1595,15 @@ json b7_order_sensitivity_topology() {
                    {"modules", json::array({m})}};
     json s2 = json{{"name", "sB7T11b"}, {"type", "PktShellUnit"},
                    {"modules", json::array({m})}};
-    json peer = json{{"name", "peerB7T11"}, {"type", "PktPeerUnit"}};
+    json peer = json{{"name", "peerB7T11"}, {"type", "RouterTLM"},
+                     {"params", json{{"node_x", 9}, {"node_y", 0},
+                                     {"mesh_x", 10}, {"mesh_y", 10}}}};
     return json{
         {"groups", json{{"b7t11g", json::array({"m", "dup"})}}},
         {"modules", json::array({s1, s2, peer})},
+        // ⚠️ 对端用 **RouterTLM + 数字端口** ⇒ ⛔ 不额外产生「跨平面连接被拒」这条别的硬错误。
         {"connections", json::array({json{{"src", "group:b7t11g"},
-                                          {"dst", "peerB7T11.pkt_in"}}})},
+                                          {"dst", "peerB7T11.1"}}})},
     };
 }
 
