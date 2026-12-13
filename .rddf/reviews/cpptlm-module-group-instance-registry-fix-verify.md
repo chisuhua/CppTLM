@@ -51,7 +51,7 @@
 | `[assembly-scope]` | All tests passed (**47** assertions in **7** test cases) |
 | `[json-assembly]` | All tests passed (**272** assertions in **55** test cases) |
 | `[b7-ambiguity]` | All tests passed (**49** assertions in **12** test cases) |
-| `[module][group]` | All tests passed (**54** assertions in **9** test cases) |
+| `[module][group]` | All tests passed (**58** assertions in **10** test cases) |
 | `[config]` | All tests passed (**417** assertions in **60** test cases) |
 | `[simmodule]` | All tests passed (**184** assertions in **44** test cases) |
 | `[connection]` | All tests passed (**14** assertions in **7** test cases) |
