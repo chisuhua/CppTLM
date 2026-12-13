@@ -1,8 +1,0 @@
-schema: spec-driven
-created: 2026-12-13
-# 本 change **不改任何 main spec**：语义变更（`unregisterInstance` 不再 `delete`）不在
-# `openspec/specs/module-group-wildcard/spec.md` 的任何 Requirement 内（该 spec 只约束
-# wildcard 展开与实例注册追踪）⇒ 无 delta 可写 ⇒ 声明 skip_specs。
-# ⛔ 这**不是** AGENTS.md 意义上的「⏸ 暂存归档」（能力未实施）：本 change 的能力**已实施**
-#    （语义修正 + 判别用例 + 编译诊断闸），只是**契约面无变更**。
-skip_specs: true
