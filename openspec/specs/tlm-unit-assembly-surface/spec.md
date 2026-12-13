@@ -44,7 +44,7 @@ TBD - created by archiving change cpptlm-tlm-unit-json-assembly. Update Purpose 
 
 钩子失败 SHALL 由装配后阶段 `try/catch (const std::exception&)` 捕获 ⇒ `instantiateAll` 返回 false + stderr 含壳实例名与组件名；⛔ 异常 SHALL NOT 穿出。
 
-- 失败路径 SHALL 撤销本层 `registerInstance`（`ModuleGroup::eraseInstance`）；全量悬垂修复 SHALL NOT 作为本契约判据。
+- 失败路径 SHALL 撤销本层 `registerInstance`；撤销粒度为**按 `(owner, generation)` 整批**撤销（装配域 `AssemblyContext`，per `ADR-X.24` D2 清理点 2）—— 撤销范围**不少于**单名撤销；全量悬垂修复 SHALL NOT 作为本契约判据。
 - 装配期吞并的异常与运行期 `TlmUnitBoundaryError` 的抛出语义 SHALL NOT 混同。
 - JSON 拓扑接线 SHALL NOT 依赖 `init()`。
 
