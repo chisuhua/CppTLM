@@ -47,6 +47,7 @@
 - [x] T5.5 V24-4 提前销毁 A 不误摘 B
 - [x] T5.6 V24-8 域自建 / 独立 / 嵌套共享 / `set_config` 早注入 / standalone / 复位
 - [x] T5.7 构建 + `[assembly-scope]` 全绿（6 例 / 43 assertions）
+- [x] T5.8 **V24-3c**（critic S2 引入）：失败早退点位于 Step 3「解析 groups」**之后**（嵌套壳装配失败）⇒ 组定义同批撤销（`groupNames()` / `groupMembers()` / `registeredInstanceNames()` 均空）
 
 ## T6 · 变异 / 旧实现必红（取证）
 
@@ -72,8 +73,23 @@
 
 - [x] T10.1 `module-group-wildcard` clarifying delta（Requirement 标题不变）
 - [x] T10.2 `openspec validate --strict` 通过
+- [x] T10.3 **S6 修正**：delta 正文「组定义同样按 `owner` 存储」⇒ 改为「**带** `(owner, generation)` 归属 + 域内按组名单键、后写覆盖」（避免归档冻错契约）
+- [x] T10.4 **S7 增补**：delta 增第二个 capability `tlm-unit-assembly-surface`（MODIFIED `tlm-unit-assembly-hook-failure`）⇒ 机制括注更新为「按 `(owner, generation)` 整批撤销」（标题与 SHALL 不变）
 
 ## T11 · 收口
 
 - [x] T11.1 遗留清扫（AC-13）：本次范围 8 文件内 TODO/FIXME/半截实现/临时日志/注释代码 = 0；静态 API 残留调用点核查（装配期 `registerInstance`/`define`/`resolve` 为 D1 设计内 + `test_module_group.cc` 5 处 D3 判别用例合法）；全部变异体已还原（`MUTATION` 计数 = 0，工作树与提交态零 diff）
 - [ ] T11.2 验收报告 + 归档（verifier）· `ADR-X.24` SU 回填（architect）· improvement AC 同步（planner）
+
+## T12 · critic finding 处置（2026-12-13 · `plan, build` 档 · APPROVE_WITH_CONDITIONS · 0 BLOCKER）
+
+> 逐条应答见 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` §八；处置明细见 `design.md` §D-11。
+> ⛔ **BLOCKER = 0 ⇒ 不触发复审**（本 change 评审预算 2 轮，仅用 1 轮）。
+
+- [x] T12.1 **S2**（组定义未同批撤销）⇒ `eraseGeneration` 同时撤该 `(owner, gen)` 的组条目 + 新增判别用例 `V24-3c`
+- [x] T12.2 **S3**（`clearAllGroups` 语义被静默扩大）⇒ 路由分支改调新增的 `AssemblyContext::clearGroups()`（只清组表）+ 路由时不碰默认表 ⇒ 与默认分支对称
+- [x] T12.3 **S5**（D5 告警只覆盖 3 个 API）⇒ `warnDefaultFallback` 扩到 `getMembers` + `isInstanceRegistered`
+- [x] T12.4 **S6**（delta 正文与实现不符）⇒ 见 T10.3
+- [x] T12.5 **S7**（main spec 机制括注过期）⇒ 见 T10.4
+- [x] T12.6 **NIT 1~5**（措辞对齐 5 处）⇒ 注释修正（`同名去重 + 升序` · `集合等价 + 顺序升序` ×2 · `unordered_map` 组表 · `assembly_context()` · B-7 判定点「当前装配域」）
+- [x] T12.7 **S1 / S4 / S8** ⇒ **登记为 backlog**（`design.md` §D-11.2）：修它们需新增机制或扩 `ADR-X.24` D4 决策面 ⇒ ⛔ builder 不得单方面扩；范围外既有缺陷（`topology_dumper.hh:111` 空指针保护）另记既有 backlog

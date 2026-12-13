@@ -9,10 +9,11 @@
 
 ```
 instance_table_:  std::map<OwnerId, std::map<Generation, std::map<std::string, SimObject*>>>
-groups_:          std::map<std::string, GroupEntry{owner, generation, members}>
+groups_:          std::unordered_map<std::string, GroupEntry{owner, generation, members}>
 ```
 
-- **用 `std::map` 而非 `unordered_map`**：遍历序确定 ⇒ D4 去重与 V24-6 的 `topology.dot` 逐字节比对可复现。
+- **实例表用 `std::map`**：遍历序确定 ⇒ D4 去重与 wildcard 扇出可复现。
+- **组表用 `unordered_map`**（critic NIT3 · 2026-12-13 修正）：语义上组名顺序无意义，且**沿用旧进程级组表的遍历序类别**（旧实现即 `unordered_map`）⇒ `topology.dot` 的 group 子图输出保持稳定、可与改动前**逐字节**比对（V24-6）。
 - **实例按 `(owner, gen, name)` 分表** ⇒ 同名可跨 owner 共存（替代旧的 `[name] = obj` 覆盖）。
 - **组定义带 `(owner, gen)`** ⇒ 可按 owner 精确清理；域内仍按组名后写覆盖（与旧语义一致：父 Step 3 先定义、子装配后定义 ⇒ 子覆盖父）。
 
@@ -24,7 +25,7 @@ groups_:          std::map<std::string, GroupEntry{owner, generation, members}>
 | `assembly_generation_` | 每次 `instantiateAll` 自增 | 0 起步，入口 `++` |
 | `ctx_` | 本工厂所属装配域（`shared_ptr`） | 未注入 ⇒ 首次 `instantiateAll` 自建并缓存 |
 
-> `context()` 语义由 `assembly_context()` 恒返回缓存值 ⇒ Step 4.6 挂链后域**不翻转**。
+> `assembly_context()` 恒返回缓存值（不沿 `host_` 链重算）⇒ Step 4.6 挂链后域**不翻转**。
 > ⛔ 不以 `host_ == nullptr` 判根（`DGpuSoc` 由 `make_unique` 构造、`host_ != nullptr` 但仍无外层工厂可注入）。
 
 ## D-3 注入点（唯一）
@@ -122,3 +123,29 @@ witness 复测须用 SU 口径形态（`B7 T10` outer：非 TlmUnit 对端）。
 | R3 | 默认表回退被绕过 | V24-8 ⑥ 断言装配后 `currentContext() == nullptr`；赋值点全在 `AssemblyScope` 内 |
 | R4 | 遍历序漂移影响输出 | 合并/去重按 owner 序号排序（`std::map`）；V24-6 逐字节比对 |
 | R5 | 失败路径 `fail_hard` 与 commit 语义混淆 | D-5 注释写明「对象存活 ⇒ commit」；V24-3 用 Step 2 早退（对象被析构）作判别 |
+
+## D-11 critic 遗留（2026-12-13 · `plan, build` 档 · APPROVE_WITH_CONDITIONS · 0 BLOCKER）
+
+> critic 结论：`mergeable: yes` · `scope_exceeded: true` · **0 BLOCKER** · 8 SHOULD_FIX · 5 NIT。
+> 逐条处置见 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` §八。
+> ⛔ **BLOCKER = 0 ⇒ 不触发复审**（本 change 评审预算 2 轮，仅用 1 轮）。
+
+### D-11.1 本轮已修（实现补齐 / 注释对齐 / delta 措辞）
+
+| finding | 处置 |
+|---|---|
+| **S2** 失败早退的整批撤销只覆盖实例表、组表不撤 | `AssemblyContext::eraseGeneration` 同时撤该 `(owner, gen)` 的组条目（组条目带 owner/gen ⇒ 可精确撤）⇒ 与 `design.md` 的「整批撤销本代」措辞一致；新增判别用例 `V24-3c`（失败点位于 Step 3 **之后** ⇒ 覆盖原缺口） |
+| **S3** `clearAllGroups()` 路由分支被静默扩大为「整域全清」 | 路由分支改调新增的 `AssemblyContext::clearGroups()`（**只清组表**）+ 路由时**不碰**默认表 ⇒ 与默认分支**对称**；`clearAll()` 保留「域级全清」语义并加显式注释 |
+| **S5** D5 的「静默降级必须可诊断」只覆盖 3 个 API | `warnDefaultFallback` 扩到 `getMembers` 与 `isInstanceRegistered`（⛔ 不得静默读空集 —— `getMembers` 恰是本 change 迁走的读口） |
+| **S6** delta 正文「组定义同样按 `owner` 存储」与实现不符（归档会冻错契约） | delta 正文改为「组定义同样**带** `(owner, generation)` 归属，但组在域内按**组名单键**存储（同名组**后定义者覆盖**先定义者）」；Requirement **标题不变** |
+| **S7** 在效 main spec `tlm-unit-assembly-surface` 的机制括注过期（指向已删的单名 `eraseInstance`） | 本 change 的 delta 增补第二个 capability 的 MODIFIED（`tlm-unit-assembly-hook-failure`）：**标题与 SHALL 不变**，仅把机制括注更新为「按 `(owner, generation)` 整批撤销（撤销范围**不少于**单名撤销）」 |
+| NIT 1 / NIT 2 / NIT 3 / NIT 4 / NIT 5 | 措辞对齐：「同名去重 + 输出序 `(owner, gen, name)` 升序」（⛔ 非指针选择语义）·「输出**集合**等价 + 顺序改为确定性升序」（2 处）· 组表用 `unordered_map`（D-1 修正）· `assembly_context()`（公开符号名）· B-7 判定点注释改为「当前装配域」（⛔ 非「全局实例表（按名覆盖）」） |
+
+### D-11.2 登记为 backlog（⛔ 本轮不做 —— 需 architect 决策 / 范围外 / latent）
+
+| finding | 登记理由 | 建议归属 |
+|---|---|---|
+| **S1** 二次装配**失败**时，旧批对象仍存活但其登记已被入口 `eraseOwner` 清掉 ⇒ `getAllInstances()` 与 `registeredInstanceNames()` 两个视图不自洽 | 修它需要**新增机制**（失败时恢复旧代登记 / 把清理推到 commit 点 / 入口同时析构旧批）⇒ 属 **ADR 层决策**（`ADR-X.24` D2 的三个清理点已定稿），⛔ builder 不得单方面扩机制。窗口**窄**（仅「装配 2 失败且不再装配」的期间，且该工厂处于废弃态）⇒ 如实登记，不静默 | architect（`ADR-X.24` Status Update 登记已知缺口，或后续 change） |
+| **S4** `addGroupMember` 往已存在的组加成员时保留原 owner ⇒ B 加的成员归属 A ⇒ `eraseOwner(B)` 清不掉、`eraseOwner(A)` 误清 B 的成员 | **零生产调用点**（latent）⇒ 修它需改 `GroupEntry` 的 owner 语义（单 owner → owner 集合）⇒ 中等成本的结构改动。登记为已知缺口 | 后续 change（与 S1/S8 合并考虑） |
+| **S8** G-1 的核心形态（**组名覆盖**）在域层完全不可观测（`conflicts()` 只统计实例名） | 扩 `conflicts()` 到组名维度 = **扩 `ADR-X.24` D4 的决策面** ⇒ ⛔ 需 architect 决策；且组表当前只存「最后定义者」⇒ 需加覆盖历史 | architect（D4 范围评估） |
+| 范围外既有缺陷：`topology_dumper.hh:111` 对 `factory.getInstance(member)` **无空指针保护** | critic 已标 `scope_exceeded: true`；本 change 把 dumper 输入从进程全局组表**收窄**到装配域 ⇒ 暴露面**减小**但未消除（嵌套壳的组成员仍不在顶层 factory 实例表里） | 既有 backlog（`ADR-X.24` F-14 同族） |

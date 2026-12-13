@@ -30,7 +30,7 @@ The ModuleGroup::resolve() SHALL expand wildcard patterns (using `*` and `?`) ag
 
 ### Requirement: Instance registration tracking
 
-The ModuleGroup SHALL maintain a registry of registered module instances accessible during wildcard resolution. The registry SHALL be **scoped to the current assembly domain**：每条登记带 `owner`（工厂稳定序号）与 `generation`（每次装配自增）归属，组定义同样按 `owner` 存储。同一进程内并存的独立装配 SHALL NOT 看见对方的实例或组定义；`~ModuleFactory` SHALL 只清理**本 owner** 的登记与组定义（⛔ 不做全域清）。无工厂可路由时 SHALL 退回进程级默认表（legacy 行为）。
+The ModuleGroup SHALL maintain a registry of registered module instances accessible during wildcard resolution. The registry SHALL be **scoped to the current assembly domain**：每条**实例**登记带 `owner`（工厂稳定序号）与 `generation`（每次装配自增）归属；**组定义同样带** `(owner, generation)` 归属，但组在域内按**组名单键**存储（同名组**后定义者覆盖**先定义者，与既有语义一致），并据此按 owner 精确清理。同一进程内并存的独立装配 SHALL NOT 看见对方的实例或组定义；`~ModuleFactory` SHALL 只清理**本 owner** 的登记与组定义（⛔ 不做全域清）。无工厂可路由时 SHALL 退回进程级默认表（legacy 行为）。
 
 #### Scenario: New instance registration affects subsequent resolve
 - **WHEN** ModuleGroup has `define("dynamic", {"dyn_*"})`, resolve is called with only "dyn_0" registered, then "dyn_1" is registered, and resolve is called again
