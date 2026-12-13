@@ -71,8 +71,9 @@
 
 ## 五、归档与后续（⏔ 待收口动作）
 
-- [ ] `openspec archive cpptlm-module-group-instance-registry-fix`（**默认合并** delta ⇒ `openspec/specs/module-group-wildcard/spec.md` 更新并入库；归档目录按 `.gitignore:64` **不入库**）。
-- [ ] 归档后复跑 `openspec validate --specs --strict` + `docs_adr_index_check` + KPI 口径（active 1/3 → 0/3，**6 处活文档 + 登记册**同步 —— per `obj-cep-platform-remaining.md` §1.4 D-2）。
+- [x] `openspec archive cpptlm-module-group-instance-registry-fix`（**默认合并** delta ⇒ 两份 main spec 更新并入库；归档目录按 `.gitignore:64` **不入库**）。实测：`3 modified`（`module-group-wildcard` 2 个 Requirement + 新 Scenario · `tlm-unit-assembly-surface` 1 个 Requirement 的机制括注）· 三个 Requirement **标题均未变** · 归档 commit `624d0e33`。
+- [x] 归档后 KPI 口径（active 1/3 → 0/3，6 处活文档 + 登记册）已同步（commit `8d2f6a6d`）⇒ `rddf_stage_gate` + `cep_gate_selftest` 保持 Green。
+- [x] 归档后复跑 `openspec validate --specs --strict`：**152 items / 94 passed / 58 failed** ⇒ 本 change 触及的 2 个 spec 的失败原因**仅为** `overview: Purpose section is still a placeholder`，且该占位在**改动前即存在**（`git show 624d0e33~1:` 的 `## Purpose` 段同为 `TBD - created by archiving change …`）· 全仓同形态 spec 共 **46 个** ⇒ **既有系统性漂移**（归 `cpptlm-spec-purpose-*` 轨，⛔ 非本 change 引入、⛔ 不在本 change 范围）。⛔ 本 change 的 delta **不含** `## Purpose`（按 openspec 语义，delta 的 Purpose 只在 capability **创建**时生效 ⇒ 无法用它替换既有占位）。
 - [ ] `ADR-X.24` SU 回填（architect）· improvement AC 状态同步（planner）。
 - [ ] ⛔ `ADR-X.22` **不转 Accepted**（门槛口径待用户裁决）· ⛔ `ADR-X.24` **不转 Accepted**（本次为 Proposed 的实施载体，V24 判据虽已全取证，转正另需用户裁决）。
 
