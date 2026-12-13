@@ -180,7 +180,7 @@
   - **S1**（ambient 成本）已补负面第 4 项 · **S2**（post-assembly 清单补 `:236` + 命令取全量 + 静默降级须可诊断）已补 D5 · **S3**（`module-group-wildcard` spec 为受影响面 + delta 评估）已补冻结面判定与关联 · **S4**（`soc_cluster_a.json` 未入库）已在 V24-6 改写为「5 份已入库 + 生成器」 · **S5**（回滚第 2 项不成立）已改写为「revert 是唯一路径」。
   - **N1**（`ADR-X.22:359` 就地改写需记录）已在下方附记 · **N2**（「生产调用点 0 改动」措辞）已改为「调用点签名不变；生产文件有 diff」 · **N3**（`module_group.hh` 与 wildcard spec 的关系）已补白名单说明。
 - **2026-12-13 · 双审完成 ⇒ Status 转 Proposed（architect）**：critic 复审判定 B1/B2/B3 全部闭合 · mergeable yes · 0 SHOULD_FIX（NIT 2 条已处置）· 审稿报告 `.rddf/reviews/ADR-X.24.md`。**⛔ 不转 Accepted**：本文未实施，且「具名载体实现 + V24 判据闭合 + user 裁决」三项前置未满足。**立项后的回填义务**：AC 映射（V24-1~V24-10 → change AC 编号）、`openspec/specs/module-group-wildcard/spec.md` 的 delta 评估、D3 拆分先行。
-- **2026-12-13 · 实施落地 + V24 判据回填（architect）**：⛔ **本条目不改判据文本**（V24-1~V24-10 的 `- [ ]` **保持未勾** —— 见下方「判据勾选状态」段），只追加事实与回填义务的履行记录。
+- **2026-12-13 · 实施落地 + V24 判据回填（architect）**：⛔ **本条目不改判据正文的**字面要求**（仅追加回填注 + 行内 `◐` 限定）；**勾选口径** = ① 正向断言达可执行 **且** ② 已给出等级 ⇒ **10/11 已勾**，`V24-2b` 因 ① 在本夹具下不成立而留空（见取证缺口 ①）。只追加事实与回填义务的履行记录。
   - **实施载体（两个 change，均已归档）**：① **D3** = `cpptlm-module-group-unregister-delete-removal`（archive 2026-12-13 · 实现 commit `6be4875d` · 归档 commit `cedcf3a3`）⇒ 承接 **D3**；② **D1/D2/D4/D5** = `cpptlm-module-group-instance-registry-fix`（archive 2026-12-13 · 实现 commit `e4930661` + critic 修复 `68b55401` · 归档 commit `624d0e33`）⇒ 承接 **D1 / D2 / D4 / D5**。⛔ 归档目录按 `.gitignore:64` **不入库** ⇒ 权威载体 = 本仓 git 历史 + 已入库的验收报告。
   - **AC 映射（V24 → change AC）**：`V24-1 → AC-1` · `V24-2a → AC-2` · `V24-2b → AC-3` · `V24-3 → AC-4`（+ `AC-4` 的扩展判据 `V24-3c`）· `V24-4 → AC-5` · `V24-5 → AC-6`（**由 D3 承接**）· `V24-6 → AC-7` · `V24-7 → AC-8` · `V24-8 → AC-9` · `V24-9 → AC-10` · `V24-10 → AC-11`；另 `AC-12`（spec delta）· `AC-13`（遗留清扫）为 change 侧追加判据，**不对应单条 V24**。
   - **delta 评估（§Decision 的「由立项 change 评估」义务）**：已由 `cpptlm-module-group-instance-registry-fix` 承担并合入 main spec —— `openspec/specs/module-group-wildcard/spec.md`（**2 个 Requirement MODIFIED** + 新增 Scenario「Independent assemblies are isolated」）与 `openspec/specs/tlm-unit-assembly-surface/spec.md`（`tlm-unit-assembly-hook-failure` 的**机制括注**更新为「按 `(owner, generation)` 整批撤销（撤销范围不少于单名撤销）」）⇒ **Requirement 标题均未变**；`openspec validate <change> --strict` rc=0 · `openspec validate --specs --strict` 152 items / 94 passed / **58 failed** —— 58 项按成因分解为 **46 项 `Purpose` 占位**（`TBD - created by archiving change …`，全仓同形态 46 份 ⇒ pre-existing ⇒ 归 `cpptlm-spec-purpose-*` 轨）+ **12 项「Requirement 正文 >500 字符」警告**（既有 spec 的正文体量问题，与本 change 触及的 2 个 spec **无关**）⇒ **⛔ 「58 项全为 Purpose 占位」这一全称断言不成立**，本条按分解后口径记录；本 change 触及的 2 个 spec（`module-group-wildcard` / `tlm-unit-assembly-surface`）的失败原因**仅**为 `Purpose` 占位且改动前即存在。⚠️ 另注：`V24-1~10` **未覆盖** D5 的「无工厂可路由 SHALL 输出一次 WARN」与 D2 清理点 3 的「只清本 owner 的组定义」⇒ **「V24 全勾」≠「决策全验」**。
@@ -188,17 +188,18 @@
 
     | V24 | 等级 | 依据 |
     |---|---|---|
-    | `V24-3` / `V24-3c` / `V24-10` | **正向实跑 + 变异必红**（决定性变异全红并还原复绿） | verify §二 AC-4 / AC-11 |
+    | `V24-3` | **正向实跑 + 变异必红**，◐ **① 形态与判据偏离 ⇒ 未闭合**（失败点在 Step 2、二次装配用裸工厂；判据要求 Step 4.5/7a/9 之一 + 三种复合壳形态）⇒ 见缺口 ③ | verify §二 AC-4 + 扩展判据 `V24-3c`（2 处变异必红） |
+    | `V24-3c` / `V24-10` | **正向实跑 + 变异必红**（决定性变异全红并还原复绿） | verify §二 AC-4 / AC-11 |
     | `V24-1` / `V24-4` | **正向实跑 + ◐ 旧实现必红仅纸面论证**（ADR `:142`「⛔ 不以『代码看起来对』替代运行」⇒ 论证级 ≠ 实测级） | verify §二 AC-1 / AC-5 |
     | `V24-2a` | **正向实跑 + ◐ 判据要求的「旧实现必红」未取证** | verify §二 AC-2 |
     | `V24-8` | **正向实跑 + ◐**（⑤ 三条入口中 `DGpuBoard` 多卡并存**无断言**、`set_config` 早触发用 `ScopeProbe` 代理而非 `PcieEndpointIP`；④「乱序销毁」仅由 `V24-4` 间接覆盖） | verify §二 AC-9 |
-    | `V24-5` | **正向实跑 + 编译诊断闸**（`module_group_deprecated_check`）+ D3 侧决定性变异 | verify §二 AC-6 |
+    | `V24-5` | **正向实跑 + 编译诊断闸**（`module_group_deprecated_check`）+ D3 侧决定性变异（⚠️ **ASan 专项未实跑** —— 以析构探针计数 + 编译诊断闸替代，见判据行 `V24-5`） | verify §二 AC-6 |
     | `V24-6` | **基线逐字节对照**（非「变异」形态）⇒ 见缺口 ②（已修正） | verify §二 AC-7 |
     | `V24-7` | **零 diff 实测**（非「变异」形态） | verify §二 AC-8 |
     | `V24-9` | **实跑 + 四选一如实记录**（= `no-op`） | verify §二 AC-10 |
     | `V24-2b` | **未闭合** ⇒ 见缺口 ① | — |
 
-    ⇒ **本文的 V24 判据尚未全部闭合**（`V24-2b` 未闭合 + `V24-1`/`V24-2a`/`V24-4`/`V24-8` 的 ② 或 ⑤ 为论证级/局部缺）⇒ **Status 不转 Accepted**（保持 Proposed）。⛔ **「V24 全勾」≠「决策全验」**：`V24-1~10` **未覆盖** D5 的「无工厂可路由 SHALL 输出一次 WARN」与 D2 清理点 3 的「只清本 owner 的组定义」两条 ⇒ 转 Accepted 的门槛口径须另行明示。
+    ⇒ **本文的 V24 判据尚未全部闭合**（`V24-2b` 未闭合 + `V24-3` ① 形态偏离（缺口 ③）+ `V24-5` ASan 未实跑 + `V24-1`/`V24-2a`/`V24-4` 的 ② 论证级 + `V24-8` ⑤/④ 局部缺）⇒ **Status 不转 Accepted**（保持 Proposed）。⛔ **「V24 全勾」≠「决策全验」**：`V24-1~10` **未覆盖** D5 的「无工厂可路由 SHALL 输出一次 WARN」与 D2 清理点 3 的「只清本 owner 的组定义」两条 ⇒ 转 Accepted 的门槛口径须另行明示。
   - **⛔ 取证缺口 ①（V24-2b · 夹具形状与判据**相反**）**：ADR 的 V24-2b 要求「**同一 `ROOT` 下**兄弟重名」（⇒ B-7 的 `ROOT(r)` 粒度判定为**同来源** ⇒ `ambiguous_names` **不含**该名），而实施侧夹具（`test/test_module_group_assembly_scope.cc` 的 `V24-2b`）构造的是**两个顶层壳**各内联一个 `dup` ⇒ 按 `module_factory.cc` 的 `collect(mod, n)`（root = **本层 `module_instances` 的模块名**，`:882-884`）二者**跨 root** ⇒ B-7 **会**登记歧义。⚠️ 该形状**恰是既有负控 `B7 T4`**（「不同 root 的同名模块被 `group:` 命中 ⇒ 专属硬错误」，`test/test_tlm_unit_json_assembly.cc`）⇒ 夹具一旦补上判据要求的 `group:` 引用，**必然变红** ⇒ 本夹具不是「不构成判别」，而是**与判据期望值相反**。⇒ **须由 builder 改为 `B7 T3` 的形状**（一个 `root` 壳内两个兄弟分支各含同名实例 + `group:` 引用该名 + 断言 `conflicts()` 列 2 owner **且** 装配成功）并复跑；测试内注释 `test/test_module_group_assembly_scope.cc:134-137,159` 把「顶层两个兄弟壳」称作「同一子树根下兄弟同名」属**同源语义误读**，须一并修正（⛔ `test/**` 不在 architect 写集）。
   - **⛔ 取证缺口 ②（V24-6 · 取证方法缺陷，已在 architect 复核中修正）**：初版验收报告记「`examples/demo_configs/dual_cluster_soc.json` 为 pre-existing `rc=1`」—— **该结论错误**，成因是取证时**从仓库根之外的工作目录运行**（该配置的 `"extends": "examples/demo_configs/soc_cluster.json"` 是**仓根相对路径**）⇒ 从仓根运行 `rc=0`。**修正后**：以 worktree `6be4875d`（D3 已落地、V24 未落地）为基线、**两侧均从各自仓根运行** ⇒ **5 份已入库 `group:` 配置全部 `rc=0`**，且 `.out` / `.err` / `topology.dot` **15/15 逐字节相同** ⇒ **V24-6 的判据字面要求（5 份 `rc=0` + 逐字节相同）现已满足**；验收报告已据实更正（该报告在 `.rddf/reviews/**`，属 architect 写集）。⚠️ 判据文本中的「⛔ 不得作为判据对象」两条（`soc_cluster_a.json` 未入库 · `base.json` 为片段）维持不变。
   - **⛔ 取证缺口 ③（V24-3 · 夹具形状与判据偏离）**：判据要求失败点为「**Step 4.5 / 7a / 9 之一**」且二次装配为「同一 `internal_factory`（`TpcCluster` / `ComputeCluster` / `CepMeshInterconnect` 形态）」，而实施侧夹具的失败点在 **Step 2**（`set_config` 抛出）且二次装配用**裸 `ModuleFactory`** ⇒ 机制（RAII 整批回滚）虽同源，**形态不符** ⇒ 与缺口 ① 同类，但按**同一标准**亦须登记。⇒ 须由 builder 补「Step 4.5 失败 → 再装配」与三种复合壳形态；⛔ 若改以「机制等价」论证收窄，**须显式声明这是判据收窄（须 user 裁决）**，不得静默当作已闭合。
@@ -211,5 +212,5 @@
     | **S8** | G-1 的核心形态「**组名覆盖**」在域层完全不可观测（`conflicts()` 只统计实例名） | 仅**诊断面**缺口（不改硬错误判据） | 扩到组名维度 = **扩 D4 的决策面** ⇒ 须 architect 决策 |
 
     ⇒ 三项**均登记为待决 backlog**，本文 D1/D2/D4/D5 的**决策内容不变**（⛔ 未决 ⇒ 不改写本文）。⚠️ **三者可达性等级不同**（S1 可达 / S4 latent / S8 仅诊断面），⛔ 不得平铺为同一优先级。
-  - **⛔ 不转 Accepted 的剩余门槛**：① 「user 裁决」未发生（本文转 Accepted 需 user 显式裁决，per 本仓 ADR 签发惯例）② 上条 ①（V24-2b 夹具）待 builder 补齐并复跑。⇒ **Status 保持 Proposed**。⚠️ **本回填已改 `## Status` 行的描述性文字**（原「未实施（D3 与域重构待立项）」已 stale ⇒ 与本文 `:183-191` 的实施记录矛盾），**但行末 `— Proposed` 未动** ⇒ ADR 索引抽取（`scripts/docs/gen_adr_index.py`：`## Status` 段**首个非空行** + 该行**最后一个词表命中**）仍取到 `Proposed` ⇒ **索引零变化**（`docs_adr_index_check.sh` 73/73 一致保持）。
-- ⛔ 本文不含实施，⛔ 不改 `ADR-X.22` 判据文本。
+  - **⛔ 不转 Accepted 的剩余门槛**：① 「user 裁决」未发生（本文转 Accepted 需 user 显式裁决，per 本仓 ADR 签发惯例）② 取证缺口 ①/③（`V24-2b` / `V24-3` 夹具）+ `V24-8` ⑤ 断言待 builder 补齐并复跑。⇒ **Status 保持 Proposed**。⚠️ **本回填已改 `## Status` 行的描述性文字**（原「未实施（D3 与域重构待立项）」已 stale ⇒ 与本文 `:183-191` 的实施记录矛盾），**但行末 `— Proposed` 未动** ⇒ ADR 索引抽取（`scripts/docs/gen_adr_index.py`：`## Status` 段**首个非空行** + 该行**最后一个词表命中**）仍取到 `Proposed` ⇒ **索引零变化**（`docs_adr_index_check.sh` 73/73 一致保持）。
+- ⛔ 本文不含实施内容（实施记录见 `## Status Update` 2026-12-13「实施落地 + V24 判据回填」条），⛔ 不改 `ADR-X.22` 判据文本。
