@@ -5,6 +5,13 @@
 > **验收人**：builder（角色内建验收面）· **日期**：2026-12-13
 > **基线**：`main` `d84d0613` + 本 change 的实现改动（未提交时的工作树）
 
+## 〇、判据来源
+
+- **AC-1 ~ AC-5 的载体** = 归档 change `cpptlm-module-group-unregister-delete-removal` 的 `design.md` §2「判据设计（两把尺子）」（运行时析构探针 + 编译期弃用标注闸）与 §3 边界表 B1 / B2 / B4；`tasks.md` T5.1 落本报告。归档件路径 = `openspec/changes/archive/2026-12-13-cpptlm-module-group-unregister-delete-removal/`（⛔ 归档目录不入库，per `.gitignore:64`）⇒ **权威副本 = 本仓 git 历史**（实现 commit `6be4875d` · 归档 commit `cedcf3a3`）。
+- **决策真源** = `ADR-X.24`（Proposed）D3「`unregisterInstance` 去 `delete` + `[[deprecated]]`」；债务来源 = `ADR-X.23`（Accepted）F-12。
+- **载体级上位判据** = `.rddf/improvements/cpptlm-module-group-instance-registry-fix.md`（AC-1 ~ AC-7）—— 其中 R2「delete 语义差异取证」由本 change 承接，其余 AC 由同族的 `cpptlm-module-group-instance-registry-fix` change 承接。
+- **本次补记**（2026-12-13，builder 形态补全）：`scripts/test/archive_verify_check.sh` 闸要求每份归档验收报告含「判据来源」段 ⇒ 本段为**据实回填判据出处**；⛔ **不改动**下方任何判定结论、证据、遗留结论与 AC 计数。
+
 ## 一、结论
 
 | 项 | 结果 |
