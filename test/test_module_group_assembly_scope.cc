@@ -11,10 +11,12 @@
 #include <vector>
 
 #include "catch_amalgamated.hpp"
+#include "chstream_register.hh"
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "core/sim_module.hh"
 #include "mock_modules.hh"
+#include "tlm/gpu/dgpu_soc.hh"
 
 using json = nlohmann::json;
 
@@ -131,34 +133,52 @@ TEST_CASE("V24-2a: 跨域隔离（wildcard 不含对方实例 + 不互报冲突�
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// V24-2b（D4 同期冲突 · 诊断不升级）：**真实同树嵌套** —— 顶层两个兄弟壳
-// `shellA` / `shellB`（各自 internal_factory 是不同 owner，但共享顶层的同一域）
-// 各内联一个 `dup` ⇒ 域层 `conflicts()` 含 `dup` 且列出 **2 个 owner**（诊断可见）。
-// ⛔ **同时断言装配成功**（硬错误不触发）—— 硬错误仍归 B-7 的来源粒度（AC-11 变异守住）。
-// 变异必红：若去掉按 owner 的冲突登记 ⇒ conflicts 为空。
+// V24-2b（D4 同期冲突 · 诊断不升级）：**同一 ROOT 下的两个兄弟壳**
+// `shellA` / `shellB` —— 两者是**不同** `internal_factory` ⇒ **不同 owner**
+// （⇒ 域层 `conflicts()` 可见 2 owner），但**同属一个 root 壳** ⇒ B-7 的来源粒度
+// （`ROOT(r)`）判定为**同来源** ⇒ **不**登记歧义 ⇒ **不**触发硬错误。
+// ⚠️ 形状必须与既有正控 `B7 T3` 一致（root 壳内两个兄弟分支）：
+//    若把两个壳放在**顶层**（各自一个 root）⇒ 跨 root ⇒ B-7 **会**登记歧义 ⇒
+//    该形态恰是既有负控 `B7 T4`（跨 root + `group:` ⇒ 硬错误）⇒ 与判据期望**相反**。
+//    （architect 复核发现，见 `ADR-X.24` 取证缺口 ①）
+// ⛔ `group:` 引用 `dup`：**必须**带（否则硬错误判定点在「用点」，无引用 ⇒ 断言空洞）。
+//    期望 = 引用**不**被拒（同来源 ⇒ 非歧义）⇒ 装配成功。
+// 变异必红：① 去掉按 owner 的冲突登记 ⇒ `conflicts()` 为空；
+//           ② B-7 来源粒度改 owner 粒度（AC-11 / `V24-10`）⇒ 本夹具转红（硬错误触发）。
 // ─────────────────────────────────────────────────────────────────────────────
-TEST_CASE("V24-2b: 同域多 owner 同名 ⇒ conflicts 诊断可见（不升级硬错误）",
+TEST_CASE("V24-2b: 同域多 owner 同名（同一 root 下）⇒ conflicts 诊断可见（不升级硬错误）",
           "[module][group][assembly-scope]") {
     ensure_types_registered();
     EventQueue eq;
 
     ModuleFactory top(&eq);
+    // root 壳内含两个兄弟壳，各注册同名 `dup` ⇒ owner 不同、root 相同。
     json cfg = {{"modules",
                  json::array({
-                     {{"name", "shellA"},
+                     {{"name", "root"},
                       {"type", "ScopeProbe"},
                       {"params", json::object()},
-                      {"modules", json::array({{{"name", "dup"}, {"type", "MockSim"}}})}},
-                     {{"name", "shellB"},
-                      {"type", "ScopeProbe"},
-                      {"params", json::object()},
-                      {"modules", json::array({{{"name", "dup"}, {"type", "MockSim"}}})}},
+                      {"modules", json::array({
+                          {{"name", "shellA"},
+                           {"type", "ScopeProbe"},
+                           {"params", json::object()},
+                           {"modules", json::array({{{"name", "dup"}, {"type", "MockSim"}}})}},
+                          {{"name", "shellB"},
+                           {"type", "ScopeProbe"},
+                           {"params", json::object()},
+                           {"modules", json::array({{{"name", "dup"}, {"type", "MockSim"}}})}},
+                      })}},
                  })},
-                {"connections", json::array()}};
+                {"groups", json{{"dups", json::array({"dup"})}}},
+                {"connections",
+                 json::array({json{{"src", "group:dups"}, {"dst", "root"}}})}};
 
-    // 同一子树根下的兄弟同名 **不** 触发硬错误（既有正控语义）。
+    // 同来源（同一 root）⇒ B-7 不判歧义 ⇒ 即使 `group:` 引用该名也不触发硬错误。
+    // ⚠️ **必须带 `group:` 连接引用**（B-7 判定点在「用点」）：无引用 ⇒ 歧义登记不影响装配
+    //    ⇒ 断言空洞、owner 粒度变异可逃逸（architect 复核发现的首版夹具正是此缺陷）。
     REQUIRE(top.instantiateAll(cfg));
 
+    // 域层诊断可见：同名跨 **2 个 owner**（两个兄弟壳的 internal_factory）。
     const auto conflicts = top.assembly_context()->conflicts();
     REQUIRE(conflicts.count("dup") == 1);
     REQUIRE(conflicts.at("dup").size() == 2);
@@ -235,6 +255,74 @@ TEST_CASE("V24-3c: 失败早退（组定义之后）⇒ 组定义同批撤销",
     REQUIRE(f.groupNames().empty());
     REQUIRE(f.groupMembers("g").empty());
     REQUIRE(f.registeredInstanceNames().empty());
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-3 ④（V24-3 ② 的**生产形态** · architect 复核补齐）：判据要求「同一 `internal_factory`
+// 二次 `instantiateAll`（`TpcCluster` / `ComputeCluster` / `CepMeshInterconnect` 形态）」，
+// 而既有夹具用的是**裸 `ModuleFactory`** ⇒ 形态不符（见 `ADR-X.24` 取证缺口 ③）。
+// 本用例用**生产类 `ComputeCluster`** 覆盖该形态：其 `internal_factory` 被连续调用两次 ——
+//   ① 基类 `SimModule::simulate_instantiate(cfg)`（cfg 含非空 `modules` 时）⇒ 装 `inline_child`
+//   ② `ComputeCluster::simulate_instantiate` 尾部 `internal_factory->instantiateAll(cu_cfg)`
+//      ⇒ 装 `cu0` → 其蓝图 `scalar_cache` / `l1_cache`
+// ⇒ 第 ② 次的入口必须**先整批摘除本 owner 的旧代登记**（D2 清理点 1）
+// ⇒ 域内**无幻影名 / 无重复名**：第 ① 次的 `inline_child` 必须已被摘除（否则即 F-12 悬垂名），
+//    wildcard 命中数 = 恰好 3。
+// 旧实现必红：进程级单表**从不清理** ⇒ 第 ① 次的 `inline_child` 残留 ⇒ 命中数 4 且名字集多一项。
+// ⚠️ 依赖仓根相对路径 `configs/templates/compute_unit_v1.json` ⇒ **须从仓库根运行**。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-3d: 复合壳形态（同一 internal_factory 二次 instantiateAll）⇒ 无幻影名/无重复名",
+          "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory top(&eq);
+    // `ComputeCluster`（cu_count=1）+ 蓝图模板 + **内联子模块** ⇒ 其 `internal_factory`
+    // 被 `instantiateAll` 连续调用**两次**：
+    //   ① 基类 `SimModule::simulate_instantiate(cfg)`（因 cfg 含非空 `modules`）⇒ 装 `inline_child`
+    //   ② `ComputeCluster::simulate_instantiate` 尾部（装蓝图 `cu_cfg`）⇒ 装 `cu0` → `scalar_cache`/`l1_cache`
+    // ⇒ 第 ② 次的入口必须**先整批摘除本 owner 的旧代登记**（D2 清理点 1）
+    // ⇒ `inline_child`（第 ① 次的登记）必须**不残留**（否则即 F-12 悬垂名）。
+    json cfg = {{"modules",
+                 json::array({
+                     {{"name", "cu"},
+                      {"type", "ComputeCluster"},
+                      {"params", {{"cu_count", 1},
+                                  {"cu_template", "configs/templates/compute_unit_v1.json"}}},
+                      {"modules", json::array({{{"name", "inline_child"},
+                                                {"type", "MockSim"}}})}},
+                 })},
+                {"connections", json::array()}};
+
+    REQUIRE(top.instantiateAll(cfg));
+
+    // 域内名字 = 顶层 `cu` + 第 ② 次装配产生的 `cu0` + 蓝图两件
+    // （`scalar_cache` / `l1_cache`）⇒ **无幻影名**（第 ① 次的 `inline_child` 已被旧代
+    // 清理摘除）与 **无重复名**。
+    const auto names = to_set(top.registeredInstanceNames());
+    REQUIRE(names.count("cu") == 1);
+    REQUIRE(names.count("cu0") == 1);
+    REQUIRE(names.count("scalar_cache") == 1);
+    REQUIRE(names.count("l1_cache") == 1);
+    REQUIRE(names.count("inline_child") == 0);  // 旧代残留 ⇒ 必红
+
+    // wildcard 展开命中数 = 4（顶层 `cu` + `cu0` + 蓝图两件）⇒ 恰好 4，无残留。
+    // ⚠️ 同一形态（带内联 `inline_child`）⇒ 若旧代未清理，`inline_child` 残留 ⇒ 命中 5 ⇒ 必红。
+    json probe = {{"modules",
+                   json::array({
+                       {{"name", "cu"},
+                        {"type", "ComputeCluster"},
+                        {"params",
+                         {{"cu_count", 1},
+                          {"cu_template", "configs/templates/compute_unit_v1.json"}}},
+                        {"modules", json::array({{{"name", "inline_child"},
+                                                  {"type", "MockSim"}}})}},
+                   })},
+                  {"groups", json{{"all", json::array({"*"})}}},
+                  {"connections", json::array()}};
+    ModuleFactory top2(&eq);
+    REQUIRE(top2.instantiateAll(probe));
+    REQUIRE(top2.resolveGroup("group:all").size() == 4);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -319,4 +407,51 @@ TEST_CASE("V24-8: 域自建 / 独立 / 嵌套共享 / 早注入 / 装配后复�
     solo.simulate_instantiate(solo_cfg);
     REQUIRE(solo.instantiate_succeeded());
     REQUIRE(solo.getInternalFactory().assembly_context() != nullptr);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-8b（V24-8 ⑤ 的**多卡并存**形态 · architect 复核补齐）：两个**并存**的
+// standalone 容器（`DGpuSoc` = `DGpuBoard` 内部同一条路径的载体，per
+// `src/tlm/gpu/dgpu_board_shell.cc` 的 `make_unique<DGpuSoc>` ⇒ 「未注入 ⇒ 自建根」）
+// ⇒ 各自**独立自建域**，互不可见（域隔离在多卡并存下的表现）。
+// ⚠️ 为何用 `DGpuSoc` 而非 `DGpuBoard`：`DGpuBoard` 的 `soc_` 为**私有**且无公开
+//    accessor ⇒ 其内部域**无法从外部断言**；而 `DGpuSoc` 是**公开类**且直接构造 ⇒
+//    `getInternalFactory().assembly_context()` 可读 ⇒ 断言「多卡并存 ⇒ 域互不污染」
+//    无需改 `dgpu_board_shell.hh` 的公开面（⛔ 那是公开 API 变更，超出夹具补齐范围）。
+// 旧实现必红：进程级单表 ⇒ 两卡的同名实例互相覆盖（后写者胜）。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-8b: 多卡并存（两个 DGpuSoc）⇒ 各自独立域、互不可见",
+          "[module][group][assembly-scope][dgpu]") {
+    ensure_types_registered();
+    REGISTER_ALL;  // 注册 `DGpuSoc`（`include/modules_cluster.hh` 的 REGISTER_MODULE(DGpuSoc)）
+
+    EventQueue eq;
+
+    cpptlm::tlm::DGpuSoc card1("card1", &eq);
+    cpptlm::tlm::DGpuSoc card2("card2", &eq);
+
+    // 装配前各自无域。
+    REQUIRE(card1.getInternalFactory().assembly_context() == nullptr);
+    REQUIRE(card2.getInternalFactory().assembly_context() == nullptr);
+
+    json card_cfg = {{"modules", json::array({{{"name", "ep"}, {"type", "MockSim"}}})},
+                     {"connections", json::array()}};
+    card1.simulate_instantiate(card_cfg);
+    card2.simulate_instantiate(card_cfg);
+    REQUIRE(card1.instantiate_succeeded());
+    REQUIRE(card2.instantiate_succeeded());
+
+    // 两卡各自自建域 ⇒ **不同**域 id（多卡并存 ⇒ 域隔离）。
+    const auto& ctx1 = card1.getInternalFactory().assembly_context();
+    const auto& ctx2 = card2.getInternalFactory().assembly_context();
+    REQUIRE(ctx1 != nullptr);
+    REQUIRE(ctx2 != nullptr);
+    REQUIRE(ctx1 != ctx2);
+
+    // 各自域内只看得见自己的实例（同名 `ep` 不跨卡）。
+    REQUIRE(ctx1->registeredInstanceNames() == std::vector<std::string>({"ep"}));
+    REQUIRE(ctx2->registeredInstanceNames() == std::vector<std::string>({"ep"}));
+    // 域层无跨卡冲突（不同域不互报）。
+    REQUIRE(ctx1->conflicts().empty());
+    REQUIRE(ctx2->conflicts().empty());
 }

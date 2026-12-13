@@ -17,7 +17,7 @@
 | 项 | 结果 |
 |---|---|
 | AC 判定 | **13 / 13 pass · 0 partial · 0 fail**（⚠️ **AC 文本为弱化映射**，见 `ADR-X.24` `:12`「AC-3 缺『同一 `ROOT`』/ AC-4 缺失败步骤与复合壳形态」⇒ ⛔ **不得以 AC pass 反推 V24 闭合**） |
-| 判别用例 | `[assembly-scope]` **7 例 / 47 assertions** 全绿（V24-1 / 2a / 2b / 3 / 3c / 4 / 8） |
+| 判别用例 | `[assembly-scope]` **9 例 / 66 assertions** 全绿（V24-1 / 2a / 2b / 3 / 3c / 3d / 4 / 8 / 8b） |
 | 决定性变异（4 处） | 全部**必红**并已还原复绿（见 §二） |
 | 零回归 | 9 个标签集合全绿（见 §三） |
 | 配置面 | 5 份已入库 `group:` 配置 **全部 `rc=0`**；`.out`/`.err`/`topology.dot` 与基线（V24 未落地）**逐字节相同** + 结构等价（⚠️ 2026-12-13 architect 复核修正了初版结论 —— 初版「`dual_cluster_soc` pre-existing `rc=1`」系**取证 CWD 缺陷**所致：该配置的 `"extends": "examples/demo_configs/soc_cluster.json"` 是**仓库根相对路径**，从 `/tmp` 运行必失败；从仓根运行 `rc=0`） |
@@ -48,18 +48,18 @@
 
 | 标签集合 | 结果 |
 |---|---|
-| `[assembly-scope]` | All tests passed (**47** assertions in **7** test cases) |
+| `[assembly-scope]` | All tests passed (**66** assertions in **9** test cases) |
 | `[json-assembly]` | All tests passed (**272** assertions in **55** test cases) |
 | `[b7-ambiguity]` | All tests passed (**49** assertions in **12** test cases) |
-| `[module][group]` | All tests passed (**58** assertions in **10** test cases) |
+| `[module][group]` | All tests passed (**77** assertions in **12** test cases) |
 | `[config]` | All tests passed (**417** assertions in **60** test cases) |
 | `[simmodule]` | All tests passed (**184** assertions in **44** test cases) |
 | `[connection]` | All tests passed (**14** assertions in **7** test cases) |
-| `[dgpu]` | All tests passed (**239** assertions in **58** test cases) |
+| `[dgpu]` | All tests passed (**250** assertions in **59** test cases) |
 | `[realip]` | All tests passed (**366** assertions in **51** test cases) |
 | `[dgpu_soc_timing]` | All tests passed (**12024** assertions in **37** test cases) |
 
-判别用例逐例：`V24-1` 4 · `V24-2a` 8 · `V24-2b` 6 · `V24-3` 6 · `V24-3c` 4 · `V24-4` 4 · `V24-8` 15（合计 47）。
+判别用例逐例：`V24-1` 4 · `V24-2a` 8 · `V24-2b` 6 · `V24-3` 6 · `V24-3c` 4 · `V24-3d` 8 · `V24-4` 4 · `V24-8` 15 · `V24-8b` 11（合计 66）。
 
 ## 四、边界与错误路径（AC-4 / AC-9 的专项）
 
@@ -77,7 +77,12 @@
 - [x] `ADR-X.24` SU 回填（architect · commit `122ab741` + 本次修订）—— 实施落地记录 / AC 映射（**弱化映射**：`V24-2b→AC-3` 缺「同一 `ROOT`」、`V24-3→AC-4` 缺失败步骤与复合壳形态 ⇒ ⛔ 不得以 AC pass 反推 V24 闭合）/ delta 评估 / **逐条判据取证等级表** / 三处取证缺口（V24-2b 夹具形状与判据**相反** ≅ `B7 T4` 负控 · V24-3 失败点与形态偏离 · V24-6 取证方法缺陷已修正）/ 3 项 backlog 按可达性分档。⇒ **Status 保持 Proposed**（`## Status` 行描述已更新，行末 `— Proposed` 未动 ⇒ 索引零变化）。
 - [ ] improvement AC 状态同步（**planner** 写集 · `.rddf/improvements/**` ⛔ 不在 architect 写集）—— 并须登记 `AC-3` / `AC-4` 相对 `V24-2b` / `V24-3` 的**弱化差异**。
 - [ ] ⛔ `ADR-X.22` **不转 Accepted**（门槛口径待用户裁决）· ⛔ `ADR-X.24` **不转 Accepted**（判据未全部闭合：`V24-2b` / `V24-3` 夹具待 builder 补齐；且「V24 全勾」≠「决策全验」—— D5 的 WARN SHALL 与 D2 清理点 3 无专属 V24 条目；转正另需用户裁决）。
-- [ ] **builder 补夹具**（⛔ `test/**` 不在 architect 写集）：① `V24-2b` 改 `B7 T3` 形状（一个 root 壳内两个兄弟壳 + `group:` 引用 + `conflicts()` 2 owner + 装配成功）+ 修 `test/test_module_group_assembly_scope.cc:134-137,159` 的同源语义误读注释；② `V24-3` 补「Step 4.5 失败 → 再装配」与三种复合壳形态；③ `V24-8` ⑤ 补 `DGpuBoard` 多卡并存断言。
+- [x] **builder 补夹具**（2026-12-14 · builder · ⛔ `test/**` 不在 architect 写集，故由 builder 落盘）：
+  - **① `V24-2b` · 已闭合**：夹具改 `B7 T3` 形状 —— 一个 `root` 壳内两个兄弟壳（`shellA`/`shellB`）各含同名 `dup`（owner 不同、root 相同）+ **`group:dups` 连接引用**该名 + 断言 `conflicts()` 列 2 owner **且** 装配成功；测试内同源语义误读注释一并修正。**判别力实测**：B-7 来源粒度 → owner 粒度变异 ⇒ 该用例 **FAILED**（`REQUIRE(top.instantiateAll(cfg))` → `false`）⇒ 还原后复绿 ⇒ 变异逃逸缺陷已消除。
+  - **② `V24-3` ② 的复合壳形态 · 已闭合**：新增 `V24-3d` —— 生产类 `ComputeCluster`（`cu_count=1` + `cu_template` + 内联子模块）⇒ 其 `internal_factory` 被 `instantiateAll` **连续调用两次**（基类装 `inline_child` → 蓝图装 `cu0`/`scalar_cache`/`l1_cache`）⇒ 断言第 ① 次的 `inline_child` **已被旧代清理摘除**（`count == 0`）+ 域内名字 4 件 + wildcard 命中 4 ⇒ 无幻影名 / 无重复名。
+  - **③ `V24-8` ⑤ · 部分闭合**：新增 `V24-8b`（多卡并存）—— 公开类 `DGpuSoc`（`DGpuBoard` 内部同构载体）⇒ 两个并存实例各自**独立自建域**（域 id 不同）+ 各自域内只见自己的同名实例 + 域层无跨卡冲突。⚠️ **未用 `DGpuBoard` 本身** —— 其 `soc_` 私有且无公开 accessor ⇒ 内部域无法从外部断言；暴露它属**公开 API 变更**（超出夹具补齐范围）⇒ 登记为待决。
+  - **④ `V24-3` ① 的失败点步骤（Step 4.5 / 7a / 9 之一）与 `TpcCluster` / `CepMeshInterconnect` 两种复合壳 · 仍未取证**。
+  - **回归**：`[assembly-scope]` **9 例 / 66 assertions** 全绿；9 个标签集合全绿（`[module][group]` 58/10 → **77/12** · `[dgpu]` 239/58 → **250/59** · 其余同前）。
 
 ## 六、遗留清扫结果（AC-13）
 
