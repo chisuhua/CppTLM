@@ -79,7 +79,10 @@
 ## T11 · 收口
 
 - [x] T11.1 遗留清扫（AC-13）：本次范围 8 文件内 TODO/FIXME/半截实现/临时日志/注释代码 = 0；静态 API 残留调用点核查（装配期 `registerInstance`/`define`/`resolve` 为 D1 设计内 + `test_module_group.cc` 5 处 D3 判别用例合法）；全部变异体已还原（`MUTATION` 计数 = 0，工作树与提交态零 diff）
-- [ ] T11.2 验收报告 + 归档（verifier）· `ADR-X.24` SU 回填（architect）· improvement AC 同步（planner）
+- [x] T11.2 验收报告落盘：`.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md`（13 / 13 AC pass · 4 处变异必红 · critic 8 SHOULD_FIX + 5 NIT 逐条应答）
+- [x] T11.3 归档：`openspec archive cpptlm-module-group-instance-registry-fix`（**默认合并** delta ⇒ `module-group-wildcard` + `tlm-unit-assembly-surface` 两份 main spec 更新并入库；归档目录按 `.gitignore:64` 不入库）
+- [ ] T11.4 **跨角色交办**：`ADR-X.24` 的 `## Status Update` 回填（**architect** 写集 · ⛔ builder 不改 ADR 正文）—— 登记内容 = 本 change 已落地 D1/D2/D4/D5 + V24-1~10 全取证 + witness `no-op` + critic APPROVE_WITH_CONDITIONS（0 BLOCKER）+ 三项 backlog（S1/S4/S8）
+- [ ] T11.5 **跨角色交办**：improvement `cpptlm-module-group-instance-registry-fix.md` 的 AC 状态同步（**planner** 写集）
 
 ## T12 · critic finding 处置（2026-12-13 · `plan, build` 档 · APPROVE_WITH_CONDITIONS · 0 BLOCKER）
 
