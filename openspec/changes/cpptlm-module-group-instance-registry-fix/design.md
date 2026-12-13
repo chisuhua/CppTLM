@@ -81,7 +81,39 @@ test/test_tlm_unit_json_assembly.cc 1 处显式访问器
 test/test_module_group_assembly_scope.cc  新增判别用例（V24-1/2a/2b/3/4/8）
 ```
 
-## D-9 风险与缓解（实现面）
+## D-9 witness 四选一复测（V24-9 / AC-10 · 2026-12-13）
+
+> 口径 = `ADR-X.22` 2026-12-13 SU 的 counterfactual：「去掉守卫 ⇒ 产生错误绑定」四选一
+> （错误绑定 / `no-op` / PPR-15 / 其他）。⛔ 如实记录，不得为凑结论改写四选一。
+
+**复测方法**：临时移除 B-7 守卫（`src/core/module_factory.cc` 的 src/dst 两处
+`fail_hard("group: 引用命中跨层同名实例 …")`）⇒ 增量重建 ⇒ 跑 `B7 T10`（**同一物理拓扑**，
+只差「哪一层用 `group:` 引用」）⇒ 还原并复绿。
+
+**实测结果（guard 移除态）**：
+
+| 视角 | 拓扑 | 装配 | stderr | 判定 |
+|---|---|---|---|---|
+| inner | 壳的 inline `connections` 引用该名 | `r.ok == true` | 空 | 不歧义（per-factory 语义成立） |
+| outer | **外层**用 `group:` 引用该名（重复实例**只在嵌套壳内**） | `r.ok == true` | **空** | 连接被**静默丢弃** |
+
+⇒ **witness 四选一 = `no-op`**（与 `ADR-X.22` 2026-12-13 SU 的 `no-op` 结论**一致**）。
+
+**结论外溢**：AC-10 的「若结论变为**错误绑定** ⇒ 一并复核 main spec 的
+`tlm-unit-cross-layer-name-uniqueness` Requirement / Scenario 标题」分支**不触发** ⇒
+main spec `:181` / `:196` 维持现状（`:196` 的「跨壳错连未被关闭」仍归 `ADR-X.22` F-14）。
+
+**为何仍是 `no-op`（机制说明）**：`ModuleGroup::resolve` 仍返回**字符串**（本 change ⛔ 未改
+返回类型），Step 6 仍在**当前 factory 的局部表**按名查找 ⇒ 嵌套壳内的实例名在顶层查不到 ⇒
+连接被丢弃。本 change 把 resolve 的**数据源**从进程级全局表换成**当前装配域**（`D1`），
+但**查找与绑定语义未变** ⇒ witness 前提未被本次改动动摇。
+
+**附记（非 witness 口径）**：`B7 T1` 形态的 `dst` 是 TlmUnit Packet 端口 ⇒ 即使移除守卫，
+**跨平面闸**先触发（stderr = 「跨平面连接被拒（TlmUnit Packet 端口 ↔ 非 TlmUnit 端口）」）
+⇒ 该形态落在「PPR-15」类而**非** `no-op`；这由**端点类型**决定，与守卫语义无关 ⇒
+witness 复测须用 SU 口径形态（`B7 T10` outer：非 TlmUnit 对端）。
+
+## D-10 风险与缓解（实现面）
 
 | # | 风险 | 缓解 |
 |---|---|---|

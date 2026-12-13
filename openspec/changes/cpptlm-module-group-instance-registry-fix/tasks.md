@@ -50,8 +50,8 @@
 
 ## T6 · 变异 / 旧实现必红（取证）
 
-- [ ] T6.1 V24-3 变异：去掉入口 `eraseOwner` + `AssemblyScope` 回滚 ⇒ T5.4 必红，还原复绿
-- [ ] T6.2 V24-10 变异：B-7 来源粒度改 owner 粒度 ⇒ `B7 T3` 必红，还原复绿
+- [x] T6.1 V24-3 变异（两处独立）：① 禁 `AssemblyScope` 回滚 ⇒ `registeredInstanceNames().empty()` **必红**（`ok1` 残留）；② 禁入口 `eraseOwner` ⇒ `== {"r2"}` **必红**（`{"clean","r2"}`）—— 还原后复绿
+- [x] T6.2 V24-10 变异：来源粒度 → owner 粒度 ⇒ **`B7 T3` 必红**（`group: 引用命中跨层同名实例 'm' ⇒ 跨壳错连（拒绝）`）—— 还原后复绿
 
 ## T7 · 零回归（V24-6 / AC-7）
 
@@ -66,7 +66,7 @@
 
 ## T9 · witness 复测（V24-9 / AC-10）
 
-- [ ] T9.1 重跑 `ADR-X.22` 2026-12-13 SU 的 witness，四选一如实记录
+- [x] T9.1 重跑 `ADR-X.22` 2026-12-13 SU 的 witness ⇒ **`no-op`**（移除守卫后 outer 视角装配成功 + stderr 空 ⇒ 连接静默丢弃），与 SU 结论一致 ⇒ 不触发「复核 main spec `:181`/`:196`」分支（详见 `design.md` §D-9）
 
 ## T10 · spec delta（AC-12）
 
@@ -75,5 +75,5 @@
 
 ## T11 · 收口
 
-- [ ] T11.1 遗留清扫（AC-13）
+- [x] T11.1 遗留清扫（AC-13）：本次范围 8 文件内 TODO/FIXME/半截实现/临时日志/注释代码 = 0；静态 API 残留调用点核查（装配期 `registerInstance`/`define`/`resolve` 为 D1 设计内 + `test_module_group.cc` 5 处 D3 判别用例合法）；全部变异体已还原（`MUTATION` 计数 = 0，工作树与提交态零 diff）
 - [ ] T11.2 验收报告 + 归档（verifier）· `ADR-X.24` SU 回填（architect）· improvement AC 同步（planner）
