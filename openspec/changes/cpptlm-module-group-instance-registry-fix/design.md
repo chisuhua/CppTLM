@@ -134,7 +134,7 @@ witness 复测须用 SU 口径形态（`B7 T10` outer：非 TlmUnit 对端）。
 
 | finding | 处置 |
 |---|---|
-| **S2** 失败早退的整批撤销只覆盖实例表、组表不撤 | `AssemblyContext::eraseGeneration` 同时撤该 `(owner, gen)` 的组条目（组条目带 owner/gen ⇒ 可精确撤）⇒ 与 `design.md` 的「整批撤销本代」措辞一致；新增判别用例 `V24-3c`（失败点位于 Step 3 **之后** ⇒ 覆盖原缺口） |
+| **S2** 失败早退的整批撤销只覆盖实例表、组表不撤 | `AssemblyContext::eraseGeneration` 同时撤该 `(owner, gen)` 的组条目（组条目带 owner/gen ⇒ 可精确撤）⇒ 与 `design.md` 的「整批撤销本代」措辞一致；新增判别用例 `V24-3c`（失败点位于 Step 3 **之后** ⇒ 覆盖原缺口）。**变异必红已取证**：移除组清理循环 ⇒ `V24-3c` FAILED（`groupNames()` 残留失败代的组） |
 | **S3** `clearAllGroups()` 路由分支被静默扩大为「整域全清」 | 路由分支改调新增的 `AssemblyContext::clearGroups()`（**只清组表**）+ 路由时**不碰**默认表 ⇒ 与默认分支**对称**；`clearAll()` 保留「域级全清」语义并加显式注释 |
 | **S5** D5 的「静默降级必须可诊断」只覆盖 3 个 API | `warnDefaultFallback` 扩到 `getMembers` 与 `isInstanceRegistered`（⛔ 不得静默读空集 —— `getMembers` 恰是本 change 迁走的读口） |
 | **S6** delta 正文「组定义同样按 `owner` 存储」与实现不符（归档会冻错契约） | delta 正文改为「组定义同样**带** `(owner, generation)` 归属，但组在域内按**组名单键**存储（同名组**后定义者覆盖**先定义者）」；Requirement **标题不变** |

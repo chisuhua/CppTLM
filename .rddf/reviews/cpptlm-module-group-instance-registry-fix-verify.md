@@ -96,7 +96,7 @@
 | # | finding | 处置 | 依据 |
 |---|---|---|---|
 | **S1** | focus 2 —— 二次装配**失败**时旧批对象仍存活，但其登记已被入口 `eraseOwner` 清掉 ⇒ `getAllInstances()` 与 `registeredInstanceNames()` 两视图不自洽；与 `design.md:53-54`「对象存活 ⇒ 登记不撤」不符 | ⛔ **本轮不修**，登记为 **backlog** | 修它需**新增机制**（失败时恢复旧代登记 / 把清理推到 commit 点 / 入口同时析构旧批）⇒ 属 `ADR-X.24` D2「三个清理点」之外的**新决策** ⇒ ⛔ builder 不得单方面扩机制（须 architect 裁决）。窗口**窄**：仅「装配 2 失败且不再装配」的期间，且该工厂处于废弃态；旧实现下同样存在「失败后旧批存活」语义。⇒ 如实登记（`design.md` §D-11.2 第 1 行），**不静默** |
-| **S2** | focus 2 —— 失败早退的「整批撤销本代」只覆盖实例表、组表不撤 ⇒ 失败代定义的组留在域内（成员指向已析构实例 = 悬垂名）；与 `design.md:50` 措辞不符 | ✅ **已修** | `AssemblyContext::eraseGeneration` 同时撤该 `(owner, gen)` 的组条目（组条目带 owner/gen ⇒ 可精确撤）；⚠️ 域内同名组后写覆盖 ⇒ 撤的是「最后定义者」那条（覆盖前的旧定义本就不保留）。**新增判别用例 `V24-3c`**（失败点位于 Step 3「解析 groups」**之后** ⇒ 覆盖原缺口；⛔ 原 V24-3 的失败点在 Step 2 ⇒ 覆盖不到）。⇒ 与 `design.md` 的「整批撤销本代」措辞一致 |
+| **S2** | focus 2 —— 失败早退的「整批撤销本代」只覆盖实例表、组表不撤 ⇒ 失败代定义的组留在域内（成员指向已析构实例 = 悬垂名）；与 `design.md:50` 措辞不符 | ✅ **已修** + **变异必红已取证** | `AssemblyContext::eraseGeneration` 同时撤该 `(owner, gen)` 的组条目（组条目带 owner/gen ⇒ 可精确撤）；⚠️ 域内同名组后写覆盖 ⇒ 撤的是「最后定义者」那条（覆盖前的旧定义本就不保留）。**新增判别用例 `V24-3c`**（失败点位于 Step 3「解析 groups」**之后** ⇒ 覆盖原缺口；⛔ 原 V24-3 的失败点在 Step 2 ⇒ 覆盖不到）。**决定性变异**：移除该组清理循环 ⇒ `V24-3c` **FAILED**：`REQUIRE( f.groupNames().empty() )` → `false`（失败代的组 `g` 残留）⇒ 还原后复绿且与 HEAD 零 diff |
 | **S3** | `clearAllGroups()` 路由到域后变成 `ctx->clearAll()` ⇒ 清空**整个域**的实例表 + 组表且**跨 owner**，与默认分支「只清组表」不对称；`clearAll()` 同样在路由时清整域 | ✅ **已修** | 新增 `AssemblyContext::clearGroups()`（**只清组表**）；`clearAllGroups()` 路由分支改调它并在路由时**不碰**默认表 ⇒ 两分支**对称**。`clearAll()` 保留「域级全清（含实例表、跨 owner）」语义 + 显式注释（与 `clearAllGroups()` 区分）。生产零调用点（latent）⇒ 零回归风险 |
 | **S4** | `addGroupMember` 往**已存在**的组加成员时保留原 owner ⇒ B 加的成员归属 A ⇒ `eraseOwner(B)` 清不掉、`eraseOwner(A)` 误清 B 的成员（G-3 误摘同族） | ⛔ **本轮不修**，登记为 **backlog** | **零生产调用点**（latent）；修它需改 `GroupEntry` 的 owner 语义（单 owner → owner 集合）⇒ 中等成本结构改动。⇒ 登记（`design.md` §D-11.2 第 2 行） |
 | **S5** | D5「静默降级必须可诊断」只覆盖 3 个 API ⇒ `getMembers` / `isInstanceRegistered` **静默返回空集**（`getMembers` 恰是本 change 迁走的读口 ⇒ 正是 D5 要防的「读到空组」形态）；ADR 用的是 SHALL | ✅ **已修** | `warnDefaultFallback` 扩到 `getMembers` + `isInstanceRegistered`（全进程**一次** WARN 的语义不变 ⇒ 仍满足 ADR「SHALL 输出一次」）。⚠️ 副作用：D3 判别用例（`test_module_group.cc` 刻意**无域**调用）会触发该 WARN ⇒ Release 构建 `DPRINTF` 关闭 ⇒ 无输出影响；Debug 下会打一次 WARN（属 D5 的**预期**行为） |
@@ -119,7 +119,7 @@
 | # | 建议 | 处置 |
 |---|---|---|
 | V1 | 补「成功 → 失败」的判别用例（断言两个视图一致） | ⛔ **不补**：该断言要求「旧代登记被恢复」= S1 的机制选择（需 architect 决策）⇒ 补了等于把未决语义固化成契约。⇒ 改由 §D-11.2 的 backlog 登记承载 |
-| V2 | 补「顶层含 `groups` + 嵌套壳失败 ⇒ `groupNames().empty()`」 | ✅ **已补**（用例 `V24-3c`） |
+| **V2** | 新增用例「顶层 config 含 `groups` + 嵌套壳装配失败 → 断言 `f.groupNames().empty()`」 | ✅ **已补**（用例 `V24-3c`）· **另有变异取证**：移除组清理 ⇒ `V24-3c` 必红 |
 | V3 | 实跑 `openspec validate <change> --strict` 与 `--changes --strict` | ✅ 已实跑：`openspec validate cpptlm-module-group-instance-registry-fix --strict` ⇒ `Change '…' is valid` · rc=0 |
 | V4 | 确认 `[b7-ambiguity]` 的断言是「文案含某名」而非「首个命中名」 | ✅ 已实跑：`[b7-ambiguity]` **49 assertions / 12 cases** 全绿 ⇒ 展开序变化未影响断言 |
 | V5 | ASan/Debug 覆盖「装配 1 成功 → 装配 2 失败 → 工厂析构」 | ⛔ 不单独跑 ASan（Release 构建 + 静态审查未发现悬垂窗口）；S1 的窗口已如实登记为 backlog |

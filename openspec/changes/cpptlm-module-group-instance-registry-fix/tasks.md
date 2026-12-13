@@ -86,7 +86,7 @@
 > 逐条应答见 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` §八；处置明细见 `design.md` §D-11。
 > ⛔ **BLOCKER = 0 ⇒ 不触发复审**（本 change 评审预算 2 轮，仅用 1 轮）。
 
-- [x] T12.1 **S2**（组定义未同批撤销）⇒ `eraseGeneration` 同时撤该 `(owner, gen)` 的组条目 + 新增判别用例 `V24-3c`
+- [x] T12.1 **S2**（组定义未同批撤销）⇒ `eraseGeneration` 同时撤该 `(owner, gen)` 的组条目 + 新增判别用例 `V24-3c`；**变异必红已取证**：移除该组清理循环 ⇒ `V24-3c` **FAILED**（`REQUIRE( f.groupNames().empty() )` → `false`，失败代定义的组 `g` 残留）⇒ 还原后与 HEAD 零 diff
 - [x] T12.2 **S3**（`clearAllGroups` 语义被静默扩大）⇒ 路由分支改调新增的 `AssemblyContext::clearGroups()`（只清组表）+ 路由时不碰默认表 ⇒ 与默认分支对称
 - [x] T12.3 **S5**（D5 告警只覆盖 3 个 API）⇒ `warnDefaultFallback` 扩到 `getMembers` + `isInstanceRegistered`
 - [x] T12.4 **S6**（delta 正文与实现不符）⇒ 见 T10.3
