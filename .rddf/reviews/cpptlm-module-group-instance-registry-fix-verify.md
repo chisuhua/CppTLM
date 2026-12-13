@@ -73,9 +73,11 @@
 
 - [x] `openspec archive cpptlm-module-group-instance-registry-fix`（**默认合并** delta ⇒ 两份 main spec 更新并入库；归档目录按 `.gitignore:64` **不入库**）。实测：`3 modified`（`module-group-wildcard` 2 个 Requirement + 新 Scenario · `tlm-unit-assembly-surface` 1 个 Requirement 的机制括注）· 三个 Requirement **标题均未变** · 归档 commit `624d0e33`。
 - [x] 归档后 KPI 口径（active 1/3 → 0/3，6 处活文档 + 登记册）已同步（commit `8d2f6a6d`）⇒ `rddf_stage_gate` + `cep_gate_selftest` 保持 Green。
-- [x] 归档后复跑 `openspec validate --specs --strict`：**152 items / 94 passed / 58 failed** ⇒ 本 change 触及的 2 个 spec 的失败原因**仅为** `overview: Purpose section is still a placeholder`，且该占位在**改动前即存在**（`git show 624d0e33~1:` 的 `## Purpose` 段同为 `TBD - created by archiving change …`）· 全仓同形态 spec 共 **46 个** ⇒ **既有系统性漂移**（归 `cpptlm-spec-purpose-*` 轨，⛔ 非本 change 引入、⛔ 不在本 change 范围）。⛔ 本 change 的 delta **不含** `## Purpose`（按 openspec 语义，delta 的 Purpose 只在 capability **创建**时生效 ⇒ 无法用它替换既有占位）。
-- [ ] `ADR-X.24` SU 回填（architect）· improvement AC 状态同步（planner）。
-- [ ] ⛔ `ADR-X.22` **不转 Accepted**（门槛口径待用户裁决）· ⛔ `ADR-X.24` **不转 Accepted**（本次为 Proposed 的实施载体，V24 判据虽已全取证，转正另需用户裁决）。
+- [x] 归档后复跑 `openspec validate --specs --strict`：**152 items / 94 passed / 58 failed** —— 58 项按成因分解 = **46 项 `Purpose` 占位**（全仓同形态 46 份，`TBD - created by archiving change …`）· **12 项「Requirement 正文 >500 字符」警告**（既有 spec 的正文体量问题，**与本 change 触及的 2 个 spec 无关**）。⚠️ 「58 项全为 `Purpose` 占位」这一全称断言**不成立**（差 12 项）⇒ 本条按分解后口径记录。本 change 触及的 2 个 spec（`module-group-wildcard` / `tlm-unit-assembly-surface`）的失败原因**仅**为 `overview: Purpose section is still a placeholder`，且该占位在**改动前即存在**（`git show 624d0e33~1:` 的 `## Purpose` 段同为 `TBD - created by archiving change …`）⇒ **既有系统性漂移**（归 `cpptlm-spec-purpose-*` 轨，⛔ 非本 change 引入、⛔ 不在本 change 范围）。⛔ 本 change 的 delta **不含** `## Purpose`（按 openspec 语义，delta 的 Purpose 只在 capability **创建**时生效 ⇒ 无法用它替换既有占位）。
+- [x] `ADR-X.24` SU 回填（architect · commit `122ab741` + 本次修订）—— 实施落地记录 / AC 映射（**弱化映射**：`V24-2b→AC-3` 缺「同一 `ROOT`」、`V24-3→AC-4` 缺失败步骤与复合壳形态 ⇒ ⛔ 不得以 AC pass 反推 V24 闭合）/ delta 评估 / **逐条判据取证等级表** / 三处取证缺口（V24-2b 夹具形状与判据**相反** ≅ `B7 T4` 负控 · V24-3 失败点与形态偏离 · V24-6 取证方法缺陷已修正）/ 3 项 backlog 按可达性分档。⇒ **Status 保持 Proposed**（`## Status` 行描述已更新，行末 `— Proposed` 未动 ⇒ 索引零变化）。
+- [ ] improvement AC 状态同步（**planner** 写集 · `.rddf/improvements/**` ⛔ 不在 architect 写集）—— 并须登记 `AC-3` / `AC-4` 相对 `V24-2b` / `V24-3` 的**弱化差异**。
+- [ ] ⛔ `ADR-X.22` **不转 Accepted**（门槛口径待用户裁决）· ⛔ `ADR-X.24` **不转 Accepted**（判据未全部闭合：`V24-2b` / `V24-3` 夹具待 builder 补齐；且「V24 全勾」≠「决策全验」—— D5 的 WARN SHALL 与 D2 清理点 3 无专属 V24 条目；转正另需用户裁决）。
+- [ ] **builder 补夹具**（⛔ `test/**` 不在 architect 写集）：① `V24-2b` 改 `B7 T3` 形状（一个 root 壳内两个兄弟壳 + `group:` 引用 + `conflicts()` 2 owner + 装配成功）+ 修 `test/test_module_group_assembly_scope.cc:134-137,159` 的同源语义误读注释；② `V24-3` 补「Step 4.5 失败 → 再装配」与三种复合壳形态；③ `V24-8` ⑤ 补 `DGpuBoard` 多卡并存断言。
 
 ## 六、遗留清扫结果（AC-13）
 
