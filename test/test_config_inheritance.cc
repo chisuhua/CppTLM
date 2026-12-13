@@ -232,8 +232,8 @@ TEST_CASE("ConfigInheritance: Groups from base and child are merged", "[config][
     REQUIRE(result == true);
 
     // Both cluster_a and cluster_b should exist
-    auto cluster_a = ModuleGroup::resolve("group:cluster_a");
-    auto cluster_b = ModuleGroup::resolve("group:cluster_b");
+    auto cluster_a = factory.resolveGroup("group:cluster_a");
+    auto cluster_b = factory.resolveGroup("group:cluster_b");
     REQUIRE(cluster_a.size() == 2); // r0, r1
     REQUIRE(cluster_b.size() == 1); // r2
 
@@ -272,7 +272,7 @@ TEST_CASE("ConfigInheritance: Same group name merges member lists", "[config][ex
     REQUIRE(result == true);
 
     // shared group should contain a, b, c
-    auto shared = ModuleGroup::resolve("group:shared");
+    auto shared = factory.resolveGroup("group:shared");
     REQUIRE(shared.size() == 3);
 
     cleanupTempJson(base_path);

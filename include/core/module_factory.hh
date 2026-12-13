@@ -14,6 +14,8 @@
 #include "framework/protocol_bridge.hh"
 #include "metrics/stats.hh"
 
+#include <atomic>
+#include <cstdint>
 #include <unordered_map>
 #include <unordered_set>
 #include <nlohmann/json.hpp>
@@ -56,6 +58,20 @@ private:
     // 宿主（拥有本 factory 的 SimModule；F-13 落点 / ADR-X.22 D5）。
     // 顶层 factory 无宿主 ⇒ nullptr（不建 parent 链）。
     SimObject* host_ = nullptr;
+
+    // ── 装配域（per `ADR-X.24` D1/D2 · change `cpptlm-module-group-instance-registry-fix`）──
+    // 域由创建者持有 `shared_ptr`、子工厂共享；根先建、子可后析构。
+    // ⛔ `context()` 恒返回缓存值（不沿 `host_` 链重算）⇒ Step 4.6 挂链后域不翻转。
+    std::shared_ptr<AssemblyContext> ctx_;
+    // 工厂稳定序号（构造时分配，单调递增）—— 域内登记的 owner 维度。
+    AssemblyContext::OwnerId owner_id_;
+    // 每次 `instantiateAll` 自增 —— 域内登记的 generation 维度（批清理的粒度）。
+    std::uint32_t assembly_generation_ = 0;
+
+    static AssemblyContext::OwnerId nextOwnerId() {
+        static std::atomic<AssemblyContext::OwnerId> next{0};
+        return ++next;
+    }
 
     // 性能指标管理
     bool _metrics_enabled = false;
@@ -111,7 +127,7 @@ public:
         getModuleScopeRegistry()[type] = scope;  // 覆盖 (允许后注册者重定义)
     }
 
-    explicit ModuleFactory(EventQueue* eq) : event_queue(eq) {}
+    explicit ModuleFactory(EventQueue* eq) : event_queue(eq), owner_id_(nextOwnerId()) {}
     ~ModuleFactory();
 
     /// 宿主：拥有本 factory 的 SimModule（ADR-X.22 D5 / F-13 落点）。
@@ -119,6 +135,19 @@ public:
     /// ⛔ 不靠 ModuleGroup 全局表反查宿主（F-14 可被同名覆盖）。
     void set_host(SimObject* host) { host_ = host; }
     SimObject* get_host() const { return host_; }
+
+    // ── 装配域（ADR-X.24 D1/D2/D5）──
+    /// 注入域：父工厂在**创建子模块对象之后、触发其装配之前**调用（唯一注入点）。
+    /// 未被注入的工厂在首次 `instantiateAll` 时**自建域并缓存**（成为根）。
+    void set_assembly_context(std::shared_ptr<AssemblyContext> ctx) { ctx_ = std::move(ctx); }
+    const std::shared_ptr<AssemblyContext>& assembly_context() const { return ctx_; }
+
+    /// post-assembly 显式读取器（ADR-X.24 D5：⛔ 不再依赖静态 `ModuleGroup::*`
+    /// 在装配返回后仍能读到本域 —— 静态 API 只在本工厂装配**期间**被路由）。
+    std::vector<std::string> resolveGroup(const std::string& group_ref) const;
+    std::vector<std::string> groupMembers(const std::string& group_name) const;
+    std::vector<std::string> groupNames() const;
+    std::vector<std::string> registeredInstanceNames() const;
 
     // 用于注册普通的 SimObject 类型
     // early-return on duplicate: cpptlm_core linked into both cpptlm_tests and

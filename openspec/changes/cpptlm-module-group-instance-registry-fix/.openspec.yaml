@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-13
+# 本 change **有** main-spec delta：`openspec/specs/module-group-wildcard/spec.md` 的
+# clarifying delta（「currently registered」= 当前装配域内；无工厂可路由时退回默认表）。
+# 见 specs/module-group-wildcard/spec.md。

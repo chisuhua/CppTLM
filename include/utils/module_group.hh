@@ -2,16 +2,168 @@
 #ifndef MODULE_GROUP_HH
 #define MODULE_GROUP_HH
 
-#include <unordered_map>
-#include <vector>
-#include <string>
+#include <algorithm>
+#include <cstdint>
+#include <iterator>
+#include <map>
+#include <memory>
 #include <print>
+#include <set>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 #include "core/sim_core.hh"
 #include "core/sim_object.hh"
 #include "utils/wildcard.hh"
 
+// ── 装配域（per `ADR-X.24` D1/D2 · change `cpptlm-module-group-instance-registry-fix`）──
+//
+// 同一进程内可有多个**独立装配域**（各自顶层 `ModuleFactory` 的一次或多次装配）。
+// 域内登记按 `(owner, generation)` 归属：
+//   - `owner`      = 工厂稳定序号（构造时单调分配，跨进程唯一）；
+//   - `generation` = 每次 `instantiateAll` 自增。
+// ⇒ 清理按「整代」或「整 owner」**批量**摘除（替代旧的按名点摘），
+//    且同名实例可跨 owner 共存（不再 `[name] = obj` 静默覆盖）。
+// ⛔ 存储/清理**只认**本类型实例（工厂经 `ctx_` 持有），⛔ 不按任何环境栈顶猜归属。
+class AssemblyContext {
+public:
+    using OwnerId = std::uint64_t;
+    using Generation = std::uint32_t;
+
+    // 实例登记表：owner → generation → name → SimObject*
+    // 用 `std::map` 保证遍历序确定（D4 去重 / V24-6 逐字节比对的前提）。
+    using InstanceTable =
+        std::map<OwnerId, std::map<Generation, std::map<std::string, SimObject*>>>;
+
+    struct GroupEntry {
+        OwnerId owner = 0;
+        Generation generation = 0;
+        std::vector<std::string> members;
+    };
+
+    // ── 实例 ──
+    void registerInstance(OwnerId owner, Generation gen, const std::string& name,
+                          SimObject* obj) {
+        instance_table_[owner][gen][name] = obj;
+    }
+
+    void eraseInstance(OwnerId owner, Generation gen, const std::string& name) {
+        auto oit = instance_table_.find(owner);
+        if (oit == instance_table_.end()) return;
+        auto git = oit->second.find(gen);
+        if (git == oit->second.end()) return;
+        git->second.erase(name);
+        if (git->second.empty()) oit->second.erase(git);
+        if (oit->second.empty()) instance_table_.erase(oit);
+    }
+
+    // D2 清理点 2：失败早退按 `(owner, gen)` **整批**撤销（修复 F-11 的单名残留）。
+    void eraseGeneration(OwnerId owner, Generation gen) {
+        auto oit = instance_table_.find(owner);
+        if (oit == instance_table_.end()) return;
+        oit->second.erase(gen);
+        if (oit->second.empty()) instance_table_.erase(oit);
+    }
+
+    // D2 清理点 1 / 3：按 owner **整批**摘除实例 + **只清本 owner** 的组定义。
+    // ⛔ 不再是 `clearAllGroups()` 的全域清（嵌套工厂析构不得抹掉兄弟/父的组）。
+    void eraseOwner(OwnerId owner) {
+        instance_table_.erase(owner);
+        for (auto it = groups_.begin(); it != groups_.end();) {
+            it = (it->second.owner == owner) ? groups_.erase(it) : std::next(it);
+        }
+    }
+
+    void clearAll() {
+        instance_table_.clear();
+        groups_.clear();
+    }
+
+    bool isInstanceRegistered(const std::string& name) const {
+        for (const auto& [owner, gens] : instance_table_) {
+            for (const auto& [gen, names] : gens) {
+                if (names.count(name) != 0) return true;
+            }
+        }
+        return false;
+    }
+
+    // 合并视图（跨 owner）：按 owner 升序去重 —— 同名以**最小 owner**为准（D4 确定性）。
+    std::vector<std::string> registeredInstanceNames() const {
+        std::vector<std::string> out;
+        std::unordered_set<std::string> seen;
+        for (const auto& [owner, gens] : instance_table_) {
+            for (const auto& [gen, names] : gens) {
+                for (const auto& [n, obj] : names) {
+                    if (obj != nullptr && seen.insert(n).second) out.push_back(n);
+                }
+            }
+        }
+        return out;
+    }
+
+    // D4：**诊断面** —— 同名参与的 owner 集合（仅 ≥2 owner 的条目）。
+    // ⛔ 仅供诊断（`DPRINTF` / topology dump 标注）；⛔ **不得**升级为硬错误
+    //    （硬错误判据仍归 `ADR-X.22` V22-21 的 B-7 **来源粒度**，见 D4 依据）。
+    std::map<std::string, std::vector<OwnerId>> conflicts() const {
+        std::map<std::string, std::set<OwnerId>> acc;
+        for (const auto& [owner, gens] : instance_table_) {
+            for (const auto& [gen, names] : gens) {
+                for (const auto& [n, obj] : names) {
+                    if (obj != nullptr) acc[n].insert(owner);
+                }
+            }
+        }
+        std::map<std::string, std::vector<OwnerId>> out;
+        for (const auto& [n, owners] : acc) {
+            if (owners.size() >= 2) out[n].assign(owners.begin(), owners.end());
+        }
+        return out;
+    }
+
+    // ── 组 ──
+    // 域内按**组名**覆盖（后定义者胜）—— 与旧全局表语义一致（父 Step 3 先定义、
+    // 子装配后定义 ⇒ 子覆盖父）；但每条记录带 `(owner, gen)` ⇒ 可按 owner 精确清理。
+    void defineGroup(OwnerId owner, Generation gen, const std::string& name,
+                     const std::vector<std::string>& members) {
+        groups_[name] = GroupEntry{owner, gen, members};
+    }
+
+    void addGroupMember(OwnerId owner, Generation gen, const std::string& group_name,
+                        const std::string& member) {
+        auto& e = groups_[group_name];
+        if (e.members.empty()) {
+            e.owner = owner;
+            e.generation = gen;
+        }
+        e.members.push_back(member);
+    }
+
+    std::vector<std::string> groupMembers(const std::string& name) const {
+        auto it = groups_.find(name);
+        return it != groups_.end() ? it->second.members : std::vector<std::string>{};
+    }
+
+    std::vector<std::string> groupNames() const {
+        std::vector<std::string> out;
+        out.reserve(groups_.size());
+        for (const auto& kv : groups_) out.push_back(kv.first);
+        return out;
+    }
+
+private:
+    InstanceTable instance_table_;
+    // 组表用 `unordered_map`：语义上组名顺序无意义，且**沿用旧进程级组表的遍历序类别**
+    // （旧实现即 `unordered_map`）⇒ topology dump 的 group 子图输出保持稳定、可与改动前
+    // 逐字节比对（V24-6）。实例表仍用 `std::map`（D4 去重 / wildcard 扇出需确定性序）。
+    std::unordered_map<std::string, GroupEntry> groups_;
+};
+
 class ModuleGroup {
 private:
+    // 进程级**默认表**：仅在「无装配域可路由」时使用（legacy 独立脚本 / 纯静态调用，
+    // per `ADR-X.24` D5）。带工厂的装配一律走 `AssemblyContext`。
     static std::unordered_map<std::string, std::vector<std::string>>& getGroups() {
         static std::unordered_map<std::string, std::vector<std::string>> groups;
         return groups;
@@ -22,10 +174,48 @@ private:
         return instances;
     }
 
+    // D5：静态 API 在「无工厂可路由」而退回默认表时，SHALL 告警一次
+    // （⛔ 不得静默读空集 —— 否则漏改点表现为「读到空组」而非报错）。
+    // inline 函数的局部 static 在 C++17 下跨 TU 唯一 ⇒ 全进程只告警一次。
+    static void warnDefaultFallback(const char* api) {
+        static bool warned = false;
+        if (warned) return;
+        warned = true;
+        DPRINTF(GROUP,
+                "[WARN] ModuleGroup::%s 无装配域可路由 ⇒ 退回进程级默认表 "
+                "(ADR-X.24 D5；若为 post-assembly 读请改用 factory 访问器)\n",
+                api);
+    }
+
 public:
+    // 装配期作用域：静态 API 的唯一转发依据（由 `ModuleFactory::instantiateAll`
+    // 以 RAII 设置/恢复，per `ADR-X.24` D1「唯一 ambient，范围受限」）。
+    struct Scope {
+        AssemblyContext* ctx = nullptr;
+        AssemblyContext::OwnerId owner = 0;
+        AssemblyContext::Generation generation = 0;
+    };
+
+    static Scope& tlsScope() {
+        static thread_local Scope scope{};
+        return scope;
+    }
+
+    static Scope swapScope(Scope s) {
+        Scope prev = tlsScope();
+        tlsScope() = s;
+        return prev;
+    }
+    static const Scope& currentScope() { return tlsScope(); }
+    static AssemblyContext* currentContext() { return tlsScope().ctx; }
+
     // 注册模块实例（供通配符展开使用）
     static void registerInstance(const std::string& name, SimObject* obj) {
-        getInstanceRegistry()[name] = obj;
+        if (tlsScope().ctx != nullptr) {
+            tlsScope().ctx->registerInstance(tlsScope().owner, tlsScope().generation, name, obj);
+        } else {
+            getInstanceRegistry()[name] = obj;
+        }
         DPRINTF(GROUP, "[Group] Registered instance '%s'\n", name.c_str());
     }
 
@@ -38,31 +228,37 @@ public:
     //    符号**保留**仅为兼容（公开头 ⇒ 删除即破坏性变更）；新代码请用 `eraseInstance()`。
     [[deprecated("ModuleGroup never owns objects; use eraseInstance() instead")]]
     static void unregisterInstance(const std::string& name) {
-        auto it = getInstanceRegistry().find(name);
-        if (it != getInstanceRegistry().end()) {
-            getInstanceRegistry().erase(it);
-        }
+        eraseInstance(name);
         DPRINTF(GROUP, "[Group] Unregistered instance '%s'\n", name.c_str());
     }
 
     // Erase a single name from the instance registry without deleting the
     // SimObject (caller owns the object and is responsible for its lifetime).
     static void eraseInstance(const std::string& name) {
-        getInstanceRegistry().erase(name);
+        if (tlsScope().ctx != nullptr) {
+            tlsScope().ctx->eraseInstance(tlsScope().owner, tlsScope().generation, name);
+        } else {
+            getInstanceRegistry().erase(name);
+        }
     }
 
-    // Clear all groups. Used by ModuleFactory destructor to reset shared
-    // group state that may have been polluted by previous tests in the
-    // same process.
+    // Clear all groups. No longer used by `~ModuleFactory`（D2 改为按 owner 精确清理）；
+    // 保留供显式全清（legacy 默认表 / 测试）。
     static void clearAllGroups() {
+        if (tlsScope().ctx != nullptr) {
+            tlsScope().ctx->clearAll();
+        }
         getGroups().clear();
     }
 
     static bool isInstanceRegistered(const std::string& name) {
+        if (tlsScope().ctx != nullptr) return tlsScope().ctx->isInstanceRegistered(name);
         return getInstanceRegistry().count(name) > 0;
     }
 
     static std::vector<std::string> getRegisteredInstanceNames() {
+        if (tlsScope().ctx != nullptr) return tlsScope().ctx->registeredInstanceNames();
+        warnDefaultFallback("getRegisteredInstanceNames");
         std::vector<std::string> names;
         for (const auto& kv : getInstanceRegistry()) {
             names.push_back(kv.first);
@@ -72,17 +268,28 @@ public:
 
     // 定义组
     static void define(const std::string& name, const std::vector<std::string>& members) {
-        getGroups()[name] = members;
-        DPRINTF(GROUP, "[Group] Defined group '%s' with %zu members\n", name.c_str(), members.size());
+        if (tlsScope().ctx != nullptr) {
+            tlsScope().ctx->defineGroup(tlsScope().owner, tlsScope().generation, name, members);
+        } else {
+            getGroups()[name] = members;
+        }
+        DPRINTF(GROUP, "[Group] Defined group '%s' with %zu members\n", name.c_str(),
+                members.size());
     }
 
     // 添加成员
     static void addMember(const std::string& group_name, const std::string& member) {
-        getGroups()[group_name].push_back(member);
+        if (tlsScope().ctx != nullptr) {
+            tlsScope().ctx->addGroupMember(tlsScope().owner, tlsScope().generation, group_name,
+                                           member);
+        } else {
+            getGroups()[group_name].push_back(member);
+        }
     }
 
     // 获取组成员
     static std::vector<std::string> getMembers(const std::string& name) {
+        if (tlsScope().ctx != nullptr) return tlsScope().ctx->groupMembers(name);
         auto it = getGroups().find(name);
         return it != getGroups().end() ? it->second : std::vector<std::string>{};
     }
@@ -101,21 +308,33 @@ public:
     }
 
     // 根据组名获取模块名列表（带通配符展开）
+    // ⚠️ 输出语义与旧实现**逐字等价**（字面成员不去重、wildcard 按源序展开）；
+    //    唯一差异是**数据源**：装配期/域内读 `AssemblyContext`，否则读默认表。
     static std::vector<std::string> resolve(const std::string& group_ref) {
         if (!isGroupReference(group_ref)) return {};
         std::string name = extractGroupName(group_ref);
-        auto members = getMembers(name);
-        if (members.empty()) return {};
+        std::vector<std::string> members;
+        std::vector<std::string> instance_names;
+        if (tlsScope().ctx != nullptr) {
+            members = tlsScope().ctx->groupMembers(name);
+            if (members.empty()) return {};
+            instance_names = tlsScope().ctx->registeredInstanceNames();
+        } else {
+            warnDefaultFallback("resolve");
+            members = getMembers(name);
+            if (members.empty()) return {};
+            for (const auto& kv : getInstanceRegistry()) {
+                instance_names.push_back(kv.first);
+            }
+        }
 
         std::vector<std::string> resolved;
-        const auto& instance_map = getInstanceRegistry();
-
         for (const auto& pattern : members) {
             // 检查是否包含通配符
             if (pattern.find('*') != std::string::npos ||
                 pattern.find('?') != std::string::npos) {
-                // 通配符展开：遍历所有已注册实例
-                for (const auto& [inst_name, obj] : instance_map) {
+                // 通配符展开：遍历当前域（或默认表）的实例名
+                for (const auto& inst_name : instance_names) {
                     if (Wildcard::match(pattern, inst_name)) {
                         resolved.push_back(inst_name);
                     }
@@ -128,20 +347,21 @@ public:
         return resolved;
     }
 
-    // clearAll: clears both registries. ModuleFactory::~ModuleFactory
-    // is responsible for deleting its own SimObject* instances (not
-    // ModuleGroup), so this method is a pure registry reset, not a
-    // ownership destructor. Previously this method called `delete obj`
-    // for every registered SimObject, which caused a double-free when
-    // SimModule's internal_factory sub-factory also re-entered clearAll
-    // during cascade destruction: the outer snapshot included child
-    // instances that the inner sub-factory had already deleted.
+    // clearAll: clears the default registry + the current context (if routed).
+    // ⛔ `ModuleGroup` 从不拥有对象 —— 纯登记面重置，不是所有权析构。
+    // 历史：此前对每个 SimObject `delete` 导致 `SimModule` 内部工厂在级联析构中
+    // 重入 `clearAll` 的双重释放；已改为纯重置。
     static void clearAll() {
         getInstanceRegistry().clear();
         getGroups().clear();
+        if (tlsScope().ctx != nullptr) {
+            tlsScope().ctx->clearAll();
+        }
     }
 
     static std::vector<std::string> getAllGroupNames() {
+        if (tlsScope().ctx != nullptr) return tlsScope().ctx->groupNames();
+        warnDefaultFallback("getAllGroupNames");
         std::vector<std::string> names;
         for (const auto& kv : getGroups()) {
             names.push_back(kv.first);
@@ -152,12 +372,24 @@ public:
     // 列出所有组（调试用）
     static void listAllGroups() {
         std::println("[ModuleGroup] Defined groups:");
+        if (tlsScope().ctx != nullptr) {
+            for (const auto& n : tlsScope().ctx->groupNames()) {
+                std::print("  {}: ", n);
+                auto members = tlsScope().ctx->groupMembers(n);
+                for (size_t i = 0; i < members.size(); ++i) {
+                    std::print("{}{}", members[i], i + 1 == members.size() ? "\n" : ", ");
+                }
+            }
+            return;
+        }
         for (const auto& kv : getGroups()) {
             std::print("  {}: ", kv.first);
             for (size_t i = 0; i < kv.second.size(); ++i) {
-                std::print("{}{}", kv.second[i], i == kv.second.size()-1 ? "\n" : ", ");
+                std::print("{}{}", kv.second[i], i == kv.second.size() - 1 ? "\n" : ", ");
             }
         }
     }
+
 };
+
 #endif

@@ -126,18 +126,12 @@ ModuleFactory::~ModuleFactory() {
     }
     // RAII: instances.clear() 触发 unique_ptr 析构 → SimObject 自动 delete,
     // 不再需要 to_release + 手动 delete 循环。
-    // ModuleGroup::eraseInstance 必须在 SimObject delete 之前完成, 否则
-    // ModuleGroup::clearAllGroups 会在 cascade destruction 中撞到 stale pointer。
-    std::vector<std::string> names;
-    names.reserve(instances.size());
-    for (const auto& [name, _] : instances) {
-        names.push_back(name);
+    // D2 清理点 3（ADR-X.24）：先按 owner **整批摘表**（⛔ 不解引用），再 delete 对象。
+    // ⛔ 不再 `clearAllGroups()` 全域清 —— 嵌套工厂析构只清**自己的**组定义。
+    if (ctx_) {
+        ctx_->eraseOwner(owner_id_);
     }
     instances.clear();
-    for (const auto& name : names) {
-        ModuleGroup::eraseInstance(name);
-    }
-    ModuleGroup::clearAllGroups();
 }
 
 std::pair<std::string, std::string> parsePortSpec(const std::string& full_name) {
@@ -203,6 +197,36 @@ std::optional<std::vector<int>> ModuleFactory::detect_cycle(const std::vector<Cy
 }
 
 bool ModuleFactory::instantiateAll(const json& config) {
+    // ── 装配域准备（per `ADR-X.24` D1/D2）──
+    // D1：未被注入 ⇒ **自建域并缓存**（成为根）；⛔ 不用 `host_` 作判据
+    //     （`DGpuSoc` 由 `make_unique` 构造、`host_ != nullptr` 但无外层工厂可注入）。
+    if (!ctx_) {
+        ctx_ = std::make_shared<AssemblyContext>();
+    }
+    // D2 清理点 1：本 owner 的**旧代**登记 + 旧组**整批**摘除
+    // （修复 F-12：同一工厂二次 `instantiateAll` 的悬垂名根因）。
+    ctx_->eraseOwner(owner_id_);
+    const AssemblyContext::Generation gen = ++assembly_generation_;
+
+    // RAII：① 装配期静态 `ModuleGroup::*` 转发到本域（D1 唯一 ambient，范围受限）；
+    //       ② 失败早退按 `(owner, gen)` **整批**撤销（D2 清理点 2，修复 F-11 单名残留）。
+    struct AssemblyScope {
+        AssemblyContext* ctx;
+        AssemblyContext::OwnerId owner;
+        AssemblyContext::Generation gen;
+        ModuleGroup::Scope prev;
+        bool committed = false;
+        AssemblyScope(AssemblyContext* c, AssemblyContext::OwnerId o,
+                      AssemblyContext::Generation g)
+            : ctx(c), owner(o), gen(g), prev(ModuleGroup::swapScope({c, o, g})) {}
+        ~AssemblyScope() {
+            if (!committed) {
+                ctx->eraseGeneration(owner, gen);
+            }
+            ModuleGroup::swapScope(prev);
+        }
+    } scope_guard(ctx_.get(), owner_id_, gen);
+
     json extended_config = processExtends(config);
     if (extended_config.is_object() && extended_config.empty()) {
         DPRINTF(MODULE, "[CONFIG ERROR] extends processing failed\n");
@@ -456,6 +480,10 @@ bool ModuleFactory::instantiateAll(const json& config) {
             // 保存 raw 视图 (非所有权, 用于 Step 4.5/incorporate_parent 迭代)。
             auto new_module = std::unique_ptr<SimModule>(module_it->second(name, event_queue));
             module_instances[name] = new_module.get();
+            // D1 注入点（唯一）：创建后**立即**注入当前域 —— 必须早于
+            // Step 2 的 `set_config`（`PcieEndpointIP` 早触发 composite 装配）
+            // 与 Step 4.5 的 `simulate_instantiate`（嵌套装配）。
+            new_module->getInternalFactory().set_assembly_context(ctx_);
             object_instances[name] = std::move(new_module);
         } else {
             // 在 SimObject 注册表中查找
@@ -1332,9 +1360,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
             //    ⛔ 顶层 ChStream 模块缺 adapter 不在此危害面内（例如只参与协议桥、
             //    不走 ChStream 数据面的模块）⇒ 维持既有 `DPRINTF + continue`（零回归）。
             if (host_ != nullptr && dynamic_cast<TlmUnit*>(host_) != nullptr) {
-                // B-4：失败路径撤销本层 registerInstance（与钩子失败通道一致）。
-                // `eraseInstance` 只摘表**不 delete** ⇒ 不会与随后的 unique_ptr 析构双删。
-                ModuleGroup::eraseInstance(name);
+                // 失败路径的登记撤销由 `AssemblyScope` 析构按 `(owner, gen)` **整批**完成
+                // （`ADR-X.24` D2 清理点 2）—— ⛔ 不再单名点摘（F-11 的根因）。
                 fail_hard("TlmUnit leaf 模块 '" + name + "'（type '" + type +
                           "'）未注册 ChStreamAdapterFactory（leaf adapter 缺失 ⇒ 硬错误）");
                 return false;
@@ -1348,7 +1375,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
         if (!adapter) {
             // B-3：同款硬错误（作用域同上）。
             if (host_ != nullptr && dynamic_cast<TlmUnit*>(host_) != nullptr) {
-                ModuleGroup::eraseInstance(name);   // B-4：失败路径撤销本层 registerInstance
+                // 失败撤销由 `AssemblyScope` 整批完成（ADR-X.24 D2 清理点 2）。
                 fail_hard("TlmUnit leaf 模块 '" + name + "'（type '" + type +
                           "'）的 StreamAdapter 创建失败（leaf adapter 缺失 ⇒ 硬错误）");
                 return false;
@@ -2284,8 +2311,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
             }
         } catch (const std::exception& e) {
             SimplePort::s_bind_guard = false;   // 异常路径也须复位（⛔ 不得泄漏到后续装配）
-            // B-4 部分修复：失败时撤销本层 registerInstance（全量悬垂修复不在此）
-            ModuleGroup::eraseInstance(name);
+            // 失败撤销由 `AssemblyScope` 按 (owner, gen) 整批完成（ADR-X.24 D2 清理点 2）
+            // —— ⛔ 不再单名点摘（F-11）。
             fail_hard("TlmUnit on_assembled 失败: " + name + " : " + e.what());
             return false;
         }
@@ -2345,7 +2372,48 @@ bool ModuleFactory::instantiateAll(const json& config) {
     // (instances 与 object_instances 类型一致, move 后 object_instances 为空,
     //  栈展开自动析构空 map 无副作用)。
     instances = std::move(object_instances);
+    // 对象已转移到成员 `instances`（存活）⇒ 本代登记**不再撤销**（commit）。
+    scope_guard.committed = true;
     return !connection_failed;
+}
+
+// ── post-assembly 显式读取器（ADR-X.24 D5）──────────────────────────────
+// ⛔ 装配返回后静态 `ModuleGroup::*` 已无域可路由（`tls_scope_` 复位）⇒
+//    存活期读**必须**经本工厂的 `ctx_`，不得依赖全局静态表。
+std::vector<std::string> ModuleFactory::groupMembers(const std::string& group_name) const {
+    return ctx_ ? ctx_->groupMembers(group_name) : std::vector<std::string>{};
+}
+
+std::vector<std::string> ModuleFactory::groupNames() const {
+    return ctx_ ? ctx_->groupNames() : std::vector<std::string>{};
+}
+
+std::vector<std::string> ModuleFactory::registeredInstanceNames() const {
+    return ctx_ ? ctx_->registeredInstanceNames() : std::vector<std::string>{};
+}
+
+std::vector<std::string> ModuleFactory::resolveGroup(const std::string& group_ref) const {
+    // 与 `ModuleGroup::resolve` 的输出语义逐字等价（字面成员不去重 / wildcard 按源序）。
+    if (!ModuleGroup::isGroupReference(group_ref) || !ctx_) return {};
+    const std::string name = ModuleGroup::extractGroupName(group_ref);
+    auto members = ctx_->groupMembers(name);
+    if (members.empty()) return {};
+    auto instance_names = ctx_->registeredInstanceNames();
+
+    std::vector<std::string> resolved;
+    for (const auto& pattern : members) {
+        if (pattern.find('*') != std::string::npos ||
+            pattern.find('?') != std::string::npos) {
+            for (const auto& inst_name : instance_names) {
+                if (Wildcard::match(pattern, inst_name)) {
+                    resolved.push_back(inst_name);
+                }
+            }
+        } else {
+            resolved.push_back(pattern);
+        }
+    }
+    return resolved;
 }
 
 bool ModuleFactory::validate_bridge_metadata(const cpptlm::ProtocolBridgeEr* bridge,

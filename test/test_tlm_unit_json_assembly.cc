@@ -332,7 +332,7 @@ LiveRunResult run_factory_live(const json& cfg) {
         ModuleFactory factory(&eq);
         r.ok = factory.instantiateAll(cfg);
         // 存活期取样（factory 仍活着 ⇒ 析构清名尚未发生）
-        r.live_registered_names = ModuleGroup::getRegisteredInstanceNames();
+        r.live_registered_names = factory.registeredInstanceNames();
     });
     return r;
 }

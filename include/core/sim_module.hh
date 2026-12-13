@@ -166,6 +166,8 @@ public:
     const std::vector<ExposedPortConfig>& getInputConfigs() const { return input_configs; }
 
     const ModuleFactory& getInternalFactory() const { return *internal_factory; }
+    /// 非 const 重载：供父工厂在**创建后**注入装配域（ADR-X.24 D1 唯一注入点）。
+    ModuleFactory& getInternalFactory() { return *internal_factory; }
 
     // ========================
     // 测试用 public getter (Stage 3 testing API)

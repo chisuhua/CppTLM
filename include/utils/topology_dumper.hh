@@ -43,8 +43,8 @@ public:
         }
 
         // 解析 groups
-        for (const std::string& group_name : ModuleGroup::getAllGroupNames()) {
-            for (const std::string& member : ModuleGroup::getMembers(group_name)) {
+        for (const std::string& group_name : factory.groupNames()) {
+            for (const std::string& member : factory.groupMembers(group_name)) {
                 if (node_to_group.find(member) == node_to_group.end()) {
                     node_to_group[member] = group_name;
                 }
@@ -92,8 +92,8 @@ public:
         }
 
         // 设置分组布局策略
-        for (const std::string& group_name : ModuleGroup::getAllGroupNames()) {
-            std::vector<std::string> members = ModuleGroup::getMembers(group_name);
+        for (const std::string& group_name : factory.groupNames()) {
+            std::vector<std::string> members = factory.groupMembers(group_name);
 
             // 从 JSON 获取 placement 策略
             std::string placement = getGroupPlacement(config, group_name, "circle");
@@ -147,11 +147,11 @@ public:
         // ========================
         // 输出组（子图）
         // ========================
-        for (const std::string& group_name : ModuleGroup::getAllGroupNames()) {
+        for (const std::string& group_name : factory.groupNames()) {
             f << "  subgraph cluster_" << group_name << " {\n";
             f << "    label = \"" << group_name << "\";\n";
             f << "    style = dashed;\n";
-            for (const std::string& member : ModuleGroup::getMembers(group_name)) {
+            for (const std::string& member : factory.groupMembers(group_name)) {
                 f << "    \"" << member << "\";\n";
             }
             f << "  }\n\n";
