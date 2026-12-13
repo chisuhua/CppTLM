@@ -17,8 +17,8 @@
 | 项 | 结果 |
 |---|---|
 | AC 判定 | **13 / 13 pass · 0 partial · 0 fail** |
-| 判别用例 | `[assembly-scope]` **6 例 / 43 assertions** 全绿（V24-1 / 2a / 2b / 3 / 4 / 8） |
-| 决定性变异（3 处） | 全部**必红**并已还原复绿（见 §二） |
+| 判别用例 | `[assembly-scope]` **7 例 / 47 assertions** 全绿（V24-1 / 2a / 2b / 3 / 3c / 4 / 8） |
+| 决定性变异（4 处） | 全部**必红**并已还原复绿（见 §二） |
 | 零回归 | 9 个标签集合全绿（见 §三） |
 | 配置面 | 5 份已入库 `group:` 配置：4 份 `rc=0` + 1 份 pre-existing `rc=1`（`.out/.err` 逐字节同）；`topology.dot` **逐字节相同** + 结构等价 |
 | 冻结面 | 两组 5 路径 **零 diff**；`SimModule` 尺寸 / `simulate_instantiate` 签名不变 |
@@ -33,10 +33,10 @@
 | **AC-1**（V24-1 · G-1 组表隔离） | A/B 独立装配同时存活，同名组 `g` 成员不同 ⇒ 各自 `groupMembers("g")` 得自己的成员 | ① 正向 `./build/bin/cpptlm_tests "V24-1*"` ⇒ **4 assertions / 1 case** PASS；② 旧实现必红论证：旧为进程级 `unordered_map<name, members>` 后写覆盖 ⇒ A 读到 B 的成员（V24-1 用例断言 A 得 `{a1,a2}`、B 得 `{b1}`） | ✅ pass |
 | **AC-2**（V24-2a · 跨域隔离） | 各域 wildcard 解析含己方成员、不含对方独有实例；跨域不互报冲突 | ① 正向 `./build/bin/cpptlm_tests "V24-2a*"` ⇒ **8 assertions / 1 case** PASS（断言 `a` 解析集 == `{dup, a_only}` 且不含 `b_only`，双向；两域 `conflicts()` 均空） | ✅ pass |
 | **AC-3**（V24-2b · 同域冲突诊断不升级） | 同域两兄弟壳各注册 `dup` ⇒ `conflicts()` 含 `dup` 且列 **2 个 owner**；同时 B-7 硬错误**不触发** | ① 正向 `./build/bin/cpptlm_tests "V24-2b*"` ⇒ **6 assertions / 1 case** PASS（`conflicts.at("dup").size() == 2` + `REQUIRE(top.instantiateAll(cfg))` 装配成功 ⇒ 无 `fail_hard`）；② B-7 正控保持绿：`./build/bin/cpptlm_tests "[b7-ambiguity]"` ⇒ **49 assertions / 12 cases** PASS（含 `B7 T3`）；③ 变异必红见 AC-11 | ✅ pass |
-| **AC-4**（V24-3 · G-2 残留） | ① 失败早退后无幻影名；② 同一 `internal_factory` 二次装配无悬垂名 | ① 正向 `./build/bin/cpptlm_tests "V24-3*"` ⇒ **6 assertions / 1 case** PASS；② **决定性变异 ①**（禁 `AssemblyScope` 析构的 `ctx->eraseGeneration(owner, gen)`）⇒ 重编译后同用例 **FAILED**：`REQUIRE( f.registeredInstanceNames().empty() )` → `false`（`ok1` 残留）；③ **决定性变异 ②**（禁入口 `ctx_->eraseOwner(owner_id_)`）⇒ **FAILED**：`REQUIRE( f.registeredInstanceNames() == {"r2"} )` → `{"clean","r2"}`；④ 两处变异均已还原并复绿（工作树 `MUTATION` 计数 = 0）。夹具为「已登记 `ok1` 后第二模块 `set_config` 抛异常 ⇒ Step 2 `return false`」，⛔ 不用「成功装配 → 正常析构 → 装配」（旧实现即绿） | ✅ pass |
+| **AC-4**（V24-3 · G-2 残留） | ① 失败早退后无幻影名；② 同一 `internal_factory` 二次装配无悬垂名 | ① 正向 `./build/bin/cpptlm_tests "V24-3*"` ⇒ **6 assertions / 1 case** PASS；② **决定性变异 ①**（禁 `AssemblyScope` 析构的 `ctx->eraseGeneration(owner, gen)`）⇒ 重编译后同用例 **FAILED**：`REQUIRE( f.registeredInstanceNames().empty() )` → `false`（`ok1` 残留）；③ **决定性变异 ②**（禁入口 `ctx_->eraseOwner(owner_id_)`）⇒ **FAILED**：`REQUIRE( f.registeredInstanceNames() == {"r2"} )` → `{"clean","r2"}`；④ 两处变异均已还原并复绿（工作树 `MUTATION` 计数 = 0）。夹具为「已登记 `ok1` 后第二模块 `set_config` 抛异常 ⇒ Step 2 `return false`」，⛔ 不用「成功装配 → 正常析构 → 装配」（旧实现即绿）；⑤ **补 V24-3c**（critic S2 引入）：失败点位于 Step 3 之后（嵌套壳装配失败）⇒ 失败代定义的**组**同批撤销（`groupNames()` / `groupMembers()` / `registeredInstanceNames()` 均空）；**决定性变异 ③**（移除 `eraseGeneration` 的组清循环）⇒ `V24-3c` **FAILED**（`groupNames()` 残留 `g`）⇒ 还原复绿 | ✅ pass |
 | **AC-5**（V24-4 · G-3 按名误摘） | A、B 同线程并存（B 后装配），**提前销毁 A** ⇒ B 的 `x` 与同名组 `g` 存活，A 的 `a_only` 已清除 | ① 正向 `./build/bin/cpptlm_tests "V24-4*"` ⇒ **4 assertions / 1 case** PASS；② 旧实现必红论证：旧 `~ModuleFactory` 逐名 `eraseInstance(name)` ⇒ A 析构摘掉 B 的 `x`（用例断言 B 的实例集 == `{x, b_only}` 且组 `g` 成员 == `{x}`） | ✅ pass |
 | **AC-6**（V24-5 · G-4 D3） | 复用 D3 归档 change 既有证据复核 | ① `.rddf/reviews/cpptlm-module-group-unregister-delete-removal-verify.md` ⇒ **5 / 5 pass · 0 partial · 0 fail**；② `include/utils/module_group.hh:229` ⇒ `[[deprecated("ModuleGroup never owns objects; use eraseInstance() instead")]]` 在位；③ `unregisterInstance` 体仅 `eraseInstance(name)` + DPRINTF，⛔ 无 `delete`；④ 编译诊断闸 `scripts/test/module_group_deprecated_check.sh`（ctest `module_group_deprecated_check`）= **Passed**。⛔ 本 change **不重复实现** D3 | ✅ pass |
-| **AC-7**（V24-6 · 零回归） | 标签集合动态取 + 9 组全绿；5 份 `group:` 配置；`topology.dot` 逐字节相同 + 结构等价 | ① 标签集合：`./build/bin/cpptlm_tests --list-tags`（动态取）⇒ 9 组全绿 —— `[json-assembly]` **272/55** · `[b7-ambiguity]` **49/12** · `[module][group]` **54/9** · `[config]` **417/60** · `[simmodule]` **184/44** · `[connection]` **14/7** · `[dgpu]` **239/58** · `[realip]` **366/51** · `[dgpu_soc_timing]` **12024/37**；② 配置面：`configs/cpu_group.json` / `configs/example_emitter_soc.json` / `configs/wildcard_patterns.json` / `examples/demo_configs/soc_cluster.json` ⇒ `rc=0`；`examples/demo_configs/dual_cluster_soc.json` ⇒ **pre-existing `rc=1`**（改动前基线同样 `rc=1`、`.out`/`.err` 逐字节同 ⇒ 非本 change 新增报错）；③ `topology.dot`：4 份可比配置与改动前**逐字节相同**（`diff` 无差异）+ 结构等价（nodes/edges/subgraphs 三集合相同）；④ ⚠️ `configs/soc_cluster_a.json` 未入库、 `configs/base.json` 为片段 ⇒ ⛔ 不作判据对象 | ✅ pass |
+| **AC-7**（V24-6 · 零回归） | 标签集合动态取 + 9 组全绿；5 份 `group:` 配置；`topology.dot` 逐字节相同 + 结构等价 | ① 标签集合：`./build/bin/cpptlm_tests --list-tags`（动态取）⇒ 9 组全绿 —— `[json-assembly]` **272/55** · `[b7-ambiguity]` **49/12** · `[module][group]` **58/10** · `[config]` **417/60** · `[simmodule]` **184/44** · `[connection]` **14/7** · `[dgpu]` **239/58** · `[realip]` **366/51** · `[dgpu_soc_timing]` **12024/37**；② 配置面：`configs/cpu_group.json` / `configs/example_emitter_soc.json` / `configs/wildcard_patterns.json` / `examples/demo_configs/soc_cluster.json` ⇒ `rc=0`；`examples/demo_configs/dual_cluster_soc.json` ⇒ **pre-existing `rc=1`**（改动前基线同样 `rc=1`、`.out`/`.err` 逐字节同 ⇒ 非本 change 新增报错）；③ `topology.dot`：4 份可比配置与改动前**逐字节相同**（`diff` 无差异）+ 结构等价（nodes/edges/subgraphs 三集合相同）；④ ⚠️ `configs/soc_cluster_a.json` 未入库、 `configs/base.json` 为片段 ⇒ ⛔ 不作判据对象 | ✅ pass |
 | **AC-8**（V24-7 · 冻结面） | 两组 5 路径零 diff（**先断言存在**）；`SimModule` 尺寸 / `simulate_instantiate` 签名不变 | ① 存在性 + 零 diff：5 路径 `test -f` 全 EXISTS，`git diff --quiet HEAD -- <path>` 全 zero-diff —— `include/tlm/gpu/pcie_endpoint_tlm.h` · `include/tlm/gpu/pcie_display_device.hh` · `include/bundles/pcie_bundles_tlm.hh` · `include/abi/cpptlm_emulator.h` · `include/tlm/pcie/pcie_endpoint_ip.hh`；② `git diff include/core/sim_module.hh` ⇒ **仅**新增非 const `getInternalFactory()` 重载，⛔ 无成员变量变化 ⇒ 尺寸不变；`simulate_instantiate` 签名未出现在 diff 中 | ✅ pass |
 | **AC-9**（V24-8 · 域归属） | ① 装配前无域 / 装配中有域；② 同树嵌套共享同一域；③ 并存第二域 id 不同；④ 乱序销毁互不污染；⑤ 三条入口各有断言；⑥ 装配返回后域状态复位 | ① 正向 `./build/bin/cpptlm_tests "V24-8*"` ⇒ **15 assertions / 1 case** PASS，含：`a.assembly_context() == nullptr` → 装配后 != nullptr；`b.assembly_context() != a.assembly_context()`；嵌套壳的 `getInternalFactory().assembly_context() == top.assembly_context()`（同树共享）；`ScopeProbeModule` 在 `set_config` 内读到的 `assembly_context()` 非空且 == 顶层（**早于** `set_config` 的注入时序）；standalone `SimModule::simulate_instantiate` 自建域且成功；装配返回后 `ModuleGroup::currentContext() == nullptr`（复位） | ✅ pass |
 | **AC-10**（V24-9 · witness 复测） | 重跑 `ADR-X.22` 2026-12-13 SU 的 witness，四选一如实记录 | ① 方法：临时移除 B-7 守卫（`src/core/module_factory.cc` 的 src/dst 两处 `fail_hard("group: 引用命中跨层同名实例 …")`）⇒ 增量重建 ⇒ 跑 `B7 T10`（**同一物理拓扑**，只差哪一层用 `group:` 引用）；② 实测 outer 视角（重复实例**只在嵌套壳内**）⇒ `r.ok == true`（装配成功）+ stderr **全空** ⇒ 连接被**静默丢弃** ⇒ **四选一 = `no-op`**，与 2026-12-13 SU 结论**一致**；③ ⇒ AC-10 的「结论变为**错误绑定** ⇒ 一并复核 main spec `tlm-unit-cross-layer-name-uniqueness` Requirement / Scenario 标题」分支**不触发**；④ 附记：`B7 T1` 形态的 `dst` 为 TlmUnit Packet 端口 ⇒ 去守卫后由**跨平面闸**先触发（PPR-15 类），与守卫语义无关 ⇒ witness 复测须用 SU 口径形态；⑤ 守卫已还原并复绿 | ✅ pass |
@@ -48,7 +48,7 @@
 
 | 标签集合 | 结果 |
 |---|---|
-| `[assembly-scope]` | All tests passed (**43** assertions in **6** test cases) |
+| `[assembly-scope]` | All tests passed (**47** assertions in **7** test cases) |
 | `[json-assembly]` | All tests passed (**272** assertions in **55** test cases) |
 | `[b7-ambiguity]` | All tests passed (**49** assertions in **12** test cases) |
 | `[module][group]` | All tests passed (**54** assertions in **9** test cases) |
@@ -59,7 +59,7 @@
 | `[realip]` | All tests passed (**366** assertions in **51** test cases) |
 | `[dgpu_soc_timing]` | All tests passed (**12024** assertions in **37** test cases) |
 
-判别用例逐例：`V24-1` 4 · `V24-2a` 8 · `V24-2b` 6 · `V24-3` 6 · `V24-4` 4 · `V24-8` 15（合计 43）。
+判别用例逐例：`V24-1` 4 · `V24-2a` 8 · `V24-2b` 6 · `V24-3` 6 · `V24-3c` 4 · `V24-4` 4 · `V24-8` 15（合计 47）。
 
 ## 四、边界与错误路径（AC-4 / AC-9 的专项）
 
