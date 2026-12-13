@@ -59,11 +59,20 @@ public:
     }
 
     // D2 清理点 2：失败早退按 `(owner, gen)` **整批**撤销（修复 F-11 的单名残留）。
+    // ⚠️ **组定义也带 `(owner, gen)` ⇒ 本代定义的组必须同批撤销**：否则失败代遗留的组
+    //    仍出现在 `groupNames()` 里，且其成员指向**已析构**的实例（悬垂名）。
+    //    （critic S2 · 2026-12-13：原实现只清实例表 ⇒ `design.md` 的「整批撤销本代」措辞不成立）
+    // ⚠️ 域内同名组**后写覆盖** ⇒ 撤销的是「最后定义者」那一条（覆盖前的旧定义本就不保留）。
     void eraseGeneration(OwnerId owner, Generation gen) {
         auto oit = instance_table_.find(owner);
-        if (oit == instance_table_.end()) return;
-        oit->second.erase(gen);
-        if (oit->second.empty()) instance_table_.erase(oit);
+        if (oit != instance_table_.end()) {
+            oit->second.erase(gen);
+            if (oit->second.empty()) instance_table_.erase(oit);
+        }
+        for (auto it = groups_.begin(); it != groups_.end();) {
+            const bool mine = it->second.owner == owner && it->second.generation == gen;
+            it = mine ? groups_.erase(it) : std::next(it);
+        }
     }
 
     // D2 清理点 1 / 3：按 owner **整批**摘除实例 + **只清本 owner** 的组定义。
@@ -80,6 +89,11 @@ public:
         groups_.clear();
     }
 
+    // ⚠️ **只清组表**（⛔ 不动实例表、⛔ 不跨 owner 越界）—— 与「进程级默认表」分支语义对称。
+    //   （critic S3 · 2026-12-13：`clearAllGroups()` 路由到域时原会调 `clearAll()`
+    //    ⇒ 清空整域实例表且跨 owner，与默认分支「只清组表」不对称 ⇒ 公开 API 语义被静默扩大）
+    void clearGroups() { groups_.clear(); }
+
     bool isInstanceRegistered(const std::string& name) const {
         for (const auto& [owner, gens] : instance_table_) {
             for (const auto& [gen, names] : gens) {
@@ -89,7 +103,9 @@ public:
         return false;
     }
 
-    // 合并视图（跨 owner）：按 owner 升序去重 —— 同名以**最小 owner**为准（D4 确定性）。
+    // 合并视图（跨 owner）：同名**去重**（首次出现者胜 ⇒ owner 升序下即最小 owner）；
+    // 输出序 = `(owner, generation, name)` 升序（D4 确定性）。
+    // ⚠️ 返回的是**名字**（非指针）⇒ 「取最小 owner」只影响**顺序**，不构成指针选择语义。
     std::vector<std::string> registeredInstanceNames() const {
         std::vector<std::string> out;
         std::unordered_set<std::string> seen;
@@ -244,15 +260,19 @@ public:
 
     // Clear all groups. No longer used by `~ModuleFactory`（D2 改为按 owner 精确清理）；
     // 保留供显式全清（legacy 默认表 / 测试）。
+    // ⚠️ 语义**只清组表**（⛔ 不清实例表、⛔ 不跨 owner 越界）—— 路由分支与默认表分支**对称**。
+    //   （critic S3 · 2026-12-13：原路由分支调 `ctx->clearAll()` ⇒ 整域实例表被清且跨 owner）
     static void clearAllGroups() {
         if (tlsScope().ctx != nullptr) {
-            tlsScope().ctx->clearAll();
+            tlsScope().ctx->clearGroups();
+            return;  // ⛔ 路由到域时**不碰**进程级默认表
         }
         getGroups().clear();
     }
 
     static bool isInstanceRegistered(const std::string& name) {
         if (tlsScope().ctx != nullptr) return tlsScope().ctx->isInstanceRegistered(name);
+        warnDefaultFallback("isInstanceRegistered");
         return getInstanceRegistry().count(name) > 0;
     }
 
@@ -288,8 +308,11 @@ public:
     }
 
     // 获取组成员
+    // ⚠️ D5：无域可路由时**必须告警**（⛔ 不得静默读空集 —— 漏改点正表现为「读到空组」）。
+    //   （critic S5 · 2026-12-13：`getMembers` 原静默返回空集；它恰是本 change 迁走的读口）
     static std::vector<std::string> getMembers(const std::string& name) {
         if (tlsScope().ctx != nullptr) return tlsScope().ctx->groupMembers(name);
+        warnDefaultFallback("getMembers");
         auto it = getGroups().find(name);
         return it != getGroups().end() ? it->second : std::vector<std::string>{};
     }
@@ -308,7 +331,8 @@ public:
     }
 
     // 根据组名获取模块名列表（带通配符展开）
-    // ⚠️ 输出语义与旧实现**逐字等价**（字面成员不去重、wildcard 按源序展开）；
+    // ⚠️ 输出**集合**与旧实现等价（字面成员不去重）；**顺序**由旧实现的 `unordered_map`
+    //    遍历序改为 `(owner, generation, name)` 升序（确定性）。
     //    唯一差异是**数据源**：装配期/域内读 `AssemblyContext`，否则读默认表。
     static std::vector<std::string> resolve(const std::string& group_ref) {
         if (!isGroupReference(group_ref)) return {};
@@ -348,6 +372,7 @@ public:
     }
 
     // clearAll: clears the default registry + the current context (if routed).
+    // ⚠️ **域级全清**（含**实例表**、**跨 owner**）—— 与 `clearAllGroups()`（只清组表）区分。
     // ⛔ `ModuleGroup` 从不拥有对象 —— 纯登记面重置，不是所有权析构。
     // 历史：此前对每个 SimObject `delete` 导致 `SimModule` 内部工厂在级联析构中
     // 重入 `clearAll` 的双重释放；已改为纯重置。

@@ -204,6 +204,40 @@ TEST_CASE("V24-3: 失败早退无残留 + 二次装配无悬垂名", "[module][g
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// V24-3 ③（critic S2 · 失败早退的**组定义**撤销）：顶层 config 含 `groups`，
+// 且失败点位于 Step 3「解析 groups」**之后**（嵌套壳装配失败）⇒ 失败代定义的组
+// 必须同批撤销，否则 `factory.groupNames()` 仍返回该组、其成员指向**已析构**的实例
+// （悬垂名）。⛔ 前两条夹具的失败点在 Step 2（组定义之前）⇒ 覆盖不到本缺口。
+// 旧实现必红：`eraseGeneration` 只清实例表 ⇒ 组残留。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-3c: 失败早退（组定义之后）⇒ 组定义同批撤销",
+          "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+    json cfg = {{"modules",
+                 json::array({
+                     {{"name", "shell"},
+                      {"type", "ScopeProbe"},
+                      {"params", json::object()},
+                      {"modules", json::array({{{"name", "bad"},
+                                                {"type", "ThrowOnConfig"},
+                                                {"params", {{"boom", true}}}}})}},
+                 })},
+                {"groups", json{{"g", json::array({"bad"})}}},
+                {"connections", json::array()}};
+
+    // 嵌套壳装配失败 ⇒ 顶层失败（失败点在 Step 3 之后）。
+    REQUIRE_FALSE(f.instantiateAll(cfg));
+
+    // 失败代定义的组必须已被撤销（否则组内成员指向已析构实例 ⇒ 悬垂名）。
+    REQUIRE(f.groupNames().empty());
+    REQUIRE(f.groupMembers("g").empty());
+    REQUIRE(f.registeredInstanceNames().empty());
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // V24-4（G-3 按名误摘）：A、B 同线程并存（B 后装配）；**提前销毁 A**
 // ⇒ B 的 `x` 与 B 的同名组 `g` **同时存活**，A 的 `a_only` 已清除。
 // 旧实现必红：全局表按名摘除 ⇒ A 析构摘掉 B 的 `x`。

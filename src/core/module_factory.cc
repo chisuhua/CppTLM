@@ -1105,8 +1105,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
         if (ModuleGroup::isGroupReference(src_spec)) {
             src_names = ModuleGroup::resolve(src_spec);
             // ── B-7 判定点（ADR-X.22 V22-21）：`group:` 命中**歧义名** ⇒ 跨壳错连 ⇒ 硬错误 ──
-            //    ⚠️ `group:` 走 `ModuleGroup` 的**全局**实例表（按名覆盖）⇒ 命中歧义名
-            //    会连到**另一棵子树**的同名实例 ⇒ 必须在**用点**拦截。
+            //    ⚠️ `group:` 走 `ModuleGroup` 的**当前装配域**实例表（同名跨 owner 共存，
+            //    合并视图按 owner 升序去重）⇒ 命中歧义名会连到**另一棵子树**的同名实例
+            //    ⇒ 必须在**用点**拦截。（数据源自 `ADR-X.24` D1 起为装配域，⛔ 非进程级全局表）
             for (const auto& n : src_names) {
                 // ⚠️ 按**实例名部分**比较（ADR-X.22 2026-12-11 候选集 SU「裁决二」判定点）：
                 //    resolve 结果可能是 dotted（`dup.pkt_out`）⇒ 取实例名部分，否则漏判。
@@ -2393,7 +2394,9 @@ std::vector<std::string> ModuleFactory::registeredInstanceNames() const {
 }
 
 std::vector<std::string> ModuleFactory::resolveGroup(const std::string& group_ref) const {
-    // 与 `ModuleGroup::resolve` 的输出语义逐字等价（字面成员不去重 / wildcard 按源序）。
+    // 与 `ModuleGroup::resolve` 的输出**集合**等价（字面成员不去重）；
+    // ⚠️ **顺序**不同：wildcard 展开序由旧实现的 `unordered_map` 遍历序改为
+    //    `(owner, generation, name)` 升序（确定性）。
     if (!ModuleGroup::isGroupReference(group_ref) || !ctx_) return {};
     const std::string name = ModuleGroup::extractGroupName(group_ref);
     auto members = ctx_->groupMembers(name);
