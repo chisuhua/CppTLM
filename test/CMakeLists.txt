@@ -722,6 +722,17 @@ add_test(NAME cep_validate_topology_reconcile_check
 set_tests_properties(cep_validate_topology_reconcile_check
                      PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# `ModuleGroup::unregisterInstance` 的 `[[deprecated]]` **编译诊断闸**
+# (per `ADR-X.24` D3 · change `cpptlm-module-group-unregister-delete-removal`):
+#   ① 以 `-Werror=deprecated-declarations` 编译调用点 ⇒ 必须失败(证明标注真实生效);
+#   ② 不加该 flag ⇒ 必须成功且仅告警(证明失败原因不是语法错误)。
+# ⛔ 运行时语义(对象不被 delete)由 Catch2 用例 `test/test_module_group.cc` 承担;
+#    本闸只证「弃用标注」这一编译期属性 —— 两者互不替代。
+add_test(NAME module_group_deprecated_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/module_group_deprecated_check.sh)
+set_tests_properties(module_group_deprecated_check
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # ArchForge 协议实例声明 ↔ 本仓 schema/fabric 的**对齐检查**(放行判据 C-4 的机器化)
 # —— ArchForge 仓不在本环境时该检查**优雅跳过**(不视为失败;但输出标 [SKIP],
 #    与「跑过」可区分 —— 判据 C-4 的机器化不应被一个跳过态当作已验证)

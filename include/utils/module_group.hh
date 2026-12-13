@@ -29,10 +29,17 @@ public:
         DPRINTF(GROUP, "[Group] Registered instance '%s'\n", name.c_str());
     }
 
+    // ⛔ **不 delete**（per `ADR-X.24` D3 · change
+    // `cpptlm-module-group-unregister-delete-removal` · 2026-12-13）：
+    //    `ModuleGroup` **从不**拥有 `SimObject` —— 所有权唯一属 `ModuleFactory` 的
+    //    `unique_ptr`（见 `eraseInstance` 注释）。旧的 `delete` 语义与该所有权**冲突**
+    //    ⇒ 任何调用方都会与 `unique_ptr` 双重释放（`ADR-X.23` F-12 登记的 latent 面；
+    //    该函数**零生产调用点** ⇒ 语义修正零回归）。
+    //    符号**保留**仅为兼容（公开头 ⇒ 删除即破坏性变更）；新代码请用 `eraseInstance()`。
+    [[deprecated("ModuleGroup never owns objects; use eraseInstance() instead")]]
     static void unregisterInstance(const std::string& name) {
         auto it = getInstanceRegistry().find(name);
         if (it != getInstanceRegistry().end()) {
-            delete it->second;
             getInstanceRegistry().erase(it);
         }
         DPRINTF(GROUP, "[Group] Unregistered instance '%s'\n", name.c_str());
