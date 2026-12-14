@@ -7,7 +7,7 @@ type: feature
 主题: "`ModuleGroup` 装配域 —— 二次装配**失败路径**的终态一致性（D2 清理点 1 的机制变更）"
 依赖:
   - ADR-X.24
-状态: "✅ **已批准**（2026-12-14 user 批准 · 承接 S1 裁决「② 改机制」· metis 1 轮已回填 · **Q-1 已决 = (B)**（`ADR-X.24` SU · oracle APPROVE · critic 0 BLOCKER）· AC 已按 `V24-11` ①~⑧ 重写 · **Q-2 = 走 OpenSpec change**：实现须新增 `OwnerSnapshot` + 4 个公共方法（`detachOwner`/`restoreOwner`/`ownerInstances`/`ownerGroups`）⇒ 触及公共 API ⇒ 按仓规先提案）"
+状态: "✅ **已实施并归档**（2026-12-14 · change `cpptlm-module-group-assembly-failure-rollback` 归档 · `openspec archive` tasks 8/8 · 实现 commit `5630b365` · 归档 `855dd98a` · 验收报告 `.rddf/reviews/cpptlm-module-group-assembly-failure-rollback-verify.md`（AC-1~AC-10 全 ✅ · 2 处决定性变异 · `[assembly-scope]` 20 例/128 · 回归 `[pcie]` 453/36777）· 台账 Entry **#582**）〔批准记录：2026-12-14 user 批准 · 承接 S1 裁决「② 改机制」· metis 1 轮已回填 · **Q-1 已决 = (B)**（`ADR-X.24` SU · oracle APPROVE · critic 0 BLOCKER）· AC 已按 `V24-11` ①~⑧ 重写 · **Q-2 = 走 OpenSpec change**：实现须新增 `OwnerSnapshot` + 4 个公共方法（`detachOwner`/`restoreOwner`/`ownerInstances`/`ownerGroups`）⇒ 触及公共 API ⇒ 按仓规先提案〕"
 created: 2026-12-14
 ---
 
@@ -65,16 +65,16 @@ created: 2026-12-14
 > 统一调用形态：`./build/bin/cpptlm_tests "[assembly-scope]"`（从仓库根）· 计数**一律命令取**（⛔ 不写死）。
 > **判据真源 = `ADR-X.24` 的 `V24-11` ①~⑧**（2026-12-14 SU 新增）⇒ 本节的 AC 与之逐条对齐；⛔ 原「两视图名字集合相等」判据**作废**（作用域不同 + 可被 (C) 空集平凡满足）。
 
-- [ ] **AC-1（= V24-11 ①）**：gen1 装配成功；gen2 **末段失败**（Step 9 钩子 / Step 4.5 各一形态）⇒ `registeredInstanceNames()` 与 `resolveGroup("group:*")` **等于 gen1 的取值**。
-- [ ] **AC-2（= V24-11 ② · 本机制的价值所在）**：gen1 定义组 `g`（members=A），gen2 把 `g` 改成 B 后在 **Step 3 之后**失败 ⇒ 失败后 `groupMembers("g") == A`。
-- [ ] **AC-3（= V24-11 ③）**：gen1 **无** `g`，gen2 定义 `g` 后失败 ⇒ 失败后 `g` **不存在**（证明清理点 2 未被 restore 破坏）。
-- [ ] **AC-4（= V24-11 ④）**：失败后旧实例仍可被 `group:` 连上 —— 重试装配成功后连接数正确。
-- [ ] **AC-5（= V24-11 ⑤）**：嵌套形态下，失败前后**子 owner** 的登记条数不变、无重复条目（对应 SU 约束 10 的「指针 ∈ `instances`」断言）。
-- [ ] **AC-6（= V24-11 ⑧ · 钉住「不改清理点 1 时机」）**：gen1 唯一实例名 `old_only`；gen2 的 config 带 `group:*` 通配连接 ⇒ gen2 **装配期**展开**不得**命中 `old_only`。⛔ 若实现改推 (A)，本条必红。
-- [ ] **AC-7（= V24-11 ⑥ · 变异必红，按可观测性分级）**：⑴ restore 挪到 `committed` 之后 ⇒ AC-1/AC-2 之一必红；⑵ `detachOwner` 拆到**本代首次登记之后** ⇒ AC-1/AC-2 之一必红；⑶ 「恢复键改成当前 `gen`」**不进入行为判据**（gen 标签不可观测）⇒ 由实现侧 debug 断言（`GroupEntry.owner == owner_id_ && GroupEntry.generation == gen_old`）覆盖。三处均须还原复绿。
-- [ ] **AC-8（成功路径不回退 + 失败路径无残留）**：`V24-3` / `V24-3d` / `V24-3f` / `V24-3g` 全绿（F-12 不改）· `V24-3c` / `V24-3e` 全绿（失败代整批撤销不改）。
-- [ ] **AC-9（ADR 侧约束落地 · 每条可审）**：① 快照与摘除**原子化**（`detachOwner` 返回值作 `AssemblyScope` 构造实参，⛔ 两条独立语句）② 恢复顺序 = `swapScope(prev)` → `if (committed) return` → `eraseGeneration(gen_cur)` → `restoreOwner` ③ 恢复键用 `gen_old` ④ 触发绑定 `committed == false`（⛔ 不用返回值）⑤ owner 封闭 ⑥ `~AssemblyScope() noexcept` + 恢复失败 stderr 降级 ⑦ 用 **ctx 级** `AssemblyContext::registerInstance/defineGroup`（⛔ 静态 `ModuleGroup::*`）。
-- [ ] **AC-10（V24-7 复跑 + 零回归 + 遗留清扫）**：`V24-7` 已复跑并在其回填注追加「白名单已按 2026-12-14 SU 扩展」· `[assembly-scope]` + `[module],[group]` + `[pcie]` + `[json-assembly]` + `[b7-ambiguity]` 全绿（基线现场取）· `bash scripts/test/cep_freeze_check.sh` 通过 · 无新增 `.disabled` / 无 `TODO` / 无被 skip 用例 · `git diff` 只含本单元列出的文件。
+- [x] **AC-1（= V24-11 ①）**：gen1 装配成功；gen2 **末段失败**（Step 9 钩子 / Step 4.5 各一形态）⇒ `registeredInstanceNames()` 与 `resolveGroup("group:*")` **等于 gen1 的取值**。
+- [x] **AC-2（= V24-11 ② · 本机制的价值所在）**：gen1 定义组 `g`（members=A），gen2 把 `g` 改成 B 后在 **Step 3 之后**失败 ⇒ 失败后 `groupMembers("g") == A`。
+- [x] **AC-3（= V24-11 ③）**：gen1 **无** `g`，gen2 定义 `g` 后失败 ⇒ 失败后 `g` **不存在**（证明清理点 2 未被 restore 破坏）。
+- [x] **AC-4（= V24-11 ④）**：失败后旧实例仍可被 `group:` 连上 —— 重试装配成功后连接数正确。
+- [x] **AC-5（= V24-11 ⑤）**：嵌套形态下，失败前后**子 owner** 的登记条数不变、无重复条目（对应 SU 约束 10 的「指针 ∈ `instances`」断言）。
+- [x] **AC-6（= V24-11 ⑧ · 钉住「不改清理点 1 时机」）**：gen1 唯一实例名 `old_only`；gen2 的 config 带 `group:*` 通配连接 ⇒ gen2 **装配期**展开**不得**命中 `old_only`。⛔ 若实现改推 (A)，本条必红。
+- [x] **AC-7（= V24-11 ⑥ · 变异必红，按可观测性分级）**：⑴ restore 挪到 `committed` 之后 ⇒ AC-1/AC-2 之一必红；⑵ `detachOwner` 拆到**本代首次登记之后** ⇒ AC-1/AC-2 之一必红；⑶ 「恢复键改成当前 `gen`」**不进入行为判据**（gen 标签不可观测）⇒ 由实现侧 debug 断言（`GroupEntry.owner == owner_id_ && GroupEntry.generation == gen_old`）覆盖。三处均须还原复绿。
+- [x] **AC-8（成功路径不回退 + 失败路径无残留）**：`V24-3` / `V24-3d` / `V24-3f` / `V24-3g` 全绿（F-12 不改）· `V24-3c` / `V24-3e` 全绿（失败代整批撤销不改）。
+- [x] **AC-9（ADR 侧约束落地 · 每条可审）**：① 快照与摘除**原子化**（`detachOwner` 返回值作 `AssemblyScope` 构造实参，⛔ 两条独立语句）② 恢复顺序 = `swapScope(prev)` → `if (committed) return` → `eraseGeneration(gen_cur)` → `restoreOwner` ③ 恢复键用 `gen_old` ④ 触发绑定 `committed == false`（⛔ 不用返回值）⑤ owner 封闭 ⑥ `~AssemblyScope() noexcept` + 恢复失败 stderr 降级 ⑦ 用 **ctx 级** `AssemblyContext::registerInstance/defineGroup`（⛔ 静态 `ModuleGroup::*`）。
+- [x] **AC-10（V24-7 复跑 + 零回归 + 遗留清扫）**：`V24-7` 已复跑并在其回填注追加「白名单已按 2026-12-14 SU 扩展」· `[assembly-scope]` + `[module],[group]` + `[pcie]` + `[json-assembly]` + `[b7-ambiguity]` 全绿（基线现场取）· `bash scripts/test/cep_freeze_check.sh` 通过 · 无新增 `.disabled` / 无 `TODO` / 无被 skip 用例 · `git diff` 只含本单元列出的文件。
 
 ## Capabilities
 

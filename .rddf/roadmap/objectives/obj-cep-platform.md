@@ -30733,6 +30733,34 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 
 **⑨ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#576**（立项）· `ADR-CEP-24` SU 第八则 / SU#9 · `ADR-CEP-06` SU#13 · `ADR-CEP-07A` SU 2026-11-26 · `ADR-CEP-20` 决策 6 · `.rddf/reviews/` 无独立审稿（本 change 未触发 critic —— 零公开 API / 零序列化格式变更；验收由 verifier 逐条取证）。
 
+### Entry #582 — 2026-12-14 [planner](**S1 实施闭环** —— `cpptlm-module-group-assembly-failure-rollback` 实现 + 归档 · `ADR-X.24` 子方案 (B) 落地 · 2 处决定性变异)
+
+**① 主题**：`ADR-X.24` §Status Update 2026-12-14「S1 收口」SU 的**实施载体** —— 二次装配**失败路径**恢复上一代（`gen_old`）的实例名与组定义 ⇒ 失败重装配对旧代**登记视图**是原子 no-op。
+
+**② 实现（commit `5630b365`）**
+
+| 文件 | 改动 |
+|---|---|
+| `include/utils/module_group.hh` | `OwnerSnapshot` + `detachOwner`（`[[nodiscard]]` · 原子「快照 + 摘除」）+ `restoreOwner`（按 `(owner, gen_old)` **直写** `instance_table_`/`groups_`，⛔ 不经静态 `ModuleGroup::*`）+ 只读 `ownerInstances`/`ownerGroups` |
+| `src/core/module_factory.cc` | 入口改用 `detachOwner` 作 `AssemblyScope` 的**第 4 个构造实参**（实参求值先于构造体 ⇒ 快照早于任何本代登记）；`~AssemblyScope() noexcept`：`swapScope(prev)` → `if(committed) return` → `eraseGeneration(gen_cur)` → `restoreOwner(snapshot)`（`try/catch` + stderr 降级） |
+| `test/test_module_group_assembly_scope.cc` | `V24-11-1` / `-1b` / `-2` / `-3` / `-4` / `-5` / `-8` 共 **7 例**（含 `HookProbeUnit` 在钩子内读 `ModuleGroup::resolve` 做**装配期可见性**探针） |
+
+**③ 验证**
+
+| 项 | 结果 |
+|---|---|
+| 判别用例 | `[assembly-scope]` **20 例 / 128 assertions** 全绿 |
+| 回归 | `[module],[group]` 32/176 · `[json-assembly]` 55/272 · `[pcie]` **453/36777** 全绿 |
+| 冻结面 | `cep_freeze_check` **105 产物 hash 一致**；`V24-7` 复跑：5 路径（`ADR-DGPU-08` §2.4 的 4 头 + `pcie_endpoint_ip.hh`）与 `sim_module.hh` **零 diff**，`SimModule` 尺寸/签名不变；按 SU 约束 8 已在 `V24-7` 回填注追加白名单扩展 |
+| 决定性变异 | **M1** restore 无条件 ⇒ 5 例红（`V24-3`/`3d`/`3f`/`3g`/`V24-11-4`）· **M2** `detachOwner` 先摘除再快照 ⇒ 5 例红（`V24-11-1`/`-1b`/`-2`/`-4`/`-5`）· 均还原复绿 |
+| 归档 | `openspec archive --yes`（tasks **8/8** · active **0**）· `archive_verify_check` 通过（扫面 64 · 基线 47 · 跟踪 53） |
+
+**④ 与 AC-7 原文的偏差（如实登记）**：AC-7 预期「M1/M2 各令 `V24-11` ①② 之一转红」，**实测 M1 命中 `V24-11-4`**（与既有成功路径用例）——「restore 挪到 `committed` 之后」的真实语义是「忽略 `committed`」，其判据面是 `V24-11-4`。已在 `ADR-X.24` 的 `V24-11` ⑥ 与验收报告同步记录，⛔ **未**把实测改写成预期。
+
+**⑤ SU 明示不承诺（非缺陷）**：他人组名被覆盖后不可恢复 · 装配期看不到旧代 · 同工厂重入不在本案 · 「恢复键用当前 `gen`」由 debug 断言覆盖（Release 下未激活）。
+
+**⑥ 关联**：improvement `cpptlm-module-group-assembly-failure-rollback`（状态 = 已实施并归档）· 验收报告 `.rddf/reviews/cpptlm-module-group-assembly-failure-rollback-verify.md` · 归档 `openspec/changes/archive/2026-12-14-cpptlm-module-group-assembly-failure-rollback/`（不入库）· 决策 `ADR-X.24`（Accepted）。
+
 ### Entry #581 — 2026-12-14 [planner](**G-4 收口**：`ADR-X.22` / `ADR-X.24` 转 **Accepted** · **S1 收口**：D2 机制裁决 = **(B) 失败时恢复旧代登记** · 新载体起草)
 
 **① 主题**：两条 user 裁决的落地 —— **G-4 = Accept**（把 `ADR-X.22`（TlmUnit 装配面契约）与 `ADR-X.24`（ModuleGroup 装配域隔离）从 `Proposed` 转 `Accepted`）+ **S1 = ② 改机制**（`ADR-X.24` D2 清理点 1 在二次装配失败路径上的两视图不自洽）。
