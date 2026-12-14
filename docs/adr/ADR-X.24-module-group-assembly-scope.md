@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-13 · oracle 2 轮（均 REJECT · 预算用尽）· critic 2 轮（REJECT → 复审 APPROVE · mergeable yes · 0 BLOCKER）· 审稿报告 `.rddf/reviews/ADR-X.24.md` · 实施已落地（D3 与 D1/D2/D4/D5 均由已归档 change 承接）· V24 判据尚未全部闭合（`V24-2b` / `V24-3` 夹具已补；剩余 = `V24-8` ⑤ 的 `DGpuBoard` 多卡并存用代理 · `V24-5` ASan 未实跑 · `V24-1`/`V24-2a`/`V24-4` 的 ② 论证级，见 `## Status Update` 2026-12-13/14 条）— Proposed
+2026-12-13 · oracle 2 轮（均 REJECT · 预算用尽）· critic 2 轮（REJECT → 复审 APPROVE · mergeable yes · 0 BLOCKER）· 审稿报告 `.rddf/reviews/ADR-X.24.md` · 实施已落地（D3 与 D1/D2/D4/D5 均由已归档 change 承接）· V24 判据尚未全部闭合（`V24-2b` / `V24-3` 夹具已补；剩余 = `V24-8` ⑤ 的 `DGpuBoard` 多卡并存用代理 · `V24-5` ASan 未实跑 · `V24-1`/`V24-2a`/`V24-4` 的 ② 论证级，见 `## Status Update` 2026-12-13/14 条）· **2026-12-14 user 裁决 Accept** ⇒ 决策生效（已知残留登记、⛔ 不写成「已全部验证」；S1 的 D2 机制修订见同日「S1 收口」条）— Accepted
 
 ## Metadata
 
@@ -238,3 +238,44 @@
 
     ⇒ **G-5 的裁决结论**：三项**均维持 backlog**，**本文 D1/D2/D4/D5 的决策内容不变**（⛔ 未决 ⇒ 不改写本文）；S1 的两个可选口径（显式化边界 / 改机制）**须 user 裁决**，S4 / S8 以「触发条件 + 独立 change」收口。
 - ⛔ 本文不含实施内容（实施记录见 `## Status Update` 2026-12-13「实施落地 + V24 判据回填」条），⛔ 不改 `ADR-X.22` 判据文本。
+
+- **2026-12-14 · S1 收口：D2 清理点 1 的机制修订 = (B) 失败时恢复旧代登记**（user 裁决「S1 = ② 改机制」· architect 裁定子方案 · oracle **APPROVE** · 审稿见 `.rddf/reviews/` 的本条记录）：
+  - **决策**：`instantiateAll` 入口**仍**整批摘除本 owner 的旧代登记 —— **不改清理点 1 的时机**（`F-12` 的修复依赖「第二次装配只看见自己」，见 `:218` 的 `V24-3d` 与 `:225` 的「禁 `:208` ⇒ 4 例必红」）；**新增**：失败早退时按快照**恢复上一代（`gen_old`）**的实例名与组定义 ⇒ 失败重装配对旧代**登记视图**而言是**原子 no-op**（⛔ 不含失败代在 Step 6 已建立的端口绑定等副作用）。
+  - **被否方案（记录，⛔ 不再讨论）**：
+
+    | 方案 | 否决理由 |
+    |---|---|
+    | **(A)** 清理推到 commit 点 | ⚠️ **理由已按 2026-12-14 critic 复审订正**（原写「`V24-3d/f/g` 必红」与证据不符：`:225` 记录的是**禁** `:208` 的变异，而「推迟到 commit 点」的变异在夹具取样点（`instantiateAll` 返回之后）**仍绿** —— 两种变异不同）。**真正的否决理由**：① **装配期可见性窗口** —— gen2 的 Step 3/6 期间 `registeredInstanceNames()` 的合并视图（`module_group.hh:109-120`）会含 gen1 名字 ⇒ `resolve("group:*")` 扇出到旧代名 ⇒ 幻影/重复命中（**该形态此前无判据钉住 ⇒ 本 SU 新增 `V24-11` ⑧**）；② **组定义永久丢失** —— `defineGroup` 按组名覆盖（`:146`）⇒ gen2 覆盖同名组后失败 ⇒ 旧代组不可恢复 |
+    | **(C)** 入口析构旧批 | 空集陷阱（判据平凡满足）+ 推翻 `pcie_endpoint_ip.cc:168/624` 的 `!getAllInstances().empty()` 语义 + 与 `module_factory.hh:42-45`「失败路径不得提前释放 `unique_ptr`」冲突 |
+    | 只摘实例名、不摘组定义 | `resolve` 对字面成员原样透传（`module_group.hh:366-369`）⇒ 由「读空组」变成「读悬垂名」，比现状更糟 |
+    | 影子槽位 / 把登记做成 `instances` 投影 | 读口合并 = 装配期可见旧代（同 (A) 病）；单一投影在 Step 6 不成立（此时本代对象尚未提交） |
+
+  - **实现约束（SHALL · 每条可审）**：
+    1. **快照与摘除合成一个原子操作**：`[[nodiscard]] AssemblyContext::detachOwner(OwnerId) -> OwnerSnapshot`，其返回值作为 `AssemblyScope` 的构造实参（C++ 实参求值先于构造体 ⇒ 快照必然早于任何本代登记）；⛔ 不得写成 `:208` 之后的两条独立语句。
+    2. **恢复顺序固定**：`ModuleGroup::swapScope(prev)` → `if (committed) return;`（快照只丢弃、绝不 deref）→ `ctx->eraseGeneration(owner, gen_cur)` → `ctx->restoreOwner(std::move(snapshot))`。⛔ 不得 restore 先于 erase（否则被本代覆盖的同名组键静默插入失败）。
+    3. **恢复必须用快照内的 `(owner, gen_old)` 登记**；⛔ 不得使用当前 `gen`。
+    4. **触发条件 = `committed == false`**；⛔ 不得绑定 `instantiateAll` 的返回值（`:2377-2378` 存在「返回 false 但已提交」）。
+    5. **owner 封闭**：快照/恢复仅覆盖 `owner_id_`；⛔ 不含、不触碰子 owner（旧批子树的登记从未在入口被摘 ⇒ 不得「恢复」二遍）。
+    6. **异常安全**：`~AssemblyScope() noexcept`；恢复路径的易失败步骤包 `try/catch(...)` ⇒ `stderr` WARN + 保持 `eraseGeneration` 之后的状态（= 今日 S1 形态，非新增危害）。⛔ 不得宣称「恢复零分配」。
+    7. **恢复实现取值拷贝形态**：`ownerInstances(owner)` / `ownerGroups(owner)` 两个只读访问器 + **ctx 级** `AssemblyContext::registerInstance` / `AssemblyContext::defineGroup`；⛔ **不得**用静态 `ModuleGroup::registerInstance` / `ModuleGroup::define`（约束 2 已把 `swapScope(prev)` 放最前 ⇒ 静态转发此时指向父域 / legacy 默认表，恢复会**静默落错域**）。快照 = **入口时刻的 as-of-now 视图**（⛔ 不含「已被他人覆盖掉」的本 owner 组定义）；node_handle 形态若后续采用，须把 `insert(node).inserted == false` 视为**实现缺陷**（断言/日志）。
+    8. **`V24-7` 白名单扩展（本 SU 授权，限此范围）**：`include/utils/module_group.hh` 允许新增 `OwnerSnapshot` / `detachOwner` / `restoreOwner` / `ownerInstances` / `ownerGroups`；⛔ 不改 `resolve` 返回类型 · ⛔ 不改 `defineGroup` 的按名覆盖语义 · ⛔ 不改 `GroupEntry` 单 owner 语义（S4）· ⛔ 不改 `clearAll` / `clearGroups` 语义。`src/core/module_factory.cc` 允许改 = `:203-228` 区段；`~ModuleFactory`（`:131-134`）**零 diff**。**载体落地后须复跑 `V24-7` 并在其回填注追加「白名单已按 2026-12-14 SU 扩展」**（⛔ 不改正文；`:151` 的 V24-7 条目文本与「✅ 满足」注将随后过期，须同批更新其勾选注）。
+    9. **装配期可见性不变**（入口摘除语义保留）⇒ `F-12` 与 `V24-3` 系列的判别力不得退化。
+    10. **每次恢复后断言**（debug）：恢复的每个 `SimObject*` 均可在 `instances` 的地址集合中查到（它必须是上一**已提交**批的成员）—— 该断言同时是「若有人把快照扩成整域则必红」的护栏（`object_instances` 声明于 `:452`、`AssemblyScope` 于 `:228` ⇒ 析构顺序为 `object_instances` 先）。
+
+  - **明示不承诺（⛔ 不得据此反推已闭合）**：
+    - **不保证恢复「被本代覆盖的**他人**组名」** —— `defineGroup` 是 `groups_[name] = …`（无覆盖历史）⇒ 若 `g` 原由子 owner 定义、被本 owner 的 gen2 覆盖后失败，则 `g` 消失。要完整恢复须给组表加覆盖历史 = 扩 D4/D8 ⇒ **超本 SU 范围**（记为已知边界）。
+    - **不保证装配期（gen2 进行中）能看到旧代**（入口摘除语义保留）。
+    - **同工厂重入 `instantiateAll` 不在本案**（现有调用图无此形态：嵌套走子工厂）。
+    - **`V24-1~V24-10` 未覆盖的两条义务**（`:202` 已登记，本 SU 继续有效）：① **D5** 的「无工厂可路由 SHALL 输出一次 WARN」② **D2 清理点 3** 的「只清本 owner 的组定义」⇒ 二者**无判据覆盖**，登记为**已接受且未验证**（⛔ 不得视为已证）。
+
+  - **新增判据 `V24-11`（本 SU 追加 · 形状同 `V24-3*` · 含变异必红）**：
+    - ① gen1 成功 + gen2 **末段失败**（Step 9 钩子 / Step 4.5 各一形态）⇒ `registeredInstanceNames()` 与 `resolveGroup("group:*")` == **gen1 的取值**。
+    - ② gen1 定义 `g`（members=A），gen2 把 `g` 改成 B 后在 **Step 3 之后**失败 ⇒ 失败后 `groupMembers("g") == A`（**本机制的价值所在**）。
+    - ③ gen1 **无** `g`，gen2 定义 `g` 后失败 ⇒ 失败后 `g` **不存在**（证明清理点 2 未被 restore 破坏）。
+    - ④ 失败后旧实例仍可被 `group:` 连上（重试成功 + 连接数正确）。
+    - ⑤ 嵌套：失败前后**子 owner** 的登记条数不变、无重复条目（约束 10 的断言实跑）。
+    - ⑥ **变异必红（按可观测性分级；⛔ 不再声称三处都能由行为判据覆盖）**：⑴ restore 挪到 `committed` 之后 ⇒ ①② 之一必红；⑵ `detachOwner` 拆到**本代首次登记之后** ⇒ ①② 之一必红；⑶ 「恢复键改成当前 `gen`」**不进入行为判据** —— 现有读口只暴露名字（`:109-120`）与成员（`:159-162`），`gen` 标签不可观测 ⇒ 改由实现侧 **debug 断言**覆盖（`GroupEntry.owner == owner_id_ && GroupEntry.generation == gen_old`），标注为 defense-in-depth。
+    - ⑦ 回归：`[assembly-scope]` 全绿 + 「禁 detach」变异仍 **4 例必红**（`V24-3` 系列的判别力不得退化）。
+    - ⑧ **装配期可见性（钉住「不改清理点 1 时机」这一承重不变量）**：gen1 的唯一实例名为 `old_only`；gen2 的 config 带一条 `group:*` 通配连接 ⇒ gen2 **装配期**展开**不得**命中 `old_only`（入口摘除语义保留）。⛔ 若实现改推 (A)（装配期可见旧代），本条必红 —— 该不变量此前**无判据**，`V24-3` 系列的取样点在返回之后 ⇒ 抓不到。
+  - **⚠️ 与旧结论的关系（必读，防误读为自相矛盾）**：正文 `:202` 的「V24 判据尚未全部闭合 ⇒ Status 不转 Accepted」与 `:215` 的「⛔ 不转 Accepted 的剩余门槛」是 **2026-12-13/14 的阶段性判定**，两者均已被**本 SU（user 2026-12-14 裁决 Accept）supersede**。⛔ **判据闭合度本身未变**（仍以 `:191-195` 的分级表为准：`V24-8` ⑤ 为代理 · `V24-1`/`V24-2a`/`V24-4` 的 ② 为论证级 · `V24-5` 的 ASan 未实跑）；改变的是**状态判定依据** —— 由「判据全闭才转 Accepted」改为「user 显式裁决 + 残留登记」。⇒ 读者不得据本 ADR 的 `Accepted` 反推「V24 全部验证通过」。
+  - **实施载体**：`cpptlm-module-group-assembly-failure-rollback`（improvement 已起草 · metis 1 轮已回填）⇒ 其 AC 须按本 SU 的 `V24-11` ①~⑦ 重写；⛔ 原「两视图相等」判据作废（作用域不同 + 可被 (C) 空集平凡满足）。

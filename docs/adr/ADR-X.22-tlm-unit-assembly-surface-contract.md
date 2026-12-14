@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-04 · 双审完成，问题项全闭 · 待立项 — Proposed
+2026-12-04 · 双审完成，问题项全闭 · 待立项 · **2026-12-14 user 裁决 Accept**（V22 判据 24/24 已回填 · F-14 载体义务已履行 · v22-closeout 已归档合并 · 验收报告已补齐）⇒ 决策生效；已知残留（R7 部分闭合 / 门槛口径漂移）见 `## Status Update` 2026-12-14 条 — Accepted
 
 ## Metadata
 
@@ -521,3 +521,15 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
   - **📌 `:12` 元数据滞后（按 append-only 纪律不改旧行）**：`:12` 的「V22-10 / V22-21 / V22-2 **未勾**」清单已分别由 2026-12-11（V22-2 / V22-10）与 2026-12-13（V22-21）回填**supersede** ⇒ 本 ADR 现 **24/24 全勾**；`:359` 的「V22-10 / V22-21 / V22-2 未勾」同由本条 supersede。**另两处同类滞后同由本条 supersede（均不改旧行）**：`:214`（Verification 前言）的「⚠️ 其中 **V22-2 的取证仍未闭合**」（由 2026-12-11 的 V22-2 回填 supersede · **非本次引入**）· `:5` `## Status` 行的「待立项」（json-assembly 已于 2026-12-10 归档；⛔ `Status` 仍 **Proposed**）。
   - **📌 b7 验收的 AC-7 partial 已由本次更正闭合**：两份已入库证据报告的「`[v22-10]` 3 例」计数与过滤口径已按本条更正为 **2 例**（见 `.rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-{verify,handoff}.md` 文首更正块）⇒ b7 验收的 `AC-7` partial **闭合**；⚠️ 机读判决 `.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-b7-ambiguity-implementation.json` 的 `partial_acs: ["AC-7"]` 仍记旧态 ⇒ **该缓存属 verifier 写集** ⇒ ⛔ architect 不代改 ⇒ **交办 verifier 更新**（判定结论不变：10 pass / 1 partial→0 / 0 fail）。
   - **关联**：已入库验收报告 `.rddf/reviews/cpptlm-tlm-unit-b7-ambiguity-implementation-verify.md`（11 AC：10 pass / 1 partial / 0 fail）· 交接包 `.rddf/reviews/cpptlm-tlm-unit-b7-ambiguity-implementation-handoff.md` · 实现 commit `9ffebe61` · delta 合入 commit `83ee516a` · 审稿记录 `.rddf/reviews/ADR-X.22.md` §十二（oracle → critic）· ⚠️ 归档目录 `openspec/changes/archive/2026-12-13-cpptlm-tlm-unit-b7-ambiguity-implementation/` 按 `.gitignore:64` **不入库** ⇒ 引用**仅限本地**；主证据锚定上述 commit 与已入库报告。
+
+- **2026-12-14 · G-4 收口：`Proposed` → `Accepted`（user 裁决「G4: Accept」· architect 落盘）**：
+  - **生效依据（逐条可复算）**：① **`V22-1`~`V22-23` + `V22-19b`（共 24 条）**判据 **24/24 已勾选**（2026-12-11 / 2026-12-13 回填，见本段前述各条；⚠️ 本 ADR **无** `V22-24`）② `:347` 的 **F-14 具名载体义务已履行**（载体 `cpptlm-module-group-instance-registry-fix` + D3 已归档，见 2026-12-14「G-3 回填」条）③ 收口载体 `cpptlm-tlm-unit-assembly-v22-closeout` **已归档**且 delta 已合并进 `openspec/specs/tlm-unit-assembly-surface/spec.md` ④ 其**验收报告已补齐**（`.rddf/reviews/cpptlm-tlm-unit-assembly-v22-closeout-verify.md`，2026-12-14 回溯补建 · 7/7 AC 取证）。
+  - **已知残留（接受，⛔ 不得写成「已全部验证」）**：
+    - **R7 仍为部分闭合** —— 「跨壳错连」面**未关闭且未证实**；witness 四选一复测结论 = **`no-op`**（与本 ADR 2026-12-13 SU 一致）。本 SU **不**改写 `:350` / `:379` 的限定文字（append-only）。
+    - **门槛口径漂移**（`:309` 的「json-assembly 归档 ∧ C2 归档 ∧ V22 全勾」vs `:359` 的「剩余门槛 = ⑤ waiver + ⑥ 具名载体立项」）⇒ **以本 SU 为准**：两者均已被「user 裁决 Accept」覆盖，登记为**历史口径**（⛔ 不改旧行）。
+    - `V22-2` / `V22-10` / `V22-21` 的取证等级与计数口径见 2026-12-11 / 2026-12-13 两条 SU（本 SU 不重复）。
+  - **⚠️ 与旧结论的关系（必读，防误读为自相矛盾）**：`:359` 的「本 ADR **仍为 Proposed**」以及 `:362` / `:497` / `:502` / `:515` 各 SU 里的「本条不转 Accepted」均为**当时点 / 当时条**的限定语，已被**本 SU（user 2026-12-14 裁决 Accept）supersede**。⛔ **判据闭合度与残留限定未变**：`V22-1`~`V22-24` 仍以 2026-12-13 的 24/24 勾选为准；`:350` / `:379` 的「**R7 仍部分闭合 / 跨壳错连面未关闭且未证实**」**继续有效** ⇒ 读者不得据 `Accepted` 反推「V22 全部验证通过 / R7 已闭合」。
+  - **已知缺口（已接受 · 未验证 · ⛔ 不得据此反推「已全部验证」）**：
+    - **三条判据缺口（2026-12-13 SU 已登记，本次接受不消除）**：① `group:` 命中顺序（`exclude` 前）**无判别力载体**（现有 `[naming]` 用例均不带 `exclude`）② `V22-2` 专测夹具**顺序依赖**（单独跑 `[port-decl]` 红、套件内绿）③ `V22-23` 的「变异去 `set_host` 必红」**无专测**（审计记为手工验证）。
+    - **候选集交付面（③）的变更级 AC**：`AC-2`（基线快照入交接包 · ◐）/ `AC-5`（本 spec Purpose 归零 · ❌）/ `AC-9`（交接包补写 · ❌）**仍未闭合**（`:515` 登记；`AC-7` 已由 `:522` 闭合）⇒ 属**变更交付面**残留，**不属本 ADR 的判据面**，指向后续载体处理。
+  - **⛔ 本 SU 不做**：不改 D1~D8 正文 · 不改 V22 判据文本 · 不改 requirement 标题 · 不加全局唯一性 SHALL。
