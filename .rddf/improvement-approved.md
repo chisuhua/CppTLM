@@ -69,3 +69,54 @@ git worktree remove /tmp/base-wt
 
 - ③ 的 AC-3（本 spec 自身 strict-valid）**仍未闭合**（本 spec 唯一 issue = Purpose 占位 WARNING ⇒ `--specs --strict` 下本 spec 仍 rc=1）⇒ 归 `cpptlm-spec-purpose-*` 轨，⛔ 不在本 waiver 覆盖范围。
 - 交接包（`.rddf/reviews/<change>-handoff.md`）属 builder/verifier 写面（⛔ planner 不可写）⇒ 上表的取证结论由 planner 落在此文件 + ③ 的 improvement 内，**交接包补写**归 builder（登记于 `cpptlm-tlm-unit-v22-residual-governance` 的交办项）。
+
+## 已批准提案
+
+> 表体例固定为 **4 列**（提案链接 / 优先级 / 批准时间 / 备注），且须置于 `## 已批准提案` 段内 —— `_lib/parse_approved.py` 按该标题 + 该列序识别（⛔ 改列序或改表头会让 `rddf status` 静默读不到）。
+
+| 提案 | 优先级 | 批准时间 | 备注 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | user 批准（三处落盘）· 7 AC · 零依赖可开工 |
+| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | user 批准 · 8 AC · ⚠️ **实施前**须核 AC-6（两份文档 amendment） |
+
+### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
+
+> **授权人**：`user` · **批准形式**：会话内明确裁决（「两份都批准」）· ⛔ 非代签
+> **落点三处**（缺一不算批准）：本节 + 各 improvement 的 `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+
+#### `cpptlm-tlm-unit-ppr18-two-bucket-cycle-report`（P1 · bugfix）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | `ADR-X.22` PPR-18 判据原文（2026-12-09 SU 方向裁定 = **按规范改实现**，⛔ 非收窄规范） |
+| **起草 / 审查** | 2026-12-09 planner 起草 · metis 1 轮（N1–N11 全处置，见其 `## metis 结论`） |
+| **AC** | 7 条（AC-1 = 决定性计数 + 两桶都报；AC-5④ = 失败后实例表未提交；AC-7 = DC-B9 重新武装） |
+| **范围边界** | Out Scope 明令：不改 `detect_cycle` 签名/语义、不枚举同向全部环、不改 `fail_hard` 语义、不改规范 · **无 spec delta** |
+| **影响面（实测）** | `src/core/module_factory.cc:2374-2384`（两桶循环，首环即 `return false`）· `test/test_tlm_unit_directional_cycle.cc:279`（`DC-B9` tripwire） |
+| **前置** | 无（零依赖，可立即立项） |
+| **批准日期** | 2026-12-15 |
+
+#### `cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip`（P2 · refactor）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | `ADR-X.20` D7（冻结范围）+ 2026-12-09 SU（`V-10` 子项 B = PENDING，`owner` 指向本载体） |
+| **起草 / 审查** | 2026-12-09 planner 起草 · metis 1 轮（N1–N14 全处置，其中 N3 / N4 为 P0 级修正） |
+| **AC** | 8 条（AC-1 = 假绿根治三条可机判；AC-3 = A-13 同批解冻且正控未丢；AC-4 = 替代判据含声明面） |
+| **范围边界** | 只放开 `include/tlm/pcie/pcie_endpoint_ip.hh`；⛔ 不放开 `pcie_display_device.hh` / `pcie_bundles_tlm.hh`；⛔ 不改 `simulate_instantiate` 签名 · **无 spec delta**（IC5 删项 = 对齐 `cep-core-contracts:163`） |
+| **影响面（实测）** | `test_cep_module_factory_seam.cc:133-136`（3 条 bogus）· `test_cep_engine_and_numbering_contract.cc:230-231`（2 条）· `test_tlm_unit_kernel.cc:816`（A-13） |
+| **⚠️ 硬前置（AC-6）** | 两份文档 amendment 须在**本载体实施之前**落盘：① `ADR-X.22` 的 V22-20 路径集 `5 → 4`（architect 追加 `## Status Update`）② `json-assembly` improvement 的 AC-12「真实 5 路径」→「4 路径」（planner 改）。⛔ 与 C（json-assembly）无强制序 |
+| **批准日期** | 2026-12-15（批准 ≠ 前置已就绪；立项前须核对 AC-6） |
+
+## 裁决记录（非 improvement 批准）
+
+### 归档基线（`scripts/test/archive_verify_baseline.txt` · 2026-12-15 user 裁决）
+
+| 字段 | 值 |
+|---|---|
+| **裁决** | **① force-add 11 个未跟踪归档目录 + 基线 `47 → 64`** |
+| **口径修正（handoff 原文）** | handoff P1-3 写「force-add 11 并 47→**53**」，与脚本求值条件 `checked > baseline`（`archive_verify_check.sh:165`）冲突：force-add 后 tracked 变 64，基线仍 53 ⇒ 告警不消 ⇒ 按 user 裁决取 **64** |
+| **实测（2026-12-15 · 仓根）** | 磁盘归档 199 / git 跟踪 87；按封存边界 `2026-11-12` 过滤后 **磁盘 64 / 跟踪 53 / 基线 47** ⇒ 11 个未跟踪（`2026-11-30-cep-ssp-l3-wiring` … `2026-12-14-cpptlm-module-group-assembly-failure-rollback`） |
+| **执行方** | **builder**（`scripts/test/**` 与 git index 均不在 planner 写集） |
+| **完成判据** | 干净 worktree（`git worktree add /tmp/opencode/fresh HEAD`）上 `archive_verify_check` + `cep_registry_baseline_check` **双 rc=0**，且 `archive_verify_check` 输出**无**「扫面 > 基线」告警 |
+| **⛔ handoff 原「禁止基线升到 64」条已失效** | 其前提是「11 个目录未入库 ⇒ CI 看不到 64」；本裁决以 force-add 消除该前提 ⇒ 基线 64 才是 CI 可见数。⛔ 仍禁止基线取 **199**（全量磁盘数）或任何 CI 不可见值 |

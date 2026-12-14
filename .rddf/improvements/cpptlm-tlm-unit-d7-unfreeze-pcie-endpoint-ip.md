@@ -8,9 +8,9 @@ type: refactor
 依赖:
   - ADR-X.20
   - ADR-X.22
-来源: `ADR-X.20` 2026-12-09 `## Status Update`（`criterion=V-10` 子项 B = PENDING，`owner=` 指向本载体）+ `ADR-X.20` D7（冻结范围）
+来源: "`ADR-X.20` 2026-12-09 `## Status Update`（`criterion=V-10` 子项 B = PENDING，`owner=` 指向本载体）+ `ADR-X.20` D7（冻结范围）"
 生成时间: 2026-12-09
-状态: "🟢 已起草（2026-12-09 planner 起草 · metis 1 轮已回填 · 设计待用户批准 · ⚠️ 前置 = 两份文档 amendment（见 AC-6），⛔ 与 C 无强制序）"
+状态: "✅ **已批准**（2026-12-09 planner 起草 · metis 1 轮已回填 · 2026-12-15 user 批准 ⇒ planner 落三处 · 待立项（builder P0）· ⚠️ 硬前置 = 两份文档 amendment（AC-6），⛔ 与 C 无强制序）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
