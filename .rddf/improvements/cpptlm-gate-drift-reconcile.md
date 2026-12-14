@@ -26,7 +26,7 @@ created: 2026-12-14
 
 | # | 闸（ctest 名） | 实测红因 | 复算命令 |
 |---|---|---|---|
-| **G-A** | `cep_docs_sync_check` | `[口径外 P 编号]` **26 处**，分布 = `cpptlm-tlm-module-legacy-cleanup` **10** · `cpptlm-tlm-unit-poc` **10** · `cpptlm-tlm-unit-contract-alignment` **3** · `cpptlm-tlm-unit-payload-type-validation` **3**；token = `P3.2`×10（**真实 TEST_CASE 名** `P3.2-T12.x`，对 `test/test_p3_2_tlm_integration.cc`）+ `P1.5`×7（**doc15 §7 的阶段行**）+ `P0.1`~`P0.5`×7（**doc17 的编号**）+ `P2.5`×1 | `bash scripts/test/cep_docs_sync_check.sh`（扫 168 个文档；违规列表只印前 10 ⇒ 全量分布见本单元交接记录） |
+| **G-A** | `cep_docs_sync_check` | `[口径外 P 编号]` **26 处**，分布 = `cpptlm-tlm-module-legacy-cleanup` **10** · `cpptlm-tlm-unit-poc` **10** · `cpptlm-tlm-unit-contract-alignment` **3** · `cpptlm-tlm-unit-payload-type-validation` **3**；token = `P3.2`×10（**真实 TEST_CASE 名** `P3.2-T12.x`，对 `test/test_p3_2_tlm_integration.cc`）+ `P1.5`×7（**doc15 §7 的阶段行**）+ `P0.1`~`P0.5`×8（**doc17 的编号**）+ `P2.5`×1 | `bash scripts/test/cep_docs_sync_check.sh`（扫 168 个文档；违规列表只印前 10 ⇒ 全量分布见本单元交接记录） |
 | **G-B** | `cep_registry_baseline_check` | 文档声明 ≠ 实测：主 spec `146≠152` · 非 `cep-*` `91≠97` · `test_cep_*.cc` `88≠89` · 归档 change 目录 `182≠198` · CEP 归档 `66≠67`。声明落在 `.rddf/roadmap/objectives/obj-cep-platform-remaining.md:22/27/28` | `python3 scripts/test/cep_registry_baseline_check.py` |
 | **G-C** | `archive_verify_check` | 2 个归档 change 缺独立验收报告：`cep-ssp-l3-wiring`（`.rddf/reviews/` 无任何同名文件）· `cpptlm-tlm-unit-assembly-v22-closeout`（有 `-arch-review.md` / `-handoff.md`，**缺 `-verify.md`**） | `bash scripts/test/archive_verify_check.sh` |
 | **G-D** | `cep_doc_ref_check` | `obj-cep-platform.md:30702` 的 **实现分支名** `openspec/cep-ssp-l3-wiring` 被路径闸误捕（原文「实施分支 `openspec/cep-ssp-l3-wiring`」⇒ **不是路径**） | `bash scripts/test/cep_doc_ref_check.sh` |
@@ -96,7 +96,7 @@ created: 2026-12-14
 
 | metis 结论 | 处置 | 依据（实测） |
 |---|---|---|
-| **P0-1** 数字不可靠（26 vs 12、8 vs 7、两项 vs 三项） | **✅ 采纳**：全部重算并附复算命令；`26 处 / 4 文件 / 8 行` 已核实；「8 项」改为 7；Q 表为 3 项 | 自建只读审计脚本复算 = 26，分布 10/10/3/3 |
+| **P0-1** 数字不可靠（26 vs 12、8 vs 7、两项 vs 三项） | **✅ 采纳**：全部重算并附复算命令；`26 处 / 4 文件（10/10/3/3）` 已核实；「8 项」改为 7；Q 表为 3 项 | 自建只读审计脚本复算 = 26，分布 10/10/3/3 |
 | **P0-2** G-D 根因是**分支名**不是路径；修法 = VIRTUAL_PATHS 追加 | **✅ 采纳**（本单元最重要的一条）：改写 G-D 与 AC-4；⛔ 删除「改到归档路径 / 删引用」两个选项（前者污染 append-only 台账） | `obj-cep-platform.md:30702` 原文「实施分支 `openspec/cep-ssp-l3-wiring`」；`cep_doc_ref_check.sh` 已有两条分支名先例 |
 | **P0-3** G-C 的「基线豁免」机制不存在 | **✅ 采纳**：删除该选项；AC-3 改为「补 2 份报告 + 闸脚本/基线零 diff + 基线 ≤ tracked」 | `archive_verify_check.sh` 把基线读成单整数，且明写「⛔ 不得按名字逐项豁免」 |
 | **P0-4** G-E 应移出（被 T5.6 阻塞；删产物有 3 处破损） | **✅ 采纳**：G-E 改为阻塞登记（AC-5）；⛔ 撤回「删产物」与「补条目」 | `cep-ssp-l3-judgeability` 的 T5.6 / AC-17 明写「重生成 + 台账闭合 → 双向闸重新绿」 |
