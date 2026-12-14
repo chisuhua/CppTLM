@@ -15,6 +15,7 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "core/sim_module.hh"
+#include "core/tlm_unit.hh"
 #include "mock_modules.hh"
 #include "tlm/gpu/dgpu_soc.hh"
 #include "tlm/pcie/pcie_endpoint_ip.hh"
@@ -50,11 +51,33 @@ public:
     }
 };
 
+// TlmUnit 探针（V24-11 ①/⑧）：① 可在 **Step 9 钩子**抛 = 「末段失败」；
+// ② 在 `on_assembled()` 里读 `group:all` 的解析结果 = **装配期可见性**的观察点
+//    （此刻 `ModuleGroup::*` 的 ambient 指向本域，`ADR-X.24` D1）。
+class HookProbeUnit : public TlmUnit {
+public:
+    static bool throw_on_hook;
+    static std::vector<std::string> seen_group_all;
+
+    explicit HookProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+
+    void on_assembled() override {
+        seen_group_all = ModuleGroup::resolve("group:all");
+        if (throw_on_hook) throw std::runtime_error("hook boom (test probe)");
+    }
+
+    std::string get_module_type() const override { return "HookProbeUnit"; }
+};
+
+bool HookProbeUnit::throw_on_hook = false;
+std::vector<std::string> HookProbeUnit::seen_group_all;
+
 void ensure_types_registered() {
     static const bool once = [] {
         ModuleFactory::registerObject<MockSim>("MockSim");
         ModuleFactory::registerModule<ScopeProbeModule>("ScopeProbe");
         ModuleFactory::registerModule<ThrowOnConfigModule>("ThrowOnConfig");
+        ModuleFactory::registerModule<HookProbeUnit>("HookProbeUnit");
         return true;
     }();
     (void)once;
@@ -622,4 +645,223 @@ TEST_CASE("V24-8c: PcieEndpointIP 经 ModuleFactory 装配 ⇒ set_config 内触
     REQUIRE_FALSE(ep->getInternalFactory().getAllInstances().empty());
     // 漏注入 ⇒ 内层工厂自建独立域 ⇒ 与此不等 ⇒ 必红（V24-8 的「漏注入即域分裂」）。
     REQUIRE(ep->getInternalFactory().assembly_context() == top.assembly_context());
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-11 ①（`ADR-X.24` 2026-12-14「S1 收口」SU · 子方案 (B)）：gen1 成功 +
+// gen2 **Step 9 钩子失败**（末段失败）⇒ 失败重装配对旧代登记视图是**原子 no-op**。
+// 旧实现/未恢复实现必红：`eraseOwner` 在入口已把 gen1 的登记与组定义清掉 ⇒ 失败后读到空集。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-11-1: gen1 成功 + gen2 Step 9 钩子失败 ⇒ 登记与组解析回到 gen1",
+          "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+    json g1 = {{"modules", json::array({{{"name", "a"}, {"type", "MockSim"}}})},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(g1));
+    const auto names1 = f.registeredInstanceNames();
+    const auto grp1 = f.resolveGroup("group:all");
+    REQUIRE(names1 == std::vector<std::string>({"a"}));
+
+    HookProbeUnit::throw_on_hook = true;
+    json g2 = {{"modules", json::array({{{"name", "h"}, {"type", "HookProbeUnit"}}})},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE_FALSE(f.instantiateAll(g2));
+    HookProbeUnit::throw_on_hook = false;
+
+    // ① 旧对象仍可取（本工厂直接子实例）。
+    REQUIRE(f.getAllInstances().count("a") == 1);
+    // ② 旧实例名仍登记；③ 旧组解析仍可用。
+    REQUIRE(f.registeredInstanceNames() == names1);
+    REQUIRE(f.resolveGroup("group:all") == grp1);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-11 ①（第二形态）：失败点 = **Step 4.5**（嵌套装配失败）⇒ 同样恢复 gen1。
+// ⚠️ 与 V24-11-1 的差别只在失败点，证明恢复不依赖单一失败阶段。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-11-1b: gen1 成功 + gen2 Step 4.5 失败（嵌套）⇒ 恢复 gen1",
+          "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+    json g1 = {{"modules", json::array({{{"name", "a"}, {"type", "MockSim"}}})},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(g1));
+    const auto names1 = f.registeredInstanceNames();
+
+    json g2 = {{"modules",
+                json::array({
+                    {{"name", "shell"},
+                     {"type", "ScopeProbe"},
+                     {"params", json::object()},
+                     {"modules", json::array({{{"name", "bad"},
+                                               {"type", "ThrowOnConfig"},
+                                               {"params", {{"boom", true}}}}})}},
+                })},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE_FALSE(f.instantiateAll(g2));
+
+    REQUIRE(f.getAllInstances().count("a") == 1);
+    REQUIRE(f.registeredInstanceNames() == names1);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-11 ②（本机制的价值所在）：gen1 定义 `g`=["a"]，gen2 把 `g` 改成 ["b"] 后失败
+// ⇒ `groupMembers("g")` 必须回到 **gen1 的成员**（组表按名覆盖，没有恢复就永久丢失）。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-11-2: gen2 覆盖同名组后失败 ⇒ groupMembers 回到 gen1 的成员",
+          "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+    json g1 = {{"modules", json::array({{{"name", "a"}, {"type", "MockSim"}}})},
+               {"groups", json{{"g", json::array({"a"})}}},
+               {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(g1));
+    REQUIRE(f.groupMembers("g") == std::vector<std::string>({"a"}));
+
+    HookProbeUnit::throw_on_hook = true;
+    json g2 = {{"modules",
+                json::array({
+                    {{"name", "b"}, {"type", "MockSim"}},
+                    {{"name", "h"}, {"type", "HookProbeUnit"}},
+                })},
+               {"groups", json{{"g", json::array({"b"})}}},
+               {"connections", json::array()}};
+    REQUIRE_FALSE(f.instantiateAll(g2));
+    HookProbeUnit::throw_on_hook = false;
+
+    REQUIRE(f.groupMembers("g") == std::vector<std::string>({"a"}));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-11 ③：gen1 **无** `g`，gen2 定义 `g` 后失败 ⇒ `g` **不存在**
+// （证明清理点 2 未被 restore 破坏 —— 恢复只回上一代，不复活失败代自己的组）。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-11-3: gen2 新定义的组在失败后不得复活", "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+    json g1 = {{"modules", json::array({{{"name", "a"}, {"type", "MockSim"}}})},
+               {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(g1));
+    REQUIRE(f.groupNames().empty());
+
+    HookProbeUnit::throw_on_hook = true;
+    json g2 = {{"modules",
+                json::array({
+                    {{"name", "b"}, {"type", "MockSim"}},
+                    {{"name", "h"}, {"type", "HookProbeUnit"}},
+                })},
+               {"groups", json{{"g", json::array({"b"})}}},
+               {"connections", json::array()}};
+    REQUIRE_FALSE(f.instantiateAll(g2));
+    HookProbeUnit::throw_on_hook = false;
+
+    REQUIRE(f.groupMembers("g").empty());
+    for (const auto& n : f.groupNames()) REQUIRE(n != "g");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-11 ④：失败后旧实例仍可被 `group:` 解析到 ⇒ 随后**重试装配**成功。
+// （MockSim 无端口 ⇒ 以 `resolveGroup` 的解析结果代表 `group:` 连接面的可见性。）
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-11-4: 失败后旧实例仍可被 group: 解析到，且重试装配可成功",
+          "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+    json g1 = {{"modules", json::array({{{"name", "a"}, {"type", "MockSim"}}})},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(g1));
+
+    HookProbeUnit::throw_on_hook = true;
+    json g2 = {{"modules", json::array({{{"name", "h"}, {"type", "HookProbeUnit"}}})},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE_FALSE(f.instantiateAll(g2));
+    HookProbeUnit::throw_on_hook = false;
+
+    REQUIRE(f.resolveGroup("group:all") == std::vector<std::string>({"a"}));
+
+    // 重试（gen3）成功 ⇒ 域内只剩本次装配的名字。
+    REQUIRE(f.instantiateAll(make_cfg({"c"})));
+    REQUIRE(f.registeredInstanceNames() == std::vector<std::string>({"c"}));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-11 ⑤：嵌套形态下失败 ⇒ 子 owner 的登记不被重复、不被误清
+// （父 restore 只覆盖本 owner ⇒ 旧批子树登记「本来就还在」，不得恢复二遍）。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-11-5: 嵌套失败后子 owner 登记不重复、不丢失", "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+    json g1 = {{"modules",
+                json::array({
+                    {{"name", "shell"},
+                     {"type", "ScopeProbe"},
+                     {"params", json::object()},
+                     {"modules", json::array({{{"name", "inner"}, {"type", "MockSim"}}})}},
+                })},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(g1));
+    const auto names1 = to_set(f.registeredInstanceNames());
+    REQUIRE(names1.count("shell") == 1);
+    REQUIRE(names1.count("inner") == 1);
+
+    HookProbeUnit::throw_on_hook = true;
+    json g2 = {{"modules", json::array({{{"name", "h"}, {"type", "HookProbeUnit"}}})},
+               {"connections", json::array()}};
+    REQUIRE_FALSE(f.instantiateAll(g2));
+    HookProbeUnit::throw_on_hook = false;
+
+    const auto names = f.registeredInstanceNames();   // 不得有重复项（去重后长度 == 原长）
+    REQUIRE(to_set(names).size() == names.size());
+    const auto names2 = to_set(names);
+    REQUIRE(names2.count("shell") == 1);
+    REQUIRE(names2.count("inner") == 1);
+    REQUIRE(names2.count("h") == 0);                  // 失败代不得残留
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-11 ⑧（钉住「不改清理点 1 时机」这一承重不变量）：gen1 有 `old_only`；
+// gen2 **装配期**（Step 9 钩子内）解析 `group:all`（成员 `*`）**不得**命中 `old_only`
+// ⇒ 入口摘除语义保留（若实现改推「推迟到 commit 点」，本条必红）。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-11-8: 装配期可见性 —— gen2 的 group:* 不得命中 gen1 的实例",
+          "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+    json g1 = {{"modules", json::array({{{"name", "old_only"}, {"type", "MockSim"}}})},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(g1));
+
+    HookProbeUnit::throw_on_hook = false;
+    HookProbeUnit::seen_group_all.clear();
+    json g2 = {{"modules", json::array({{{"name", "fresh"}, {"type", "HookProbeUnit"}}})},
+               {"groups", json{{"all", json::array({"*"})}}},
+               {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(g2));
+
+    const auto seen = to_set(HookProbeUnit::seen_group_all);
+    REQUIRE(seen.count("fresh") == 1);
+    REQUIRE(seen.count("old_only") == 0);   // 装配期可见旧代 ⇒ 必红
 }

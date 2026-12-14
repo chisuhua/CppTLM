@@ -7,7 +7,7 @@ type: feature
 主题: "`ModuleGroup` 装配域 —— 二次装配**失败路径**的终态一致性（D2 清理点 1 的机制变更）"
 依赖:
   - ADR-X.24
-状态: "🟢 已起草·口径已裁决（2026-12-14 · 承接 S1 裁决「② 改机制」· metis 1 轮已回填 · **Q-1 已决 = (B)**（`ADR-X.24` SU · oracle APPROVE · critic 0 BLOCKER）· AC 已按 `V24-11` ①~⑧ 重写 · 待 user 批准）"
+状态: "✅ **已批准**（2026-12-14 user 批准 · 承接 S1 裁决「② 改机制」· metis 1 轮已回填 · **Q-1 已决 = (B)**（`ADR-X.24` SU · oracle APPROVE · critic 0 BLOCKER）· AC 已按 `V24-11` ①~⑧ 重写 · **Q-2 = 走 OpenSpec change**：实现须新增 `OwnerSnapshot` + 4 个公共方法（`detachOwner`/`restoreOwner`/`ownerInstances`/`ownerGroups`）⇒ 触及公共 API ⇒ 按仓规先提案）"
 created: 2026-12-14
 ---
 
@@ -97,7 +97,7 @@ created: 2026-12-14
 | # | 待裁 | 选项 | 归属 |
 |---|---|---|---|
 | **Q-1** | D2 清理点 1 的新机制 | ✅ **已裁决 = (B) 失败时恢复旧代登记**（2026-12-14 architect · `ADR-X.24` §Status Update「S1 收口」条 · oracle APPROVE · critic APPROVE_WITH_CONDITIONS）—— (A) 因装配期幻影 + 组覆盖丢失被否 · (C) 空集陷阱被否 | 已落 ADR；本载体按 `V24-11` ①~⑧ 实施 |
-| **Q-2** | 执行模式 | 按仓规立项门槛判（**≥2 模块 / 公共 API / 配置 schema**，不是「spec delta」）：本单元触 `src/core/module_factory.cc` + 可能 `module_group.hh` ⇒ **若选 (B) 且新增 public 访问器 ⇒ 走 OpenSpec change**；否则可 `rdd-quick` | builder P0（须先做 **spec 影响核查**：`module-group-wildcard:10,38` · `tlm-unit-assembly-surface:47` 逐条判所选方案有无 delta） |
+| **Q-2** | 执行模式 | ✅ **已裁定 = OpenSpec change**（2026-12-14 builder P0 判定）：(B) 的实现须新增 `OwnerSnapshot` + 4 个公共方法 ⇒ **公共 API 变更** ⇒ 按 `AGENTS.md` ANTI-PATTERNS 先提案；spec 影响核查结论 = `module-group-wildcard:10,38`（域内注册 / 组名覆盖）与 `tlm-unit-assembly-surface:47`（按 `(owner,gen)` 整批撤销）**均无 delta**（本机制只加「上一代恢复」，不改既有 SHALL） | builder（已判定） |
 
 ## metis 结论（2026-12-14 · 1 轮 · 6 节 · P0 5 / P1 5 / P2 2 + 6 条边界）
 

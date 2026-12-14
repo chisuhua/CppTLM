@@ -203,29 +203,44 @@ bool ModuleFactory::instantiateAll(const json& config) {
     if (!ctx_) {
         ctx_ = std::make_shared<AssemblyContext>();
     }
-    // D2 清理点 1：本 owner 的**旧代**登记 + 旧组**整批**摘除
-    // （修复 F-12：同一工厂二次 `instantiateAll` 的悬垂名根因）。
-    ctx_->eraseOwner(owner_id_);
+    // D2 清理点 1：本 owner 的**旧代**登记 + 旧组**整批**摘除 —— 改为
+    // **原子「快照 + 摘除」**（`ADR-X.24` §Status Update 2026-12-14「S1 收口」SU · 子方案 (B)）：
+    // 失败早退时按快照恢复**上一代**（`gen_old`）⇒ 失败重装配对旧代**登记视图**是原子 no-op。
+    // ⚠️ 快照作为 `AssemblyScope` 的**构造实参**传入 —— 实参求值先于构造体
+    //    ⇒ 「快照早于任何本代登记」由语言保证（⛔ 不要拆成两条独立语句）。
     const AssemblyContext::Generation gen = ++assembly_generation_;
 
     // RAII：① 装配期静态 `ModuleGroup::*` 转发到本域（D1 唯一 ambient，范围受限）；
-    //       ② 失败早退按 `(owner, gen)` **整批**撤销（D2 清理点 2，修复 F-11 单名残留）。
+    //       ② 失败早退按 `(owner, gen)` **整批**撤销（D2 清理点 2，修复 F-11 单名残留）；
+    //       ③ 失败早退再按快照恢复**上一代**（`gen_old` · S1 收口）。
     struct AssemblyScope {
         AssemblyContext* ctx;
         AssemblyContext::OwnerId owner;
         AssemblyContext::Generation gen;
         ModuleGroup::Scope prev;
+        AssemblyContext::OwnerSnapshot snapshot;
         bool committed = false;
         AssemblyScope(AssemblyContext* c, AssemblyContext::OwnerId o,
-                      AssemblyContext::Generation g)
-            : ctx(c), owner(o), gen(g), prev(ModuleGroup::swapScope({c, o, g})) {}
-        ~AssemblyScope() {
-            if (!committed) {
-                ctx->eraseGeneration(owner, gen);
-            }
+                      AssemblyContext::Generation g, AssemblyContext::OwnerSnapshot&& s)
+            : ctx(c), owner(o), gen(g), prev(ModuleGroup::swapScope({c, o, g})),
+              snapshot(std::move(s)) {}
+        // ⚠️ `noexcept`：本析构可能在异常栈展开中执行 ⇒ 恢复失败不得逃出（否则 std::terminate）。
+        ~AssemblyScope() noexcept {
+            // ① ambient 最前复位：即便后续降级，也不得让装配期 scope 泄漏到下一次装配。
             ModuleGroup::swapScope(prev);
+            // ② 已提交 ⇒ 快照只丢弃（⛔ 绝不 deref：旧批对象已随 `:2375` 的 move-assign 析构）。
+            if (committed) return;
+            // ③ 本代整批撤销（现状不变）。
+            ctx->eraseGeneration(owner, gen);
+            // ④ 恢复上一代（快照内的 `gen_old`）；失败 ⇒ 降级为今日 S1 形态并告警。
+            try {
+                ctx->restoreOwner(owner, std::move(snapshot));
+            } catch (...) {
+                std::fprintf(stderr,
+                             "[ModuleFactory] WARN: 旧代登记恢复失败（保持失败代撤销后的状态）\n");
+            }
         }
-    } scope_guard(ctx_.get(), owner_id_, gen);
+    } scope_guard(ctx_.get(), owner_id_, gen, ctx_->detachOwner(owner_id_));
 
     json extended_config = processExtends(config);
     if (extended_config.is_object() && extended_config.empty()) {

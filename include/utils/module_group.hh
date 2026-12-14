@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -12,6 +13,7 @@
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 #include "core/sim_core.hh"
 #include "core/sim_object.hh"
@@ -87,6 +89,59 @@ public:
     void clearAll() {
         instance_table_.clear();
         groups_.clear();
+    }
+
+    // ── 失败路径恢复（`ADR-X.24` §Status Update 2026-12-14「S1 收口」SU · 子方案 (B)）──
+    //
+    // 快照内容 = **入口时刻 as-of-now 视图**：本 owner 各代的实例条目 + 本 owner **拥有**的
+    // 组定义（⛔ 不含「已被他人覆盖掉」的旧定义 —— 组表按名覆盖且无历史）。
+    struct OwnerSnapshot {
+        std::map<Generation, std::map<std::string, SimObject*>> instances;
+        std::vector<std::pair<std::string, GroupEntry>> groups;
+
+        bool empty() const { return instances.empty() && groups.empty(); }
+    };
+
+    /// 只读访问器（值拷贝）—— 供快照与诊断复用。
+    std::map<Generation, std::map<std::string, SimObject*>> ownerInstances(
+        OwnerId owner) const {
+        std::map<Generation, std::map<std::string, SimObject*>> out;
+        auto it = instance_table_.find(owner);
+        if (it != instance_table_.end()) out = it->second;
+        return out;
+    }
+
+    std::vector<std::pair<std::string, GroupEntry>> ownerGroups(OwnerId owner) const {
+        std::vector<std::pair<std::string, GroupEntry>> out;
+        for (const auto& kv : groups_) {
+            if (kv.second.owner == owner) out.emplace_back(kv.first, kv.second);
+        }
+        return out;
+    }
+
+    /// **原子**「快照 + 摘除」：返回快照，语义等价于 `eraseOwner(owner)` 但保留可恢复副本。
+    /// ⚠️ 调用方须把它作为 `AssemblyScope` 的**构造实参**（实参求值先于构造体 ⇒ 快照必然
+    ///    早于任何本代登记）；⛔ 不要写成「先 `eraseOwner` 再另行快照」。
+    [[nodiscard]] OwnerSnapshot detachOwner(OwnerId owner) {
+        OwnerSnapshot snap;
+        snap.instances = ownerInstances(owner);
+        snap.groups = ownerGroups(owner);
+        eraseOwner(owner);
+        return snap;
+    }
+
+    /// 按快照内的 `(owner, gen_old)` 恢复实例与组定义。
+    /// ⛔ **不得**改用「当前 `gen`」登记（否则下一次 `eraseGeneration` 会把它当本代清掉）。
+    /// ⚠️ 组名冲突时按 `defineGroup` 的**按名覆盖**语义覆盖（与既有语义一致）。
+    void restoreOwner(OwnerId owner, OwnerSnapshot&& snap) {
+        for (auto& [gen, names] : snap.instances) {
+            for (auto& [n, obj] : names) {
+                instance_table_[owner][gen][n] = obj;
+            }
+        }
+        for (auto& [name, entry] : snap.groups) {
+            groups_[name] = entry;
+        }
     }
 
     // ⚠️ **只清组表**（⛔ 不动实例表、⛔ 不跨 owner 越界）—— 与「进程级默认表」分支语义对称。
