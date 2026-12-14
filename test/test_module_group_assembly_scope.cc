@@ -455,3 +455,137 @@ TEST_CASE("V24-8b: 多卡并存（两个 DGpuSoc）⇒ 各自独立域、互不�
     REQUIRE(ctx1->conflicts().empty());
     REQUIRE(ctx2->conflicts().empty());
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-3e（V24-3 ① 的**失败点步骤** · 判据要求 `Step 4.5 / 7a / 9 之一`）：
+// 装配 1 的失败点落在 **Step 4.5**（顶层 `shell` 的内联子模块装配失败 ⇒
+// `simulate_instantiate` 返回后 `instantiate_succeeded()==false` ⇒
+// `src/core/module_factory.cc` Step 4.5 的 `return false`，**非** Step 2 的
+// `set_config` 抛出）⇒ 随后在同一工厂启动**装配 2**，断言无幻影名 / 无重复名
+// （wildcard 命中数 = 预期值）。
+// 旧实现必红：全局单表 ⇒ 装配 1 已登记的 `shell` 残留在表里，装配 2 后读到两个 `shell`
+// （重复名）且 wildcard 命中 3。
+// ⚠️ 失败点必须是 Step 4.5：`ThrowOnConfig` 放在**内联子模块**位而非顶层
+//    （顶层会退化成 Step 2 早退 ⇒ 既有 V24-3 夹具已覆盖，⛔ 不能替代本条）。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-3e: 失败点 = Step 4.5（嵌套装配失败）⇒ 装配 2 无幻影名/无重复名",
+          "[module][group][assembly-scope]") {
+    ensure_types_registered();
+    EventQueue eq;
+
+    ModuleFactory f(&eq);
+
+    // 装配 1：顶层 `shell` 装配成功并已登记，但**内联子模块** `bad` 失败 ⇒
+    // 失败点在 Step 4.5（嵌套装配向上传播），此时 `shell` 已被登记过。
+    json failing = {{"modules",
+                     json::array({
+                         {{"name", "shell"},
+                          {"type", "ScopeProbe"},
+                          {"params", json::object()},
+                          {"modules", json::array({{{"name", "bad"},
+                                                    {"type", "ThrowOnConfig"},
+                                                    {"params", {{"boom", true}}}}})}},
+                     })},
+                    {"connections", json::array()}};
+    REQUIRE_FALSE(f.instantiateAll(failing));
+    REQUIRE(f.registeredInstanceNames().empty());  // 整代按 (owner, gen) 撤销
+
+    // 装配 2（同一工厂）：只能看到本次的名字，且 wildcard 命中数恰为预期。
+    json second = {{"modules",
+                    json::array({
+                        {{"name", "shell"},
+                         {"type", "ScopeProbe"},
+                         {"params", json::object()},
+                         {"modules", json::array({{{"name", "inner"}, {"type", "MockSim"}}})}},
+                    })},
+                   {"groups", json{{"all", json::array({"*"})}}},
+                   {"connections", json::array()}};
+    REQUIRE(f.instantiateAll(second));
+
+    const auto names = to_set(f.registeredInstanceNames());
+    REQUIRE(names.count("shell") == 1);
+    REQUIRE(names.count("inner") == 1);
+    REQUIRE(names.count("bad") == 0);            // 失败代残留 ⇒ 必红
+    REQUIRE(f.resolveGroup("group:all").size() == 2);  // 幻影名 ⇒ 命中 3 ⇒ 必红
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-3f（V24-3 ② 的复合壳形态之二 · `TpcCluster`）：判据要求「同一 `internal_factory`
+// 二次 `instantiateAll`」的三种生产形态 —— `ComputeCluster` 由 `V24-3d` 覆盖，
+// 本条补 `TpcCluster`，`V24-3g` 补 `CepMeshInterconnect`。
+// `TpcCluster::simulate_instantiate` == 基类装配内联子树（装 `inline_child`）
+// + 尾部 `internal_factory->instantiateAll(compute_grp_cfg)`（装 `compute_grp` →
+// 其蓝图 `cu0` → `scalar_cache` / `l1_cache`）⇒ 同一 factory 的**第二代**入口必须
+// 先整批摘除本 owner 的旧代登记（D2 清理点 1）。
+// 旧实现必红：`inline_child`（第一代登记）残留 ⇒ 名字集合多一项、wildcard 命中 6。
+// ⚠️ 依赖仓根相对路径 `configs/templates/compute_unit_v1.json` ⇒ **须从仓库根运行**。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-3f: 复合壳形态 TpcCluster（同一 internal_factory 二次 instantiateAll）"
+          "⇒ 无幻影名/无重复名",
+          "[module][group][assembly-scope]") {
+    REGISTER_ALL;  // `TpcCluster` / `ComputeCluster` / `CacheTLM`
+    EventQueue eq;
+
+    ModuleFactory top(&eq);
+    json cfg = {{"modules",
+                 json::array({
+                     {{"name", "tpc"},
+                      {"type", "TpcCluster"},
+                      {"params",
+                       {{"cu_template", "configs/templates/compute_unit_v1.json"},
+                        {"cu_per_tpc", 1}}},
+                      {"modules", json::array({{{"name", "inline_child"}, {"type", "MockSim"}}})}},
+                 })},
+                {"groups", json{{"all", json::array({"*"})}}},
+                {"connections", json::array()}};
+
+    REQUIRE(top.instantiateAll(cfg));
+
+    const auto names = to_set(top.registeredInstanceNames());
+    REQUIRE(names.count("tpc") == 1);            // 顶层容器
+    REQUIRE(names.count("compute_grp") == 1);    // 第 ② 次的内部件
+    REQUIRE(names.count("cu0") == 1);            // compute_grp 的蓝图
+    REQUIRE(names.count("scalar_cache") == 1);
+    REQUIRE(names.count("l1_cache") == 1);
+    REQUIRE(names.count("inline_child") == 0);   // 第一代残留 ⇒ 必红
+
+    // wildcard 命中数 = 恰好 5（第一代未清理 ⇒ 6 ⇒ 必红）。
+    REQUIRE(top.resolveGroup("group:all").size() == 5);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-3g（V24-3 ② 的复合壳形态之三 · `CepMeshInterconnect`）：同 `V24-3f` 的
+// 双代形态 —— 基类装内联 `inline_child`，尾部 `internal_factory->instantiateAll(blueprint)`
+// 装互联蓝图（`configs/interconnect/cep_mesh_2x2.json` 的四个 `RouterTLM`）。
+// 旧实现必红：`inline_child` 残留 ⇒ 多一项名 + wildcard 命中 6。
+// ⚠️ 依赖仓根相对路径 `configs/interconnect/cep_mesh_2x2.json` ⇒ **须从仓库根运行**。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-3g: 复合壳形态 CepMeshInterconnect（同一 internal_factory 二次 instantiateAll）"
+          "⇒ 无幻影名/无重复名",
+          "[module][group][assembly-scope]") {
+    REGISTER_ALL;  // `CepMeshInterconnect` / `RouterTLM`
+    EventQueue eq;
+
+    ModuleFactory top(&eq);
+    json cfg = {{"modules",
+                 json::array({
+                     {{"name", "fabric"},
+                      {"type", "CepMeshInterconnect"},
+                      {"params", {{"template", "configs/interconnect/cep_mesh_2x2.json"}}},
+                      {"modules", json::array({{{"name", "inline_child"}, {"type", "MockSim"}}})}},
+                 })},
+                {"groups", json{{"all", json::array({"*"})}}},
+                {"connections", json::array()}};
+
+    REQUIRE(top.instantiateAll(cfg));
+
+    const auto names = to_set(top.registeredInstanceNames());
+    REQUIRE(names.count("fabric") == 1);
+    REQUIRE(names.count("r00") == 1);
+    REQUIRE(names.count("r01") == 1);
+    REQUIRE(names.count("r10") == 1);
+    REQUIRE(names.count("r11") == 1);
+    REQUIRE(names.count("inline_child") == 0);   // 第一代残留 ⇒ 必红
+
+    REQUIRE(top.resolveGroup("group:all").size() == 5);
+}

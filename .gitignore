@@ -149,6 +149,7 @@ last-bootstrap-prompt.md
 .rddf/state/verifier/
 .rddf/state/events.jsonl
 .rddf/state/commit-gate-notices.jsonl
+.rddf/state/spec-backup/
 .rddf/state/iteration.json
 .rddf/state/sessions.json
 .rddf/state/.planner-state.json
