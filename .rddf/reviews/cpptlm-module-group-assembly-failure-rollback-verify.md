@@ -1,7 +1,7 @@
 # 验收报告 — `cpptlm-module-group-assembly-failure-rollback`（S1 的 D2 机制变更 · 2026-12-14）
 
 > **change**：`openspec/changes/cpptlm-module-group-assembly-failure-rollback/`（`skip_specs: true` · 无 main-spec delta）
-> **判据真源**：`ADR-X.24`（**Accepted**）的 2026-12-14「S1 收口」SU（子方案 **(B)** + 10 条 SHALL + **`V24-11` ①~⑧**）
+> **判据来源**（判据真源）：`ADR-X.24`（**Accepted**）的 2026-12-14「S1 收口」SU（子方案 **(B)** + 10 条 SHALL + **`V24-11` ①~⑧**）
 > **实现 commit**：本次提交（`git log -1 --oneline` 见同批） · **验收人**：builder · **日期**：2026-12-14 · **已用轮次**：1
 
 ## 一、结论
