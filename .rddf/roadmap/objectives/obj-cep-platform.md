@@ -30733,6 +30733,34 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 
 **⑨ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#576**（立项）· `ADR-CEP-24` SU 第八则 / SU#9 · `ADR-CEP-06` SU#13 · `ADR-CEP-07A` SU 2026-11-26 · `ADR-CEP-20` 决策 6 · `.rddf/reviews/` 无独立审稿（本 change 未触发 critic —— 零公开 API / 零序列化格式变更；验收由 verifier 逐条取证）。
 
+### Entry #580 — 2026-12-14 [planner](**闸漂移清理** —— 7 个长期为红的仓内闸 → **6 绿 + 1 阻塞**（G-E 归 T5.6）· `rdd-quick` · AC-1~AC-11 全绿)
+
+**① 主题**：仓内契约闸 / 计数闸 / 归档闸的**现状漂移清理**（improvement `cpptlm-gate-drift-reconcile` · 2026-12-14 user 批准 · metis 1 轮 15 采纳 / 2 实测驳回）。
+
+**② 用户裁决（口径）**：**Q-1 = (b)** 窄词法修正 + `SELFTEST` 三条（保覆盖：不按文件名/主题收窄扫描面）· **Q-2 = (a)** `git ls-files` 入库口径（干净 clone / CI 也能绿）· **Q-3** 由 builder P0 判为 `rdd-quick`（零 delta spec ⇒ 不占 KPI 槽）。
+
+**③ 落地结果（7 → 6 绿 + 1 阻塞）**
+
+| 闸 | 修复前 | 修复后 | 关键改动 |
+|---|---|---|---|
+| `cep_docs_sync_check` | 26 处（4 文件 10/10/3/3） | **rc=0** | 规则 A 跳过任务号形态（`-` 后接大写）+ `ALLOWED_P` 补 `P0.1~P0.5`/`P1.5`/`P2.5` + `SELFTEST` 7→10 |
+| `cep_registry_baseline_check` | 5 项计数 | **rc=0** | 计数源 `os.listdir/scandir` → `git ls-files`（4 个 `expect_*`）；登记册行标签 + `CHECKS` 正则同步（三处耦合） |
+| `archive_verify_check` | 2 项缺 `-verify.md` | **rc=0** | 补 2 份**回溯**验收报告（l3 / v22-closeout）；⛔ 闸脚本与基线零 diff、基线保持 47 ≤ 跟踪 53 |
+| `cep_doc_ref_check` | 1 处 | **rc=0** | `VIRTUAL_PATHS` 追加 `openspec/cep-ssp-l3-wiring`（台账 Entry #578 的**实施分支名**，非路径）；⛔ 台账零 diff |
+| `cep_iag_gate_reconcile_check` | C6 12≠13 | **rc=0** | `scripts/CMakeLists.txt` 的 `CPPTLM_CEP_VALIDATION_CONFIGS` 补第 13 份 `configs/cep_ssp_l3_minimal.json` |
+| `cep_ssp_declaration` | ctest 假红 | **rc=0** | `add_test` 补 `WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}` |
+| `cep_e2e_reconcile_check` | orphan | **仍红** | **阻塞**：唯一正解在 `cep-ssp-l3-judgeability` **T5.6 / AC-17**（删产物三重破损 / 补条目会与 T5.6 新 sha 撞成同路径双 sha） |
+
+**④ 实施期实测抓到的两个坑**：① 给 C6 补清单时注释里写了 `(G-F 收口)` ⇒ 闸的非贪婪正则 `set\(...(.*?)\)` 在该 `)` 处截断、仍数到 12 ⇒ 改分隔符后才 13==13；② `SELFTEST` 的判别力必须可判（任务号形态必绿 + 裸 `P3.2` 仍必红 + doc15 阶段行必绿）。
+
+**⑤ 未按「降红」处理的边界**：G-C 的「基线豁免」机制**不存在**（`archive_verify_check.sh` 明写禁逐项豁免）⇒ 只能补报告；基线**未**提到 63（会把干净检出只有 53 的 CI 弄红）；G-A **未**收窄扫描面（本单元自身文件名不含 `cep` 却是 CEP 闸治理单元 ⇒ 文件名不是可判依据）。
+
+**⑥ 验证**：`ctest -j1` 7 闸 **6 passed / 1 failed（G-E）** · **AC-2 判定实验**（clean worktree 造未跟踪归档目录 ⇒ 计数保持 87）· **AC-10 干净检出**（worktree `aeba76cc` 上 registry rc=0 / archive_verify rc=0：扫面 53 · 基线 47 · 跟踪 53）· `docs_adr_index_check` / `rddf_stage_gate` / `docs_sync --strict` 全绿。
+
+**⑦ 流程注记（如实登记）**：`obj-cep-platform-remaining.md` 在 planner 写集内，本次由 **builder** 修改（已列入单元 AC-9 allowlist，但经 shell 写入未触发 role-gate）⇒ 建议后续把「跨写集但已列入 AC allowlist」的路径显式登记。
+
+**⑧ 关联**：improvement `cpptlm-gate-drift-reconcile`（状态 = 已实施）· 验收报告 `.rddf/reviews/cpptlm-gate-drift-reconcile-verify.md` · 回溯报告 `.rddf/reviews/{cep-ssp-l3-wiring,cpptlm-tlm-unit-assembly-v22-closeout}-verify.md` · 实现 commit `aeba76cc`。
+
 ### Entry #579 — 2026-12-14 [planner](**F-14 全量修复载体落地 + 归档** —— `cpptlm-module-group-instance-registry-fix`（D1/D2/D4/D5）+ `cpptlm-module-group-unregister-delete-removal`（D3）—— **ADR-X.24** 决策落地 · KPI **0/3 → 1/3 → 0/3**)
 
 **① 主题**：`ADR-X.22` F-14（`ModuleGroup` 进程级单表 ⇒ 组表按名覆盖 / 跨装配残留 / 失败清理误摘 / `delete` 语义）的**全量修复**落地 —— 决策真源 = **`ADR-X.24`**（Proposed · oracle 2 轮 + critic 2 轮 · 0 BLOCKER · 审稿报告 `.rddf/reviews/ADR-X.24.md`），实施拆两个**已归档** change：

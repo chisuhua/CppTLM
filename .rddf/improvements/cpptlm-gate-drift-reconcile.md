@@ -6,7 +6,7 @@ category: governance
 type: chore
 主题: 仓内契约闸 / 计数闸 / 归档闸的**现状漂移清理**（6 个闸从红到绿 · G-E 被阻塞 · 口径须先裁决）
 依赖: []
-状态: "✅ **已批准**（2026-12-14 user 批准 · metis 1 轮已回填（P0 7 / P1 5 / P2 3 + 6 条边界）· **Q-1 = (b) 窄词法修正 + SELFTEST** · **Q-2 = (a) git ls-files 入库口径** · **Q-3 交由 builder P0 判定**（零 delta spec ⇒ 倾向 `rdd-quick`）· ⚠️ G-E 为**阻塞项**：不属本单元 rc=0 集合，只登记）"
+状态: "✅ **已实施**（2026-12-14 builder 实施 + 验收 · 7 闸 → **6 绿 + 1 阻塞**：G-A/B/C/D/F/G 转绿，G-E 登记为被 `cep-ssp-l3-judgeability` T5.6/AC-17 阻塞 · AC-1~AC-11 全绿（AC-5 为阻塞登记）· 验收报告 `.rddf/reviews/cpptlm-gate-drift-reconcile-verify.md` · 实现 commit `aeba76cc` · 台账 Entry **#580**）〔批准记录：2026-12-14 user 批准 · metis 1 轮已回填（P0 7 / P1 5 / P2 3 + 6 条边界）· **Q-1 = (b) 窄词法修正 + SELFTEST** · **Q-2 = (a) git ls-files 入库口径** · **Q-3 交由 builder P0 判定**（零 delta spec ⇒ 倾向 `rdd-quick`）· ⚠️ G-E 为**阻塞项**：不属本单元 rc=0 集合，只登记〕"
 created: 2026-12-14
 ---
 
