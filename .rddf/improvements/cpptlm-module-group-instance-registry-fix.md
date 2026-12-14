@@ -8,7 +8,7 @@ type: bugfix
 依赖: [ADR-X.22, ADR-X.23, cpptlm-tlm-unit-b7-ambiguity-implementation]
 来源: ADR-X.22 2026-12-11 候选集口径裁定 SU（裁决八第 ④ 项 · 具名载体立项登记）+ ③ `cpptlm-tlm-unit-v22-residual-governance` AC-4（条件式范围已解除）+ ADR-X.22:325（2026-12-10 SU「F-14 全量修复另立载体」）
 生成时间: 2026-12-11
-状态: "✅ 已批准（2026-12-11 user 批准「批准」· planner 起草 · F-14 全量修复载体 · ⚠️ 立项时点依赖 A 的实现面落地（剪枝缺口的实现由 cpptlm-tlm-unit-b7-ambiguity-implementation 承接）· 立项须走 rdd-builder P0）"
+状态: "✅ 已实施（2026-12-14 planner 同步 · AC-1~AC-7 **实质内容**均已达成：实现由两个**已归档** change 承接 —— D3 = `cpptlm-module-group-unregister-delete-removal` · D1/D2/D4/D5 = `cpptlm-module-group-instance-registry-fix`（验收报告 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` · 13/13 AC pass · 判别用例 9 例 / 66 assertions · 4 处决定性变异必红）· 决策真源 `ADR-X.24`（Proposed · oracle 3 轮 0 BLOCKER）· ⛔ **未完全闭合**：G-1 交接包载体错配（待 builder/verifier 补建）· G-2 change AC 弱化差异（`V24-2b` 已闭合 / `V24-3` ① 未取证）· G-3 `ADR-X.22` 残余回填（architect）· G-4 转 Accepted 待 user 裁决 · G-5 三项 critic backlog 待 architect 决策 —— 详见「已知缺口与交办」段）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---
@@ -51,13 +51,28 @@ roadmap_ref:
 
 ## Acceptance
 
-- [ ] **AC-1（四类缺口的现状取证 · 逐类可复算）**：交接包给出 F-14 四类缺口各自的**实证命令 + 输出摘要**（组表按名覆盖的覆盖证据 · 失败路径的残留名证据 · 两条清理路径的 delete 语义差异证据 · 剪枝缺口的 T1/T3 证据引用 A）⇒ 每类至少 1 条工具证据。
-- [ ] **AC-2（修复方案的备选与取舍）**：组表按名覆盖的修复给出 **≥3 个备选**（含「作用域化分表」「owner 校验」「结构化 key」）+ 各自的**代价**与**失败模式** + 择一理由 ⇒ 决策落 **ADR**（⛔ 不得只在交接包里口头择一）。
-- [ ] **AC-3（清理路径统一的判别用例设计）**：给出「失败装配后 `group:` 不得解析到上一装配残留名」的判别用例设计（复用 A 的 harness 思路：失败 factory + 新 factory + 存活期取样）⇒ ⛔ 不得用「事后断言恒真」的口径（已被 `~ModuleFactory` 析构清名的行为证伪）。
-- [ ] **AC-4（剪枝缺口 · 不重复实现 + 残余闭合声明）**：交接包写明「剪枝缺口的**实现**由 `cpptlm-tlm-unit-b7-ambiguity-implementation`（A）承接；本载体只承接登记面与残余闭合」⇒ A 的 AC 与本载体 AC **不重复描述同一件事**；A 落地后本载体把该条从残余清单移入已闭合，并保留**残余声明**（R7 仍部分闭合）。
-- [ ] **AC-5（决策的不可逆性声明）**：交接包写明「`ModuleGroup` 表结构若变更 ⇒ 跨仓契约面（`include/utils/module_group.hh` 的公开 API）变化 ⇒ 须走 ADR + 冻结面评审」⇒ ⛔ 不得在实现里静默改表结构。
-- [ ] **AC-6（登记行 + 四方分工表 · 不重复写）**：本份在 `.rddf/improvement-suggestions.md` 有登记行；分工表写明「A = 候选集实现面 + delta + 判别用例 · ① = 契约语义决策包（AC-1 已由 architect SU 闭合）· ③ = 治理面（AC-2 waiver + 本载体登记）· **本载体 = F-14 组表覆盖 / 跨装配残留 / 失败清理误摘 + 残余闭合**」⇒ 各处**不重复写**同一职责。
-- [ ] **AC-7（R7 残余的显式登记 · ⛔ 不得写「R7 完全闭合」）**：交接包保留「R7 仍为**部分闭合**；『跨壳错连』面未关闭且**未证实**」的限定；witness 四选一结论（由 A 的 AC-9 产出）如实引用；⛔ 不得因本载体修复了组表覆盖就把 R7 写成已闭合。
+- [x] **AC-1（四类缺口的现状取证 · 逐类可复算）**：交接包给出 F-14 四类缺口各自的**实证命令 + 输出摘要**（组表按名覆盖的覆盖证据 · 失败路径的残留名证据 · 两条清理路径的 delete 语义差异证据 · 剪枝缺口的 T1/T3 证据引用 A）⇒ 每类至少 1 条工具证据。 （2026-12-14 planner 同步 · **内容达成**，载体为 `ADR-X.24` §Context「事实基础」表 F-1~F-7 + 逐条事实锚点行号（组表按名覆盖 = F-2 · 跨装配残留 = F-1/F-6 + `module_factory.cc` 早退点 · delete 语义差异 = F-3/F-4 · 剪枝缺口 = 引用 A）⇒ **判据字面要求的「交接包」载体未创建** ⇒ 本条按「实质内容达成 + 载体错配」勾选，载体错配另登记于下方「已知缺口与交办」§G-1）
+- [x] **AC-2（修复方案的备选与取舍）**：组表按名覆盖的修复给出 **≥3 个备选**（含「作用域化分表」「owner 校验」「结构化 key」）+ 各自的**代价**与**失败模式** + 择一理由 ⇒ 决策落 **ADR**（⛔ 不得只在交接包里口头择一）。 （2026-12-14 planner 同步 · **达成**：`ADR-X.24` §选项对比 **5 行**（①采纳 · ②等价备选(存储布局) · ③否决 · ④部分采纳(拆 D3) · ⑤否决）+ 各行「结论 + 理由」+ §Decision D1~D5 + §Consequences（正面/负面/风险/回滚路径）⇒ ≥3 备选 + 代价 + 失败模式 + 择一理由 + 决策落 ADR 五项齐备）
+- [x] **AC-3（清理路径统一的判别用例设计）**：给出「失败装配后 `group:` 不得解析到上一装配残留名」的判别用例设计（复用 A 的 harness 思路：失败 factory + 新 factory + 存活期取样）⇒ ⛔ 不得用「事后断言恒真」的口径（已被 `~ModuleFactory` 析构清名的行为证伪）。 （2026-12-14 planner 同步 · **达成且判别力已实测**：判别用例落 `test/test_module_group_assembly_scope.cc`（`V24-3` 失败早退无残留 / `V24-3c` 组定义同批撤销 / `V24-3d` 复合壳二次装配形态），**存活期取样**（`registeredInstanceNames()` / `groupNames()` / `resolveGroup()` 在**同一 factory 存活期内**读取）⇒ ⛔ 非「事后断言恒真」；**4 处决定性变异全部必红**并还原复绿（禁 `AssemblyScope` 回滚 / 禁入口 `eraseOwner` / 移除 `eraseGeneration` 组清循环 / B-7 来源粒度→owner 粒度）⇒ 证据见 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` §二）
+- [x] **AC-4（剪枝缺口 · 不重复实现 + 残余闭合声明）**：交接包写明「剪枝缺口的**实现**由 `cpptlm-tlm-unit-b7-ambiguity-implementation`（A）承接；本载体只承接登记面与残余闭合」⇒ A 的 AC 与本载体 AC **不重复描述同一件事**；A 落地后本载体把该条从残余清单移入已闭合，并保留**残余声明**（R7 仍部分闭合）。 （2026-12-14 planner 同步 · **达成**：`A` = `cpptlm-tlm-unit-b7-ambiguity-implementation` 已落地归档（2026-12-13）⇒ 本载体**未重复实现**剪枝面；**残余声明保留**：`ADR-X.22:350`「R7 部分闭合」+ `:379`「R7 仍为部分闭合 · 本条关闭的是『歧义引用』面 ·『跨壳错连』面未关闭且未证实」+ `ADR-X.22:237` V22-21 回填的「◐ 限定：R7 部分闭合」⇒ ⛔ **未**写「R7 完全闭合」；「移入已闭合」的落点是 `ADR-X.22` 的残余登记（**architect** 写集）⇒ 交办见下方 §G-3）
+- [x] **AC-5（决策的不可逆性声明）**：交接包写明「`ModuleGroup` 表结构若变更 ⇒ 跨仓契约面（`include/utils/module_group.hh` 的公开 API）变化 ⇒ 须走 ADR + 冻结面评审」⇒ ⛔ 不得在实现里静默改表结构。 （2026-12-14 planner 同步 · **达成**：`ModuleGroup` 表结构**确已变更**（新增 `AssemblyContext` + 按 `owner`/`generation` 分表 + `shared_ptr` 缓存）⇒ **未静默**：走 `ADR-X.24`（oracle 2 轮 + critic 2 轮 · 0 BLOCKER）+ **冻结面评审**（V24-7 两组 5 路径零 diff 实测 · `SimModule` 尺寸/签名不变）+ 判别用例（`[assembly-scope]` 9 例 / 66 assertions）⇒ 证据见 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` §二）
+- [x] **AC-6（登记行 + 四方分工表 · 不重复写）**：本份在 `.rddf/improvement-suggestions.md` 有登记行；分工表写明「A = 候选集实现面 + delta + 判别用例 · ① = 契约语义决策包（AC-1 已由 architect SU 闭合）· ③ = 治理面（AC-2 waiver + 本载体登记）· **本载体 = F-14 组表覆盖 / 跨装配残留 / 失败清理误摘 + 残余闭合**」⇒ 各处**不重复写**同一职责。 （2026-12-14 planner 同步 · **达成**：登记行在 `.rddf/improvement-suggestions.md`；四方分工表见本文件「What Changes」第 5 项 + `ADR-X.22:427`（architect 侧分工表）⇒ 各处**不重复写**同一职责）
+- [x] **AC-7（R7 残余的显式登记 · ⛔ 不得写「R7 完全闭合」）**：交接包保留「R7 仍为**部分闭合**；『跨壳错连』面未关闭且**未证实**」的限定；witness 四选一结论（由 A 的 AC-9 产出）如实引用；⛔ 不得因本载体修复了组表覆盖就把 R7 写成已闭合。 （2026-12-14 planner 同步 · **达成**：witness 四选一 **= `no-op`**（由本载体 change 复测 · 移除 B-7 守卫后 outer 视角装配成功 + stderr 全空 ⇒ 连接被静默丢弃）**如实引用**（`ADR-X.24` §Status Update 2026-12-13「witness 四选一如实记录」条 + `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` §二 AC-10）⇒ 与 `ADR-X.22` 2026-12-13 SU 的 `no-op` 结论一致；**R7 仍部分闭合**的限定见 `ADR-X.22:350`/`:379`/`:237` ⇒ ⛔ **未**写成已闭合）
+
+## 已知缺口与交办（2026-12-14 · planner 同步 · AC 状态同步的附注）
+
+> 本段登记「AC 已勾选但**载体/口径**存在缺口」的事实 ⇒ ⛔ **不得**据此宣称本载体**全部**闭合。
+> 判据来源 = `ADR-X.24` §Status Update 2026-12-13/2026-12-14 条 + `ADR-X.24` 审稿结论（oracle 3 轮：REJECT → REJECT → APPROVE · 0 BLOCKER）。
+
+| # | 缺口 | 性质 | 归属 | 处置 |
+|---|---|---|---|---|
+| **G-1** | **交接包载体从未创建**：AC-1 / AC-3 / AC-5 / AC-7 的字面载体是 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-handoff.md`（见本文件「What Changes」第 1 项），但该文件**不存在** ⇒ 四条的**实质内容**已由 `ADR-X.24`（事实基础 F-1~F-7 + 选项对比 + 冻结面判定 + witness 复测）、判别用例（`test/test_module_group_assembly_scope.cc` 9 例 / 66 assertions + 4 处变异必红）与验收报告承载，**但载体名与判据字面不符** | **载体错配**（非内容缺失） | **builder / verifier**（`.rddf/reviews/**` ⛔ 不在 planner 写集） | 补建交接包（**引用式汇聚**，⛔ 不重复 ADR/验收报告已有内容）⇒ 或由 user 裁决改写 AC 字面载体指向（**判据变更** ⇒ 须留痕） |
+| **G-2** | **change AC 相对 V24 判据的弱化差异**：`V24-2b → AC-3` 的 AC 文本**缺「同一 `ROOT`」**限定（⇒ AC-3 pass 推不出 V24-2b 闭合）；`V24-3 → AC-4` 的 AC 文本**缺「Step 4.5 / 7a / 9 之一」**与三种复合壳形态（⇒ AC-4 pass 推不出 V24-3 闭合） | **判据弱化**（已由 architect 显式登记于 `ADR-X.24` `:12`） | **planner**（improvement / change AC 口径面） | ⛔ **不得**以 AC pass 反推 V24 闭合；`V24-2b` 已在 2026-12-14 由 builder 补夹具闭合（`B7 T3` 形状 + `group:` 引用 + owner 粒度变异必红实测）；`V24-3` ① 的失败点步骤与后两种复合壳（`TpcCluster` / `CepMeshInterconnect`）**仍未取证** |
+| **G-3** | **残余清单「移入已闭合」的落点在 `ADR-X.22`**（architect 写集）：本载体已闭合 F-14 的组表覆盖 / 跨装配残留 / 失败清理误摘三面，但 `ADR-X.22` 的残余登记（`:35` F-14 缺陷表 + `:346`「无活载体」义务 + `:350`/`:379` 的 R7 部分闭合限定）**尚未回填**（`:346` 的「无活载体」义务**已因本载体落地而失效**，但正文仍写「当前无活载体」） | **跨角色回填** | **architect** | 交办 architect：`ADR-X.22` 的 F-14 残余登记回填（⛔ planner / builder 不得改 ADR 正文）⇒ **保留**「R7 部分闭合 · 跨壳错连面未关闭且未证实」限定（⛔ 不得写「R7 完全闭合」） |
+| **G-4** | **`ADR-X.24` 转 Accepted 的门槛未达** | **user 裁决** | **user** | 剩余门槛：① user 显式裁决 ② `V24-3` ① 的失败点步骤 + 后两种复合壳形态取证 ③ `V24-1` / `V24-2a` / `V24-4` 的 ② 论证级、`V24-5` 的 ASan 未实跑、`V24-8` ⑤ 的 `DGpuBoard` 本身（公开面受限） |
+| **G-5** | **3 项 critic backlog 待 architect 决策**（**不得**由实施侧单方面扩 `ADR-X.24` 的 D2/D4 决策面）：**S1**（二次装配失败时旧批对象仍存活但其登记已被入口 `eraseOwner` 清掉 ⇒ 两视图不自洽；**可达**；属 D2 清理点 1 的**已知代价**）· **S4**（`addGroupMember` 跨 owner 误清；**latent**）· **S8**（组名覆盖在域层无诊断面；扩 `conflicts()` = 扩 D4 决策面） | **待决 backlog** | **architect**（+ S1 涉 user 裁决） | 交办 architect；⇒ 在裁决前 **D1/D2/D4/D5 的决策内容不变** |
+
+**本载体当前的诚实结论**：**AC-1 ~ AC-7 的实质内容均已达成**（判别力已实测、冻结面零 diff、witness 四选一如实、R7 限定保留）⇒ 但 **G-1（载体错配）与 G-2（弱化差异）尚未消解**、**G-3 / G-4 / G-5 属跨角色待办** ⇒ ⛔ **不得**宣称「本载体已完全闭合」。
 
 ## Capabilities
 
