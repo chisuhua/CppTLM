@@ -1,0 +1,9 @@
+## Tasks
+
+- [x] ### Task 0: 拓扑 spike（已实测，两平面均可构造）
+- [x] ### Task 1: V22-10 —— 两平面 same-link 双写取证（AC-1）
+- [x] ### Task 2: V22-2 —— 未准入夹具 + 反恒真 + 决定性变异（AC-2 / AC-3）
+- [x] ### Task 3: V22-23 决定性变异载体 + `exclude` 顺序载体（AC-4 / AC-5）
+- [x] ### Task 4: 零回归 + tag 覆盖 + 计数（AC-7）
+- [x] ### Task 5: 交接包 + design.md + AC-6 的 SU 请求（AC-6 / AC-8 / AC-10）
+- [x] ### Task 6: 收口（登记行核对 + 遗留清扫）

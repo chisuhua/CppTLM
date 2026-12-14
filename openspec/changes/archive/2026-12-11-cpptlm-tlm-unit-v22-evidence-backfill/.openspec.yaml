@@ -1,0 +1,16 @@
+schema: spec-driven
+created: 2026-12-11
+goal: 把 ADR-X.22 的 V22-2 / V22-10 / V22-23 补成有判别力的证据（含决定性变异），并给 V22-23 补变异载体 ⇒ ADR-X.22 达 23/24（24/24 另需 b7-ambiguity-candidate-set 闭合 V22-21）
+affected_areas:
+  - test/test_tlm_unit_json_assembly.cc
+  - openspec/changes/cpptlm-tlm-unit-v22-evidence-backfill/design.md
+  - .rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-handoff.md
+# ⛔ **零 delta spec**：本 change 只加**测试**与交接工件，⛔ 不改任何 main spec 的契约面
+#    （V22 判据的回填由 architect 写 ADR 的 `## Status Update`；main spec 的收窄归 b7-ambiguity-candidate-set）。
+#    ⇒ 按 openspec 的口径声明 `skip_specs: true`（纯测试/取证，无 delta 可写）。
+#    ⚠️ 若后续有人想在本 change 里**顺带**改 main spec ⇒ 必须先去掉本行并补 delta spec。
+skip_specs: true
+x-phase: P0
+x-priority: P1
+x-status: proposed
+x-ledger: obj-tlm-unit-assembly

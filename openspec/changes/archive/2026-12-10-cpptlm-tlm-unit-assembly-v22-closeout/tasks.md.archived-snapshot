@@ -1,0 +1,9 @@
+## Tasks
+
+- [x] ### Task 0: 立项前 spike 2 项（`instantiateAll` 二次调用安全性 / V22-14 正向 ≥2 层拓扑可达性）⇒ 结论落 design.md §1
+- [x] ### Task 1: main spec delta `## MODIFIED` × 2（跨层同名点用点 + leaf-adapter 本层拿捏）（AC-1）⇒ `openspec validate --strict` = valid
+- [x] ### Task 2: V22-7 补测 —— factory 存活期内 registry 撤销断言 + 新 factory 重跑（AC-3）⇒ 变异 M1 判红
+- [x] ### Task 3: V22-14 正向补测 —— ≥2 层嵌套「钩先绑 → 外层再引用」硬错误（AC-4）⇒ 变异 M2/M3 各自判红
+- [x] ### Task 4: AC-11 澄清块（json-assembly improvement 文件末尾）+ suggestions 登记（AC-6）
+- [x] ### Task 5: 零回归 + `[json-assembly]`=39（文件内 28）+ 既有配置 10/10 rc=0（AC-5）
+- [x] ### Task 6: 交接包（V22-7/10/14/18/21 → 命令 → 等级 → spec 路径 → mutation）（AC-7）

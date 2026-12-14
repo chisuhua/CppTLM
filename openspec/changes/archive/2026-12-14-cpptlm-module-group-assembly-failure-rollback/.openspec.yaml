@@ -1,0 +1,7 @@
+schema: spec-driven
+created: 2026-12-14
+skip_specs: true
+# 本 change **无** main-spec delta：`module-group-wildcard`（域内注册 / 组名覆盖）与
+# `tlm-unit-assembly-surface`（按 (owner, generation) 整批撤销）的既有 SHALL 均不变 ——
+# 本 change 只**新增**「失败早退时恢复上一代」的机制（见 ADR-X.24 2026-12-14「S1 收口」SU）。
+# ⇒ 按 openspec 的要求设 `skip_specs: true`（纯机制变更 / 无契约面改动）。

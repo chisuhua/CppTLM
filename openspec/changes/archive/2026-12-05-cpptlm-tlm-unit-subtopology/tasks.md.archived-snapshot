@@ -1,0 +1,20 @@
+# cpptlm-tlm-unit-subtopology — Tasks
+
+> 来源：`.rddf/plans/cpptlm-tlm-unit-subtopology.md`（TDD 5 步）。AC 映射见 proposal.md 的 Acceptance。
+> ⚠️ 每项完成后勾选；commit 统一在 archive 阶段（execute 阶段不逐任务 commit）。
+
+## Tasks
+
+- [x] **Task 1** `TlmUnitPacketPort` 端口类与边界校验（PPR-02/PPR-03）
+- [x] **Task 2** `classify_endpoint` 提取为文件内共享函数，零行为变化（PPR-05）
+- [x] **Task 3** Step 5 去重前插入 TlmUnit 类型探测（PPR-08 前置）
+- [x] **Task 4** TlmUnit 端点失败路径 ⇒ 硬错误，不落 wildcard/四后缀（PPR-04）
+- [x] **Task 5** 平面守卫：任一端 TlmUnitPacketPort ⇒ 另一端必须是（PPR-06/PPR-07）
+- [x] **Task 6** latency 非零 ⇒ fail-loud，检查点在去重前（PPR-08）
+- [x] **Task 7** Step 7c TlmUnit 分流 + 层数上限（PPR-11/PPR-12）
+- [x] **Task 8** 通配/group 展开的 TlmUnit 裸名 ⇒ 硬错误（PPR-15）
+- [x] **Task 9** 所有权 / deep copy / send false（PPR-09/PPR-10）
+- [x] **Task 10** 装配期环检测 pass（PPR-13/PPR-14）
+- [x] **Task 11** mirrorExisting 纪律 + `packet_connections` 禁令（PPR-01）
+- [x] **Task 12** 回归批：5 份配置 + 2 个 SimModule exposed 测试（AC-6）
+  > 结果：5 份配置全 `rc=0`；`[simmodule][exposed]` 10 cases / 33 assertions 全绿（注：AC-6 清单里的 `test_simmodule_exposed_port_data_path.cc` 磁盘不存在，以 `test_simmodule_exposed_port_wiring.cc` 为准）；全量 `cpptlm_tests` OFF 2605 cases / 6 failed、ON 2605 cases / 6 failed（同一 6 条，均为 `read_repo_file` 读 gitignored `openspec/changes/archive/**`）；`ctest` 218 项 / 13 failed **双树对照逐条定性，零条归因本 change**（design.md §5.1.5 / §5.1.7）；`./test.sh --mode ptx-emu` 29 passed / 1 failed（唯一 FAIL = ON Catch2 全量，即上述 6 条）；OFF Python 262 passed、TLM E2E 17 passed。
