@@ -8,7 +8,7 @@ type: feature
 依赖: [ADR-X.22, cpptlm-tlm-unit-assembly-v22-closeout, cpptlm-tlm-unit-b7-ambiguity-candidate-set]
 来源: ADR-X.22 2026-12-11 SU（V22-2 / V22-10 取证缺口 + V22-23 变异载体缺失）+ critic 轮 1 BLOCKER B1 + metis 1 轮（21 findings）
 生成时间: 2026-12-11
-状态: "✅ 已批准（2026-12-11 user 批准「按建议顺序切角色并执行」· metis 1 轮 21 findings 已回填 · 零依赖可立即开工 · ⛔ 零实现改动）"
+状态: "✅ **已实施并归档**（2026-12-14 planner 状态回填 · 归档目录 `openspec/changes/archive/2026-12-11-cpptlm-tlm-unit-v22-evidence-backfill/`（⛔ 归档目录不入库，per `.gitignore:64`）· 验收 10/10 PASS · 4 决定性变异 + 1 无效变异 M2 独立复核 · 验收报告 `.rddf/reviews/cpptlm-tlm-unit-v22-evidence-backfill-verify.md` · `ADR-X.22` V22-2 / V22-10 回填 · ⚠️ **本条为状态漂移修正**：归档前状态字段仍写「✅ 已批准」⇒ 与实际归档态不符 ⇒ 据实回填）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---

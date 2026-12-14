@@ -8,7 +8,7 @@ type: feature
 依赖: [ADR-X.22, cpptlm-tlm-unit-b7-ambiguity-candidate-set, cpptlm-tlm-unit-v22-evidence-backfill]
 来源: ADR-X.22 2026-12-11 候选集口径裁定 SU（K1+T1 · 裁决一~八）+ oracle 轮 1（REJECT · 12 条建议）+ critic 轮 1（APPROVE_WITH_CONDITIONS · 10 SHOULD_FIX + 5 NITS）
 生成时间: 2026-12-11
-状态: "✅ 已批准（2026-12-11 user 批准「批准」· planner 起草 · 实施载体 · ⛔ delta 不得先于 architect 的候选集 SU（ADR-X.22:348 落序守卫）· 立项须走 rdd-builder P0）"
+状态: "✅ **已实施并归档**（2026-12-14 planner 状态回填 · 归档目录 `openspec/changes/archive/2026-12-13-cpptlm-tlm-unit-b7-ambiguity-implementation/`（⛔ 归档目录不入库，per `.gitignore:64`）· 实施载体（A）· delta 合并进 `openspec/specs/tlm-unit-assembly-surface/spec.md` · 验收报告 `.rddf/reviews/cpptlm-tlm-unit-b7-ambiguity-implementation-verify.md`（11 AC：10 pass / 1 partial / 0 fail）· `ADR-X.22` V22-21 已回填 · ⚠️ **本条为状态漂移修正**：归档前状态字段仍写「✅ 已批准」⇒ 与实际归档态不符 ⇒ 据实回填）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---

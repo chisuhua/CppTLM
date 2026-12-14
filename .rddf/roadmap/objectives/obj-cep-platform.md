@@ -30733,6 +30733,38 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 
 **⑨ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#576**（立项）· `ADR-CEP-24` SU 第八则 / SU#9 · `ADR-CEP-06` SU#13 · `ADR-CEP-07A` SU 2026-11-26 · `ADR-CEP-20` 决策 6 · `.rddf/reviews/` 无独立审稿（本 change 未触发 critic —— 零公开 API / 零序列化格式变更；验收由 verifier 逐条取证）。
 
+### Entry #579 — 2026-12-14 [planner](**F-14 全量修复载体落地 + 归档** —— `cpptlm-module-group-instance-registry-fix`（D1/D2/D4/D5）+ `cpptlm-module-group-unregister-delete-removal`（D3）—— **ADR-X.24** 决策落地 · KPI **0/3 → 1/3 → 0/3**)
+
+**① 主题**：`ADR-X.22` F-14（`ModuleGroup` 进程级单表 ⇒ 组表按名覆盖 / 跨装配残留 / 失败清理误摘 / `delete` 语义）的**全量修复**落地 —— 决策真源 = **`ADR-X.24`**（Proposed · oracle 2 轮 + critic 2 轮 · 0 BLOCKER · 审稿报告 `.rddf/reviews/ADR-X.24.md`），实施拆两个**已归档** change：
+
+| change | 承接 | 归档 | 关键 commit |
+|---|---|---|---|
+| `cpptlm-module-group-unregister-delete-removal`（**D3**） | `unregisterInstance` 去 `delete` + `[[deprecated]]` | 2026-12-13 | 实现 `6be4875d` · 归档 `cedcf3a3` |
+| `cpptlm-module-group-instance-registry-fix`（**D1/D2/D4/D5**） | 装配域隔离 + 按 `(owner, generation)` 批清理 + 域层去重/诊断 + post-assembly 显式化 | 2026-12-13 | 实现 `e4930661` + `68b55401` · 归档 `624d0e33` |
+
+**② 落地结果**：实例表/组表由**进程级静态单表**改为**装配域内按 `(owner, generation)` 分表**；三个清理点（入口 `eraseOwner` / 失败早退 `eraseGeneration` / `~ModuleFactory` 按 owner 整批摘）均按批生效 ⇒ 闭合 F-11（失败路径残留名）/ F-12（二次装配悬垂名）/ G-1（组表覆盖）/ G-3（按名误摘）；`group:` 硬错误判据**仍归 B-7 的来源粒度**（`LOCAL(F)` / `ROOT(r)`）⇒ 域层冲突**只做去重 + `conflicts()` 诊断**，⛔ 不升级硬错误（`ADR-X.24` D4）。
+
+**③ 契约面（main spec delta 已合并 · Requirement 标题均未变）**：`openspec/specs/module-group-wildcard/spec.md`（2 个 Requirement MODIFIED + 新增 Scenario「Independent assemblies are isolated」）· `openspec/specs/tlm-unit-assembly-surface/spec.md`（`tlm-unit-assembly-hook-failure` 的机制括注更新为「按 `(owner, generation)` 整批撤销」）。
+
+**④ KPI 流水（⛔ 按 §4.1「slot 占用/释放流水」登记）**：立项 `cpptlm-module-group-instance-registry-fix` ⇒ **0/3 → 1/3**（`openspec/changes/` active 1）· 归档 ⇒ **1/3 → 0/3**（active 0）· 6 处活口径 + 登记册（`obj-cep-platform-remaining.md`）已同步（per `obj-cep-platform-remaining.md` §1.4 D-2「立项时同步 6 处 KPI 活口径」）。
+
+**⑤ 冻结面（零 diff 实测）**：`ADR-DGPU-08` §2.4 的 4 头 + `INV-CEP-07-IC5` 的 `pcie_endpoint_ip.hh` **5 路径零 diff**；`SimModule::simulate_instantiate` 签名与 `SimModule` 尺寸不变（⛔ 不为修域加数据成员）。
+
+**⑥ 验证**：判别用例 `[assembly-scope]` **9 例 / 66 assertions** 全绿（`test/test_module_group_assembly_scope.cc`）· **4 处决定性变异全部必红**并还原复绿（禁 `AssemblyScope` 回滚 / 禁入口 `eraseOwner` / 移除 `eraseGeneration` 组清循环 / B-7 来源粒度→owner 粒度）· 9 个标签集合零回归 · 5 份已入库 `group:` 配置 `rc=0` 且 `topology.dot` 与基线**逐字节相同**（基线 = worktree `6be4875d`，两侧均从仓根运行）· 验收报告 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md`（13/13 AC pass）。
+
+**⑦ witness 四选一（`ADR-X.22` 2026-12-13 SU 的「后续复测义务」履行）** = **`no-op`**（移除 B-7 守卫后 outer 视角装配成功 + stderr 全空 ⇒ 连接被静默丢弃）⇒ 与 SU 结论**一致** ⇒ **未**触发「复核 main spec `:181`/`:196`」分支；⛔ **R7 仍为部分闭合**（「跨壳错连」面未关闭且未证实）—— per `ADR-X.22:350`/`:379`/`:237`。
+
+**⑧ 本 Entry 登记的未闭合项（⛔ 不得视为已闭合）**
+
+| # | 项 | 归属 |
+|---|---|---|
+| G-1 | **交接包载体从未创建**（AC-1/3/5/7 字面载体 `.rddf/reviews/...-handoff.md` 不存在；实质内容已由 `ADR-X.24` + 判别用例 + 验收报告承载 ⇒ **载体错配**非内容缺失） | builder / verifier |
+| G-4 | `ADR-X.22` / `ADR-X.24` **转 Accepted** | **user** 裁决 |
+| — | `ADR-X.24` 的 `V24-3` ① 失败点步骤（Step 4.5 / 7a / 9 之一）+ 后两种复合壳形态（`TpcCluster` / `CepMeshInterconnect`）未取证；`V24-1`/`V24-2a`/`V24-4` 的 ② 论证级；`V24-5` 的 ASan 未实跑；`V24-8` ⑤ 的 `DGpuBoard` 本身（其 `soc_` 私有 ⇒ 暴露它属公开 API 变更） | builder / architect |
+| — | 三项 critic backlog（**S1** 可达 · **S4** latent · **S8** 仅诊断面）已由 architect 裁决**维持 backlog**（均不升为 D2/D4 修订）；S1 的两个可选口径待 **user** 裁决 | architect / user |
+
+**⑨ 关联**：objective `obj-tlm-unit-assembly.md`（F-14 载体登记 · 流水表）· improvement `cpptlm-module-group-instance-registry-fix`（AC-1~AC-7 实质达成 + G-1~G-5 登记）· `ADR-X.24`（决策 + §Status Update 2026-12-13/14）· `ADR-X.22`（§Status Update 2026-12-14 G-3 回填）· 验收报告 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` + `.rddf/reviews/cpptlm-module-group-unregister-delete-removal-verify.md`。
+
 ### Entry #578 — 2026-12-01 [planner](**SYN-4 S2 立项** —— `cep-ssp-l3-judgeability`（判定面三载体 · **7 件冻结面**）· metis 1 轮 24 条（**推翻初稿 5 条**）· 预登记实施期/归档期两条 `--update` 范围)
 
 **① 主题**：objective `obj-cep-ssp-driven-pipeline` §4.5 的 SYN-4 **S2**（产物层判定面上抛）立项。S1 = `cep-ssp-l3-wiring` 已归档（Entry **#577**）⇒ 引擎侧四类出口 + 洞命中唯一族已就位；S2 交付「**判据能从产物层读出来**」。立项产物 = `.rddf/improvements/cep-ssp-l3-judgeability.md`（9 段 · 10 个任务 · **27 条可机判 AC** · 设计决策 D-1~D-6）。

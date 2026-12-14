@@ -17,7 +17,7 @@ type: feature
   ② V22-7 / V22-14 正向 无直接测试证据。⚠️ 本 change 是 builder 实施；V22 判据回填与 Accepted 判定
   由 architect 在**本 change 归档后**做（⛔ 不在本 change 内改 ADR）。
 生成时间: 2026-12-10
-状态: "✅ 已批准（2026-12-10 user 批准 · metis 1 轮已回填 · 可进 rdd-builder P0 · ⚠️ 立项前须先完成 §立项前 spike 的两项结论）"
+状态: "✅ **已实施并归档**（2026-12-14 planner 状态回填 · 归档目录 `openspec/changes/archive/2026-12-10-cpptlm-tlm-unit-assembly-v22-closeout/`（⛔ 归档目录不入库，per `.gitignore:64`）· 实现链 `bcbe13a4` → 归档合并 `7d35b8b8` · delta 合并进 `openspec/specs/tlm-unit-assembly-surface/spec.md` · ⚠️ **独立验收报告缺失**（`scripts/test/archive_verify_check.sh` 报「归档 change 缺独立验收报告」）⇒ 登记为待补 · ⚠️ **本条为状态漂移修正**：归档前状态字段仍写「✅ 已批准」⇒ 与实际归档态不符 ⇒ 据实回填）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
