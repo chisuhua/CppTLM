@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-13 · oracle 2 轮（均 REJECT · 预算用尽）· critic 2 轮（REJECT → 复审 APPROVE · mergeable yes · 0 BLOCKER）· 审稿报告 `.rddf/reviews/ADR-X.24.md` · 实施已落地（D3 与 D1/D2/D4/D5 均由已归档 change 承接）· V24 判据尚未全部闭合（`V24-2b` / `V24-3` 夹具已补；剩余 = `V24-8` ⑤ 用代理 · `V24-5` ASan 未实跑 · `V24-1`/`V24-2a`/`V24-4` 的 ② 论证级，见 `## Status Update` 2026-12-13/14 条）— Proposed
+2026-12-13 · oracle 2 轮（均 REJECT · 预算用尽）· critic 2 轮（REJECT → 复审 APPROVE · mergeable yes · 0 BLOCKER）· 审稿报告 `.rddf/reviews/ADR-X.24.md` · 实施已落地（D3 与 D1/D2/D4/D5 均由已归档 change 承接）· V24 判据尚未全部闭合（`V24-2b` / `V24-3` 夹具已补；剩余 = `V24-8` ⑤ 的 `DGpuBoard` 多卡并存用代理 · `V24-5` ASan 未实跑 · `V24-1`/`V24-2a`/`V24-4` 的 ② 论证级，见 `## Status Update` 2026-12-13/14 条）— Proposed
 
 ## Metadata
 
@@ -224,7 +224,9 @@
   - **`V24-3` ②（后两种复合壳）· 已闭合**：`V24-3f` = **`TpcCluster`**（`cu_template` + `cu_per_tpc` + 内联子模块 ⇒ 其 `internal_factory` 连续两次 `instantiateAll`：内联子树 / `compute_grp`）；`V24-3g` = **`CepMeshInterconnect`**（内联子模块 + 蓝图 `configs/interconnect/cep_mesh_2x2.json` 的四 `RouterTLM`）⇒ 两者均断言第一代 `inline_child` 已摘除 + wildcard 命中 = 5。
   - **决定性变异（逐个实跑，两处互补）**：禁 **D2 清理点 1**（`:208` `eraseOwner`）⇒ `V24-3` / `V24-3d` / `V24-3f` / `V24-3g` **4 例必红**（85 assertions · 4 failed）；禁 **D2 清理点 2**（`:224` `eraseGeneration`）⇒ `V24-3` / `V24-3c` / `V24-3e` **3 例必红**（78 assertions · 3 failed）。两处均**还原复绿**（`git diff --stat src/core/module_factory.cc` 为空 · `grep -c "MUT-"` = 0）。**边界事实**：`V24-3e` 对清理点 1 的变异**不敏感**（失败代名字由清理点 2 撤销）⇒ 两处变异须**分开**记录，⛔ 不以单处变异冒充全覆盖。
   - **回归**：`[assembly-scope]` 12 例 / 89 assertions 全绿；`[module],[group]` 24 例 / 137 assertions 全绿。⛔ **实现零改动**（本条目只补夹具与交接包）。
-  - **⛔ 仍未闭合**：① 「user 裁决」未发生；② `V24-8` ⑤ 的两条**真实类**仍用代理（`DGpuBoard::soc_` 私有且无 accessor / `PcieEndpointIP` 需 `init()` 时序）⇒ 是否接受代理 = **architect / user 裁决**；③ `V24-1` / `V24-2a` / `V24-4` 的 ② 论证级、`V24-5` 的 ASan 未实跑。⇒ **Status 保持 Proposed**。
+  - **`V24-8` ⑤ 的 `set_config` 早触发面 · 已用真实类（同批追加）**：新增 `V24-8c` —— `PcieEndpointIP` 经 `ModuleFactory` 装配（`params.link_layer.enabled = true`）⇒ 其 `set_config` 内触发的 composite 装配与顶层**共用同一域**（`ep->getInternalFactory().assembly_context() == top.assembly_context()`）。**决定性变异**：禁用「创建后立即注入」（`src/core/module_factory.cc:486` 的 `set_assembly_context`）⇒ 该用例**必红**（内层工厂走 D1 的「未注入自建」兜底 ⇒ 独立域）⇒ 实测印证 `:118` 的「漏注入即域分裂」。⇒ **⑤ 的代理由 2 处减为 1 处**（仅 `DGpuBoard` 多卡并存仍用 `DGpuSoc` 代理）。
+  - **回归（含 `V24-8c`）**：`[assembly-scope]` **13 例 / 93 assertions** 全绿；`[module],[group]` 24 例 / 137 assertions 全绿。
+  - **⛔ 仍未闭合**：① 「user 裁决」未发生；② `V24-8` ⑤ 的 `DGpuBoard` 多卡并存仍用**公开类 `DGpuSoc`** 代理（`DGpuBoard::soc_` 私有且无 accessor ⇒ 暴露它属公开 API 变更）⇒ 是否接受该代理 = **architect / user 裁决**；③ `V24-1` / `V24-2a` / `V24-4` 的 ② 论证级、`V24-5` 的 ASan 未实跑。⇒ **Status 保持 Proposed**。
   - **交接包（G-1 载体）已建**：`.rddf/reviews/cpptlm-module-group-instance-registry-fix-handoff.md` —— **引用式汇聚**（只给指针与结论，⛔ 不复述决策正文与验收证据）。
 - **2026-12-14 · G-5 收口：三项 critic backlog 的**架构面判定**（architect）** —— 对 critic（`plan, build` 档 · APPROVE_WITH_CONDITIONS · 0 BLOCKER）提的 3 项 SHOULD_FIX，本轮给出**架构面裁决**（⛔ 三项**均不升为 D2/D4 修订** ⇒ 本文 D1/D2/D4/D5 的**决策文本不变**）：
 

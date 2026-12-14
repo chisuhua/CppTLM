@@ -37,7 +37,7 @@
 
 ## 3. 判别用例现状（tag `[assembly-scope]`）
 
-`test/test_module_group_assembly_scope.cc` —— **12 例 / 89 assertions**（命令：`./build/bin/cpptlm_tests "[assembly-scope]"`，**须从仓库根运行**：两个复合壳夹具用仓根相对路径的蓝图）。
+`test/test_module_group_assembly_scope.cc` —— **13 例 / 93 assertions**（命令：`./build/bin/cpptlm_tests "[assembly-scope]"`，**须从仓库根运行**：两个复合壳夹具用仓根相对路径的蓝图）。
 
 | 用例 | 覆盖判据 |
 |---|---|
@@ -53,6 +53,7 @@
 | `V24-4` | 提前销毁 A 不误摘 B 的同名实例与组 |
 | `V24-8` | 域自建 / 独立 / 嵌套共享 / 早注入 / 装配后复位 |
 | `V24-8b` | 多卡并存（两个 `DGpuSoc`）⇒ 各自独立域、互不可见 |
+| **`V24-8c`** | **真实类 `PcieEndpointIP`** 经 `ModuleFactory` 装配 ⇒ `set_config` 内触发的 composite 装配与顶层**共用同一域**（替代 `ScopeProbe` 代理；V24-8 ⑤ 的早触发入口） |
 
 ### 3.1 决定性变异（逐个实跑；⛔ 记录的是实测，不是推断）
 
@@ -60,6 +61,7 @@
 |---|---|---|
 | 禁 **D2 清理点 1**（`:208` `ctx_->eraseOwner(owner_id_)`） | 二次装配面 | **4 例红**：`V24-3` / `V24-3d` / `V24-3f` / `V24-3g`（85 assertions · 81 passed · 4 failed） |
 | 禁 **D2 清理点 2**（`:224` `ctx->eraseGeneration(owner, gen)`） | 失败路径面 | **3 例红**：`V24-3` / `V24-3c` / `V24-3e`（78 assertions · 75 passed · 3 failed） |
+| 禁 **创建后立即注入**（`:486` `getInternalFactory().set_assembly_context(ctx_)`） | 注入时序面 | **7 例红**（含 `V24-8c` / `V24-8` / `V24-8b`；67 assertions · 60 passed · 7 failed）⇒ 「漏注入即域分裂」有实测依据 |
 
 - **边界事实（实测，非夹具缺陷）**：`V24-3e` 对**清理点 1** 的变异**不敏感** —— 失败代的名字由**清理点 2** 撤销，不依赖入口整批摘除。两条变异互补覆盖两个清理点 ⇒ 分开记录，⛔ 不用单一变异冒充全覆盖。
 - 两处变异均**还原复绿**（`git diff --stat src/core/module_factory.cc` 为空 + `grep -c "MUT-"` = 0）。
@@ -73,7 +75,7 @@
 | V24-3 ② | ✅ 闭合 | 三种生产形态 `ComputeCluster` / `TpcCluster` / `CepMeshInterconnect` 各一例（`V24-3d` / `V24-3f` / `V24-3g`） |
 | V24-3 ① | ✅ 闭合（本轮） | 失败点 = **Step 4.5** + 随后**装配 2**（`V24-3e`）；判据原文为「Step 4.5 / 7a / 9 **之一**」 |
 | V24-5 | ◐ ASan 未实跑 | 由 D3 承接；ADR 已登记 |
-| V24-8 ⑤ | ◐ **代理** | `DGpuBoard` 多卡用公开类 `DGpuSoc` 代理（`V24-8b`）、`set_config` 早触发用 `ScopeProbe` 代理（`V24-8` ⑤b）；⚠️ 两条**真实类**未直接用 —— `DGpuBoard::soc_` 私有且无 accessor（暴露属公开 API 变更）、`PcieEndpointIP` 需 `init()` 时序。⇒ **是否接受代理 = architect/user 裁决项**（⛔ builder 不单方面改 `ADR-X.24` 的 V24-8 判据文本） |
+| V24-8 ⑤ | ◐ **代理仅剩 1 处** | `set_config` 早触发面**已用真实类** `PcieEndpointIP`（`V24-8c`，含「禁创建后注入 ⇒ 必红」的变异证据）；仅 `DGpuBoard` 多卡并存仍用公开类 `DGpuSoc` 代理（`V24-8b`）—— 因其 `soc_` 私有且无 accessor，暴露它属公开 API 变更。⇒ **是否接受该代理 = architect/user 裁决项**（⛔ builder 不单方面改 `ADR-X.24` 的 V24-8 判据文本） |
 | V24-9 / V24-10 | ✅ | 见验收报告 |
 
 ## 5. 未闭合项与承接人

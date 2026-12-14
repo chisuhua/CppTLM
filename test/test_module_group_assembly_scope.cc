@@ -17,6 +17,7 @@
 #include "core/sim_module.hh"
 #include "mock_modules.hh"
 #include "tlm/gpu/dgpu_soc.hh"
+#include "tlm/pcie/pcie_endpoint_ip.hh"
 
 using json = nlohmann::json;
 
@@ -588,4 +589,37 @@ TEST_CASE("V24-3g: 复合壳形态 CepMeshInterconnect（同一 internal_factory
     REQUIRE(names.count("inline_child") == 0);   // 第一代残留 ⇒ 必红
 
     REQUIRE(top.resolveGroup("group:all").size() == 5);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-8c（V24-8 ⑤ 的 **`set_config` 早触发**入口 · 用**真实类 `PcieEndpointIP`**
+// 替代 `ScopeProbe` 代理）：`PcieEndpointIP::set_config` 末尾归一到
+// `simulate_instantiate` ⇒ `ensure_composite_instantiated` 在 **`set_config` 期间**
+// 就对本层 `internal_factory` 调 `instantiateAll`（`link_layer.enabled=true` 触发）。
+// 因此「创建后立即注入」必须**早于** `set_config`：否则内层工厂会**自建独立域**
+// （D1 的兜底分支）⇒ 与顶层域不同 ⇒ 断言必红。这正是本入口需要早注入时序的原因。
+// 判据对该条只要求**正向实跑**（`ADR-X.24` 分级表：`V24-8` = 正向实跑 + ◐）。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-8c: PcieEndpointIP 经 ModuleFactory 装配 ⇒ set_config 内触发的 composite "
+          "装配共用同一域",
+          "[module][group][assembly-scope][pcie]") {
+    REGISTER_ALL;  // `PcieEndpointIP`（modules_cluster.hh）+ composite 类型
+    EventQueue eq;
+
+    ModuleFactory top(&eq);
+    json cfg = {{"modules",
+                 json::array({
+                     {{"name", "ep"},
+                      {"type", "PcieEndpointIP"},
+                      {"params", {{"link_layer", {{"enabled", true}}}}}},
+                 })},
+                {"connections", json::array()}};
+    REQUIRE(top.instantiateAll(cfg));
+
+    auto* ep = top.getInstance<tlm::pcie::PcieEndpointIP>("ep");
+    REQUIRE(ep != nullptr);
+    // `set_config` 期间 composite 已被装配（不是零实例）。
+    REQUIRE_FALSE(ep->getInternalFactory().getAllInstances().empty());
+    // 漏注入 ⇒ 内层工厂自建独立域 ⇒ 与此不等 ⇒ 必红（V24-8 的「漏注入即域分裂」）。
+    REQUIRE(ep->getInternalFactory().assembly_context() == top.assembly_context());
 }
