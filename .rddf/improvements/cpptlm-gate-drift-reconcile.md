@@ -6,7 +6,7 @@ category: governance
 type: chore
 主题: 仓内契约闸 / 计数闸 / 归档闸的**现状漂移清理**（6 个闸从红到绿 · G-E 被阻塞 · 口径须先裁决）
 依赖: []
-状态: "🟢 已起草（2026-12-14 · metis 1 轮已回填（P0 7 / P1 5 / P2 3 + 6 条边界）· 待 user 批准 · ⚠️ 2 项口径须先裁决：Q-1 扫描面/A 类判据 · Q-2 计数口径）"
+状态: "🟢 已起草·口径已裁决（2026-12-14 · metis 1 轮已回填（P0 7 / P1 5 / P2 3 + 6 条边界）· **Q-1 = (b) 窄词法修正 + SELFTEST** · **Q-2 = (a) git ls-files 入库口径**（user 裁决）· 待 user 批准后进 builder · Q-3 交由 builder P0 判定）"
 created: 2026-12-14
 ---
 
@@ -39,9 +39,9 @@ created: 2026-12-14
 
 ## What Changes
 
-1. **G-A（判据口径 · 须裁决 Q-1）**：三选一 —— **(a) 按 frontmatter `主题` 收窄文档集**（含 `CEP` 才扫；⚠️ `cpptlm-tlm-module-legacy-cleanup` **无 `主题` 字段** ⇒ 须定缺字段的兜底，否则会漏或误收）· **(b) 窄词法修正 + 白名单**（跳过 `P\d+\.\d+-[A-Z]` 形态，并把 `P0.1~P0.5` / `P1.5` / `P2.5` 自然归入「非 06 §15.4 引用」），**并同步补 `SELFTEST` 两条**（`P3.2-T12.5` 必绿 / 裸 `P3.2` 必红）· **(c) 不改判据，把 26 处登记为已知噪声**（⛔ 不推荐：等于接受长期红）。
+1. **G-A（判据口径 · ✅ 已裁决 = (b) 窄词法修正 + SELFTEST，见下方待裁决表）**：原三选一 —— **(a) 按 frontmatter `主题` 收窄文档集**（含 `CEP` 才扫；⚠️ `cpptlm-tlm-module-legacy-cleanup` **无 `主题` 字段** ⇒ 须定缺字段的兜底，否则会漏或误收）· **(b) 窄词法修正 + 白名单**（跳过 `P\d+\.\d+-[A-Z]` 形态，并把 `P0.1~P0.5` / `P1.5` / `P2.5` 自然归入「非 06 §15.4 引用」），**并同步补 `SELFTEST` 两条**（`P3.2-T12.5` 必绿 / 裸 `P3.2` 必红）· **(c) 不改判据，把 26 处登记为已知噪声**（⛔ 不推荐：等于接受长期红）。
    ⛔ 明确**不采用**「按文件名排除」：本单元自身文件名不含 `cep` 却是 CEP 闸的治理单元 ⇒ 文件名不是可判依据。
-2. **G-B（计数口径 · 须裁决 Q-2）**：**(a) 入库口径** —— 改 `expect_openspec()` 的计数源为 `git ls-files`（`os.listdir`/`scandir` → git），**同时**改三处：① 计数函数 ② §0.1 行标签（「归档 change 目录数」→「已入库归档目录数」）③ `CHECKS` 正则；三者一处不同步即 `rc=2 STRUCTURE-ERROR`。**(b) 本地态** —— 只把文档数字改成 198/152/97/89/67（⚠️ 干净 clone / CI 上仍结构性不等 ⇒ 复发）。
+2. **G-B（计数口径 · ✅ 已裁决 = (a) 入库口径）**：**(a) 入库口径** —— 改 `expect_openspec()` 的计数源为 `git ls-files`（`os.listdir`/`scandir` → git），**同时**改三处：① 计数函数 ② §0.1 行标签（「归档 change 目录数」→「已入库归档目录数」）③ `CHECKS` 正则；三者一处不同步即 `rc=2 STRUCTURE-ERROR`。**(b) 本地态** —— 只把文档数字改成 198/152/97/89/67（⚠️ 干净 clone / CI 上仍结构性不等 ⇒ 复发）· **⛔ 未采纳**。
 3. **G-C**：补 `.rddf/reviews/cep-ssp-l3-wiring-verify.md` 与 `.rddf/reviews/cpptlm-tlm-unit-assembly-v22-closeout-verify.md`（每份过三检：存在 / 含 `判据来源` ∧ (`判定`∨`逐条判定`) ∧ (`遗留`∨`遗留清扫`)）。⚠️ **无 per-change 豁免机制**（`archive_verify_check.sh` 明写「⛔ 不得按名字逐项豁免」）⇒ 「基线豁免」选项**不存在**，本节不设。
 4. **G-D**：在 `scripts/test/cep_doc_ref_check.sh` 的 `VIRTUAL_PATHS` 追加 `"openspec/cep-ssp-l3-wiring"  # **非路径**：本地分支名（先例 = 同表既有两条分支名条目）`。⛔ **不改** `obj-cep-platform.md`（append-only 台账，改它就是篡改历史）· ⛔ **不删**该引用。
 5. **G-E · 移出本单元（阻塞）**：唯一站得住的处置在 `cep-ssp-l3-judgeability` 的 **T5.6 / AC-17**（「入库证据刷新 + 台账闭合」）—— 它计划**重生成** `experimental/run-2026-11-30-ssp-l3/` 两件并新增台账条目。⛔ 本单元**不删产物**（会同时打破 `docs/guide/cep-ssp-e2e-demo.md` 的「✓ --run 完成」陈述、留下孤儿 `simulation_config.json`、并抽掉 T5.6 的输入），⛔ **不补条目**（会与 T5.6 的新 sha 撞成同路径双 sha ⇒ reconcile 闸届时必红）。⇒ 本单元只**登记该阻塞**。
@@ -52,8 +52,8 @@ created: 2026-12-14
 
 > **统一调用形态**（全部 AC 共用）：`ctest --test-dir build -j1 -R '^<name>$'` ⇒ rc=0，**且**输出不含被计为通过的 `[SKIP]` / `[DEGRADED]`（3 个闸在该形态下仍 rc=0，见 `cep_docs_sync_check.sh` 的「跳过不算通过」与 `cep_doc_ref_check.sh` 的 ArchForge 缺席分支）。
 
-- [ ] **AC-1（G-A）**：`ctest -R '^cep_docs_sync_check$'` rc=0；且**所选手径带判别力证明** —— 若选 (b)：`SELFTEST` 至少新增 2 条（新豁免类必绿 + 同类在别的语境仍必红），且 `bash scripts/test/cep_docs_sync_check.sh` 的自检条数**增加**（可判：输出里的 selftest 条数）。
-- [ ] **AC-2（G-B）**：`ctest -R '^cep_registry_baseline_check$'` rc=0（5 项全一致）；**且口径可判定实验通过** —— 在 worktree 里造一个**未跟踪**目录 `openspec/changes/archive/2099-01-01-fake/`，重跑闸：入库口径下计数**不变**、本地态下 **+1**（把观测值写进验收记录）。
+- [ ] **AC-1（G-A）**：`ctest -R '^cep_docs_sync_check$'` rc=0；且**所选手径带判别力证明** —— 已裁决 (b) ⇒ `SELFTEST` 至少新增 2 条（新豁免类必绿 + 同类在别的语境仍必红），且 `bash scripts/test/cep_docs_sync_check.sh` 的自检条数**增加**（可判：输出里的 selftest 条数）。
+- [ ] **AC-2（G-B）**：`ctest -R '^cep_registry_baseline_check$'` rc=0（5 项全一致）；**且口径可判定实验通过**（已裁决入库口径）—— 在 worktree 里造一个**未跟踪**目录 `openspec/changes/archive/2099-01-01-fake/`，重跑闸：入库口径下计数**不变**、本地态下 **+1**（把观测值写进验收记录）。
 - [ ] **AC-3（G-C）**：`ctest -R '^archive_verify_check$'` rc=0；**且** `git diff -- scripts/test/archive_verify_check.sh scripts/test/archive_verify_baseline.txt` **为空**（⇒ 证明是补报告、不是改扫描面）；**且** `scripts/test/archive_verify_baseline.txt` 的值 ≤ `git ls-files openspec/changes/archive/ | awk -F/ '{print $4}' | sort -u | grep -cE '^[0-9]{4}-'`（⛔ 不得把基线提到本地 checked=63 ⇒ CI 会红）。
 - [ ] **AC-4（G-D）**：`ctest -R '^cep_doc_ref_check$'` rc=0；**且** `git diff -- .rddf/roadmap/objectives/obj-cep-platform.md` **为空**（⇒ 证明是闸侧豁免、不是改台账）。
 - [ ] **AC-5（G-E · 阻塞登记，非绿）**：`cep_e2e_reconcile_check` 的 red 在验收记录里**登记为「被 `cep-ssp-l3-judgeability` T5.6/AC-17 阻塞」**，并给出该 improvement 的对应行；⛔ 不得出现在本单元的「已修复」清单里。
@@ -85,9 +85,9 @@ created: 2026-12-14
 
 | # | 待裁 | 选项 | 影响 |
 |---|---|---|---|
-| **Q-1** | G-A 的判据口径 | (a) 按 `主题` 收窄文档集（须定缺字段兜底）· (b) 窄词法修正 + 白名单 + SELFTEST 两条 · (c) 登记为已知噪声 | (a) 降覆盖 · (b) 保覆盖但改判据 · (c) 长期红 |
-| **Q-2** | G-B 的计数口径 | (a) `git ls-files` 入库口径（改三处耦合）· (b) 磁盘本地态（只改数字） | (b) 干净 clone / CI 仍红 |
-| **Q-3** | 本单元走 `rdd-quick` 还是 OpenSpec change | quick（无 delta spec）· change（需 KPI 槽位） | 决定 AC-8 的「同一基线 commit」定义 |
+| **Q-1** | G-A 的判据口径 | ✅ **已裁决（2026-12-14 user）= (b) 窄词法修正 + 白名单 + SELFTEST 两条** | 保覆盖：跳过 `P\d+\.\d+-[A-Z]` 形态 + `P0.1~P0.5`/`P1.5`/`P2.5` 归入非 06 §15.4 引用；判别力由 SELFTEST 两条担 |
+| **Q-2** | G-B 的计数口径 | ✅ **已裁决（2026-12-14 user）= (a) `git ls-files` 入库口径** | 须同步改三处（计数函数 / §0.1 行标签 / `CHECKS` 正则），否则 `rc=2 STRUCTURE-ERROR` |
+| **Q-3** | 本单元走 `rdd-quick` 还是 OpenSpec change | **交由 builder 在 `rdd-builder` P0 判定**（本单元无 delta spec ⇒ 倾向 `rdd-quick`） | 决定 AC-8 的「同一基线 commit」定义 |
 
 ## metis 结论（2026-12-14 · 1 轮 · 6 节 · P0 7 / P1 5 / P2 3 + 6 条边界）
 
