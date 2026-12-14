@@ -66,13 +66,13 @@ roadmap_ref:
 
 | # | 缺口 | 性质 | 归属 | 处置 |
 |---|---|---|---|---|
-| **G-1** | **交接包载体从未创建**：AC-1 / AC-3 / AC-5 / AC-7 的字面载体是 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-handoff.md`（见本文件「What Changes」第 1 项），但该文件**不存在** ⇒ 四条的**实质内容**已由 `ADR-X.24`（事实基础 F-1~F-7 + 选项对比 + 冻结面判定 + witness 复测）、判别用例（`test/test_module_group_assembly_scope.cc` 9 例 / 66 assertions + 4 处变异必红）与验收报告承载，**但载体名与判据字面不符** | **载体错配**（非内容缺失） | **builder / verifier**（`.rddf/reviews/**` ⛔ 不在 planner 写集） | 补建交接包（**引用式汇聚**，⛔ 不重复 ADR/验收报告已有内容）⇒ 或由 user 裁决改写 AC 字面载体指向（**判据变更** ⇒ 须留痕） |
+| **G-1** | **交接包载体从未创建** → **✅ 已建（2026-12-14 builder · commit `93cd6fca`）** | **载体已补齐** | **builder**（已完成） | 载体 = `.rddf/reviews/cpptlm-module-group-instance-registry-fix-handoff.md`：**引用式汇聚**（交付索引 / AC→证据指针 / 判别用例现状 / 决定性变异实测 / V24 闭合边界 / 未闭合项承接人 / 复跑命令），⛔ 不复述 `ADR-X.24` 决策正文与验收证据 ⇒ AC-1/3/5/7 的**字面载体**现已存在；原「载体错配」判定消解 |
 | **G-2** | **change AC 相对 V24 判据的弱化差异**：`V24-2b → AC-3` 的 AC 文本**缺「同一 `ROOT`」**限定（⇒ AC-3 pass 推不出 V24-2b 闭合）；`V24-3 → AC-4` 的 AC 文本**缺「Step 4.5 / 7a / 9 之一」**与三种复合壳形态（⇒ AC-4 pass 推不出 V24-3 闭合） | **判据弱化**（已由 architect 显式登记于 `ADR-X.24` `:12`） | **planner**（improvement / change AC 口径面） | ⛔ **不得**以 AC pass 反推 V24 闭合；`V24-2b` 已在 2026-12-14 由 builder 补夹具闭合（`B7 T3` 形状 + `group:` 引用 + owner 粒度变异必红实测）；`V24-3` ① 的失败点步骤与后两种复合壳（`TpcCluster` / `CepMeshInterconnect`）**仍未取证** |
 | **G-3** | **残余清单「移入已闭合」的落点在 `ADR-X.22`**（architect 写集） | **跨角色回填** | **architect** | ✅ **已回填**（2026-12-14 architect · `ADR-X.22` §Status Update「G-3 回填」条 · commit `d09eabba`）：`:347` 的「F-14 载体具名」义务**已履行**（立项登记 + 两个已归档 change + `ADR-X.24` + 验收报告）⇒ F-14 三面已闭合；⛔ 旧行按 append-only **不改**（SU supersede 记录）⇒ **保留**「R7 部分闭合 · 跨壳错连面未关闭且未证实」限定（⛔ 不得写「R7 完全闭合」） |
-| **G-4** | **`ADR-X.24` 转 Accepted 的门槛未达** | **user 裁决** | **user** | 剩余门槛：① user 显式裁决 ② `V24-3` ① 的失败点步骤 + 后两种复合壳形态取证 ③ `V24-1` / `V24-2a` / `V24-4` 的 ② 论证级、`V24-5` 的 ASan 未实跑、`V24-8` ⑤ 的 `DGpuBoard` 本身（公开面受限） |
+| **G-4** | **`ADR-X.24` 转 Accepted 的门槛未达** | **user 裁决** | **user** | 剩余门槛：① **user 显式裁决** ② ~~`V24-3` ① 的失败点步骤 + 后两种复合壳形态取证~~ → **✅ 已闭合（2026-12-14 builder：`V24-3e` / `V24-3f` / `V24-3g`）** ③ `V24-1` / `V24-2a` / `V24-4` 的 ② 论证级、`V24-5` 的 ASan 未实跑、`V24-8` ⑤ 的 `DGpuBoard` 多卡并存为 `DGpuSoc` 代理（`set_config` 早触发面已用真实类 `PcieEndpointIP`） |
 | **G-5** | **3 项 critic backlog**（**不得**由实施侧单方面扩 `ADR-X.24` 的 D2/D4 决策面）：**S1**（失败路径下旧批对象仍存活但其登记已被入口 `eraseOwner` 清掉 ⇒ 两视图不自洽；**可达**；属 D2 清理点 1 的**已知代价**）· **S4**（`addGroupMember` 跨 owner 误清；**latent**）· **S8**（组名覆盖在域层无诊断面；扩 `conflicts()` = 扩 D4 决策面） | **已裁决（2026-12-14 architect）** | architect 已裁决（`ADR-X.24` §Status Update「G-5 收口」条 · commit `d09eabba`） | **三项均维持 backlog、均不升为 D2/D4 修订** ⇒ D1/D2/D4/D5 决策文本不变。**S1**：D2 文本**未被违背**（清理点 1 只规定「入口先整批摘除」，实现照做）⇒ 代价**未被计价**；两个可选口径（① 显式化边界 = 决策文本补充 ⇒ **须 user 裁决** + critic 复审；② 改机制 = D2 清理点 1 机制变更 ⇒ 另立 change）**均未决** ⇒ **不宣称闭合**。**S4**：触发条件 = 出现首个生产调用点 ⇒ 以独立 change 处理。**S8**：扩到组名维度 = 取代 D4 + 改 main spec ⇒ 独立 change，先出设计再动 D4 |
 
-**本载体当前的诚实结论**：**AC-1 ~ AC-7 的实质内容均已达成**（判别力已实测、冻结面零 diff、witness 四选一如实、R7 限定保留）⇒ 但 **G-1（载体错配）与 G-2（弱化差异）尚未消解**、**G-3 / G-4 / G-5 属跨角色待办** ⇒ ⛔ **不得**宣称「本载体已完全闭合」。
+**本载体当前的诚实结论**：**AC-1 ~ AC-7 的实质内容均已达成**（判别力已实测、冻结面零 diff、witness 四选一如实、R7 限定保留）⇒ **G-1 已消解（交接包已建）· G-3 已回填 · G-5 已裁决**；仍未消解者 = **G-2（AC 弱化映射，按 `ADR-X.24:12` 的「⛔ 不得以 AC pass 反推 V24 闭合」处理）** 与 **G-4（转 Accepted，须 user 裁决）** ⇒ ⛔ **不得**宣称「本载体已完全闭合」。
 
 ## Capabilities
 
