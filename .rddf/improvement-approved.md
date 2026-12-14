@@ -78,6 +78,7 @@ git worktree remove /tmp/base-wt
 |---|---|---|---|
 | [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | user 批准（三处落盘）· 7 AC · 零依赖可开工 |
 | [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | user 批准 · 8 AC · ⚠️ **实施前**须核 AC-6（两份文档 amendment） |
+| [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | user 批准 · 27 AC · ⚠️ 7 件冻结面 ⇒ 实施走 T5.1–T5.9 全链 |
 
 ### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
 
@@ -107,6 +108,17 @@ git worktree remove /tmp/base-wt
 | **影响面（实测）** | `test_cep_module_factory_seam.cc:133-136`（3 条 bogus）· `test_cep_engine_and_numbering_contract.cc:230-231`（2 条）· `test_tlm_unit_kernel.cc:816`（A-13） |
 | **⚠️ 硬前置（AC-6）** | 两份文档 amendment 须在**本载体实施之前**落盘：① `ADR-X.22` 的 V22-20 路径集 `5 → 4`（architect 追加 `## Status Update`）② `json-assembly` improvement 的 AC-12「真实 5 路径」→「4 路径」（planner 改）。⛔ 与 C（json-assembly）无强制序 |
 | **批准日期** | 2026-12-15（批准 ≠ 前置已就绪；立项前须核对 AC-6） |
+
+#### `cep-ssp-l3-judgeability`（P1 · feature · P1-1 的关键路径）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | `ADR-CEP-06` SU#13（判定面）· `ADR-CEP-24` SU#9（V-24-19 ③ 产出侧）· objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4 的 **S2**；S1 `cep-ssp-l3-wiring` 已归档） |
+| **起草 / 审查** | 2026-12-01 planner 起草 · metis 1 轮已处置（含「两条五步链」结论） |
+| **AC** | 27 条（含 `cep_e2e_reconcile_check` 的 T5.6 / AC-17 正解） |
+| **spec delta** | **有**：`cep-ssp-runtime` added · `cep-core-contracts` modified · `cep-ssp-e2e-demo` modified（落点 = `openspec/changes/cep-ssp-l3-judgeability/specs/**`） |
+| **⚠️ 实施约束** | 7 件冻结面（`experimental/metrics.schema.json` + `tools/{render_report,run_sweep,ab_compare}.py` + 3 个 `openspec/specs/cep-*`）⇒ 若 T5.3/T5.4 触面，须 `cep_freeze_check.sh --update --authorized-by "Entry #N"` **两次、各自 commit**；⛔ 不能只做 T5.6（依赖 T5.1–T5.4）；`ssp_l3_run.sh --run` 撞 `SSPL3-04` 覆盖保护 ⇒ 先 `--out /tmp/...` 再替换 |
+| **批准日期** | 2026-12-15（user：「批准（推荐）」· 理由 = G-E 的唯一正解入口） |
 
 ## 裁决记录（非 improvement 批准）
 
