@@ -139,6 +139,8 @@ void ensure_registered() {
 struct FactoryRun {
     bool ok = false;
     std::string stderr_text;
+    /// AC-5④：失败装配**不得**提交实例表（`instances = std::move(...)` 在环检测之后）
+    std::size_t instance_count = 0;
 };
 
 // 用 dup/dup2 在 fd 层重定向 —— `freopen("/dev/stderr")` 在 stderr 本身是管道时
@@ -177,11 +179,73 @@ FactoryRun run_factory(const json& cfg) {
     r.stderr_text = capture_stderr([&] {
         ModuleFactory factory(&eq);
         r.ok = factory.instantiateAll(cfg);
+        r.instance_count = factory.getAllInstances().size();
     });
     return r;
 }
 
 json bidi_cfg(const char* name) { return json{{"name", name}, {"type", "BidiProbe"}}; }
+
+// ── PPR-18 取证辅助（AC-1 / AC-2 / AC-4 / AC-5）────────────────────────────
+std::size_t count_occurrences(const std::string& hay, const std::string& needle) {
+    std::size_t n = 0;
+    std::size_t pos = hay.find(needle);
+    while (pos != std::string::npos) {
+        ++n;
+        pos = hay.find(needle, pos + needle.size());
+    }
+    return n;
+}
+
+std::vector<std::string> stderr_lines(const std::string& text) {
+    std::vector<std::string> lines;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        auto nl = text.find('\n', start);
+        if (nl == std::string::npos) {
+            if (start < text.size()) lines.push_back(text.substr(start));
+            break;
+        }
+        lines.push_back(text.substr(start, nl - start));
+        start = nl + 1;
+    }
+    return lines;
+}
+
+/// 每条「检测到环」报错里的路径节点（按 ` -> ` 分段）。
+/// ⛔ 必须分段取节点名，**不得**用子串匹配 —— `RqA` 会命中 `RqA2`（metis N10）。
+std::vector<std::vector<std::string>> cycle_paths(const std::string& text) {
+    std::vector<std::vector<std::string>> out;
+    for (const auto& line : stderr_lines(text)) {
+        if (line.find("检测到环") == std::string::npos) continue;
+        auto colon = line.rfind(": ");
+        if (colon == std::string::npos) continue;
+        const std::string rest = line.substr(colon + 2);
+        std::vector<std::string> nodes;
+        std::size_t start = 0;
+        while (true) {
+            auto sep = rest.find(" -> ", start);
+            if (sep == std::string::npos) {
+                nodes.push_back(rest.substr(start));
+                break;
+            }
+            nodes.push_back(rest.substr(start, sep - start));
+            start = sep + 4;   // strlen(" -> ")
+        }
+        out.push_back(nodes);
+    }
+    return out;
+}
+
+bool path_uses_nodes(const std::vector<std::string>& nodes, const std::string& a,
+                     const std::string& b) {
+    bool has_a = false, has_b = false;
+    for (const auto& n : nodes) {
+        has_a = has_a || (n == a);
+        has_b = has_b || (n == b);
+    }
+    return has_a && has_b;
+}
 
 }  // namespace
 
@@ -275,12 +339,14 @@ TEST_CASE("DC-AC1-assembly: Response 子图成环 ⇒ 也拒（证明 resp 子�
     REQUIRE(r.stderr_text.find("环") != std::string::npos);
 }
 
-// ── B-10（AC-3）：PPR-18 装配层取证 —— 两个互不相交环 ⇒ 只报第一个 ─────────
-TEST_CASE("DC-B9: 两个互不相交环（req 环 + resp 环）⇒ resp 环未被报出",
+// ── B-10 / AC-1 / AC-2 / AC-5：两个互不相交环 ⇒ **分别报出**（PPR-18）────────
+TEST_CASE("DC-B9: 两个互不相交环（req 环 + resp 环）⇒ 分别报出（PPR-18 已满足）",
           "[tlm_unit][directional-cycle][b9]") {
-    // 两个**互不相交**的方向子图环：req 2-环（RqA↔RqB）+ resp 2-环（RsC↔RsD）
+    // 两个**互不相交**的方向子图环：req 2-环（RqA↔RqB）+ resp 2-环（RsC↔RsD）。
     // 端点均为 TlmUnitPacketPort* ⇒ 跨平面守卫不触发；分桶按 side_a 的 direction()
     //   ⇒ req 桶 2-环、resp 桶 2-环
+    // PPR-18 已满足（`ADR-X.22` 2026-12-09 SU，`criterion=PPR-18`），原 tripwire 已消费。
+    //   实现 = 两桶都检查、各自报出后才统一失败（⛔ 首环即 return）；顺序固定 Request → Response。
     auto r = run_factory(json{
         {"modules", json::array({bidi_cfg("RqA"), bidi_cfg("RqB"), bidi_cfg("RsC"), bidi_cfg("RsD")})},
         {"connections", json::array({
@@ -292,16 +358,90 @@ TEST_CASE("DC-B9: 两个互不相交环（req 环 + resp 环）⇒ resp 环未�
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE_FALSE(r.ok);
-    REQUIRE(r.stderr_text.find("环") != std::string::npos);
-    // **现状锁定（取证）**：环检测**先查 req 桶**，命中即 `fail_hard` + `return false`
-    //   ⇒ resp 桶永不被检 ⇒ req 环被报出（含 RqA / RqB），而 **resp 环的实例名不出现**
-    //   ⇒ `PPR-18`「两方向子图各含一环 ⇒ **分别报出**」的字面要求**当前未被满足**
-    //   ⚠️ 本用例是**现状锁定 tripwire**（不是「无判别力」的恒真断言）：实现改为分别报出 ⇒
-    //      本用例**必红** ⇒ 提醒更新 AC-3 的裁决结论（这正是该护栏的价值）
-    REQUIRE(r.stderr_text.find("RqA") != std::string::npos);
-    REQUIRE(r.stderr_text.find("RqB") != std::string::npos);
-    REQUIRE(r.stderr_text.find("RsC") == std::string::npos);
-    REQUIRE(r.stderr_text.find("RsD") == std::string::npos);
+
+    // AC-1（决定性）：恰 2 条报错；每条路径首尾同节点；两桶的环**都在**
+    //   —— 以 `->` 分段做节点名等值匹配（⛔ 不用子串：`RqA` 会命中 `RqA2`）
+    REQUIRE(count_occurrences(r.stderr_text, "检测到环") == 2);
+    const auto paths = cycle_paths(r.stderr_text);
+    REQUIRE(paths.size() == 2);
+    for (const auto& p : paths) {
+        REQUIRE(p.size() >= 3);          // 至少 X -> Y -> X（⛔ 不假设环长）
+        REQUIRE(p.front() == p.back());
+    }
+    bool has_req = false, has_resp = false;
+    for (const auto& p : paths) {
+        has_req = has_req || path_uses_nodes(p, "RqA", "RqB");
+        has_resp = has_resp || path_uses_nodes(p, "RsC", "RsD");
+    }
+    REQUIRE(has_req);
+    REQUIRE(has_resp);
+
+    // AC-2：两方向标识各 1；附带断言 = Request 先于 Response（来源 = `ADR-X.22` SU
+    //   `report_format`，⛔ 非 spec 行为契约 ⇒ 只在同进程同步打印下成立）
+    REQUIRE(count_occurrences(r.stderr_text, "（Request）") == 1);
+    REQUIRE(count_occurrences(r.stderr_text, "（Response）") == 1);
+    REQUIRE(r.stderr_text.find("（Request）") < r.stderr_text.find("（Response）"));
+
+    // AC-5：① 无双写前缀 ② 前缀行数 == 2 ③ 失败 ④ 实例表**未提交**
+    REQUIRE(count_occurrences(r.stderr_text, "[ModuleFactory] [ModuleFactory]") == 0);
+    REQUIRE(count_occurrences(r.stderr_text, "[ModuleFactory]") == 2);
+    REQUIRE(r.instance_count == 0);
+}
+
+// ── AC-4：同桶多环 ⇒ 每桶**至多一个** witness（⛔ 不枚举同向全部环）─────────
+TEST_CASE("DC-B9b: 同桶双环（均 Request）⇒ 只报 1 个 witness",
+          "[tlm_unit][directional-cycle][b9][ac4]") {
+    // 4 实例同桶双环（RqA↔RqB + RqC↔RqD）；若实现改为「枚举全部环」⇒ 本例必红
+    auto r = run_factory(json{
+        {"modules", json::array({bidi_cfg("RqA"), bidi_cfg("RqB"), bidi_cfg("RqC"), bidi_cfg("RqD")})},
+        {"connections", json::array({
+            json{{"src", "RqA.req_out"}, {"dst", "RqB.req_in"}},
+            json{{"src", "RqB.req_out"}, {"dst", "RqA.req_in"}},
+            json{{"src", "RqC.req_out"}, {"dst", "RqD.req_in"}},
+            json{{"src", "RqD.req_out"}, {"dst", "RqC.req_in"}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(count_occurrences(r.stderr_text, "检测到环（Request）") == 1);
+    REQUIRE(count_occurrences(r.stderr_text, "（Response）") == 0);
+    REQUIRE(r.instance_count == 0);
+}
+
+// ── AC-3：单桶正向（方向标识只出现对应那一个）──────────────────────────────
+TEST_CASE("DC-B9c: 仅 Request 有环 ⇒ 只报（Request）",
+          "[tlm_unit][directional-cycle][b9][ac3]") {
+    auto r = run_factory(json{
+        {"modules", json::array({bidi_cfg("A"), bidi_cfg("M")})},
+        {"connections", json::array({
+            json{{"src", "A.req_out"}, {"dst", "M.req_in"}},
+            json{{"src", "M.req_out"}, {"dst", "A.req_in"}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(count_occurrences(r.stderr_text, "检测到环") == 1);
+    REQUIRE(count_occurrences(r.stderr_text, "（Request）") == 1);
+    REQUIRE(count_occurrences(r.stderr_text, "（Response）") == 0);
+    REQUIRE(count_occurrences(r.stderr_text, "[ModuleFactory]") == 1);
+    REQUIRE(r.instance_count == 0);
+}
+
+TEST_CASE("DC-B9d: 仅 Response 有环 ⇒ 只报（Response）",
+          "[tlm_unit][directional-cycle][b9][ac3]") {
+    auto r = run_factory(json{
+        {"modules", json::array({bidi_cfg("A"), bidi_cfg("M")})},
+        {"connections", json::array({
+            json{{"src", "A.resp_out"}, {"dst", "M.resp_in"}},
+            json{{"src", "M.resp_out"}, {"dst", "A.resp_in"}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(count_occurrences(r.stderr_text, "检测到环") == 1);
+    REQUIRE(count_occurrences(r.stderr_text, "（Request）") == 0);
+    REQUIRE(count_occurrences(r.stderr_text, "（Response）") == 1);
+    REQUIRE(r.instance_count == 0);
 }
 
 // ── AC-3：装配层正例（合法双向对）─────────────────────────────────────────

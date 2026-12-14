@@ -2370,7 +2370,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
             bucket.push_back({id_of(from), id_of(to)});
         }
 
-        // 两个方向子图各自判环（⛔ 不合并）
+        // 两个方向子图各自判环（⛔ 不合并）；**两桶都检查后统一失败**（PPR-18：
+        // 「两方向子图各含一环 ⇒ 分别报出两个环路径」—— 首环即 return 会让 resp 桶
+        // 永不被检）。顺序固定 Request → Response；每桶至多一个 witness（`detect_cycle`
+        // 只返回首环，⛔ 不枚举同向全部环、⛔ 不跨环去重）。
+        bool cycle_found = false;
         for (auto* bucket : {&req_edges, &resp_edges}) {
             auto cycle = detect_cycle(*bucket);
             if (!cycle) continue;
@@ -2379,9 +2383,13 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 if (i) path += " -> ";
                 path += id_node[(*cycle)[i]]->getName();
             }
-            fail_hard("TlmUnit 装配期检测到环: " + path);
-            return false;
+            const char* dir = (bucket == &req_edges) ? "Request" : "Response";
+            fail_hard(std::string("TlmUnit 装配期检测到环（") + dir + "）: " + path);
+            cycle_found = true;
         }
+        // ⛔ 失败必须在**提交点之前**返回：否则 `instances = std::move(...)` 会把
+        //    失败装配的实例表提交（AC-5④）。
+        if (cycle_found) return false;
     }
 
     // 保存所有实例。unique_ptr 非可拷贝, 必须 std::move 触发 move-assign
