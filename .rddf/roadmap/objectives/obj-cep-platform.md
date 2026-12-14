@@ -30733,6 +30733,43 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 
 **⑨ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#576**（立项）· `ADR-CEP-24` SU 第八则 / SU#9 · `ADR-CEP-06` SU#13 · `ADR-CEP-07A` SU 2026-11-26 · `ADR-CEP-20` 决策 6 · `.rddf/reviews/` 无独立审稿（本 change 未触发 critic —— 零公开 API / 零序列化格式变更；验收由 verifier 逐条取证）。
 
+### Entry #581 — 2026-12-14 [planner](**G-4 收口**：`ADR-X.22` / `ADR-X.24` 转 **Accepted** · **S1 收口**：D2 机制裁决 = **(B) 失败时恢复旧代登记** · 新载体起草)
+
+**① 主题**：两条 user 裁决的落地 —— **G-4 = Accept**（把 `ADR-X.22`（TlmUnit 装配面契约）与 `ADR-X.24`（ModuleGroup 装配域隔离）从 `Proposed` 转 `Accepted`）+ **S1 = ② 改机制**（`ADR-X.24` D2 清理点 1 在二次装配失败路径上的两视图不自洽）。
+
+**② G-4 落地（architect · commit `4c8611e3`）**
+
+| 动作 | 结果 |
+|---|---|
+| 状态翻转 | 两篇 `## Status` 行末 `— Proposed` → `— Accepted`；索引由 `gen_adr_index.py --write` 重生成（`--check` rc=0 · `docs_adr_index_check` 73/73） |
+| SU 追加（append-only） | 各追加 2026-12-14 SU：**生效依据逐条可复算** + **已知残留逐条登记** + **⛔ 不得据 `Accepted` 反推「已全部验证」** + supersede 说明（旧行的「不转 Accepted」为当时点限定） |
+| `ADR-X.22` 残留 | R7 仍部分闭合（跨壳错连面未关闭且未证实 · witness 四选一 = `no-op`）· 门槛口径漂移（以 SU 为准）· 三条判据缺口（`exclude` 顺序无载体 / `V22-2` 顺序依赖 / `V22-23` 变异无专测）· 候选集交付面 AC-2/AC-5/AC-9 未闭合 |
+| `ADR-X.24` 残留 | `V24-8` ⑤ 的 `DGpuBoard` 用代理 · `V24-1`/`V24-2a`/`V24-4` 的 ② 论证级 · `V24-5` ASan 未实跑 · **`V24-1~10` 未覆盖的两条义务**（D5 的「无路由 SHALL 输出 WARN」/ D2 清理点 3 的「只清本 owner 组定义」） |
+
+**③ S1 落地（architect · 同 commit）**
+
+- **决策**：**子方案 = (B) 失败时恢复旧代登记** —— 清理点 1 的**时机不改**（`F-12` 依赖「第二次装配只看见自己」），新增「失败早退时按快照恢复上一代（`gen_old`）的实例名与组定义」。
+- **被否方案（记录）**：**(A)** 清理推到 commit 点 —— ① 装配期可见性窗口致 `group:*` 扇出旧代名 ② 组表按名覆盖 ⇒ 旧代组**永久丢失**；**(C)** 入口析构旧批 —— 空集陷阱 + 推翻 `pcie_endpoint_ip.cc:168/624` 的 guard 语义；另否「只摘实例名不摘组」（会读悬垂名）与「影子槽位 / 登记做成 `instances` 投影」。
+- **10 条 SHALL 约束**：`detachOwner` 与摘除原子化（返回值作 `AssemblyScope` 构造实参）/ 恢复顺序 `swapScope → if(committed) return → eraseGeneration(gen_cur) → restoreOwner` / 恢复键用 `gen_old` / 触发绑定 `committed == false`（⛔ 不用返回值）/ owner 封闭 / `noexcept` + 降级 stderr / 值拷贝形态且用 **ctx 级** API / **`V24-7` 白名单扩展**（`OwnerSnapshot` + 4 方法）/ 装配期可见性不变 / 恢复指针∈`instances` 断言。
+- **3 条明示不承诺**：他人组名被覆盖后不可恢复 · 装配期看不到旧代 · 同工厂重入不在本案。
+- **新增判据 `V24-11` ①~⑧**（形状同 `V24-3*`，含变异必红）；其中 **⑧ = 装配期可见性** 用于钉住「不改时机」这一**此前无判据**的承重不变量。
+
+**④ 审查链**
+
+| 环节 | 结论 |
+|---|---|
+| oracle（机制审查） | **APPROVE**（仅就 (B)）· 10 条约束 + 否决 (A)/(C) 的理由 |
+| critic（`review_profile: arch`） | **APPROVE_WITH_CONDITIONS** · `mergeable: yes` · **0 BLOCKER** · 5 SHOULD_FIX + 3 NITS |
+| SHOULD_FIX 处置 | 全部完成 —— 含订正 (A) 否决理由的**事实错误**（原写「`V24-3d/f/g` 必红」与 `:225` 证据不符）· 修复 `V24-11` ⑥ **不可满足**（gen 标签不可观测）· 补 `V24-7` 复跑义务 · 补两篇残留清单 · 约束 7 点名 **ctx 级** API |
+
+**⑤ 审稿记录**：`.rddf/reviews/ADR-X.24.md` 追加第 3 轮（含 focus 三问的原文答复 + **未实跑项如实登记**：oracle/critic 会话内 `shell` 被拒 ⇒ 「(A) 变体下 4 例仍绿」为读码推断）。
+
+**⑥ 承接载体**：`cpptlm-module-group-assembly-failure-rollback`（improvement 已起草 · metis 1 轮已回填 · **Q-1 已决 = (B)** · AC 已按 `V24-11` ①~⑧ 重写 · **待 user 批准**）⇒ 其 AC-1 不再是「两视图相等」（该判据作用域不同且可被 (C) 空集平凡满足）。
+
+**⑦ 验证**：`python3 scripts/docs/gen_adr_index.py --check` rc=0 · `bash scripts/test/docs_adr_index_check.sh` 73/73 · `bash scripts/test/docs_sync_check.sh --strict` 绿。
+
+**⑧ 关联**：commit `4c8611e3`（ADR 侧）· `d66002cf` / `0f005724`（载体起草与 metis 回填）· improvement `cpptlm-module-group-instance-registry-fix` 的 G-4/G-5 行已回填。
+
 ### Entry #580 — 2026-12-14 [planner](**闸漂移清理** —— 7 个长期为红的仓内闸 → **6 绿 + 1 阻塞**（G-E 归 T5.6）· `rdd-quick` · AC-1~AC-11 全绿)
 
 **① 主题**：仓内契约闸 / 计数闸 / 归档闸的**现状漂移清理**（improvement `cpptlm-gate-drift-reconcile` · 2026-12-14 user 批准 · metis 1 轮 15 采纳 / 2 实测驳回）。

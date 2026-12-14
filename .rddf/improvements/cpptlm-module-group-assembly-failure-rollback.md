@@ -7,7 +7,7 @@ type: feature
 主题: "`ModuleGroup` 装配域 —— 二次装配**失败路径**的终态一致性（D2 清理点 1 的机制变更）"
 依赖:
   - ADR-X.24
-状态: "🟢 已起草（2026-12-14 · 承接 user 的 S1 裁决「② 改机制（另立 change）」· metis 1 轮已回填（P0 5 / P1 5 / P2 2 + 6 边界）· ⚠️ 子方案待 architect 裁决（Q-1））"
+状态: "🟢 已起草·口径已裁决（2026-12-14 · 承接 S1 裁决「② 改机制」· metis 1 轮已回填 · **Q-1 已决 = (B)**（`ADR-X.24` SU · oracle APPROVE · critic 0 BLOCKER）· AC 已按 `V24-11` ①~⑧ 重写 · 待 user 批准）"
 created: 2026-12-14
 ---
 
@@ -63,17 +63,18 @@ created: 2026-12-14
 ## Acceptance
 
 > 统一调用形态：`./build/bin/cpptlm_tests "[assembly-scope]"`（从仓库根）· 计数**一律命令取**（⛔ 不写死）。
+> **判据真源 = `ADR-X.24` 的 `V24-11` ①~⑧**（2026-12-14 SU 新增）⇒ 本节的 AC 与之逐条对齐；⛔ 原「两视图名字集合相等」判据**作废**（作用域不同 + 可被 (C) 空集平凡满足）。
 
-- [ ] **AC-1（终态三件套 · 决定性）**：夹具 = **单 owner、单层扁平** config（⛔ 不含嵌套壳）；失败阶段 = **早退类**（Step 2 / 4.5 / 9 之一，⛔ 排除 `connection_failed` 类）；断言失败后 ① `getInstance(<旧名>)` 非空且**与失败前同一指针** ② 登记名集合 == 旧批（`std::set` 比较） ③ **`groupMembers(<旧组名>)` == 旧批成员**（含被 gen2 覆盖过的同名组）。⚠️ 不用 `getAllInstances()` 与 `registeredInstanceNames()` 直接比（作用域不同）。
-- [ ] **AC-2（成功路径不回退）**：`V24-3` / `V24-3d` / `V24-3f` / `V24-3g` 全绿（F-12 二次装配悬垂名仍闭合）。
-- [ ] **AC-3（失败路径无残留）**：`V24-3` / `V24-3c` / `V24-3e` 全绿（失败代名字与组定义仍整批撤销）。
-- [ ] **AC-4（成功时的组清理）**：二次装配**成功**后，旧代组定义（未被新代重定义者）必须消失 —— 现有 `V24-3*d` 只钉实例名，抓不到「commit 清理误用 `eraseOwner` 把新代组一起清空」这一形态 ⇒ 须新增断言。
-- [ ] **AC-5（ADR 侧记录）**：`ADR-X.24` 的 SU 已落盘（D2 清理点 1 机制 = 所选子方案）；`bash scripts/test/docs_adr_index_check.sh` 通过（⛔ 不写死 73/73）。
-- [ ] **AC-6（零回归）**：`[assembly-scope]` + `[module],[group]` + `[pcie]` + `[json-assembly]` + `[b7-ambiguity]` 全绿（基线一律现场取，⛔ 不抄历史数字）；`bash scripts/test/cep_freeze_check.sh` 通过。
-- [ ] **AC-7（三段证据链 · 决定性变异）**：① **现状红**（用现状机制跑 AC-1 必红 —— 现状即「入口先摘」）② **实现绿** ③ **变异红**（把实现回退为「入口先摘」⇒ AC-1 必红），且**全程 AC-2 / AC-3 必绿**（证明变异只打 AC-1、不误伤清理点 1/2 的守卫）。
-- [ ] **AC-8（嵌套与连续失败边界）**：① 嵌套成功 + 父失败 ⇒ 失败后域内名字 = 旧根批 **∪** 旧子树批（⛔ 不是「只有根批」）② `gen1 成功 → gen2 失败 → gen3 失败` ⇒ 旧代始终是 gen1、不被累积、不被 gen3 误清。
-- [ ] **AC-9（`(B)` 的实现契约 · 若选 B）**：restore 用**捕获的 `ctx`**（⛔ 不读 `tlsScope()`）· `noexcept` 安全 · `~ModuleFactory`（`:131-134`）零 diff · 恢复与 `eraseGeneration` 的先后在 design 里写明。
-- [ ] **AC-10（遗留清扫）**：无新增 `.disabled` / 无 `TODO` 残留 / 无被 skip 的用例；`git diff` 只含本单元列出的文件。
+- [ ] **AC-1（= V24-11 ①）**：gen1 装配成功；gen2 **末段失败**（Step 9 钩子 / Step 4.5 各一形态）⇒ `registeredInstanceNames()` 与 `resolveGroup("group:*")` **等于 gen1 的取值**。
+- [ ] **AC-2（= V24-11 ② · 本机制的价值所在）**：gen1 定义组 `g`（members=A），gen2 把 `g` 改成 B 后在 **Step 3 之后**失败 ⇒ 失败后 `groupMembers("g") == A`。
+- [ ] **AC-3（= V24-11 ③）**：gen1 **无** `g`，gen2 定义 `g` 后失败 ⇒ 失败后 `g` **不存在**（证明清理点 2 未被 restore 破坏）。
+- [ ] **AC-4（= V24-11 ④）**：失败后旧实例仍可被 `group:` 连上 —— 重试装配成功后连接数正确。
+- [ ] **AC-5（= V24-11 ⑤）**：嵌套形态下，失败前后**子 owner** 的登记条数不变、无重复条目（对应 SU 约束 10 的「指针 ∈ `instances`」断言）。
+- [ ] **AC-6（= V24-11 ⑧ · 钉住「不改清理点 1 时机」）**：gen1 唯一实例名 `old_only`；gen2 的 config 带 `group:*` 通配连接 ⇒ gen2 **装配期**展开**不得**命中 `old_only`。⛔ 若实现改推 (A)，本条必红。
+- [ ] **AC-7（= V24-11 ⑥ · 变异必红，按可观测性分级）**：⑴ restore 挪到 `committed` 之后 ⇒ AC-1/AC-2 之一必红；⑵ `detachOwner` 拆到**本代首次登记之后** ⇒ AC-1/AC-2 之一必红；⑶ 「恢复键改成当前 `gen`」**不进入行为判据**（gen 标签不可观测）⇒ 由实现侧 debug 断言（`GroupEntry.owner == owner_id_ && GroupEntry.generation == gen_old`）覆盖。三处均须还原复绿。
+- [ ] **AC-8（成功路径不回退 + 失败路径无残留）**：`V24-3` / `V24-3d` / `V24-3f` / `V24-3g` 全绿（F-12 不改）· `V24-3c` / `V24-3e` 全绿（失败代整批撤销不改）。
+- [ ] **AC-9（ADR 侧约束落地 · 每条可审）**：① 快照与摘除**原子化**（`detachOwner` 返回值作 `AssemblyScope` 构造实参，⛔ 两条独立语句）② 恢复顺序 = `swapScope(prev)` → `if (committed) return` → `eraseGeneration(gen_cur)` → `restoreOwner` ③ 恢复键用 `gen_old` ④ 触发绑定 `committed == false`（⛔ 不用返回值）⑤ owner 封闭 ⑥ `~AssemblyScope() noexcept` + 恢复失败 stderr 降级 ⑦ 用 **ctx 级** `AssemblyContext::registerInstance/defineGroup`（⛔ 静态 `ModuleGroup::*`）。
+- [ ] **AC-10（V24-7 复跑 + 零回归 + 遗留清扫）**：`V24-7` 已复跑并在其回填注追加「白名单已按 2026-12-14 SU 扩展」· `[assembly-scope]` + `[module],[group]` + `[pcie]` + `[json-assembly]` + `[b7-ambiguity]` 全绿（基线现场取）· `bash scripts/test/cep_freeze_check.sh` 通过 · 无新增 `.disabled` / 无 `TODO` / 无被 skip 用例 · `git diff` 只含本单元列出的文件。
 
 ## Capabilities
 
@@ -95,7 +96,7 @@ created: 2026-12-14
 
 | # | 待裁 | 选项 | 归属 |
 |---|---|---|---|
-| **Q-1** | D2 清理点 1 的新机制 | **(B)** 失败时恢复旧代登记（对象+实例名+组定义快照）· **(A)** 清理推到 commit 点（⚠️ 组定义永久丢失）· **(C)** 入口析构旧批（⚠️ 推翻既有行为，不建议） | **architect**（须同时出 `ADR-X.24` 的 SU 文本；若选 B 且加访问器 ⇒ 须在 SU 里扩 V24-7 白名单） |
+| **Q-1** | D2 清理点 1 的新机制 | ✅ **已裁决 = (B) 失败时恢复旧代登记**（2026-12-14 architect · `ADR-X.24` §Status Update「S1 收口」条 · oracle APPROVE · critic APPROVE_WITH_CONDITIONS）—— (A) 因装配期幻影 + 组覆盖丢失被否 · (C) 空集陷阱被否 | 已落 ADR；本载体按 `V24-11` ①~⑧ 实施 |
 | **Q-2** | 执行模式 | 按仓规立项门槛判（**≥2 模块 / 公共 API / 配置 schema**，不是「spec delta」）：本单元触 `src/core/module_factory.cc` + 可能 `module_group.hh` ⇒ **若选 (B) 且新增 public 访问器 ⇒ 走 OpenSpec change**；否则可 `rdd-quick` | builder P0（须先做 **spec 影响核查**：`module-group-wildcard:10,38` · `tlm-unit-assembly-surface:47` 逐条判所选方案有无 delta） |
 
 ## metis 结论（2026-12-14 · 1 轮 · 6 节 · P0 5 / P1 5 / P2 2 + 6 条边界）
