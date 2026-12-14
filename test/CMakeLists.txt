@@ -1178,7 +1178,8 @@ set_tests_properties(agents_md_lint_selftest PROPERTIES WORKING_DIRECTORY ${CMAK
 #   （state/event 数 · transition 目标 · perm 投影 · 逐格 basis.kind/pending · 投影 basis）·
 #   **双向** + 反向见证（JSON 改一格 ⇒ 不等）+ loader fail-closed 红因签名 E1..E12 抽样
 #   + 14 核心锚封闭 / 逐字名 / flow 部分映射的诚实边界。
-add_test(NAME cep_ssp_declaration COMMAND cpptlm_tests "[cep][ssp]" -r compact)
+add_test(NAME cep_ssp_declaration COMMAND cpptlm_tests "[cep][ssp]" -r compact
+         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 add_test(NAME cep_ssp_check
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_ssp_check.sh)
 

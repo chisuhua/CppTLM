@@ -88,6 +88,10 @@ if(Python3_EXECUTABLE)
         "${CMAKE_SOURCE_DIR}/configs/cep_tilelink_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_ualink_engine_pe_minimal.json"
         "${CMAKE_SOURCE_DIR}/configs/cep_ualink_pe_minimal.json"
+        # 2026-12-14 · G-F 收口：磁盘上的第 13 份 —— 此前**未登记**⇒ C6 对账红。
+        # 它是拓扑合成器的产物（旁挂 `<name>.provenance.json`），但 C6 的排除规则**只排除
+        # provenance 旁挂件本身** ⇒ 真 config 必须登记；已实测 IAG 单跑 PASS（mounted=mesh_cap）。
+        "${CMAKE_SOURCE_DIR}/configs/cep_ssp_l3_minimal.json"
     )
 
     set(CPPTLM_CEP_VALIDATION_COMMANDS "")

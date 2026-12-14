@@ -35,6 +35,7 @@ force-add 前提）⇒ 靠「一次性刷新」不可能收敛（G-2 说的就�
 import argparse
 import os
 import re
+import subprocess
 import sys
 
 RED = "\033[0;31m"
@@ -57,6 +58,24 @@ def count_dirs(path):
         return sum(1 for e in os.scandir(path) if e.is_dir())
     except FileNotFoundError:
         return None
+
+
+def git_ls(pattern):
+    """`git ls-files <pattern>` 的跟踪集；git 不可用 / 失败 ⇒ None。
+
+    ⚠️ **计数口径 = git 跟踪集**（2026-12-14 user 裁决 Q-2(a)）。理由：
+    `openspec/changes/archive/` 被 `.gitignore` 排除 ⇒ 磁盘枚举在**干净 clone / CI** 上
+    结构性不等（本地 198 vs 跟踪 87）⇒ 闸会永远红，与文档写多少都无关。
+    ⛔ 不要改回 `os.listdir` —— 那等于把「CI 必红」写回闸里。
+    """
+    try:
+        out = subprocess.run(
+            ["git", "-C", REPO_ROOT, "ls-files", pattern],
+            capture_output=True, text=True, check=True,
+        )
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return [p for p in out.stdout.splitlines() if p]
 
 
 def count_glob(path, prefix, suffix):
@@ -87,47 +106,44 @@ def read_carrier_rows():
 
 
 def expect_specs(_unused):
-    specs = os.path.join(REPO_ROOT, "openspec", "specs")
-    total = count_dirs(specs)
-    if total is None:
+    files = git_ls("openspec/specs/*/spec.md")
+    if files is None:
         return None
-    cep = count_glob(specs, "cep-", "")
-    return [total, cep, total - cep]
+    names = {p.split("/")[2] for p in files}
+    cep = sum(1 for n in names if n.startswith("cep-"))
+    return [len(names), cep, len(names) - cep]
 
 
 def expect_gates(_unused):
-    base = os.path.join(REPO_ROOT, "scripts", "test")
-    sh = count_glob(base, "cep_", ".sh")
-    py = count_glob(base, "cep_", ".py")
+    sh = git_ls("scripts/test/cep_*.sh")
+    py = git_ls("scripts/test/cep_*.py")
     if sh is None or py is None:
         return None
-    return [sh, py, sh + py]
+    return [len(sh), len(py), len(sh) + len(py)]
 
 
 def expect_tests(_unused):
-    base = os.path.join(REPO_ROOT, "test")
-    n = count_glob(base, "test_cep_", ".cc")
-    return None if n is None else [n]
+    files = git_ls("test/test_cep_*.cc")
+    return None if files is None else [len(files)]
 
 
 def expect_openspec(_unused):
-    changes = os.path.join(REPO_ROOT, "openspec", "changes")
-    archive = os.path.join(changes, "archive")
-    try:
-        entries = os.listdir(changes)
-    except FileNotFoundError:
+    files = git_ls("openspec/changes")
+    if files is None:
         return None
-    active = sum(
-        1 for e in entries if e != "archive" and os.path.isdir(os.path.join(changes, e))
-    )
-    arch_dirs = count_dirs(archive)
-    if arch_dirs is None:
-        return None
-    cep_arch = 0
-    for e in os.scandir(archive):
-        if e.is_dir() and "cep" in e.name:
-            cep_arch += 1
-    return [active, arch_dirs, cep_arch]
+    active = set()
+    arch_dirs = set()
+    for p in files:
+        parts = p.split("/")
+        if len(parts) < 3:
+            continue
+        if parts[2] == "archive":
+            if len(parts) > 3:
+                arch_dirs.add(parts[3])
+            continue
+        active.add(parts[2])
+    cep_arch = sum(1 for d in arch_dirs if "cep" in d)
+    return [len(active), len(arch_dirs), cep_arch]
 
 
 def expect_carrier(_unused):
@@ -164,9 +180,9 @@ CHECKS = [
     ),
     (
         "OpenSpec",
-        r"active\s*\*\*(\d+)\*\*.*归档\s*\*\*change 目录数\*\*\s*\*\*(\d+)\*\*（CEP\s*\*\*(\d+)\*\*）",
+        r"active\s*\*\*(\d+)\*\*.*已入库归档\s*\*\*change 目录数\*\*\s*\*\*(\d+)\*\*（CEP\s*\*\*(\d+)\*\*）",
         expect_openspec,
-        ["active 数", "归档 change 目录数", "CEP 归档数"],
+        ["active 数", "已入库归档 change 目录数", "CEP 归档数"],
     ),
     (
         "顺序机关载体表",
