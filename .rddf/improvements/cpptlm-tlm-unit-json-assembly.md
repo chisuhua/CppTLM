@@ -111,7 +111,7 @@ roadmap_ref:
 - [ ] **AC-9 = V22-15/V22-16/V22-23**：`unitName()` 含父链全路径；`reset()` 递归且不双复位；重复装配不重复 `add_child`；壳 `tick()` 驱动内层 leaf；既有装配在 parent 链前后 reset/tick 行为一致（变异：去 `set_host` ⇒ 必红）。
 - [ ] **AC-10 = V22-17**：PoC 零注册断言保持绿；新生产类型名不含 `poc` 子串；`--list-types` 双二进制分别取证。
 - [ ] **AC-11 = V22-18/V22-21**：leaf adapter 缺失 ⇒ 硬错误（变异：还原 `DPRINTF+continue` ⇒ 必红）；跨层同名 ⇒ 硬错误；既有配置零新增报错。
-- [ ] **AC-12 = V22-19/V22-20/V22-22**：per-layer 环检测由前置 change 提供、本 change 验证**钩子所建 pair 已入图**；**跨层环禁令有可执行形态**（装配期机判拒绝，或可 grep 的文档禁令 + 登记）；两组冻结头**真实 5 路径**零 diff + `simulate_instantiate` 签名不变；B-6 纪律可 grep（区分「合法 inline modules」与「二次 instantiateAll」，⛔ 一刀切拒绝）。
+- [ ] **AC-12 = V22-19/V22-20/V22-22**：per-layer 环检测由前置 change 提供、本 change 验证**钩子所建 pair 已入图**；**跨层环禁令有可执行形态**（装配期机判拒绝，或可 grep 的文档禁令 + 登记）；两组冻结头**真实 4 路径**零 diff（`ADR-X.22` 2026-12-15 SU：`include/tlm/pcie/pcie_endpoint_ip.hh` 已移出冻结集，以 `ADR-DGPU-08` §2.4 4 头 + `cep-core-contracts:165` 为准）+ `simulate_instantiate` 签名不变；B-6 纪律可 grep（区分「合法 inline modules」与「二次 instantiateAll」，⛔ 一刀切拒绝）。
 - [ ] **AC-13（前置门）**：`cpptlm-tlm-unit-subtopology` 已归档，且其 `TlmUnitPacketPort` / `classify_endpoint` 扩展可被本 change 直接复用（⛔ 不重复实现）。
 - [ ] **AC-14（可用物 · 全要素壳）**：至少 **1 个生产 `TlmUnit` 派生类**（同时含 packet 端口 + inline `modules` + 单层 re-exposed + `on_assembled()` 内接）注册进 `ModuleFactory`（leaf 另注册 `ChStreamAdapterFactory`）；**示例拓扑 JSON** 可装配成功；**Packet 往返 1 笔**且 `TxnBlock` 8 字段相等；`cpptlm_sim --list-types` 含该类型。⚠️ 本条回应 metis「两 change 只交付机制、无可用物」——⛔ 不得以测试 fixture 冒充生产壳。
 
@@ -146,7 +146,7 @@ roadmap_ref:
 | N7 | **注册时机 / 层数轴 / 硬错误通道 措辞缺失** | **采纳**：注册时机 = 构造期（AC-1 已有）；层数轴与硬错误通道由前置 change 定义（`cpptlm-tlm-unit-subtopology` 的 AC-11 / In Scope），本文件以引用式承接，⛔ 复制定义。 |
 | N8 | **缺「全要素壳」集成 AC**（端口 + inline modules + re-exposed + 钩子组合） | **采纳**：并入 AC-14（单一用例覆盖四规则衔接缝）。 |
 | N9 | **缺 5 配置同源回归清单** | **采纳**：AC-7 / AC-9 / AC-11 已带「既有配置零新增报错」；具名清单与前置 change 的 AC-6 同源（⛔ 各写一份）。 |
-| N10 | **AC-12 冻结面抄 IC5 组名 = 假绿** | **采纳**：AC-12 改「真实 5 路径零 diff」；IC5 假绿修复登记为 **另案（backlog：修复 IC5 冻结面载体路径假绿）**。 |
+| N10 | **AC-12 冻结面抄 IC5 组名 = 假绿** | **采纳**：AC-12 改「真实 4 路径零 diff」（初稿为 5 路径；2026-12-15 按 `ADR-X.22` 2026-12-15 SU 的 4 头契约修正）；IC5 假绿修复登记为 **另案（backlog：修复 IC5 冻结面载体路径假绿）**。 |
 | N11 | **范围声明整段誊写 ADR ⇒ 漂移** | **不采纳（本轮）**：留待 builder P0 生成 `proposal.md` 时以 proposal 为唯一执行真源收敛。 |
 | N12 | **双真源：图模型口径寄居下游 `X.22` D7** | **部分采纳**：本文件只以引用式承接（⛔ 不复制定义）；口径真源统一（写进 `X.21` SU）登记为 architect 义务。 |
 
