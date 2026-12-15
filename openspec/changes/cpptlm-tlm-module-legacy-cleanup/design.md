@@ -52,7 +52,7 @@
 ## 6. 验证载体
 
 - `./build/bin/cpptlm_tests "[tlm_unit]" -r compact`（含 `A-6④`/`A-31③`）
-- `./build/bin/cpptlm_tests "[P3.2]" -r compact`（含 Fix1/Fix2/Fix3/T12.x；按实际 tag 取）
+- `./build/bin/cpptlm_tests "Fix*" -r compact` 与 `./build/bin/cpptlm_tests "*T12*" -r compact`（覆盖 Fix1/Fix2/Fix3 与 T12.3/T12.4/T12.7）
 - `./build/bin/cpptlm_tests "[pcie]" -r compact` 等零回归
 - `bash scripts/test/docs_sync_check.sh --strict`
 - `python3 scripts/test/agents_md_lint.py --all --strict`
