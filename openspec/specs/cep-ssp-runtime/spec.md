@@ -82,3 +82,14 @@ CEP SHALL 为用户自定义的 SSP 声明面提供 **functional-only 解释器*
 
 - **WHEN** 分别构造未注入、flow 未声明、空事件序列、不在作用域四种情形
 - **THEN** 四类计数 SHALL 分别递增且互不混淆；洞命中计数 SHALL 与其它计数分属不同族
+
+### Requirement: cep-ssp-runtime-judgeability
+
+SSP 生产 run 的产物 SHALL 携带 **run 级** `judgeability`（值域恰 `{"judged","undecidable"}`）与三个 SSP 判别子（`ssp_id` / `ssp_violations` / `ssp_judgeable`）；四键 SHALL **仅在** run 内存在 participating SSP 引擎时写。`judgeability == "undecidable"` SHALL 等价于「本 run 的 SSP 观测不全落在模型已定义空间」（洞命中 ∨ 整条 flow 未声明），且 ⛔ SHALL NOT 被读成「一致性安全已证」。
+
+#### Scenario: 判据可机判：产物层
+
+- **WHEN** 一条注入成立且驱动的 L3 run，分别构造无洞 / 洞命中 / flow 未声明
+- **THEN** 四键齐备且 `judgeability` 与引擎计数一致
+- **AND** 洞命中 ⇒ `ssp_violations > 0` ∧ `ssp_judgeable == false`
+- **AND** 仅 flow 未声明 ⇒ `judgeability == "undecidable"` 而 `ssp_violations == 0`（⛔ 不得判红）

@@ -133,6 +133,8 @@ CEP SHALL 定义实验输出的 **4 件套** + **13 个必纳 metric** + **5 条
 - **AND** `memory_violations` 的判定**必须覆盖 SWMR + data-value 双不变量**
 - **AND** 报告**能区分违例类型**(SWMR 违例 / data-value 违例)
 - **AND** 预登记为 out-of-scope 的 metric **必须**写 `not-collected`;写成 0 ⇒ **fail**
+- **AND** `judgeability == "undecidable"` ⇒ IC3 判 **⚪（不适用）**，且 ⚪ 的原因 SHALL **可机判**（与 `not-collected` 并列出现、二者可区分）—— `judgeability` ⛔ SHALL NOT 进 `_not_collected`
+- **AND** 三态优先级 `violation > not-applicable > pass` 不变：实测违例 ⛔ SHALL NOT 被 `undecidable` 压掉
   (实测 0 与未测量在旧契约下同形 ⇒ 「结构零冒充实测」;per SU#1 §④ 判据③)
 
 #### Scenario: 验证深度必须声明且不得越界表述
@@ -355,6 +357,7 @@ CEP SHALL 以**锁定表**为规范版本的**唯一真源**,并要求每个协�
 - **WHEN** 契约测试检查变更留痕机制
 - **THEN** 规范版本变更**必须**在 `objective-cep-platform §11` 台账留 `scope-change` / `adr-amendment` entry
 - **AND** 变更路径**必须**落在三选一内:仅锁表更新 / 语义适配 + adapter 变更 / 并行版本(后者**不支持**)
+
 ### Requirement: cep-stub-contract-tests-contract
 
 CEP SHALL 以 **C1~C10** 十条合同测试承载 Stub Cache Core 的契约,且合同测试**必须**含**负向断言**。
