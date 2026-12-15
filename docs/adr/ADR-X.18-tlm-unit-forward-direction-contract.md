@@ -164,7 +164,7 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
 - [x] **V-1**（D1）：`TxnBlock` 8 字段零变化、Cache 族 Bundle 零 diff；方向判定读 `Packet::type`，⛔ 不读新字段
 - [x] **V-2**（D3）：`tlm_unit::encode_external_request` 存在且独立；⛔ 仓内不出现 `encode_external_packet(..., bool)` 式合并签名
 - [x] **V-3**（D2/D3b 正向）：`PKT_REQ` 进 `decode_external_request` 不抛；经 `encode_external_response` 出壳的包 **`type == PKT_RESP`** 且能进 `decode_external_response` 不抛（⇒ **D2 与 D3b 同批才可绿**，缺一即红）
-- [ ] **V-4**（D2 反向，可证伪）：`PKT_REQ` 包送进 `decode_external_response` ⇒ `TlmUnitBoundaryError`，消息**含单元装配路径 + 实际 type 名**。⚠️ 变异：删 D2 断言 ⇒ 本条必红
+- [x] **V-4**（D2 反向，可证伪）：`PKT_REQ` 包送进 `decode_external_response` ⇒ `TlmUnitBoundaryError`，消息**含单元装配路径 + 实际 type 名**。⚠️ 变异：删 D2 断言 ⇒ 本条必红
 - [x] **V-5**（D3/B-3）：ingress 分配的 handle 与其出向请求 handle 相同；单链路内 `allocate_handle()` 调用次数 == **1**
 - [x] **V-6**（D6/B-4）：转发前后 **`TxnBlock` 除 `handle` 外 7 字段逐位相等**；合成 `completion=REASSEMBLE, sibling_total=2` 的合法块 ⇒ 原样透传不重置；构造非法 `completion` ⇒ **抛**（证明「校验但不修正」）
 - [x] **V-7**（B-6）：出向 `send` 失败 ⇒ 抛 **且**该通道回 `idle`，后续事务可继续 + `PacketPool::current_usage()` 归零
@@ -173,7 +173,7 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
 - [x] **V-9**（D4/B-2）：按迁移表**逐事件**验证 8 步快乐路径通道状态轨迹（§D4 末）与终态全 `idle`；嵌套壳下 handle 仍逐位不变
 - [x] **V-10**（D4 完备性 · **机制点名**）：以**穷举驱动测试**覆盖 `E1~E5 × {idle,awaiting} × {请求腿,响应腿}` 全组合（20 例）；⛔ 不得存在「无处置」组合。⚠️ **E5 在该展开下恒为 no-op**（它是 E4 的出向半，不独立改状态）⇒ 按 no-op 断言，⛔ 不得据此判表不完备。⛔ 本条**不是**人工表审 |
 - [x] **V-11**（D5 收口）：`ADR-X.20` 已追加 `## Status Update` 登记 V-25 判据形式的限定关系（**未追加 ⇒ 本 ADR 不算完成**）
-- [ ] **V-12**（零回归 + B-5 划界）：P1 既有 `[tlm_unit]` 全绿（**计数以实跑为准**：`./build/bin/cpptlm_tests "[tlm_unit]" -r compact` ⇒ 当前 45 cases / 721 assertions；⛔ 本 ADR **不固化精确值** —— 归档报告记的 715 已因 `0044af64` 新增断言而漂移，固化即静默腐化）；`--list-types` 与基线逐行一致；4 冻结头零 diff；本 ADR 不承诺多入向汇聚 ⇒ 实现若引入 SHALL 先扩本文
+- [x] **V-12**（零回归 + B-5 划界）：P1 既有 `[tlm_unit]` 全绿（**计数以实跑为准**：`./build/bin/cpptlm_tests "[tlm_unit]" -r compact` ⇒ 当前 45 cases / 721 assertions；⛔ 本 ADR **不固化精确值** —— 归档报告记的 715 已因 `0044af64` 新增断言而漂移，固化即静默腐化）；`--list-types` 与基线逐行一致；4 冻结头零 diff；本 ADR 不承诺多入向汇聚 ⇒ 实现若引入 SHALL 先扩本文
 - [x] **V-13**（真源同步）：真源 15 §4.3 关联流程图已补「**外部出（请求）**」一步，§7 阶段表与状态行与本 ADR 一致
 - [x] **V-14**（B-1）：`ADR-X.21` 已追加 `## Status Update` 登记「`TlmUnit` 出向图装配期环检测 ⇒ 硬错误」义务 ⇒ 使 D2 change 立项必然带上；且 PoC 审稿报告已记人工无环确认（**未追加 ⇒ 本 ADR 不算完成**）。⚠️ 走 SU 而非改 X.21 正文的理由：X.21 评审轮已闭环（oracle 2 + critic 1，0 BLOCKER），改正文 = 重开已审定内容；其 SU 段已存在可承载
 - [x] **V-15**（序号收口）：`ADR-X.20` 已追加 `## Status Update` 解除「`ADR-X.18` 永久保留为未签发占位」，并登记本 ADR 的消歧段
@@ -240,3 +240,7 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
   ⚠️ 关联：本文 `V-1`/`V-2`/`V-3` 与 ADR-X.20 的 `V-15`/`V-25` 同属 P1.5 面，口径一致；本次回填**未改任何判据文本**。
   证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§3）。⛔ 本段不代裁。
 
+
+- **2026-12-15 · 覆盖补全回填（实施事实；无决策变更）**：回填 `V-4` / `V-12` 两条 ——
+  - **V-4**：`test/test_tlm_unit_poc_topology.cc` 的 P-4.3 现断言方向违例消息含单元装配路径 + 实际 type 名（`tlm_unit.poc_path` + `PKT_REQ`）。
+  - **V-12**：新增 `test/test_tlm_unit_kernel.cc` 用例 `X18-V12`（`[tlm_unit][guard][x18-v12]`：4 冻结头零 diff + 注册表无 `poc` 类型）；P1 `[tlm_unit]` 全量绿（实跑 166 cases / 1427 assertions，计数以实跑为准）。仍不承诺多入向汇聚（B-5 不变）。

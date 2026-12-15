@@ -144,7 +144,7 @@ D1~D7b 全为**新增/硬化**（新端口子类 + 新增检查 + Step 6/7c 扩�
 - [x] **V-2**（D2/D7）：`TlmUnitPacketPort` `static_assert(std::is_base_of<MasterPort/SlavePort, ...>)`；端口经 `mirrorExisting*` 注册（禁用 `add*`）；⛔ 无平行第三端口族。
 - [x] **V-3**（D3 · 失败路径）：端点解析为/声明为 `TlmUnit` 但未解析（含裸名、拼错）⇒ 装配 **硬错误**；不落入 wildcard/7c。
 - [x] **V-3e**（D3b · 成功路径）：构造 `unitA.pkt_out -> xbar.req_in[0]`（两端均能解析）⇒ 装配 **硬错误**（跨平面守卫）。⚠️ 守卫评估点在 Step 7a mirror 之后（mirror 端口彼时才存在）；若该用例先被 D3 失败路径截获，结论同为硬错误。
-- [ ] **V-3f**（D7b）：宿主 exposed 子 `TlmUnit` 端口 ↔ 兄弟 `TlmUnit` ⇒ 装配**成功**（不走四后缀/顶层对端规则）。⚠️ **待补用例**：混合形态 `hostA.ext_a → unitB.pkt_in` 未专测（AC-5 的成功主证据 PPR-11 只覆盖双 exposed = V-3g）。
+- [x] **V-3f**（D7b）：宿主 exposed 子 `TlmUnit` 端口 ↔ 兄弟 `TlmUnit` ⇒ 装配**成功**（不走四后缀/顶层对端规则）。⚠️ **待补用例**：混合形态 `hostA.ext_a → unitB.pkt_in` 未专测（AC-5 的成功主证据 PPR-11 只覆盖双 exposed = V-3g）。
 - [x] **V-3g**（D7b）：**双 exposed** 子 `TlmUnit` 端口互连 ⇒ 装配**成功**（TlmUnit 分流先于 Step 7c 硬错误⑤「两端都 exposed」）。
 - [x] **V-4**（D3 · 零回归）：非 `TlmUnit` 端点缺失 ⇒ 仍 `WARN+continue` + wildcard（既有配置跑通）。
 - [x] **V-5**（D4）：`TlmUnit` packet connection `latency != 0` ⇒ fail-loud；检查点分类后、去重前；`latency == 0` 正常。
@@ -190,3 +190,5 @@ D1~D7b 全为**新增/硬化**（新端口子类 + 新增检查 + Step 6/7c 扩�
   - **与 D7「成员端口 vs 注册端口不两对象」纪律一致**：方向属性加在**既有成员端口的声明**上，⛔ 不引入新端口对象 ⇒ D7 的 mirrorExisting 纪律**不变**（`ADR-X.23` D1 的 mirror 面归属亦**不变**）。
   - ⛔ **不改变**：本 ADR D1~D8 正文、Verification V-1~V-8 判据集合、2026-12-04 / 2026-12-06 两条 SU、Proposed 定位与既有回滚路径。
 - 2026-12-07 · **实施进度登记（subtopology 归档）**：`cpptlm-tlm-unit-subtopology` 已归档（2026-12-05，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）⇒ 其实现覆盖本 ADR 的 **V-1~V-8 中的 10 条**（⚠️ **V-3f 待补混合形态用例**）与环检测义务 ⇒ Verification 已按 AC 映射回填勾选（见该段段首「判据回填」注；判据集合**零变更**，只更新状态）。⚠️ 本 ADR 仍 **Proposed** —— 转 Accepted 前置 = 判据全勾 + **D2 `payload_type` 落地** + 无残余限制条件。⚠️ **spec↔实现漂移**：`openspec/specs/tlm-unit-packet-plane/spec.md:24` 的 `tlm-unit-packet-port` 写「SHALL 校验 `TxnBlock` 与 `payload_type`」，实现为零（`include/core/tlm_unit_packet_port.hh` 无 payload_type API）⇒ 需 delta spec MODIFIED 载体（`openspec/specs/**` 不在 architect 写集）。
+
+- **2026-12-15 · 覆盖补全回填（实施事实；无决策变更）**：回填 `V-3f` —— 新增用例 `V-3f: 混合形态 hostA.ext_a → unitB.pkt_in 装配成功`（`test/test_tlm_unit_packet_plane.cc`，`[tlm_unit][packet-plane][v3f]`），验证宿主 exposed 子 TlmUnit 端口 ↔ 兄弟顶层 TlmUnit Packet 端口装配成功且两端 `isBound()`。
