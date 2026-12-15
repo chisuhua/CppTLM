@@ -629,3 +629,4 @@ Memory (TLM，重组)
   - ⚠️ **同名两义的根因消解**：`fragment_id` 在 Bundle 侧原注释是「当前**拍**序号」（`include/bundles/cache_bundles_tlm.hh:41`），在本 ADR §3 是「**分片**序号」⇒ 同一名字两套语义 ⇒ D9 把「拍」留在 TLM 侧（`first`/`last`、`flit_index`/`flit_count`，逐族裁决保留），把「分片」改名到 `sibling_*`。
   - 本 ADR §4 的 `FragmentBuffer` 实现仍**不复活**（与 `ADR-X.19` 一致）；Q5「分片重组位置 = 目的模块」的语义不变 ⇒ 重组能力由 `ADR-X.20` 的 `TxnBoundary : TlmUnit` 承担。
   - ⚠️ 本 ADR §3 的谓词（`is_root` / `is_fragmented` / `is_first_fragment` / `is_last_fragment`）在**事务层**仍成立，但**不得**再从 Bundle 字段推导 ⇒ 见 `ADR-X.20` V-13（「重组只认 `sibling_*`，`first`/`last` 只用于拍级流控，二者不得互相推导」）。
+- **2026-12-16 · `FragmentBuffer` / `TLMModule` 删除（`ADR-X.19` A2，由 change `cpptlm-tlm-module-legacy-cleanup` 实施；无决策变更）**：`ADR-X.19` 收窄为只删 `TLMModule` + `FragmentBuffer`（不抽 `create_sub_transaction`，不保留 `g_sub_tid`）；本文 §4 的 `FragmentBuffer` 实现与引用随载体删除，分片标识设计与 `TxnBoundary` 机械重组结论不变。

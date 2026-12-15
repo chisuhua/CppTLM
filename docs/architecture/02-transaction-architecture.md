@@ -191,31 +191,22 @@ public:
 | 类型 | 行为 | 示例 | 当前载体 |
 |------|------|------|---------|
 | **透传型** | 透传交易，不修改 ID | CrossbarTLM | ChStream 端口透传 Bundle |
-| **转换型** | 创建子交易，关联父交易 | （Legacy V2 `CacheV2`；**当前无生产实例**） | 框架层契约 `create_sub_transaction()`（`include/core/packet.hh`）—— **当前无生产宿主**（ChStream 路径走 Bundle，无 `Packet`），仅作契约 + 测试锚点 |
+| **转换型** | 创建子交易，关联父交易 | （Legacy V2 `CacheV2`；**当前无生产实例**） | `TransactionTracker` 全局 `handle` + `TxnBlock`（`include/framework/transaction_tracker.hh` / `include/core/txn_block.hh`）—— **当前无生产 Packet 路径调用者**（ChStream 路径走 Bundle） |
 | **终止型** | 终止交易，发送响应 | MemoryTLM | ChStream 端口构建响应 |
 
 ### 4.2 TLM 模块基类与子事务
 
-> **2026-12-01 更新**：Legacy V2 的 `TLMModule` 基类已移除（见 `ADR-X.19`）。当前 TLM 模块统一派生 `ChStreamModuleBase : SimObject`；其唯一的框架层交易能力 —— 子事务 TID 分配 —— 以自由函数形式保留在 `include/core/packet.hh`。
+> **2026-12-16 更新**：Legacy 基类与其分片缓冲按 `ADR-X.19` A2 收窄删除（由 change `cpptlm-tlm-module-legacy-cleanup` 同批实施；只保留删除面，不抽替代自由函数、不保留第二 id 分配器）。当前 TLM 模块统一派生 `ChStreamModuleBase : SimObject`；子事务身份统一走 `ADR-X.20` 的全局 `handle`（唯一真源 `TransactionTracker`）+ 唯一投影 `TxnBlock`，由 `allocate_handle()` / `split_transaction()` / `upsert()` / `link_transactions()` 承载。
 
 ```cpp
-// include/core/packet.hh
-// C++17 inline 变量：跨 TU 唯一实例，起始 20000 避开用户 TID 空间
-inline std::atomic<uint64_t> g_sub_tid{20000};
-
-/// 创建子事务并登记父子关联；返回的子 TID 全局唯一
-inline uint64_t create_sub_transaction(Packet* parent_pkt, Packet* child_pkt) {
-    uint64_t tid = g_sub_tid.fetch_add(1);                  // 先取号，再判空
-    if (!parent_pkt || !child_pkt) return tid;
-    child_pkt->set_transaction_id(tid);                     // 级联写 ext 与 stream_id
-    if (auto* ext = get_transaction_context(child_pkt->payload)) {
-        ext->parent_id = parent_pkt->get_transaction_id();   // 命中只改 parent_id
-    } else {
-        create_transaction_context(child_pkt->payload, tid,
-                                   parent_pkt->get_transaction_id(), 0, 1);
-    }
-    return tid;
-}
+// 子事务 = 全局 handle + TxnBlock（ADR-X.20 D2/D3；唯一分配器）
+auto& tracker = TransactionTracker::instance();
+const uint64_t parent = tracker.create_transaction("cpu_0", "READ");
+const auto kids = tracker.split_transaction(
+    parent, 2, static_cast<uint8_t>(tlm_unit::Completion::AGGREGATE));
+// kids[i] 的 handle/parent/sibling_index/sibling_total/completion 已写入账本；
+// 跨边界时：const auto rec = tracker.record(kids[i]); if (!rec) ...;
+//           tlm_unit::replace_txn_block(*child_pkt->payload, rec->id);
 ```
 
 `TransactionInfo` / `TransactionAction`（`include/core/sim_object.hh`）保留为交易动作分类的契约类型（`TransactionInfo` 当前无使用者，登记为已知孤儿 API）。
@@ -265,62 +256,33 @@ public:
 ### 5.1 TransactionTracker
 
 ```cpp
-// include/framework/transaction_tracker.hh
-#ifndef TRANSACTION_TRACKER_HH
-#define TRANSACTION_TRACKER_HH
-
-#include "../ext/transaction_context_ext.hh"
-#include <map>
-#include <vector>
-
-struct TransactionRecord {
-    uint64_t transaction_id;
-    uint64_t parent_id;
-    uint8_t fragment_id;
-    uint8_t fragment_total;
+// include/framework/transaction_tracker.hh（现役接口摘要；ADR-X.20 D2/D3）
+struct TxnRecord {
+    tlm_unit::TxnBlock id{};   // 身份收在 TxnBlock（handle/parent/sibling_*/completion/...）
     std::string source_module;
     std::string type;
-    uint64_t create_timestamp;
-    uint64_t complete_timestamp;
+    uint64_t create_timestamp = 0;
+    uint64_t complete_timestamp = 0;
     std::vector<std::pair<std::string, uint64_t>> hop_log;
     bool is_complete = false;
+    // ... arrived_mask / deadline / cancelled / error ...
 };
 
 class TransactionTracker {
-private:
-    std::map<uint64_t, TransactionRecord> transactions_;
-    std::map<uint64_t, std::vector<uint64_t>> parent_child_map_;
-    uint64_t global_timestamp_ = 0;
-    bool enable_coarse_grained_ = true;
-    bool enable_fine_grained_ = true;
-    
-    TransactionTracker() = default;
-    
 public:
-    static TransactionTracker& instance() {
-        static TransactionTracker tracker;
-        return tracker;
-    }
-    
-    void initialize(const std::string& export_path = "");
-    uint64_t create_transaction(tlm_generic_payload* payload, const std::string& source, const std::string& type);
-    void record_hop(uint64_t tid, const std::string& module, uint64_t latency, const std::string& event);
-    void complete_transaction(uint64_t tid);
-    void link_transactions(uint64_t parent_id, uint64_t child_id);
-    void set_fragment_info(uint64_t tid, uint8_t fragment_id, uint8_t fragment_total);
-    
-    const TransactionRecord* get_transaction(uint64_t tid) const;
-    std::vector<uint64_t> get_children(uint64_t parent_id) const;
-    std::vector<uint64_t> get_active_transactions() const;
-    
-    void advance_time(uint64_t delta);
-    uint64_t get_current_time() const;
-    
-    void enable_coarse_grained(bool enable);
-    void enable_fine_grained(bool enable);
+    static TransactionTracker& instance();
+    uint64_t allocate_handle();
+    uint64_t create_transaction(const std::string& source, const std::string& type);
+    void upsert(const tlm_unit::TxnBlock& block);
+    void link_transactions(uint64_t parent_handle, uint64_t child_handle);
+    std::vector<uint64_t> split_transaction(uint64_t parent_handle, uint8_t n,
+                                            uint8_t completion = 2);
+    bool complete_child(uint64_t child_handle, bool error = false,
+                        const std::string& message = "");
+    std::optional<TxnRecord> record(uint64_t handle) const;
+    bool contains(uint64_t handle) const;
+    void remove(uint64_t handle);
 };
-
-#endif // TRANSACTION_TRACKER_HH
 ```
 
 ---
@@ -338,8 +300,7 @@ req->cmd = CMD_READ;
 req->payload->set_address(0x1000);
 
 // 设置交易 ID
-uint64_t tid = TransactionTracker::instance().create_transaction(
-    req->payload, "cpu_0", "READ");
+uint64_t tid = TransactionTracker::instance().create_transaction("cpu_0", "READ");
 req->set_transaction_id(tid);
 
 // 发送请求
@@ -357,26 +318,25 @@ cpu_port->sendReq(req);
 
 ### 6.2 场景 2：Cache Miss 创建子交易
 
-> ⚠️ **当前无生产宿主**：现行 `CacheTLM : ChStreamModuleBase` 走 Bundle 路径（链路里没有 `Packet`）。以下示例演示**框架层契约** `create_sub_transaction()` 的用法，调用方目前只有测试锚点（Fix1/Fix3）。
+> ⚠️ **当前无生产 Packet 路径调用者**：现行 `CacheTLM : ChStreamModuleBase` 走 Bundle 路径（链路里没有 `Packet`）。以下示例演示**子事务身份 = `TransactionTracker` 全局 `handle` + `TxnBlock`** 的用法（`ADR-X.20` D2/D3）。
 
 ```cpp
 // 1. CPU 发送请求
 Packet* parent_req = PacketPool::get().acquire();
-uint64_t parent_tid = TransactionTracker::instance().create_transaction(
-    parent_req->payload, "cpu_0", "READ");
+uint64_t parent_tid = TransactionTracker::instance().create_transaction("cpu_0", "READ");
 parent_req->set_transaction_id(parent_tid);
 
-// 2. Cache Miss，创建子交易
+// 2. Cache Miss，创建子交易（唯一分配器 + 账本；ADR-X.20）
+auto& tracker = TransactionTracker::instance();
+const auto kids = tracker.split_transaction(
+    parent_tid, 1, static_cast<uint8_t>(tlm_unit::Completion::AGGREGATE));
+const uint64_t child_tid = kids[0];
+const auto child_rec = tracker.record(child_tid);
+if (!child_rec) throw std::runtime_error("child transaction missing from ledger");
 Packet* child_req = PacketPool::get().acquire();
-child_req->payload = parent_req->payload;
+tlm_unit::replace_txn_block(*child_req->payload, child_rec->id);
 
-// 自由函数：分配全局唯一子 TID + 登记 parent_id 关联
-uint64_t child_tid = create_sub_transaction(parent_req, child_req);
-
-// 3. 框架层链接父子交易
-TransactionTracker::instance().link_transactions(parent_tid, child_tid);
-
-// 4. 子交易完成后，Cache 发送响应给 CPU
+// 3. 子交易完成后，Cache 发送响应给 CPU
 Packet* resp = PacketPool::get().acquire();
 resp->set_transaction_id(parent_tid);  // 响应使用父交易 ID
 ```
@@ -394,7 +354,7 @@ for (int i = 0; i < NUM_FRAGMENTS; i++) {
     frag->type = PKT_REQ;
     
     uint64_t fragment_tid = TransactionTracker::instance().create_transaction(
-        frag->payload, "cpu_0", "WRITE");
+        "cpu_0", "WRITE");
     
     // 设置分片信息
     if (TransactionContextExt* ext = get_transaction_context(frag->payload)) {
@@ -417,7 +377,7 @@ for (int i = 0; i < NUM_FRAGMENTS; i++) {
 // 4. 框架层追踪（TransactionTracker）目前仅有骨架、未接入生产链路
 ```
 
-> **分片元数据的真实通路（2026-12-01 补充 · 与 `TLMModule` 无关）**
+> **分片元数据的真实通路（2026-12-01 补充 · 与 Legacy 基类无关；2026-12-16 同步：原基类与 `FragmentBuffer` 按 `ADR-X.19` A2 由 change `cpptlm-tlm-module-legacy-cleanup` 删除）**
 >
 > TLM 侧**没有事务分片（`parent_id` / `fragment_id` 语义）重组器**。生产链路分三层：
 > 1. **标识字段由 Bundle 承载**（跨 ChStream 链路）：`CacheReqBundle` / `CacheRespBundle` 的 `parent_id` / `fragment_id` / `fragment_total`（`include/bundles/cache_bundles_tlm.hh:40-42, 87-89`），响应侧另有显式 `first` / `last`。⚠️ **字段就位但无「>1 值」产出方**：四参分片构造器（`:54-57`）全仓零调用；`HybridCacheWrapper` 的写入是**转发回读值**，生产路径恒 `fragment_total=1`。
@@ -428,7 +388,7 @@ for (int i = 0; i < NUM_FRAGMENTS; i++) {
 >
 > ⚠️ **框架层追踪目前是骨架**：`TransactionTracker`（`include/framework/transaction_tracker.hh`）在 `src/` **零调用**（仅测试/示例），`record_hop()` 不读 `enable_fine_grained_`，`ADR-X.8` §6 的 `fragment_hop_log` 草图未实现。
 >
-> ⇒ **标识与透传语义有效；事务分片的多拍聚合在本仓无统一实现**。权威字段仍在 `TransactionContextExt`（`include/ext/transaction_context_ext.hh:22-26, 54-58`）。
+> ⇒ **标识与透传语义有效；事务分片的多拍聚合在本仓无统一实现**。权威字段 = `TxnBlock`（`include/core/txn_block.hh`）；`TransactionContextExt` 的身份职责已退役（`ADR-X.20` V-14）。
 
 ---
 

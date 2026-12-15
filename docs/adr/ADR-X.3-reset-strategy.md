@@ -714,3 +714,7 @@ if (ResetCoordinator::instance().has_snapshot("cache_before_test")) {
 ---
 
 **下一步**: 请老板确认复位策略方案细节
+
+## Status Update
+
+- **2026-12-16 · `TLMModule` 引用同步（无决策变更）**：本文中的 `TLMModule` / `CacheV2` 示例为 Legacy 历史记录；`TLMModule` 与 `FragmentBuffer` 按 `ADR-X.19` A2 由 change `cpptlm-tlm-module-legacy-cleanup` 删除；子事务身份统一走 `ADR-X.20` 全局 `handle`。

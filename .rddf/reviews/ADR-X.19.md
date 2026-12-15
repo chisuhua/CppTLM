@@ -138,3 +138,28 @@
 **非阻断打磨（已采纳）**：`02` 的分片标识行标注「(Packet 路径) / (ChStream 生产路径)」；「无产出方」改为「无『>1 值』产出方」。
 
 **结论**：本轮措辞收窄循环结束（oracle APPROVE）。ADR 仍为 `Proposed`，D1–D5 / 选项对比 / Verification 零改动。
+
+---
+
+## 五 · 2026-12-16 A2 收窄审稿（architect · oracle → critic）
+
+> 对应：`ADR-X.19` 2026-12-16 A2 SU（撤回 D2/D2b/V-3/V-4/V-5/V-10，保留 D1/D3/D4/D5）+ `ADR-X.7` 2026-12-16 SU（`g_sub_tid{20000}` B 空间正式退役）+ X.1/X.3/X.6/X.8/SUMMARY 引用同步 + `docs/architecture/02-transaction-architecture.md` + `openspec/changes/cpptlm-tlm-module-legacy-cleanup/` + improvement。
+
+### 5.1 意图与范围
+- 意图：解决 ADR-X.19（Proposed）D2 保留 `g_sub_tid{20000}` 与 ADR-X.20（Accepted）D2/D3+V-17 全局唯一 handle / 无第二分配器（A-6④/A-31③）的冲突；用户裁决方案 A2 = 只删 `TLMModule` + `FragmentBuffer`，不抽 `create_sub_transaction`、不保留 `g_sub_tid`。
+- 范围：ADR SU + 架构文档 02 + improvement/plan/proposal/design/tasks；代码与测试迁移由 change `cpptlm-tlm-module-legacy-cleanup` 实施；不改 ADR-X.20 正文（V-14 闭环 SU 待归档后追加）。
+
+### 5.2 oracle 第 1 轮 REJECT → 修复 → 窄复审 APPROVE
+- **第 1 轮 REJECT**：A2 收窄本身成立，但文档把「决策已收窄」误写成「删除已落地」；`docs/architecture/02` 引入不存在的 `txn_block_from_ledger` / 裸 `2` / 未判 optional；`ADR-X.19` SU 漏失效条款清单、D4 矛盾、V-5' 缺失、水位表述不准确；`ADR-X-SUMMARY` 新增 `## Status Update` 违反其 v8.0 纪律；`ADR-X.7` §6→§7 引证错误；行号 `58-76`→`58-74`。
+- **处置**：时态统一为「由 change `cpptlm-tlm-module-legacy-cleanup` 实施删除」；02 示例改用 `tracker.record()` optional 检查 + `replace_txn_block` + `static_cast<uint8_t>(tlm_unit::Completion::AGGREGATE)`，并同步 §5.1/§6.1/§6.3 现役接口；X.19 SU 补失效条款清单、D4 表述、`V-5'`、水位措辞与行号；SUMMARY 移除 SU 段改为更新 `:35`/`:503` 摘要行；X.7 引证改 §7。
+- **窄复审 APPROVE**：原 must-fix 各项均闭合，无未闭合项。
+
+### 5.3 critic 第 1 轮 REJECT → 修复 → 第 2 轮 APPROVE_WITH_CONDITIONS（0 BLOCKER）
+- **第 1 轮 BLOCKER**：change 工件/improvement 5 处仍要求「`ADR-X-SUMMARY.md` 追加 `## Status Update`（正文零 diff）」，与 X.19 A2 SU / SUMMARY v8.0 纪律矛盾 ⇒ 判据假且不可满足；修法 = 统一为「5 份 ADR（X.1/X.3/X.6/X.7/X.8）追加 SU；SUMMARY 按自身 v8.0 纪律更新摘要行（不新增 SU 段）」。
+- **第 1 轮 SHOULD_FIX 1~5（已随批修）**：补「不在本 ADR 范围」第 2 条失效；补「现行采用 = 选项 A 删除面子集」；关闭联动改「X.7 SU 已落盘，X.20 SU 待归档后追加」；V-5' 改 `child_block.parent == parent_tid`；X.6 SU 注明退役主体在 X.7；X.7 SU 补无额外回滚面；行 185 改「删除前」。
+- **第 2 轮 APPROVE_WITH_CONDITIONS**（mergeable yes · scope_exceeded true · 0 BLOCKER）：原 BLOCKER 闭合，新增 diff 无新 BLOCKER；余下 SHOULD_FIX 为措辞级（proposal Impact/AC-3、plan S3、`obj-tlm-unit-assembly.md:125`），已在本批/归档收口中处理；02 既有 X.20 历史漂移入 backlog（不在本 change 返工）。
+
+### 5.4 落盘自检
+- `grep -c "^## Status Update" docs/adr/ADR-X-SUMMARY.md` = **0**；SUMMARY diff 仅 `:35`/`:503` 摘要行。
+- `python3 scripts/docs/gen_adr_index.py --check` ⇒ rc=0（ADR-X.19 状态词抽取未破）。
+- 结论：**无 BLOCKER；mergeable=yes**；ADR-X.19 仍为 Proposed（删除面由 change 实施后回填/闭环）。
