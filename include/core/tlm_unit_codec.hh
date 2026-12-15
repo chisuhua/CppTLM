@@ -103,7 +103,15 @@ inline void require_direction(const Packet* pkt, bool want_request,
 inline TxnBlock decode_external_request(Packet* pkt, InboundMode mode,
                                         const std::string& unit_name,
                                         TransactionTracker& tracker) {
-    if (!pkt || !pkt->payload) {
+    if (!pkt) {
+        throw TlmUnitBoundaryError(unit_name, "请求缺失 payload");
+    }
+    // T4.3：类型优先于 payload 检查（credit 包无 payload 时不得被「缺失 payload」截胡）
+    if (!is_transaction_type(pkt->type)) {
+        throw TlmUnitBoundaryError(
+            unit_name, std::string("请求解码：非事务类型包（type=") + type_name(pkt->type) + "）");
+    }
+    if (!pkt->payload) {
         throw TlmUnitBoundaryError(unit_name, "请求缺失 payload");
     }
     // ⚠️ 先拒方向再判身份 ⇒ 方向错的包**不推进水位**（ADR-X.18 D2）
@@ -133,7 +141,15 @@ inline TxnBlock decode_external_request(Packet* pkt, InboundMode mode,
  */
 inline TxnBlock decode_external_response(Packet* pkt, const std::string& unit_name,
                                          TransactionTracker& tracker) {
-    if (!pkt || !pkt->payload) {
+    if (!pkt) {
+        throw TlmUnitBoundaryError(unit_name, "响应缺失 payload");
+    }
+    // T4.3：类型优先于 payload 检查（与请求解码同口径）
+    if (!is_transaction_type(pkt->type)) {
+        throw TlmUnitBoundaryError(
+            unit_name, std::string("响应解码：非事务类型包（type=") + type_name(pkt->type) + "）");
+    }
+    if (!pkt->payload) {
         throw TlmUnitBoundaryError(unit_name, "响应缺失 payload");
     }
     require_direction(pkt, /*want_request=*/false, unit_name, "响应解码");

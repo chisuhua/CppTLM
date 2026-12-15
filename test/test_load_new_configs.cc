@@ -323,15 +323,12 @@ TEST_CASE("B-9 AC-1: 1 裸 src -> N dst ⇒ 双绑硬错误（src 端）",
     REQUIRE(r.err.find("mem1") != std::string::npos);
 }
 
-TEST_CASE("B-9 AC-2 现状锁定: 带标签 dst 走 Step 7b ⇒ Step 6 守卫不触发（无自动 dst 负例）",
-          "[e2e][config][new-configs][b9]") {
-    // AC-2（防御性）：Step 6 的「带标签 dst 被多次命中」路径实测**不可达** ——
-    // 带标签端口的 PortManager 端口 count=0（不经 Step 6 的 getUpstreamPort(label)），
-    // 走 Step 7b（ch_req_in[idx]）/ exposed ⇒ 无独立自动 dst 负例。
-    // ⚠️ 本用例只断言「**不触发 Step 6 守卫**」；它**不**区分「走 Step 7b 实际接线」与
-    // 「两条连接被静默丢弃」（当前无判别手段）。
-    // 用途：若该路径将来改走 Step 6（dst 端二次绑定 ⇒ 守卫 ⇒ ok=false），本用例转红
-    // ⇒ 须补 dst 端负例（AC-2 回归为决定性）。
+TEST_CASE("Step 7b 双绑守卫（dst 侧）: 带标签 dst 同一 ChStream 端口二次绑定 ⇒ 硬错误",
+          "[e2e][config][new-configs][b9][step7b]") {
+    // 原 `B-9 AC-2 现状锁定`：带标签 dst 走 Step 7b ⇒ 此前无 isBound 守卫
+    // ⇒ 两条连接共用 x.0 被静默覆盖（测试曾 REQUIRE(r.ok) 锁定现状）。
+    // 2026-12-15（objective row 7 同型缺口）：Step 7b 两腿建 pair 前加 isBound 守卫
+    // ⇒ 本路径转为硬错误；原 tripwire 按自身注释「须补 dst 端负例」升级为本判据。
     auto r = b9_run(json{
         {"modules", json::array({
             json{{"name", "a"}, {"type", "CacheTLM"}},
@@ -343,16 +340,42 @@ TEST_CASE("B-9 AC-2 现状锁定: 带标签 dst 走 Step 7b ⇒ Step 6 守卫不
         })},
     });
     INFO("stderr: " << r.err);
-    REQUIRE(r.ok);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.err.find("ChStream 端口已被绑定") != std::string::npos);
+    REQUIRE(r.err.find("src") != std::string::npos);
+    REQUIRE(r.err.find("dst") != std::string::npos);
+    REQUIRE(r.err.find("a.1") != std::string::npos);
+    REQUIRE(r.err.find("x.0") != std::string::npos);
+}
+
+TEST_CASE("Step 7b 双绑守卫（src 侧）: 同一 ChStream 源端口二次绑定 ⇒ 硬错误",
+          "[e2e][config][new-configs][b9][step7b]") {
+    auto r = b9_run(json{
+        {"modules", json::array({
+            json{{"name", "a"}, {"type", "CacheTLM"}},
+            json{{"name", "x"}, {"type", "MemoryTLM"}},
+            json{{"name", "y"}, {"type", "MemoryTLM"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "a.0"}, {"dst", "x.0"}},
+            json{{"src", "a.0"}, {"dst", "y.0"}},
+        })},
+    });
+    INFO("stderr: " << r.err);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.err.find("ChStream 端口已被绑定") != std::string::npos);
+    REQUIRE(r.err.find("a.0") != std::string::npos);
 }
 
 TEST_CASE("B-9 正控: 同模块不同端口 / 裸名 N→1 ⇒ 不误报",
           "[e2e][config][new-configs][b9]") {
     // 正控 C：同模块不同端口 a.0->x.0 / a.1->x.1
+    // ⚠️ 必须用真正多端口模块（CrossbarTLM 4 端口）；CacheTLM/MemoryTLM 是单端口，
+    //    端口索引会归一到 0 ⇒ a.0/a.1 实际是同一端口（Step 7b 双绑守卫会正确报错）。
     auto rc = b9_run(json{
         {"modules", json::array({
-            json{{"name", "a"}, {"type", "CacheTLM"}},
-            json{{"name", "x"}, {"type", "MemoryTLM"}},
+            json{{"name", "a"}, {"type", "CrossbarTLM"}},
+            json{{"name", "x"}, {"type", "CrossbarTLM"}},
         })},
         {"connections", json::array({
             json{{"src", "a.0"}, {"dst", "x.0"}},

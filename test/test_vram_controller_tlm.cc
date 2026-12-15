@@ -156,8 +156,9 @@ TEST_CASE("vram_ctrl: on_config_loaded() 读 vram_size_bytes",
     nlohmann::json cfg = {{"vram_size_bytes", 16ULL * 1024 * 1024}};
     vram.set_config(cfg); // 触发 on_config_loaded
 
-    // 验证 size_cap 生效: backing 2KB, size_cap 16MB → 读 addr 0x10000 (64KB) 仍在 cap 内
-    std::vector<uint8_t> backing(2048, 0);
+    // 验证 size_cap 生效: backing 须覆盖被读地址（F-20：原用 2KB backing 读 0x10000
+    // 会越界 memcpy；改为 64KB+8 的真实 backing，仍验证 0x10000 < 16MB cap）
+    std::vector<uint8_t> backing(0x10000 + 8, 0);
     vram.set_backing_view(backing.data(), backing.size());
     vram.set_timing_params(100, 200, 120, false);
     vram.set_vram_params(30, 80, 32);

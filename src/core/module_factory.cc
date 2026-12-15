@@ -815,6 +815,16 @@ bool ModuleFactory::instantiateAll(const json& config) {
         connection_failed = true;
     };
 
+    // V-7：同一 ModuleFactory 装配树内 event_queue 不一致 ⇒ 装配期 fail-loud。
+    // （DGpuBoard 每卡独立 EQ 由各自 factory 持有 ⇒ 不受影响。）
+    for (const auto& kv : object_instances) {
+        if (kv.second && kv.second->getEventQueue() != event_queue) {
+            fail_hard("模块 '" + kv.first +
+                      "' 的 event_queue 与本装配树不一致（ADR-X.20 V-7 fail-loud）");
+            return false;
+        }
+    }
+
     // ── 本层绑定来源（ADR-X.22 D3b：绑定来源 MUST 可判定）──
     //    内层 factory（`host_ != nullptr`）⇒ 其 Step 6/7b/7c 建的都是**内层 L3** 绑定；
     //    顶层 factory ⇒ Step 6/7b 是顶层装配接线、Step 7c 是 exposed（L2 + 外层）。
@@ -1908,13 +1918,42 @@ bool ModuleFactory::instantiateAll(const json& config) {
             continue;
         }
 
+        // ── Step 7b 同型双绑守卫（ADR-X.22:296 / objective row 7 独立同型缺口）──
+        // Step 6 已加两端 isBound 守卫（B-9）；Step 7b 建 pair 两处（请求腿 + 响应腿）
+        // 此前无守卫 ⇒ 同一 ChStream 端口被二次 connection 引用时静默覆盖 PortPair。
+        // 消息带绑定来源（ADR-X.22 D3b：⛔ 不得只用 isBound() 单布尔承载）。
+        ChStreamInitiatorPtr src_req_port = ch_req_out[src_name][src_idx];
+        ChStreamTargetPtr dst_req_port = ch_req_in[dst_name][dst_idx];
+        ChStreamInitiatorPtr dst_resp_port = nullptr;
+        ChStreamTargetPtr src_resp_port = nullptr;
+        const bool has_resp_leg = ch_resp_out.count(dst_name) &&
+                                  ch_resp_out[dst_name].size() > dst_idx &&
+                                  ch_resp_in.count(src_name) &&
+                                  ch_resp_in[src_name].size() > src_idx;
+        if (has_resp_leg) {
+            dst_resp_port = ch_resp_out[dst_name][dst_idx];
+            src_resp_port = ch_resp_in[src_name][src_idx];
+        }
+        const bool src_req_bound = src_req_port->isBound();
+        const bool dst_req_bound = dst_req_port->isBound();
+        const bool resp_bound =
+            has_resp_leg && (dst_resp_port->isBound() || src_resp_port->isBound());
+        if (src_req_bound || dst_req_bound || resp_bound) {
+            fail_hard(std::string("ChStream 端口已被绑定，拒绝静默覆盖既有 PortPair（src ") +
+                      (src_req_bound ? describe_bind(src_req_port) : "未绑定") + " / dst " +
+                      (dst_req_bound ? describe_bind(dst_req_port) : "未绑定") +
+                      (resp_bound ? " / resp 已绑定" : "") + "）: " + src_full + " -> " +
+                      dst_full);
+            continue;
+        }
+
         processed_connections.insert(conn_key);
 
         // 请求路径: src → dst
-        port_pairs_.push_back(std::make_unique<PortPair>(ch_req_out[src_name][src_idx],
-                                                         ch_req_in[dst_name][dst_idx],
+        port_pairs_.push_back(std::make_unique<PortPair>(src_req_port,
+                                                         dst_req_port,
                                                          layer_source(false)));
-        ch_req_out[src_name][src_idx]->setDelay(latency);
+        src_req_port->setDelay(latency);
         DPRINTF(CONN, "[ChStream] Connected %s.req_out[%u] -> %s.req_in[%u] (latency=%d)\n",
                 src_name.c_str(), src_idx, dst_name.c_str(), dst_idx, latency);
 
@@ -1922,12 +1961,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
         // P0-5b fix: count(name) 是键存在性(0/1),不是 vector 长度。
         // 旧代码 `count(dst_name) > dst_idx` 在 dst_idx >= 1 时永远 false,
         // 导致 xbar.resp_out[1/2/3] 永远没绑到 cpu1/2/3.resp_in,响应被丢弃。
-        if (ch_resp_out.count(dst_name) && ch_resp_out[dst_name].size() > dst_idx &&
-            ch_resp_in.count(src_name) && ch_resp_in[src_name].size() > src_idx) {
-            port_pairs_.push_back(std::make_unique<PortPair>(ch_resp_out[dst_name][dst_idx],
-                                                             ch_resp_in[src_name][src_idx],
+        if (has_resp_leg) {
+            port_pairs_.push_back(std::make_unique<PortPair>(dst_resp_port,
+                                                             src_resp_port,
                                                              layer_source(false)));
-            ch_resp_out[dst_name][dst_idx]->setDelay(latency);
+            dst_resp_port->setDelay(latency);
             DPRINTF(CONN, "[ChStream] Connected %s.resp_out[%u] -> %s.resp_in[%u] (latency=%d)\n",
                     dst_name.c_str(), dst_idx, src_name.c_str(), src_idx, latency);
         }

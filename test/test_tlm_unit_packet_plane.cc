@@ -446,6 +446,40 @@ TEST_CASE("PPR-11: exposed ↔ exposed（TlmUnit Packet 端口）装配成功且
     REQUIRE(dst_port->isBound());
 }
 
+// ── V-3f：混合形态 exposed 子 TlmUnit 端口 ↔ 兄弟顶层 TlmUnit（非 exposed 对端）──
+// 原有成功主证据 PPR-11 只覆盖 exposed ↔ exposed；本 case 补 hostA.ext_a → unitB.pkt_in。
+TEST_CASE("V-3f: 混合形态 hostA.ext_a → unitB.pkt_in 装配成功",
+          "[tlm_unit][packet-plane][v3f]") {
+    ensure_registered();
+    json cfg{
+        {"modules",
+         json::array({
+             host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
+             tlm_unit_cfg("unitB"),
+         })},
+        {"connections", json::array({
+                            json{{"src", "hostA.ext_a"}, {"dst", "unitB.pkt_in"}},
+                        })},
+    };
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    const std::string err = capture_stderr([&] { factory.instantiateAll(cfg); });
+    REQUIRE(err.empty());
+
+    auto* host_a = dynamic_cast<SimModule*>(factory.getInstance("hostA"));
+    auto* unit_b = dynamic_cast<TlmUnit*>(factory.getInstance("unitB"));
+    REQUIRE(host_a != nullptr);
+    REQUIRE(unit_b != nullptr);
+    auto* unit_a = dynamic_cast<TlmUnit*>(host_a->getInternalInstance("unitA"));
+    REQUIRE(unit_a != nullptr);
+    auto* src_port = unit_a->getPortManager().getDownstreamPort("pkt_out");
+    auto* dst_port = unit_b->getPortManager().getUpstreamPort("pkt_in");
+    REQUIRE(src_port != nullptr);
+    REQUIRE(dst_port != nullptr);
+    REQUIRE(src_port->isBound());
+    REQUIRE(dst_port->isBound());
+}
+
 TEST_CASE("PPR-12: exposed 引用深度超限 ⇒ 硬错误含「层数上限」", "[tlm_unit][packet-plane]") {
     json cfg{
         {"modules",

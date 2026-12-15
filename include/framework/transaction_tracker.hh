@@ -45,6 +45,8 @@ struct TxnRecord {
     uint64_t arrived_mask = 0; ///< 定宽 64 位（sibling_total > 64 ⇒ fail-loud）
     uint64_t deadline = 0;
     bool cancelled = false;
+    bool error = false;            ///< 错误完成（V-4：任一 child error ⇒ 父立即完成并带错）
+    std::string error_message;
 };
 
 /// 兼容旧名的类型别名（旧 `TransactionRecord` 的字段已收进 `TxnRecord::id`）
@@ -74,17 +76,7 @@ public:
      */
     uint64_t allocate_handle() {
         std::lock_guard<std::mutex> lock(mu_);
-        if (!is_owner_dso_locked()) {
-            throw std::runtime_error(
-                "TransactionTracker: 跨 DSO 分配 handle 是禁止项（单写者，ADR-X.20 D2）");
-        }
-        if (next_handle_ >= kMaxHandle) {
-            throw std::runtime_error("TransactionTracker: handle 空间耗尽（上界 2^62-1，不回绕）");
-        }
-        const uint64_t handle = next_handle_++;
-        if (next_issued_ < next_handle_)
-            next_issued_ = next_handle_;
-        return handle;
+        return allocate_handle_locked();
     }
 
     /**
@@ -223,6 +215,103 @@ public:
         parent_child_map_[parent_handle].push_back(child_handle);
     }
 
+    /// 拆分（V-4 / V-5）：为 parent 创建 n 个兄弟子事务（乱序完成聚合 / 嵌套拆分）
+    ///
+    /// - n 必须 1..64（`arrived_mask` 定宽）；`completion` 仅允许 REASSEMBLE(1)/AGGREGATE(2)
+    ///   （NONE + n > 1 非法：重数未定义）
+    /// - 子事务 handle 经唯一分配器（单写者）+ 直接登记账本
+    /// @return 子 handle 列表（按 sibling_index 升序）
+    std::vector<uint64_t> split_transaction(uint64_t parent_handle, uint8_t n,
+                                            uint8_t completion = 2) {
+        if (n == 0 || n > tlm_unit::kMaxSiblingTotal) {
+            throw std::runtime_error(
+                "TransactionTracker::split_transaction: n 必须在 1..64（arrived_mask 定宽）");
+        }
+        const uint8_t none = static_cast<uint8_t>(tlm_unit::Completion::NONE);
+        const uint8_t reassemble = static_cast<uint8_t>(tlm_unit::Completion::REASSEMBLE);
+        const uint8_t aggregate = static_cast<uint8_t>(tlm_unit::Completion::AGGREGATE);
+        if (completion != reassemble && completion != aggregate) {
+            if (!(completion == none && n == 1)) {
+                throw std::runtime_error(
+                    "TransactionTracker::split_transaction: 非法 completion 组合");
+            }
+        }
+        std::lock_guard<std::mutex> lock(mu_);
+        auto pit = transactions_.find(parent_handle);
+        if (pit == transactions_.end()) {
+            throw std::runtime_error(
+                "TransactionTracker::split_transaction: parent 不在账本内");
+        }
+        if (pit->second.is_complete) {
+            throw std::runtime_error(
+                "TransactionTracker::split_transaction: parent 已完成，拒绝拆分");
+        }
+        std::vector<uint64_t> kids;
+        kids.reserve(n);
+        for (uint8_t i = 0; i < n; ++i) {
+            const uint64_t ch = allocate_handle_locked();
+            tlm_unit::TxnBlock b{};
+            b.handle = ch;
+            b.parent = parent_handle;
+            b.sibling_index = i;
+            b.sibling_total = n;
+            b.completion = completion;
+            tlm_unit::validate_block(b, "split_transaction");
+            TxnRecord rec;
+            rec.id = b;
+            rec.create_timestamp = global_timestamp_;
+            transactions_.emplace(ch, std::move(rec));
+            pit->second.child_transactions.push_back(ch);
+            parent_child_map_[parent_handle].push_back(ch);
+            kids.push_back(ch);
+        }
+        return kids;
+    }
+
+    /// 子事务完成（V-4：乱序到达按 sibling_index 置位 arrived_mask；全部到达 ⇒ 父完成恰好一次）
+    ///
+    /// - `error=true`：父立即完成并带错，其余未完成 child 被 `cancelled`
+    /// - 迟到响应（父已完成后再 complete_child）⇒ fail-loud
+    /// - `sibling_total > 64` / 同父子块 sibling_total 不一致 ⇒ fail-loud
+    /// @return 父事务此刻是否已完成
+    bool complete_child(uint64_t child_handle, bool error = false,
+                        const std::string& message = "") {
+        std::lock_guard<std::mutex> lock(mu_);
+        auto cit = transactions_.find(child_handle);
+        if (cit == transactions_.end()) {
+            throw std::runtime_error(
+                "TransactionTracker::complete_child: child 不在账本内");
+        }
+        TxnRecord& child = cit->second;
+        if (child.is_complete) {
+            return false; // 幂等：重复完成不重算
+        }
+        child.is_complete = true;
+        child.complete_timestamp = global_timestamp_;
+        child.error = error;
+        child.error_message = message;
+        if (child.id.parent == 0) {
+            return true;
+        }
+        return propagate_completed_child_locked(child_handle, error, message);
+    }
+
+    /// 仿真收尾扫描：账本非空 ⇒ fail-loud（V-4 超时分支）
+    void assert_no_outstanding() const {
+        std::lock_guard<std::mutex> lock(mu_);
+        if (!transactions_.empty()) {
+            throw std::runtime_error(
+                "TransactionTracker: 仿真收尾仍有未完成事务（超时 fail-loud），条目数=" +
+                std::to_string(transactions_.size()));
+        }
+    }
+
+    /// 账本当前条目数（V-19：10k 后有界 / 条目真删的观测面）
+    std::size_t ledger_size() const {
+        std::lock_guard<std::mutex> lock(mu_);
+        return transactions_.size();
+    }
+
     /// 设置兄弟编号（原 `set_fragment_info`；语义 = 同父序号/总数）
     void set_fragment_info(uint64_t handle, uint8_t sibling_index, uint8_t sibling_total) {
         std::lock_guard<std::mutex> lock(mu_);
@@ -336,6 +425,95 @@ public:
 
 private:
     TransactionTracker() = default;
+
+    /// 已完成子块向父传播到达（V-4/V-5）：乱序/嵌套拆分统一递归传播
+    /// 前置：child 已标记 complete；调用方已持锁。
+    bool propagate_completed_child_locked(uint64_t child_handle, bool error,
+                                          const std::string& message) {
+        auto cit = transactions_.find(child_handle);
+        if (cit == transactions_.end()) {
+            return false;
+        }
+        const TxnRecord& child = cit->second;
+        const uint64_t parent = child.id.parent;
+        if (parent == 0) {
+            return true;
+        }
+        auto pit = transactions_.find(parent);
+        if (pit == transactions_.end()) {
+            return false;
+        }
+        TxnRecord& p = pit->second;
+        if (p.is_complete) {
+            throw std::runtime_error(
+                "TransactionTracker::complete_child: 父已完成，迟到响应不得写入已完成的父");
+        }
+        const uint8_t total = child.id.sibling_total;
+        const uint8_t idx = child.id.sibling_index;
+        if (total > tlm_unit::kMaxSiblingTotal) {
+            throw std::runtime_error(
+                "TransactionTracker::complete_child: sibling_total > 64（arrived_mask 定宽）");
+        }
+        if (idx >= total) {
+            throw std::runtime_error(
+                "TransactionTracker::complete_child: sibling_index >= sibling_total");
+        }
+        for (uint64_t kh : p.child_transactions) {
+            auto kit = transactions_.find(kh);
+            if (kit != transactions_.end() && kit->second.id.sibling_total != 0 &&
+                kit->second.id.sibling_total != total) {
+                throw std::runtime_error(
+                    "TransactionTracker::complete_child: 同父子块 sibling_total 不一致");
+            }
+        }
+        const uint64_t bit = 1ULL << idx;
+        if ((p.arrived_mask & bit) != 0) {
+            throw std::runtime_error(
+                "TransactionTracker::complete_child: 同一 child 重复到达");
+        }
+        p.arrived_mask |= bit;
+        if (error) {
+            p.error = true;
+            p.error_message = message;
+            p.is_complete = true;
+            p.complete_timestamp = global_timestamp_;
+            for (uint64_t kh : p.child_transactions) {
+                auto kit = transactions_.find(kh);
+                if (kit != transactions_.end() && !kit->second.is_complete) {
+                    kit->second.cancelled = true;
+                }
+            }
+            if (p.id.parent != 0) {
+                propagate_completed_child_locked(parent, true, message);
+            }
+            return true;
+        }
+        const uint64_t expected_mask = (total == 64) ? ~0ULL : ((1ULL << total) - 1ULL);
+        if ((p.arrived_mask & expected_mask) == expected_mask) {
+            p.is_complete = true;
+            p.complete_timestamp = global_timestamp_;
+            if (p.id.parent != 0) {
+                propagate_completed_child_locked(parent, false, "");
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /// 已持锁的 handle 分配（单写者 / 上界 / 推进水位）
+    uint64_t allocate_handle_locked() {
+        if (!is_owner_dso_locked()) {
+            throw std::runtime_error(
+                "TransactionTracker: 跨 DSO 分配 handle 是禁止项（单写者，ADR-X.20 D2）");
+        }
+        if (next_handle_ >= kMaxHandle) {
+            throw std::runtime_error("TransactionTracker: handle 空间耗尽（上界 2^62-1，不回绕）");
+        }
+        const uint64_t handle = next_handle_++;
+        if (next_issued_ < next_handle_)
+            next_issued_ = next_handle_;
+        return handle;
+    }
 
     /// 每 DSO 一份的 owner 槽（缺省以自身地址为本 DSO 身份）
     static std::atomic<const void*>& owner_tag_slot() {

@@ -4,6 +4,7 @@
 #include <queue>
 #include <vector>
 #include <functional>
+#include <memory>
 #include "sim_core.hh"
 
 class Event {
@@ -49,9 +50,11 @@ public:
     void run(uint64_t num_cycles) {
         uint64_t end_cycle = cur_cycle + num_cycles;
         while (!event_queue.empty() && event_queue.top()->fire_time < end_cycle) {
-            Event* ev = event_queue.top(); event_queue.pop();
+            std::unique_ptr<Event> ev(event_queue.top());
+            event_queue.pop();
             cur_cycle = ev->fire_time;
             ev->process();
+            // R3 / F-14：处理完即释放（此前不 delete ⇒ 每拍泄漏一个 TickEvent）
         }
         cur_cycle = end_cycle;
     }

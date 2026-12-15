@@ -21,7 +21,7 @@ int main() {
 EOF
 
 CXX_BIN="${CXX:-g++}"
-INCLUDES=(-I"$ROOT/include" -I"$ROOT/external/json")
+INCLUDES=(-I"$ROOT/include" -I"$ROOT/include/core" -I"$ROOT/external/json")
 
 # ① -Werror=deprecated-declarations ⇒ 必须失败
 if "$CXX_BIN" -std=c++23 "${INCLUDES[@]}" -Werror=deprecated-declarations \

@@ -1206,6 +1206,38 @@ add_test(NAME port_manager_ownership COMMAND cpptlm_tests "[port_manager]" -r co
 add_test(NAME port_manager_teardown_check
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/port_manager_teardown_check.sh)
 
+# ── ModuleGroup 装配域隔离 / 失败回滚（ADR-X.24 D1~D5 / V24-*）──
+# 2026-12-15: 此前 [assembly-scope] 20 例与 [module][group] 用例已编译进 cpptlm_tests，
+# 但**没有 ctest 注册条目** ⇒ CI 的 ctest 从不执行它们（只能手跑）。
+# 补注册：assembly-scope 独立条目 + module_group 基础语义条目（二者有交集 [module][group]）。
+add_test(NAME module_group_assembly_scope
+         COMMAND cpptlm_tests "[assembly-scope]" -r compact)
+add_test(NAME module_group
+         COMMAND cpptlm_tests "[module][group]" -r compact)
+set_tests_properties(module_group_assembly_scope module_group PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+# ── Step 7b ChStream 二次绑定守卫（ADR-X.22:296 同型缺口 / objective §5 row 7）──
+# 2026-12-15: 新增 [step7b] 负例（src 端 + dst 端）+ 正控；此条确保 CI 的 ctest 会执行。
+add_test(NAME step7b_portpair_double_bind_guard
+         COMMAND cpptlm_tests "[step7b]" -r compact)
+set_tests_properties(step7b_portpair_double_bind_guard PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+# ── F-17 / F-18 / F-20 覆盖补全：VC 队列析构归零 + test_stats_accuracy + vram_ctrl 纳入 ctest ──
+add_test(NAME virtual_channel COMMAND cpptlm_tests "[virtual][channel]" -r compact)
+add_test(NAME stats_accuracy COMMAND cpptlm_tests "[stats][accuracy]" -r compact)
+add_test(NAME vram_controller_tlm COMMAND cpptlm_tests "[vram_ctrl]" -r compact)
+set_tests_properties(virtual_channel stats_accuracy vram_controller_tlm PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+# ── ADR-X.20 V-22 / A-27：TransactionTracker 多线程 TSAN 取证 ──
+# 独立 harness 编译（-fsanitize=thread）8 线程 × 400 轮混跑，要求 0 条 TSAN 报告。
+add_test(NAME tlm_unit_tsan_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/tlm_unit_tsan_check.sh)
+set_tests_properties(tlm_unit_tsan_check PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # ── 2026-12-04(change cpptlm-tlm-unit-poc):**拓扑级 PoC 判据**（doc17 §6 P 组） ──
 # 逐 `TEST_CASE` 注册 ⇒ `ctest -R tlm_unit_poc` **恰好命中 N**（N 真源 = tasks.md「用例清单」）。
 # ⚠️ 对账用例**不**用该前缀（`poc_ledger_reconcile`），否则命中数被 +1 ⇒ V17-9 永远对不上。

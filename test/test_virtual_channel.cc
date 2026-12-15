@@ -1,7 +1,20 @@
 // test/test_virtual_channel.cc
 #include "catch_amalgamated.hpp"
 #include "core/packet_pool.hh" // 添加PacketPool头文件
+#include "core/virtual_channel.hh"
 #include "mock_modules.hh"
+
+TEST_CASE("VC destructor releases residual Packet* (F-17)", "[virtual][channel][f17]") {
+    const size_t baseline = PacketPool::get().current_usage();
+    {
+        InputVC in(0, 4);
+        in.enqueue(PacketPool::get().acquire());
+        OutputVC out(0, 4);
+        out.enqueue(PacketPool::get().acquire());
+        REQUIRE(PacketPool::get().current_usage() == baseline + 2);
+    }
+    REQUIRE(PacketPool::get().current_usage() == baseline);
+}
 
 TEST_CASE("VirtualChannel Basic", "[virtual][channel]") {
     EventQueue eq;

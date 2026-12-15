@@ -2,7 +2,7 @@
 
 > **版本**: 0.3（2026-12-07 状态更新；0.2 → 0.3 同步 subtopology 归档后的实施状态）
 > **日期**: 2026-12-07
-> **状态**: 🟡 **部分实施（2026-12-07 更新）**：`cpptlm-tlm-unit-subtopology`（已归档 2026-12-05，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）已落地 **D2 的端口子类 + 装配守卫 G1/G1b/G1c + 时序契约 + 背压/发送失败 + 所有权**（环检测属 `ADR-X.18` V-14 义务，⛔ 不计入 D2）；⚠️ **G3 的 `payload_type` 边界校验未实施**（poc-arch-conformance F2；M5 移出）、`ADR-X.21` **V-3f 混合形态用例待补**；**业务系统拓扑构建**（本文核心目标，含真实业务 `TlmUnit` 派生类）、JSON 装配面（`json-assembly`，前置已解阻）与 **D3~D6** 均未实施。
+> **状态**: 🟡 **部分实施（2026-12-15 更新）**：`cpptlm-tlm-unit-subtopology`（已归档 2026-12-05，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）已落地 **D2 的端口子类 + 装配守卫 G1/G1b/G1c + 时序契约 + 背压/发送失败 + 所有权**（环检测属 `ADR-X.18` V-14 义务，⛔ 不计入 D2）；✅ 后续补齐：**G3 `payload_type` 边界校验**（M5，2026-12-08 归档）、**JSON 装配面**（`json-assembly` D1/D2/D3b/D4/D5/D6/B-3/B-7，2026-12-10 归档）、`ADR-X.21` **V-3f 混合形态用例**（2026-12-15）；**D3~D6**（蓝图基座 / 实例级端口数 / 类型级蓝图注册表 / 叶子壳化+Legacy 清退）仍未实施。
 > **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md` 目标形态与 `ADR-X.20` 决策，解决已作废 **BlueModule 计划**指向的「可复用子拓扑统一」问题。
 > **决策源**: `docs/adr/ADR-X.20`（Accepted）。本文不含新决策；凡需取舍处给推荐 + 备选，D2 前需签发的 ADR 见 §6。
 > **关联**: `15-tlm-unit-architecture.md`、`02-complex-topology-architecture.md`、`06-inter-module-network.md`、`02-transaction-architecture.md` §10、`ADR-X.15`（暴露端口）、`ADR-X.19`（`TLMModule` 清退）
@@ -222,7 +222,7 @@
 - ⚠️ **开放项 · 多层 exposed 无已批准路径**（2026-12-04 登记）：孙层 `TlmUnit` 端口经宿主再暴露给宿主的宿主，链式与直写多跳两种形态均不可达（机制证据见 §3.3 注）。⇒ 归口 **D2 change design**；`ADR-X.21` D7 已声明「不承诺多层，V-3f/V-3g 仅覆盖单层」⇒ 多层若实现 SHALL 另补判据。⛔ 不需新开 ADR，只需本文挂指针。
 - ⚠️ **D3 对 `ADR-X.18` 的依赖 + 排除区**（2026-12-04 登记，详见 §5 重写段）：`CepMeshInterconnect`（转发者·多入向）命中 X.18 **B-5**「只承诺单入向」；`ComputeCluster`（cache miss 自发外发）命中 X.18 **D7**「不裁单元自发事务」。⇒ ⛔ **X.18 尚未签发**（状态**以 `ADR-X.18` 自身 `## Status` 段为唯一真源**，本文不复述审稿轮次 —— 复述必随其推进而陈旧），且即便签发也不覆盖上述两类 ⇒ D3 前置 = X.18 签发 **+** 其后续 ADR（多入向 / 自发事务）。⚠️ 规划 D3 时读到「X.21 已 Proposed」**不等于**前置全清。
 - ⚠️ **D3 的 revert 单位 = 整棵父链子树，非单容器**（2026-12-04 更正）：现有父链（GpuCluster→Gpc→Tpc→ComputeCluster；CEP 主拓扑经 `outputs.internal` + 四后缀 ChStream）全是 ChStream 面 ⇒ 单容器转 Packet 面即触发 X.21 **D3b** 硬错误 ⇒ V16-8 零回归必红。⇒ 同批处理该子树或登记显式过渡态豁免。
-- **未实施声明（2026-12-07 更新）**：**D3~D6 未实施**，本文涉及 D3~D6 的表述均为设计目标。⚠️ **D2 已部分实施**（随 `cpptlm-tlm-unit-subtopology` 归档，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）：**已落地** = 端口薄子类（AC-2）+ 装配守卫 G1/G1b/G1c（AC-3/4/5/13/14）+ **时序契约**（`latency≠0` 硬错误，AC-7）+ **背压/发送失败**（`send` false ⇒ `TlmUnitBoundaryError`，AC-8）+ **所有权**（入向接收方释放 / 出向副本 / 池归零 / ASan 零 UAF，AC-8）；环检测（AC-10）**属 `ADR-X.18` V-14 义务，⛔ 不计入 D2 定义项**。**未落地** = D2 的 **G3 `payload_type` 严格解析**（poc-arch-conformance F2；`core-consolidation` 的 M5 移出）+ `ADR-X.21` **V-3f 混合形态用例**（AC-5 未覆盖）。⚠️ §5 D2 行的「严格解析」**术语过载**：G1（端点严格，**已落地**）≠ G3（`payload_type`，**未落地**）—— 引用时须消歧。
+- **未实施声明（2026-12-07 更新）**：**D3~D6 未实施**，本文涉及 D3~D6 的表述均为设计目标。⚠️ **D2 已部分实施**（随 `cpptlm-tlm-unit-subtopology` 归档，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）：**已落地** = 端口薄子类（AC-2）+ 装配守卫 G1/G1b/G1c（AC-3/4/5/13/14）+ **时序契约**（`latency≠0` 硬错误，AC-7）+ **背压/发送失败**（`send` false ⇒ `TlmUnitBoundaryError`，AC-8）+ **所有权**（入向接收方释放 / 出向副本 / 池归零 / ASan 零 UAF，AC-8）；环检测（AC-10）**属 `ADR-X.18` V-14 义务，⛔ 不计入 D2 定义项**。**D2 的 G3 `payload_type` 严格解析已由 M5 补齐（2026-12-08）；`ADR-X.21` V-3f 混合形态用例已于 2026-12-15 补齐**。⚠️ §5 D2 行的「严格解析」**术语过载**：G1（端点严格，**已落地**）≠ G3（`payload_type`，**未落地**）—— 引用时须消歧。
 
 ---
 

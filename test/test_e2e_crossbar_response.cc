@@ -42,20 +42,23 @@ TEST_CASE("E2E: CPU→Crossbar→Mem→Crossbar→CPU 完整响应回路",
           "[e2e][crossbar][response][round-trip]") {
     registerAllModules();
 
-    // 1 CPU + 1 4端口 CrossbarTLM + 1 MemoryTLM
-    // CPU 写入 xbar.0；xbar 4 端口全部路由到 mem（地址位选路 0x1000/0x2000/0x3000）
+    // 1 CPU + 1 4端口 CrossbarTLM + 4 MemoryTLM（每个 xbar 端口各自独立目的端口；
+    // Step 7b 双绑守卫后不得把 4 个 xbar 输出压到同一个单端口 mem）
     json config = R"({
         "modules": [
             {"name": "cpu0", "type": "CPUTLM"},
             {"name": "xbar", "type": "CrossbarTLM"},
-            {"name": "mem",  "type": "MemoryTLM"}
+            {"name": "mem0", "type": "MemoryTLM"},
+            {"name": "mem1", "type": "MemoryTLM"},
+            {"name": "mem2", "type": "MemoryTLM"},
+            {"name": "mem3", "type": "MemoryTLM"}
         ],
         "connections": [
             {"src": "cpu0", "dst": "xbar.0", "latency": 1},
-            {"src": "xbar.0", "dst": "mem", "latency": 1},
-            {"src": "xbar.1", "dst": "mem", "latency": 1},
-            {"src": "xbar.2", "dst": "mem", "latency": 1},
-            {"src": "xbar.3", "dst": "mem", "latency": 1}
+            {"src": "xbar.0", "dst": "mem0", "latency": 1},
+            {"src": "xbar.1", "dst": "mem1", "latency": 1},
+            {"src": "xbar.2", "dst": "mem2", "latency": 1},
+            {"src": "xbar.3", "dst": "mem3", "latency": 1}
         ]
     })"_json;
 

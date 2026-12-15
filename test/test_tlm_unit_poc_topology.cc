@@ -718,7 +718,7 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
         PacketPool::get().release(pkt);
     }
 
-    // ── P-4.3：方向违例（PKT_REQ 进响应解码）⇒ 必抛 ──
+    // ── P-4.3：方向违例（PKT_REQ 进响应解码）⇒ 必抛，且消息含单元名 + 实际 type 名（X.18 V-4）──
     {
         tlm_unit::TxnBlock b{};
         b.handle = tracker.allocate_handle();
@@ -727,8 +727,16 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
         b.len = 8;
         tracker.upsert(b);
         Packet* pkt = make_typed_packet(PKT_REQ, b, poc::PocWire{}, CMD_READ);
-        REQUIRE_THROWS_AS(tlm_unit::decode_external_response(pkt, "probe", tracker),
-                          TlmUnitBoundaryError);
+        bool threw_dir = false;
+        try {
+            tlm_unit::decode_external_response(pkt, "tlm_unit.poc_path", tracker);
+        } catch (const TlmUnitBoundaryError& e) {
+            threw_dir = true;
+            const std::string msg = e.what();
+            REQUIRE(msg.find("tlm_unit.poc_path") != std::string::npos);
+            REQUIRE(msg.find("PKT_REQ") != std::string::npos);
+        }
+        REQUIRE(threw_dir);
         PacketPool::get().release(pkt);
     }
 
@@ -1051,8 +1059,9 @@ TEST_CASE("P-5.6: 观察项 —— tick 驱动的 TickEvent 泄漏（⛔ 不作�
     topo.build_form_c();
     constexpr int kTicks = 8;
     topo.tick(kTicks);
-    // ⟢ 观察项：只登记、不修（属真源 15 §6 P4）。计数用 WARN 输出，不作 REQUIRE。
+    // ⟢ 观察项：2026-12-15 起 EventQueue::run 处理完即 delete Event ⇒ 每拍 TickEvent
+    //    泄漏已消除（由 `[tlm_unit][guard][r3]` 用例守）；R2 排序键仍属 P4 规划。
     WARN("P-5.6 观察项：tick 驱动 " << kTicks
-                                     << " 拍会实际跑到 EventQueue 每拍 new TickEvent 的既有泄漏"
-                                        "（include/core/event_queue.hh 不 delete；不在 PoC 修）");
+                                     << " 拍 —— EventQueue 事件泄漏已由 R3 修复闭合"
+                                        "（仍是观察项、不作判据；R2 排序键未实施）");
 }

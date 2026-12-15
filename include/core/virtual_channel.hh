@@ -4,6 +4,7 @@
 
 #include "packet.hh"
 #include "master_port.hh"
+#include "core/packet_pool.hh"
 #include <queue>
 #include <vector>
 
@@ -22,6 +23,14 @@ struct InputVC {
 
     explicit InputVC(int vid, size_t cap, size_t pri = 0)
         : id(vid), priority(pri), capacity(cap) {}
+
+    ~InputVC() {
+        // F-17：VC 队列残留 Packet* 归零（端口析构时仍缓冲的包由 VC 自身释放）
+        while (!buffer.empty()) {
+            PacketPool::get().release(buffer.front());
+            buffer.pop();
+        }
+    }
 
     bool enqueue(Packet* pkt) {
         if (buffer.size() >= capacity) {
@@ -65,6 +74,14 @@ struct OutputVC {
 
     explicit OutputVC(int vid, size_t cap, size_t pri = 0)
         : id(vid), priority(pri), capacity(cap) {}
+
+    ~OutputVC() {
+        // F-17：与 InputVC 同口径（析构时释放残留 queued Packet*）
+        while (!buffer.empty()) {
+            PacketPool::get().release(buffer.front());
+            buffer.pop();
+        }
+    }
 
     bool enqueue(Packet* pkt) {
         if (buffer.size() >= capacity) {
