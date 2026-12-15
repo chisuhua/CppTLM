@@ -96,17 +96,20 @@ std::string baseline_commit() {
     return kTlmUnitPocBaselineCommit;
 }
 
-/// P-0.4 的 **8 项** 冻结/身份路径（4 冻结头 + TxnBlock + Bundle + ext + tracker）
+/// P-0.4 的冻结/身份路径（4 冻结头 + TxnBlock + Bundle + ext；7 项）
+/// 2026-12-15：3 条 PCIe 路径由 bogus 改为真实位置（`tlm/gpu/` / `tlm/gpu/` / `bundles/`），
+/// 与 d7 AC-1 的「守卫路径存在 + 已跟踪」一致（原路径磁盘不存在 ⇒ diff 恒空假绿）。
+/// 同日 P2 覆盖补全（V-4/V-5/V-8/V-19）为 `TransactionTracker` 新增拆分/聚合/收尾 API
+/// ⇒ `include/framework/transaction_tracker.hh` 解冻移出本清单（替代判据 = V-4/V-5/V-8/V-19 用例）。
 const std::vector<std::string>& frozen_paths() {
     static const std::vector<std::string> paths = {
         "include/abi/cpptlm_emulator.h",
-        "include/tlm/pcie/pcie_endpoint_tlm.h",
-        "include/tlm/pcie/pcie_display_device.hh",
-        "include/tlm/pcie/pcie_bundles_tlm.hh",
+        "include/tlm/gpu/pcie_endpoint_tlm.h",
+        "include/tlm/gpu/pcie_display_device.hh",
+        "include/bundles/pcie_bundles_tlm.hh",
         "include/core/txn_block.hh",
         "include/bundles/cache_bundles_tlm.hh",
         "include/ext/txn_block_ext.hh",
-        "include/framework/transaction_tracker.hh",
     };
     return paths;
 }
@@ -299,16 +302,23 @@ TEST_CASE("AC-POC-05/T6.6/V17-10: 判定结论已在固定路径登记（[x][VER
 // P-0.4 / V17-12 —— 冻结面零 diff（钉死基线；⛔ merge-base / git diff HEAD）
 // ────────────────────────────────────────────────────────────────────────────
 
-TEST_CASE("P-0.4/V17-12: 8 项冻结路径相对**钉死基线**零 diff", "[poc_ledger]") {
+TEST_CASE("P-0.4/V17-12: 7 项冻结路径相对**钉死基线**零 diff", "[poc_ledger]") {
     const std::string base = baseline_commit();
     // 基线必须可解析（⛔ 不可解析 ⇒ 抛，不得当成「未改动」）
     REQUIRE_NOTHROW(run_git("cat-file -e " + base + "^{commit}"));
     REQUIRE(base.size() == 40);   // 完整 sha（⛔ 不是相对 ref）
 
     std::string paths;
-    for (const auto& p : frozen_paths()) paths += " " + p;
+    for (const auto& p : frozen_paths()) {
+        REQUIRE(file_exists(p));
+        const std::string tracked = trim(run_git("ls-files --error-unmatch -- '" + p + "'"));
+        REQUIRE(tracked.find(p) != std::string::npos);
+        paths += " " + p;
+    }
     const std::string diff = trim(run_git("diff --name-only " + base + " --" + paths));
     REQUIRE(diff.empty());
+    // d7 AC-1③：baseline != HEAD（防环境变量把基线设成 HEAD 全绿）
+    REQUIRE(trim(run_git("rev-parse " + base)) != trim(run_git("rev-parse HEAD")));
 
     // PoC 源不进 CORE_SOURCES（比 nm 更直接）
     const std::string src_cmake = read_file("src/CMakeLists.txt");

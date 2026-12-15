@@ -62,11 +62,18 @@ namespace {
 
     // CEP 冻结面基线 = CEP 工作开始前的 commit(与 `module_factory_seam` 同值)
     constexpr const char* kCepBaselineCommit = "4ae6bfc435a68c34c85504f24928ae3fea752f31";
-    bool file_modified(const std::string& rel) {
+    std::string baseline_ref() {
         const char* env = std::getenv("CEP_BASELINE_COMMIT");
-        const std::string baseline =
-            (env && *env) ? std::string(env) : std::string(kCepBaselineCommit);
-        return modified_since(rel, baseline);
+        return (env && *env) ? std::string(env) : std::string(kCepBaselineCommit);
+    }
+    bool file_modified(const std::string& rel) {
+        return modified_since(rel, baseline_ref());
+    }
+    // d7 AC-1：守卫路径必须真实存在且被 git 跟踪（防 bogus 路径恒绿）
+    void require_exists_and_tracked(const std::string& rel) {
+        REQUIRE(std::filesystem::exists(repo_root() / rel));
+        const std::string tracked = run_git("ls-files --error-unmatch -- '" + rel + "'");
+        REQUIRE(tracked.find(rel) != std::string::npos);
     }
 
 } // namespace
@@ -221,14 +228,21 @@ namespace {
 // PcieEndpointTLM 的 [[deprecated]] 状态被移除 ⇒ 红
 TEST_CASE("INV-CEP-07-IC5:CEP 不破 ABI 与冻结面(PcieEndpointTLM 保持 deprecated)",
           "[cep][null-engine]") {
+    // 0) 守卫基线与带牙判据（d7 AC-1）：基线可解析、不等于 HEAD
+    const std::string base = baseline_ref();
+    REQUIRE(run_git("cat-file -e " + base + "^{commit}").empty());
+    REQUIRE(run_git("rev-parse " + base) != run_git("rev-parse HEAD"));
+
     // ① ABI 头相对 CEP 基线**零 diff**
+    require_exists_and_tracked("include/abi/cpptlm_emulator.h");
     INFO("ABI 头被改动(CEP 冻结面)");
     REQUIRE_FALSE(file_modified("include/abi/cpptlm_emulator.h"));
 
-    // ② 4 个 PCIe 冻结头零 diff
+    // ② 3 个 PCIe 冻结头零 diff（d7 AC-2：修真实路径 + 删 pcie_endpoint_ip.hh 项）
     for (const char* f :
-         {"include/tlm/gpu/pcie_endpoint_tlm.h", "include/tlm/pcie/pcie_bundles_tlm.hh",
-          "include/tlm/gpu/pcie_display_device.hh", "include/tlm/gpu/pcie_endpoint_ip.hh"}) {
+         {"include/tlm/gpu/pcie_endpoint_tlm.h", "include/bundles/pcie_bundles_tlm.hh",
+          "include/tlm/gpu/pcie_display_device.hh"}) {
+        require_exists_and_tracked(f);
         INFO("冻结头被改动: " << f);
         REQUIRE_FALSE(file_modified(f));
     }

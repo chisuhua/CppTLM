@@ -93,12 +93,24 @@ namespace {
         return false;
     }
 
+    // 基线 ref（环境变量仅作调试覆盖）
+    std::string baseline_ref() {
+        const char* env = std::getenv("CEP_BASELINE_COMMIT");
+        return (env && *env) ? std::string(env) : std::string(kCepBaselineCommit);
+    }
+
     // 相对**钉死的 CEP 基线**是否被改动
     bool file_modified(const std::string& rel) {
-        const char* env = std::getenv("CEP_BASELINE_COMMIT");
-        const std::string baseline =
-            (env && *env) ? std::string(env) : std::string(kCepBaselineCommit);
-        return modified_since(rel, baseline);
+        return modified_since(rel, baseline_ref());
+    }
+
+    // d7 AC-1：守卫路径必须真实存在且被 git 跟踪（防 bogus 路径恒绿）
+    void require_exists_and_tracked(const std::string& rel) {
+        INFO("守卫路径必须存在: " << rel);
+        REQUIRE(std::filesystem::exists(repo_root() / rel));
+        const std::string tracked = run_git("ls-files --error-unmatch -- '" + rel + "'");
+        INFO("守卫路径必须已被 git 跟踪: " << rel);
+        REQUIRE(tracked.find(rel) != std::string::npos);
     }
 
 } // namespace
@@ -126,16 +138,18 @@ TEST_CASE("[cep][module-factory-seam] 23 ABI 零 diff", "[cep][module-factory-se
 //   而是「**协议名不得成为本类的可配置语义**」⇒ `protocol` 键必须**显式拒绝**
 //   (配置写了即装配失败且报出键名) —— 协议语义只经 adapter 进入(决策 4)。
 // ⛔ 短式 id 已在本标题消除 ⇒ 目标唯一
-// 注(architect 验收 2026-11-05 S-4):本 case 内的 4 个 PCIe 冻结头断言**属
+// 注(architect 验收 2026-11-05 S-4):本 case 内的 PCIe 冻结头断言**属
 //     `INV-CEP-07-IC5` 的判据面**,与 15-IC1 无关 —— 保留为同址合并校验,不重复挂标记。
-TEST_CASE("[cep][module-factory-seam] 4 个 frozen headers 零 diff", "[cep][module-factory-seam]") {
+// 2026-12-15 (d7 AC-2): `pcie_endpoint_ip.hh` 不属 4 头冻结契约（ADR-DGPU-08 §2.4）
+//   ⇒ 从 frozen 向量移除；3 条 bogus 路径改为真实位置（`tlm/gpu/` / `bundles/` / `tlm/gpu/`）。
+TEST_CASE("[cep][module-factory-seam] 3 个 PCIe frozen headers 零 diff", "[cep][module-factory-seam]") {
     const std::vector<std::string> frozen = {
-        "include/tlm/pcie/pcie_endpoint_tlm.h",
-        "include/tlm/pcie/pcie_bundles_tlm.hh",
-        "include/tlm/pcie/pcie_display_device.hh",
-        "include/tlm/pcie/pcie_endpoint_ip.hh",
+        "include/tlm/gpu/pcie_endpoint_tlm.h",
+        "include/bundles/pcie_bundles_tlm.hh",
+        "include/tlm/gpu/pcie_display_device.hh",
     };
     for (const auto& f : frozen) {
+        require_exists_and_tracked(f);
         INFO("frozen header 被改动: " << f);
         REQUIRE_FALSE(file_modified(f));
     }
@@ -227,12 +241,14 @@ TEST_CASE("[cep][module-factory-seam] 冻结面守门:基线 ref 必须存在且
     // 基线钉死在 CEP 起始 commit;若该 commit 被 rebase 掉,守门会**抛异常**(红),
     // 而不是静默变成「未改动」。
     // cat-file -e 成功时**无输出**;失败时 git 报错 → run_git 抛异常(fail-loud)
-    const std::string out = run_git("cat-file -e " + std::string(kCepBaselineCommit) + "^{commit}");
+    const std::string base = baseline_ref();
+    const std::string out = run_git("cat-file -e " + base + "^{commit}");
     INFO("cat-file -e 成功时不应有输出");
     REQUIRE(out.empty());
+    // d7 AC-1③：baseline != HEAD（防 CEP_BASELINE_COMMIT=HEAD 全绿）
+    REQUIRE(run_git("rev-parse " + base) != run_git("rev-parse HEAD"));
     // 且必须是当前 HEAD 的祖先(否则基线指向未来)
-    const std::string anc =
-        run_git("merge-base --is-ancestor " + std::string(kCepBaselineCommit) + " HEAD");
+    const std::string anc = run_git("merge-base --is-ancestor " + base + " HEAD");
     // merge-base --is-ancestor 成功时无输出;若失败 rc!=0 会抛异常 → 天然断言
     REQUIRE(anc.empty());
 }

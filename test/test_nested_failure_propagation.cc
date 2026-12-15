@@ -11,10 +11,10 @@
 //   失败也不会让外层返回 false ⇒ **嵌套路径上的参数校验形同虚设**。
 //
 // 失败通道用**成员**而非返回值（design D-4 的第二个方案）：
-//   `simulate_instantiate` 的签名被 CEP 冻结面锁定
-//   （`include/tlm/pcie/pcie_endpoint_ip.hh` 属 `INV-CEP-07-IC5` 的 4 个 frozen
-//   headers，零 diff 硬约束）⇒ 返回值从 void 改 bool 会让该 override 失配。
-//   ⇒ `instantiate_ok_` 成员 + `instantiate_succeeded()` 读取口，语义等价。
+//   `simulate_instantiate` 的签名保持 `void(const json&)`（ADR-X.20 D7：解冻
+//   `pcie_endpoint_ip.hh` 不等于授权改签名，签名变更另案）⇒ 返回值从 void 改 bool
+//   会让该 override 失配。⇒ `instantiate_ok_` 成员 + `instantiate_succeeded()`
+//   读取口，语义等价。
 //
 // ⚠️ 本文件的判据**不含**「嵌套未知类型」—— 那属于 R-5 的 AC-08
 //    （`test_config_type_registration.cc` 的邻近语义），此处只钉**参数缺失**这条路径。

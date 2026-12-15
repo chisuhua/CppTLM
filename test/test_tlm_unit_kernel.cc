@@ -811,9 +811,11 @@ TEST_CASE("A-12: 4 个冻结头零 diff（钉基线，禁 git diff HEAD）", "[t
 TEST_CASE("A-13: 范围纪律（零 diff 与必须有 diff 两面）", "[tlm_unit][guard]") {
     const std::string base = baseline_commit();
 
+    // d7 AC-3：移除 `include/tlm/pcie/pcie_endpoint_ip.hh`（解冻）；
+    // 2026-12-15 覆盖补全（P4 R3 / F-14）：`include/core/event_queue.hh` 也解冻
+    // （EventQueue::run delete Event 修 TickEvent 泄漏；替代判据 = V6-R3 用例）。
+    // 仍留 4 个冻结头（必须零 diff）。
     const std::vector<std::string> must_not_change = {
-        "include/core/event_queue.hh",
-        "include/tlm/pcie/pcie_endpoint_ip.hh",
         "include/abi/cpptlm_emulator.h",
         "include/tlm/gpu/pcie_endpoint_tlm.h",
         "include/tlm/gpu/pcie_display_device.hh",
@@ -1627,4 +1629,204 @@ TEST_CASE("M5-AC9: type 判定与可读名的语义（定义在 packet.hh，全�
     REQUIRE(std::string(type_name(PKT_RESP)) == "PKT_RESP");
     REQUIRE(std::string(type_name(PKT_STREAM_DATA)) == "PKT_STREAM_DATA");
     REQUIRE(std::string(type_name(PKT_CREDIT_RETURN)) == "PKT_CREDIT_RETURN");
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// d7（cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip）替代判据与守卫带牙
+//   ① 冻结/守卫路径存在 + 已跟踪 + baseline != HEAD（AC-1）
+//   ② PcieEndpointIP 声明面（成员函数签名 + override）与基线一致（AC-4④）
+//   ③ Bundle 字段宽度清单快照 + TLP golden 字节流载体存在（AC-4①）
+//   ④ 负控：可观测声明面/字段布局改动可被替代判据捕获（AC-5）
+// ───────────────────────────────────────────────────────────────────────────
+
+namespace {
+
+    std::string normalize_ws(const std::string& s) {
+        std::string out;
+        bool pending_space = false;
+        for (char c : s) {
+            const bool ws = (c == ' ' || c == '\n' || c == '\r' || c == '\t');
+            if (ws) {
+                pending_space = !out.empty();
+                continue;
+            }
+            if (pending_space) {
+                out.push_back(' ');
+                pending_space = false;
+            }
+            out.push_back(c);
+        }
+        return out;
+    }
+
+    /// 从 `class PcieEndpointIP` 的 public 区提取「成员函数声明语句」归一化列表。
+    /// 只看声明（顶层 `;` 结束或 inline 方法签名到 `{` 为止），不读方法体 ⇒
+    /// 这是**声明面快照**，不是整文件文本 hash（纯注释/私有辅助函数改动不触发）。
+    std::vector<std::string> extract_public_signatures(const std::string& raw) {
+        const std::string text = strip_comments(raw);
+        const auto cpos = text.find("class PcieEndpointIP");
+        if (cpos == std::string::npos) return {};
+        const auto pub = text.find("public:", cpos);
+        if (pub == std::string::npos) return {};
+        auto priv = text.find("private:", pub);
+        std::string body = text.substr(pub + 7,
+                                       priv == std::string::npos ? std::string::npos
+                                                                 : priv - (pub + 7));
+        std::vector<std::string> out;
+        std::string cur;
+        int depth = 0;
+        for (char c : body) {
+            if (c == '{') {
+                if (depth == 0) {
+                    if (cur.find('(') != std::string::npos)
+                        out.push_back(normalize_ws(cur) + " {");
+                    cur.clear();
+                }
+                ++depth;
+            } else if (c == '}') {
+                if (depth > 0) --depth;
+                if (depth == 0) cur.clear();
+            } else if (depth == 0) {
+                if (c == ';') {
+                    if (cur.find('(') != std::string::npos)
+                        out.push_back(normalize_ws(cur) + ";");
+                    cur.clear();
+                } else {
+                    cur.push_back(c);
+                }
+            }
+        }
+        return out;
+    }
+
+    /// 从 struct 定义体提取 `ch_uint<W> field;` 的宽度清单（按声明顺序）。
+    std::vector<std::string> extract_bundle_field_widths(const std::string& raw,
+                                                         const std::string& struct_name) {
+        const std::string text = strip_comments(raw);
+        const auto spos = text.find("struct " + struct_name);
+        if (spos == std::string::npos) return {};
+        const auto open = text.find('{', spos);
+        if (open == std::string::npos) return {};
+        int depth = 0;
+        std::size_t close = std::string::npos;
+        for (std::size_t i = open; i < text.size(); ++i) {
+            if (text[i] == '{') ++depth;
+            else if (text[i] == '}') {
+                --depth;
+                if (depth == 0) {
+                    close = i;
+                    break;
+                }
+            }
+        }
+        if (close == std::string::npos) return {};
+        const std::string body = text.substr(open + 1, close - open - 1);
+        const std::regex re("ch_uint<([0-9]+)>\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*;");
+        std::vector<std::string> out;
+        for (auto it = std::sregex_iterator(body.begin(), body.end(), re);
+             it != std::sregex_iterator(); ++it) {
+            out.push_back((*it)[2].str() + ":" + (*it)[1].str());
+        }
+        return out;
+    }
+
+    bool contains_signature(const std::vector<std::string>& sigs, const std::string& needle) {
+        return std::any_of(sigs.begin(), sigs.end(),
+                           [&](const std::string& s) { return s.find(needle) != std::string::npos; });
+    }
+
+}  // namespace
+
+TEST_CASE("D7-AC1: 守卫/冻结路径存在且已跟踪 + 基线可解析且不等于 HEAD",
+          "[tlm_unit][guard][d7]") {
+    const std::string base = baseline_commit();
+    REQUIRE(!base.empty());
+    REQUIRE_NOTHROW(git_cmd("cat-file -e " + base + "^{commit}"));
+    const std::string base_sha = trim(git_cmd("rev-parse " + base));
+    const std::string head_sha = trim(git_cmd("rev-parse HEAD"));
+    REQUIRE(base_sha.size() == 40);
+    REQUIRE(base_sha != head_sha);
+
+    const std::vector<std::string> guard_paths = {
+        "include/abi/cpptlm_emulator.h",
+        "include/tlm/gpu/pcie_endpoint_tlm.h",
+        "include/tlm/gpu/pcie_display_device.hh",
+        "include/bundles/pcie_bundles_tlm.hh",
+        "include/tlm/pcie/pcie_endpoint_ip.hh",
+    };
+    for (const auto& p : guard_paths) {
+        INFO("守卫路径: " << p);
+        REQUIRE(std::filesystem::exists(std::filesystem::path(CPPTLM_SOURCE_DIR) / p));
+        const std::string tracked = trim(git_cmd("ls-files --error-unmatch -- '" + p + "'"));
+        REQUIRE(tracked.find(p) != std::string::npos);
+    }
+}
+
+TEST_CASE("D7-AC4④: PcieEndpointIP 声明面（成员函数签名 + override 集合）与基线一致",
+          "[tlm_unit][guard][d7]") {
+    const std::string rel = "include/tlm/pcie/pcie_endpoint_ip.hh";
+    const std::string cur_raw = read_repo_file(rel);
+    REQUIRE_FALSE(cur_raw.empty());
+    const std::string base_raw = git_cmd("show " + baseline_commit() + ":" + rel);
+
+    const auto cur_sigs = extract_public_signatures(cur_raw);
+    const auto base_sigs = extract_public_signatures(base_raw);
+    REQUIRE_FALSE(cur_sigs.empty());
+    REQUIRE(cur_sigs == base_sigs);
+    // override 列表显式作判据（集合相等：逐条签名包含 override 关键字）
+    REQUIRE(contains_signature(cur_sigs, "override"));
+    REQUIRE(std::count_if(cur_sigs.begin(), cur_sigs.end(), [](const std::string& s) {
+                return s.find("override") != std::string::npos;
+            }) ==
+            std::count_if(base_sigs.begin(), base_sigs.end(), [](const std::string& s) {
+                return s.find("override") != std::string::npos;
+            }));
+
+    // AC-5 负控（可观测声明面改动必须可被同一提取器捕获）
+    std::string mutated = cur_raw;
+    const std::string anchor = "void tick() override;";
+    const auto pos = mutated.find(anchor);
+    REQUIRE(pos != std::string::npos);
+    mutated.replace(pos, anchor.size(), "void tick() const override;");
+    const auto mut_sigs = extract_public_signatures(mutated);
+    REQUIRE(mut_sigs != cur_sigs);
+
+    // 纯注释改动不应触发（声明面不是整文件文本 hash）
+    std::string comment_only = "// comment drift\n" + cur_raw + "\n/* trailing */\n";
+    REQUIRE(extract_public_signatures(comment_only) == cur_sigs);
+}
+
+TEST_CASE("D7-AC4①: Bundle 字段宽度清单快照 + TLP 字节流 golden 载体存在",
+          "[tlm_unit][guard][d7]") {
+    const std::string pcie_bundles = read_repo_file("include/bundles/pcie_bundles_tlm.hh");
+    REQUIRE_FALSE(pcie_bundles.empty());
+    const std::vector<std::string> tlp_expected = {
+        "kind:8",        "bar_index:8", "offset:64", "size:32",
+        "data:64",       "requester_id:16", "trans_id:32",
+    };
+    REQUIRE(extract_bundle_field_widths(pcie_bundles, "PcieTlpBundle") == tlp_expected);
+    const std::vector<std::string> msix_expected = {
+        "vector:16", "msg_data:32", "msg_addr:64", "trans_id:32",
+    };
+    REQUIRE(extract_bundle_field_widths(pcie_bundles, "MsiXDeliveryBundle") == msix_expected);
+
+    // AC-5 负控：字段宽度布局改动可被同一提取器捕获
+    std::string mutated = pcie_bundles;
+    const std::string anchor = "ch_uint<32> trans_id;";
+    const auto pos = mutated.find(anchor);
+    REQUIRE(pos != std::string::npos);
+    mutated.replace(pos, anchor.size(), "ch_uint<64> trans_id;");
+    REQUIRE(extract_bundle_field_widths(mutated, "PcieTlpBundle") != tlp_expected);
+
+    // TLP 字节流快照由既有 golden fixture 载体承担（存在 + 非空，可执行）
+    for (const auto& rel : {"test/fixtures/pcie_tlp_golden/4kb_mwr_32bit.hex",
+                            "test/fixtures/pcie_tlp_golden/64b_mrd_32bit.hex",
+                            "test/fixtures/pcie_tlp_golden/64b_cpld.hex"}) {
+        const std::string body = read_repo_file(rel);
+        INFO("TLP golden fixture: " << rel);
+        REQUIRE_FALSE(body.empty());
+    }
+    // 23 ABI 头独立受 test_cep_module_factory_seam 的「23 ABI 零 diff」case 守
+    REQUIRE(std::filesystem::exists(
+        std::filesystem::path(CPPTLM_SOURCE_DIR) / "include/abi/cpptlm_emulator.h"));
 }

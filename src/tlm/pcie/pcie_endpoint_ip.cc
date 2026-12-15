@@ -183,9 +183,9 @@ namespace tlm::pcie {
         // ① `num_msix_vectors` / `msix_num_vectors` —— **旧 EP 模型的遗留名 / 顶层误用**；
         //    本类的 MSI-X 表由**复合子模块**（`sr_iov.vf_msix_vectors` /
         //    `transaction_layer.msix_num_vectors`）承载，而 PF 表的 resize 入口
-        //    `sync_msix_cap_table_size(uint16_t)` 是**冻结头里的 no-op**（参数名未命名，
-        //    `include/tlm/pcie/pcie_endpoint_ip.hh:156` 属 `INV-CEP-07-IC5` 的 frozen headers
-        //    ⇒ **零修改**）⇒ 本类**不可能**消费它。
+        //    `sync_msix_cap_table_size(uint16_t)` 是**头内 no-op**（参数名未命名；
+        //    ADR-X.20 D7 解冻 `pcie_endpoint_ip.hh` 只解除文件冻结，不改变该契约签名）
+        //    ⇒ 本类**不可能**消费它。
         //
         // ⇒ 写了即装配失败（⛔ 不静默丢弃）。
         //    ⚠️ **术语**：`resizable_bars` **不属**本段 —— 它是「当前零效果、但对应已定义的
@@ -617,7 +617,7 @@ namespace tlm::pcie {
 
     void PcieEndpointIP::ensure_composite_instantiated(const nlohmann::json& params) {
         // ⚠️ 签名保持 `void` —— 声明在 `include/tlm/pcie/pcie_endpoint_ip.hh`
-        //    （CEP 冻结面 / INV-CEP-07-IC5 零 diff）⇒ 失败经 `instantiate_ok_` 上报。
+        //    （ADR-X.20 D7 解冻 ≠ 授权改签名；签名变更另案）⇒ 失败经 `instantiate_ok_` 上报。
         if (!params.contains("link_layer") || !params["link_layer"].value("enabled", true)) {
             return; // 惰性构造: enabled=true 才建 (for_endpoint→nullptr 语义保持)
         }

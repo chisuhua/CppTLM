@@ -105,9 +105,8 @@ public:
     //    返回 false ⇒ 嵌套路径上的参数校验形同虚设。
     //
     // **失败通道用成员而非返回值**（design D-4 的第二个方案）：
-    //   `simulate_instantiate` 的签名被 CEP 冻结面锁定
-    //   （`include/tlm/pcie/pcie_endpoint_ip.hh` 的 `override` 声明属
-    //    `INV-CEP-07-IC5` 的 4 个 frozen headers 之一，零 diff 硬约束）
+    //   `simulate_instantiate` 的签名保持 `void(const json&)`（ADR-X.20 D7：解冻
+    //   `pcie_endpoint_ip.hh` 只解除文件零 diff，**不等于**授权改签名；签名变更另案）。
     //   ⇒ 返回值从 `void` 改 `bool` 会让该 override 失配 ⇒ 编译失败。
     //   ⇒ 用 `instantiate_ok_` 成员 + `instantiate_succeeded()` 读取口，
     //     语义等价且**零签名变更**。
