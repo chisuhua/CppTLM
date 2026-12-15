@@ -8,7 +8,7 @@ type: feature
 依赖: ADR-CEP-06, ADR-CEP-24, ADR-CEP-20, ADR-CEP-12, cep-ssp-l3-wiring
 来源: objective obj-cep-ssp-driven-pipeline §4.5（SYN-4 的 **S2**）· S1 `cep-ssp-l3-wiring` 已归档（台账 Entry #577）· 架构裁决 Entry #573（`ADR-CEP-06` SU#13）+ #575（`ADR-CEP-24` SU#9）· metis 1 轮（24 条处置见文末）
 生成时间: 2026-12-01
-状态: "✅ **已批准**（2026-12-01 planner 起草 · metis 1 轮已处置 · 2026-12-15 user 批准 ⇒ planner 落三处 · 待立项（rdd-builder P0 生成 proposal.md）· ⚠️ 7 件冻结面 ⇒ 实施须走 T5.1–T5.9 全链（T5.9 --update 两次，各自 commit））"
+状态: "✅ **已归档**（2026-12-15 · change `cep-ssp-l3-judgeability` → `openspec/changes/archive/2026-12-15-cep-ssp-l3-judgeability/` · 台账 Entry #578（立项/授权）→ #583（归档 + 五步链 7 件 hash 变更 = 实施期 4 + 归档期 3）· 验收 `.rddf/reviews/cep-ssp-l3-judgeability-verify.md` 26 pass / 1 partial / 0 fail（AC-24 归档期第二次 --update 已由 Entry #583 闭合）· 状态行 2026-12-15 回填）"
 roadmap_ref:
   project_id: Coherence Exploration Platform(CEP)— 协议中立一致性互联仿真平台
   phase: phase-10

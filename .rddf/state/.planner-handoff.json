@@ -45,8 +45,7 @@
   "proposals_approved_count": 3,
   "features_active": [],
   "awaiting_builder": [
-    "cpptlm-tlm-unit-ppr18-two-bucket-cycle-report",
-    "cep-ssp-l3-judgeability"
+    "cpptlm-tlm-unit-ppr18-two-bucket-cycle-report"
   ],
   "recommended_route": "complex",
   "active_objectives": [

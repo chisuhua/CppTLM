@@ -30897,3 +30897,18 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **⑨ 顺带修复（诚实记录）**：Entry **#577** 那轮「S1 状态回填」在 `obj-cep-ssp-driven-pipeline.md` §4.5 ④ 表里**误删**了 item 3 行（commit message 写「→ S1 已归档」但 diff 是整行删除）⇒ 本 Entry 恢复该行并补 S1/S2 两段状态。
 
 **⑩ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#576**（S1 立项）/ **#577**（S1 归档）· `ADR-CEP-06` SU#13 · `ADR-CEP-24` SU#9 · metis 1 轮（处置见 improvement 的「metis 结论」段）。
+
+
+### Entry #583 — 2026-12-15 [builder](**`cep-ssp-l3-judgeability` 归档 + 五步链闭合** —— SYN-4 S2 · 判定面 `judgeability` 上抛 · verifier 26 pass / 1 partial / 0 fail · **7 件冻结面 hash 变更**)
+
+**① 主题**：objective `obj-cep-ssp-driven-pipeline` §4.5 的 SYN-4 **S2**（判定面「语义不可判」上抛）落地并归档（立项/授权 = Entry **#578**；实施分支 `openspec/cep-ssp-l3-judgeability`）。
+
+**② 实施与验收**：实施 commit `895535e2` → `2d182371`（含实施期冻结清单 `bce430d9` / F4 fixture `311a2cd9` / KPI 回填 `5b694795` / tasks 全勾 `2d182371`）；验收报告 `.rddf/reviews/cep-ssp-l3-judgeability-verify.md`（commit `99555bfc`）· **26 pass / 1 partial / 0 fail**（AC-24 partial = 归档期第二次 `--update`，本 Entry ③ 闭合）· verdict cache `codebase_commit=2d182371` · route=archive-ready。
+
+**③ 归档 + 五步链（7 件冻结面 · 2 次 `--update` · 授权 Entry #578）**：merge `cf8683fe` → 归档 commit `d7e0aabb`（archive 件 + main spec 合并 `cep-core-contracts` / `cep-ssp-e2e-demo` / `cep-ssp-runtime` + 归档基线 64→65 force-add 新归档目录）→ 实施期 `--update` `bce430d9`（4 件：`metrics.schema.json` + 三 tools）→ 归档期 `--update` `5dca78f5`（3 件：三 main spec）⇒ 七件 hash 总计 7 件变更 · `artifact_count` 105 不变 · 两次无参 `cep_freeze_check.sh` rc=0。归档验收报告闸实测「扫面 65 · 基线 65 · git 跟踪 65」rc=0。
+
+**④ 验证**：`ctest --test-dir build -j4` **248/248 passed**（3 parity skipped · rc=0）· `cpptlm_tests "[cep]"` **666 cases / 14395 assertions** 全绿 · 61 个 `scripts/test/cep_*.sh` 全 rc=0 · `ssp_l3_run.sh --verify-committed / --reproduce / --negative-control` 全 rc=0 · `cep_e2e_reconcile_check.sh`（+ `--mutations` 12 条）rc=0 · `cep_ic3_report_states_check.sh`（F1~F11 + AC-11）rc=0 · `cep_spec_tools_consistency_check.sh`（+ mutations）rc=0 · 归档后 KPI 活口径 1/3→0/3（`8d097883`）· 归档计数 99（CEP 44）。
+
+**⑤ 边界（⛔ 不得越读）**：⛔ 不宣称「L3 已达成」（`ADR-CEP-24` SU#9 的 V-24-20 ②③ 仍为文档层人工评审项）· 仍档 0 · ⛔ 不证协议语义/时序/兼容性 · ⛔ 不改 F7 / `SYN-D2b` / 既有 6 协议 / `ssp.schema.json` / `configs/cep/std/*` / `preregistration.json`。
+
+**⑥ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#578**（立项/授权）· `ADR-CEP-06` SU#13（Entry #573）· `ADR-CEP-24` SU#9（Entry #575）· `.rddf/reviews/cep-ssp-l3-judgeability-verify.md`。
