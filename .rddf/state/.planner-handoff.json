@@ -6,37 +6,13 @@
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
     {
-      "name": "cpptlm-tlm-unit-ppr18-two-bucket-cycle-report",
-      "priority": "P1",
-      "category": "core-impl",
-      "blocking": null,
-      "metis_rounds": 1,
-      "ac_count": 7,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md",
-      "approved": true,
-      "approved_by": "user",
-      "approved_at": "2026-12-15"
-    },
-    {
       "name": "cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip",
       "priority": "P2",
       "category": "core-impl",
-      "blocking": "AC-6 硬前置：ADR-X.22 的 V22-20 路径集 5→4（architect 追加 SU）+ json-assembly AC-12 5→4（planner），须在本载体实施前落盘；⛔ 与 C 无强制序",
+      "blocking": "AC-6 ① ADR-X.22 SU 5→4（2026-12-15 已落盘）② json-assembly AC-12 5→4（2026-12-15 已落盘）③ main spec `tlm-unit-frozen-surface` 5→4 的 `## MODIFIED` delta（随 d7 change 立项/实施同批落盘；delta 落盘前 ⛔ 不得改 `pcie_endpoint_ip.hh`）",
       "metis_rounds": 1,
       "ac_count": 8,
       "path": ".rddf/improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md",
-      "approved": true,
-      "approved_by": "user",
-      "approved_at": "2026-12-15"
-    },
-    {
-      "name": "cep-ssp-l3-judgeability",
-      "priority": "P1",
-      "category": "core-impl",
-      "blocking": "实施约束（非批准阻塞）：7 件冻结面 ⇒ 走 T5.1–T5.9 全链；T5.3/T5.4 触面须 cep_freeze_check --update 两次（各自 commit）；⛔ 不能只做 T5.6",
-      "metis_rounds": 1,
-      "ac_count": 27,
-      "path": ".rddf/improvements/cep-ssp-l3-judgeability.md",
       "approved": true,
       "approved_by": "user",
       "approved_at": "2026-12-15"
@@ -45,11 +21,11 @@
   "proposals_approved_count": 3,
   "features_active": [],
   "awaiting_builder": [
-    "cpptlm-tlm-unit-ppr18-two-bucket-cycle-report"
+    "cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip"
   ],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-assembly"
   ],
-  "notes": "2026-12-15 刷新（module-group-and-gates 会话 · planner）。① P1-2 批准落盘（user 2026-12-15 裁决「两份都批准」）：cpptlm-tlm-unit-ppr18-two-bucket-cycle-report（P1 · 零依赖可开工）与 cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip（P2 · 实施前须核对 AC-6 两份文档 amendment）⇒ 三处齐（本文件 + .rddf/improvement-approved.md 的 `## 已批准提案` 表 + `### 批准详情`+ 各 improvement 状态行）。② 陈旧条目清理（原 5 条 → 移出 5 条，删去项与真实态：cpptlm-tlm-unit-b7-ambiguity-candidate-set（✅ 已闭合 · 决策包） · cpptlm-tlm-unit-v22-evidence-backfill（✅ 已归档 2026-12-11） · cpptlm-tlm-unit-b7-ambiguity-implementation（✅ 已归档 2026-12-13） · cpptlm-module-group-instance-registry-fix（✅ 已实施 2026-12-14 · F-14） · cpptlm-tlm-unit-v22-residual-governance（🔁 部分闭合 · 唯一未闭 = AC-5 Purpose 占位，归 cpptlm-spec-purpose-* 轨））。③ cep-ssp-l3-judgeability（27 AC · metis 1 轮已处置）✅ 已于 2026-12-15 获 user 批准 ⇒ 三处落盘 + 入 awaiting_builder（P1-1 的 planner 侧完成）；它是 G-E（cep_e2e_reconcile_check 仍红）的唯一正解入口（T5.6 / AC-17），且 ⛔ 不能只做 T5.6（依赖 T5.1–T5.4，其中 T5.3/T5.4 触冻结面需 T5.9 --update 两次）。④ P1-3 裁决（2026-12-15 user）：force-add 11 个未跟踪归档目录 + scripts/test/archive_verify_baseline.txt 47 → 64（⛔ handoff 原文的 53 与脚本 checked > baseline 语义冲突）⇒ 执行方 = builder，判据 = 干净 worktree 上 archive_verify_check + cep_registry_baseline_check 双 rc=0 且无「扫面 > 基线」告警；裁决全文见 .rddf/improvement-approved.md「裁决记录」。"
+  "notes": "2026-12-15 刷新（planner）：① cep-ssp-l3-judgeability 已归档（Entry #583 · 26 pass/1 partial/0 fail · 五步链 7 件闭合）；② ppr18 已通过 rdd-quick 实施并验收（commit 684feea6 · 验收 e3a8699e/报告 .rddf/reviews/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report-verify.md）⇒ 移出 awaiting_builder；③ d7 已批准待立项（builder P0）—— AC-6 前置①②（ADR-X.22 2026-12-15 SU / json-assembly AC-12 5→4）已落盘（commit 6eb21833 / f6f50df4），前置③ = main spec `tlm-unit-frozen-surface:169` 5→4 的 `## MODIFIED` delta（须随 d7 change 同批落盘；delta 落盘前不得改 pcie_endpoint_ip.hh）；④ 注意：improvement 中无 `**delta**` 声明，d7 P0 须手写该 delta；⑤ 另登记：ADR-DGPU-15:23 / pcie_endpoint_ip.cc:187,:620 / module-param-baseline.md:119 为跨文档指针待同步。"
 }

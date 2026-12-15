@@ -10,7 +10,7 @@ type: bugfix
   - ADR-X.23
 来源: "`ADR-X.22` 2026-12-09 `## Status Update`（`criterion=PPR-18` · 方向裁定 = **按规范改实现**，⛔ 非收窄规范）"
 生成时间: 2026-12-09
-状态: "✅ **已批准**（2026-12-09 planner 起草 · metis 1 轮已回填 · 2026-12-15 user 批准 ⇒ planner 落三处 · 待立项（builder P0）· 零依赖可开工）"
+状态: "✅ **已实施**（2026-12-15 · rdd-quick 轻量路径（无 openspec change）· 实现 commit `684feea6` · 验收 `.rddf/reviews/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report-verify.md` AC-1~AC-7 全绿 · 状态行 2026-12-15 回填）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
