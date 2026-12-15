@@ -474,6 +474,8 @@ required = ["run_id", "config_sha256", "metrics_sha256", "metrics_13",
             "verification_mode", "verification_scope", "ic3_verdict",
             "hypothesis_id", "topology_tag", "evidence_scope"]
 verdicts = {"✓ 通过", "❌ 违例 fail", "⚪ 不适用"}
+# ⚠️ 合成 fixture / 影子变异用（只影响条件判据的 metrics 读取，不改 path 校验 / sha256 校验）
+metrics_shadow = os.environ.get("CEP_RECONCILE_METRICS_SHADOW", "")
 
 # ⚠️ **档位词真源单点**(change `cep-evidence-tier-declaration`);
 #    真源定义 = `docs/adr/ADR-CEP-20-topology-ic3-evidence-strength.md` 决策 6 的能力阶梯表。
@@ -594,6 +596,19 @@ for path, (lineno, row) in by_metrics_path.items():
         print(f"✗ {ledger_path}:{lineno} metrics_sha256 不等: 期望 {row.get('metrics_sha256')} 实得 {digest}",
               file=sys.stderr)
         problems += 1
+    # ── 条件判据(ADR-CEP-06 SU#13 持久面可区分):
+    #    judgeability == "undecidable" ⇒ ic3_reason 必须含 "undecidable"
+    mp = os.path.join(metrics_shadow, path) if metrics_shadow else path
+    try:
+        with open(mp, encoding="utf-8") as fh:
+            mdoc = json.load(fh)
+    except (OSError, json.JSONDecodeError):
+        mdoc = {}
+    if mdoc.get("judgeability") == "undecidable" and \
+            "undecidable" not in str(row.get("ic3_reason", "")):
+        print(f"✗ {ledger_path}:{lineno} ic3_reason 缺 undecidable"
+              f"(judgeability==undecidable ⇒ 持久面须可区分)", file=sys.stderr)
+        problems += 1
 
 print(f"[reconcile] 台账条目 {len(rows)} · 仓内已提交 run {len(tracked)} · 问题 {problems}")
 sys.exit(1 if problems else 0)
@@ -606,7 +621,7 @@ fi
 
 echo "✓ CEP E2E 双向闸通过(台账 ↔ 仓内 run 产物)"
 
-# ── 11 条决定性变异(⛔ 只在影子副本上做;每条须**按签名红**)─────────────
+# ── 12 条决定性变异(⛔ 只在影子副本上做;每条须**按签名红**)─────────────
 if [[ $MUTATIONS -eq 1 ]]; then
   echo "── 决定性变异(影子副本)──────────────────────────────"
   FP_BEFORE="$(sha256sum "$LEDGER" "$TIERS" "$EVIDENCE_TIERS" "$DOC07" "$GUIDE" "$SPEC")"
@@ -616,6 +631,7 @@ if [[ $MUTATIONS -eq 1 ]]; then
     local SHD; SHD="$(mktemp -d)"
     cp "$LEDGER" "$SHD/ledger.jsonl"; cp "$TIERS" "$SHD/tiers.json"
     cp "$EVIDENCE_TIERS" "$SHD/evidence_tiers.json"
+    mkdir -p "$SHD/metrics"
     # ── 文档影子树(per 验收 G-4 / 变异 g)—— T6 的扫描面指向它 ──
     mkdir -p "$SHD/docs/$(dirname "$DOC07")" "$SHD/docs/$(dirname "$GUIDE")" \
              "$SHD/docs/$(dirname "$SPEC")"
@@ -687,6 +703,16 @@ elif no == "k":    # 两族**载体形态撞值**(T9)
     ev = json.loads(evt.read_text(encoding="utf-8"))
     ev["evidence_tiers"]["tilelink_c-observation"]["carrier_kind"] = "protocol-engine-observation"
     evt.write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+elif no == "l":    # judgeability==undecidable 但 ic3_reason 缺 undecidable（条件判据反例）
+    src = Path("experimental/run-2026-11-30-ssp-l3/metrics.json")
+    m = json.loads(src.read_text(encoding="utf-8"))
+    m["judgeability"] = "undecidable"
+    dst = shd / "metrics" / src
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(json.dumps(m, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    for r in rows:
+        if r.get("run_id") == "cep-ssp-l3-2026-11-30":
+            r["ic3_reason"] = str(r.get("ic3_reason", "")).replace("undecidable", "X")
 led.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + "\n", encoding="utf-8")
 tir.write_text(json.dumps(tiers, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 PYM
@@ -694,6 +720,7 @@ PYM
            CEP_RECONCILE_EVIDENCE_TIERS="$SHD/evidence_tiers.json" \
            CEP_RECONCILE_DOCS_ROOT="$SHD/docs" \
            CEP_RECONCILE_CAPS_SRC="$CAPS_SRC" CEP_RECONCILE_INSTANCES="$INSTANCES" \
+           CEP_RECONCILE_METRICS_SHADOW="$SHD/metrics" \
            bash "$REPO_ROOT/scripts/test/cep_e2e_reconcile_check.sh" 2>&1)" && rc=0 || rc=$?
     if [[ $rc -eq 0 ]]; then
       printf '✗ 变异 %s 未变红(基线仍绿)\n' "$no"; MF=$((MF + 1))
@@ -715,6 +742,7 @@ PYM
   mutate "覆盖地图 caps 与代码真源不符"      i "覆盖地图的 mesif.completeness 改 CONSERVATIVE(推导保持自洽)"
   mutate "档 2 条目家族在覆盖地图标记不适用"  j "新条目 family 改成 moesi_gpu ⇒ T8 红"
   mutate "载体形态撞值"                      k "新条目 carrier_kind 撞值成 protocol-engine-observation ⇒ T9 红"
+  mutate "ic3_reason 缺 undecidable"           l "judgeability==undecidable 而 ic3_reason 缺 undecidable ⇒ 条件判据红"
 
   FP_AFTER="$(sha256sum "$LEDGER" "$TIERS" "$EVIDENCE_TIERS" "$DOC07" "$GUIDE" "$SPEC")"
   if [[ "$FP_BEFORE" != "$FP_AFTER" ]]; then
@@ -722,6 +750,6 @@ PYM
   fi
   echo "  ✓ 真实仓字节指纹前后相等"
   [[ $MF -ne 0 ]] && { echo "✗ $MF 条变异未按签名红"; exit 1; }
-  echo "✓ 11 条决定性变异全部按签名红 + 还原绿"
+  echo "✓ 12 条决定性变异全部按签名红 + 还原绿"
 fi
 exit 0

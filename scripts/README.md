@@ -19,7 +19,7 @@
 | `topology/` | `topology_validator.py`, `topology_generator.py`, `analyzer.py`, `path_tracer.py`, `credit_flow.py` | 拓扑生成/分析/验证 |
 | `stats/` | `stats_annotator.py`, `stats_watcher.py`, `layout_manager.py`, `derive_expr.py` | 性能统计与可视化 |
 | `docs/` | `gen_adr_index.py` | **文档索引机械生成器** —— `docs/adr/README.md` 的「议题 / 状态 / 份数」三列(`--write` / `--check` / `--json`;判据面 = 该文件 §7 抽取契约;配 `test/docs_adr_index_check.sh` 三合一闸 + 4 变异)。⛔ 区间外内容手写不动 |
-| `cep/` | `scripts/cep/generate_doc_index.py`, `scripts/cep/parity/`（gem5 对拍探针）, `scripts/cep/ssp_e2e_run.sh`（SSP 驱动的生成 + 拓扑级 E2E 入口）, `scripts/cep/ssp_l3_run.sh`（SSP 运行期消费 L3 入口） | CEP 工具：架构文档**文末索引生成器**（`07 号` 的索引 A/B，2026-11-12 落仓 per 台账 Entry #342）+ 对拍基准探针 + **E2E 三模式入口**（`--run` / `--verify-committed` / `--reproduce`，change `cep-ssp-e2e-demo`） |
+| `cep/` | `scripts/cep/generate_doc_index.py`, `scripts/cep/parity/`（gem5 对拍探针）, `scripts/cep/ssp_e2e_run.sh`（SSP 驱动的生成 + 拓扑级 E2E 入口）, `scripts/cep/ssp_l3_run.sh`（SSP 运行期消费 L3 入口） | CEP 工具：架构文档**文末索引生成器**（`07 号` 的索引 A/B，2026-11-12 落仓 per 台账 Entry #342）+ 对拍基准探针 + **E2E 三模式入口**（`--run` / `--verify-committed` / `--reproduce`，change `cep-ssp-e2e-demo`）+ L3 入口（含 `--negative-control` scratch 负控） |
 
 ## CEP 契约守门脚本（`scripts/test/cep_*.sh`）
 
@@ -73,7 +73,8 @@
 | `cep_b4_coupling_probe.sh` | **B4**(4 件套实验输出契约)的 **coupling 探针**(13 必纳 metric ↔ 假设判据的耦合面) | ✅ 生效（ctest 注册） |
 | `cep_b4_observation_keys_check.sh` | **B4** 的 **observation_keys** 契约校验(附加键 ≠ 13 必纳语义) | ✅ 生效（ctest 注册） |
 | `cep_gate_selftest.sh` | **守门脚本自身**的自测(闸脚本**不冻结**,但须能修 ⇒ 自测保证「修了没坏」) | ✅ 生效（ctest 注册） |
-| `cep_ic3_report_states_check.sh` | **IC3** 报告三态校验(`measurement` / `not-collected` / 判据状态) | ✅ 生效（ctest 注册） |
+| `cep_ic3_report_states_check.sh` | **IC3** 报告三态校验(F1~F4) + `judgeability` F5~F11（`undecidable` 三工具同组 / 原因可分 / 不压实测违例 / F8~F11）+ AC-11 schema 解析 fixture | ✅ 生效（ctest 注册） |
+| `cep_spec_tools_consistency_check.sh` | **spec ↔ 实现一致性闸**（`tools` 支持 `undecidable` ⇔ 三个 spec 面含对应分支；含 `--mutations` 反向 fixture） | ✅ 生效（ctest 注册） |
 | `cep_prereg_drift_check.sh` | **预登记 out-of-scope 集合**的漂移闸(⛔ 不得事后自由扩张;真源 = `objective §9.1` ② 表) | ✅ 生效（ctest 注册） |
 | `cep_source_effect_check.sh` | **来源类型判据**的**决定性变异**取证(4 类影子副本:`dropped` / `downgraded` / `misclassified` / 影子探针 ⇒ 按固定签名变红)+ 真源 sha256 复原校验 | ✅ 生效（ctest 注册） |
 | `cep_cxl_dcoh_adapter_reverse_verify.sh` | 队列 #12 **实现层** adapter 的反向验证(6 条毒化 fixture:必红 **且** 归因 id 命中)+ 基线正控 | ✅ 生效（ctest 注册） |

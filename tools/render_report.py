@@ -87,11 +87,56 @@ def consistency_violations(metrics):
 #   "pass"           —— 两个违例类**均实测**为 0 且无非法/缺失
 #   "violation"      —— 任一违例类**实测** > 0,或值非法/缺失
 #   "not-applicable" —— 任一违例类 == "not-collected"
+VALID_JUDGEABILITY = ("judged", "undecidable")
+DISCRIMINATOR_KEYS = ("ssp_id", "ssp_violations", "ssp_judgeable")
+
+
+def judgeability_reasons(metrics):
+    """⚪/❌ 可机判原因标识(per ADR-CEP-06 SU#13 §④)。"""
+    reasons = []
+    if metrics.get("judgeability") == "undecidable":
+        reasons.append("undecidable")
+    if (metrics.get("deadlock_violations") == "not-collected" or
+            metrics.get("memory_violations") == "not-collected"):
+        reasons.append("not-collected")
+    return reasons
+
+
+def judgeability_problems(metrics):
+    """F8 / F9 / F10(per ADR-CEP-06 SU#13 §⑧):判别子必写 + 单向交叉校验 + 可证伪蕴含。
+
+    ⚠️ F11 旧产物豁免:缺 judgeability 且**无**判别子 ⇒ 不判红。
+    """
+    problems = []
+    has_disc = any(k in metrics for k in DISCRIMINATOR_KEYS)
+    has_j = "judgeability" in metrics
+    j = metrics.get("judgeability")
+    if has_j and j not in VALID_JUDGEABILITY:
+        problems.append(f"judgeability 非法取值: {j!r}(只允许 judged / undecidable)")
+    if has_disc and not has_j:
+        problems.append("含 SSP 判别子但缺 judgeability(F8:判别子绑定必写)")
+    if metrics.get("ssp_judgeable") is False and j != "undecidable":
+        problems.append("ssp_judgeable == false 但 judgeability != undecidable(F9 单向交叉校验)")
+    sv = metrics.get("ssp_violations")
+    sj = metrics.get("ssp_judgeable")
+    if isinstance(sv, int) and not isinstance(sv, bool) and sv > 0:
+        if sj is not False:
+            problems.append("ssp_violations > 0 但 ssp_judgeable != false(F10)")
+    if j == "undecidable" and isinstance(sv, int) and not isinstance(sv, bool) and sv == 0:
+        ec = metrics.get("ssp_exit_classes")
+        if isinstance(ec, dict):
+            fu = ec.get("flow_undeclared")
+            if not isinstance(fu, int) or isinstance(fu, bool) or fu <= 0:
+                problems.append("judgeability == undecidable 且 ssp_violations == 0 "
+                                "但 ssp_exit_classes.flow_undeclared <= 0(F10)")
+    return problems
+
+
 def violation_class(metrics):
     """返回 IC3 三态判定: "pass" | "violation" | "not-applicable"。
 
-    ⚠️ **优先级:违例 > 不适用 > 通过**(per ADR-CEP-06 SU#3 §②A + §⑦ 勘误)——
-    「不适用」只压「通过」,**不压**「违例」:
+    ⚠️ **优先级:违例 > 不适用 > 通过**(per ADR-CEP-06 SU#3 §②A + §⑦ 勘误 +
+    SU#13 §④)—— 「不适用」只压「通过」,**不压**「违例」:
     若**另一个**违例类存在**实测违例**,必须报出来
     (⛔ 否则「不适用」会掩盖真实违例 —— 实测 fixture F4 曾因此红)。
     """
@@ -99,7 +144,7 @@ def violation_class(metrics):
     mv = metrics.get("memory_violations")
     if consistency_violations(metrics):
         return "violation"
-    if dv == "not-collected" or mv == "not-collected":
+    if dv == "not-collected" or mv == "not-collected" or metrics.get("judgeability") == "undecidable":
         return "not-applicable"
     return "pass"
 
@@ -260,10 +305,13 @@ def check(exp_dir):
             cfg = json.load(f)
     if m:
         problems.extend(metric_type_problems(m))
+        problems.extend(judgeability_problems(m))
         # ⚠️ IC3 闸:违例类为 "not-collected" ⇒ 该 run 的 IC3 判定「不适用」
         # (per ADR-CEP-06 SU#1 §④ ⑤)⇒ 不得用「==0 才 pass」的旧闸误判为 fail。
         _pre_problems, _ic3_na = preregistration_problems(m, cfg.get("hypothesis_id"))
         problems.extend(_pre_problems)
+        if m.get("judgeability") == "undecidable":
+            print("  · ℹ️ judgeability == undecidable ⇒ IC3 判定「不适用」(语义不可判)")
         # ⚠️ 一致性闸门(ADR-CEP-06 IC3)—— 此前**只查键存在**,违例实验照样通过
         # ⚠️ 2026-11-05(Entry #224):**不再因 IC3「不适用」而短路整个检查** ——
         #   `consistency_violations()` 已能对 not-collected 的那一个**不判**、但**不阻断**另一个;
@@ -288,8 +336,10 @@ def check(exp_dir):
     # ⚠️ 三态文案(per ADR-CEP-06 SU#3 §②A):违例类未采集时**禁含「通过」字样**
     _vclass = violation_class(m) if m else "pass"
     if _vclass == "not-applicable":
+        reasons = judgeability_reasons(m) if m else []
+        detail = ", ".join(reasons) if reasons else "原因未声明"
         print(f"  ✓ 输入 3 件套齐备 + 13 必纳 metric + verification 声明完整"
-              f" + 一致性闸门**不适用**(违例类未采集 ⇒ 本 run 不作一致性安全断言的证据)")
+              f" + 一致性闸门**不适用**({detail} ⇒ 本 run 不作一致性安全断言的证据)")
     else:
         print(f"  ✓ 输入 3 件套齐备 + 13 必纳 metric + verification 声明完整 + 一致性闸门通过")
     print(f"  · {OUTPUT_ARTIFACT}: {state}")
@@ -333,14 +383,26 @@ def render(exp_dir, out_path):
     # (per ADR-CEP-06 §3 一手依据第 3 点;授权 = 台账 Entry #233)
     mode = cfg.get("verification_mode") or m.get("verification_mode", "未声明")
     scope = cfg.get("verification_scope") or m.get("verification_scope", "未声明")
+    reasons = judgeability_reasons(m)
+    reason_attr = ""
+    if len(reasons) == 1:
+        reason_attr = f' data-reason="{html.escape(reasons[0])}"'
+    elif len(reasons) > 1:
+        reason_attr = f' data-reasons="{html.escape(",".join(reasons))}"'
+    reason_note = (";原因: " + ", ".join(reasons)) if reasons else ""
     if vclass == "violation":
-        violation_html = ("<div class=\"bad\"><strong>❌ 一致性违例(实验 fail)</strong><ul>" +
-                          "".join(f"<li>{html.escape(v)}</li>" for v in violations) + "</ul></div>")
+        violation_html = (f"<div class=\"bad\"{reason_attr}><strong>❌ 一致性违例(实验 fail)</strong><ul>" +
+                          "".join(f"<li>{html.escape(v)}</li>" for v in violations) +
+                          f"</ul><span>{html.escape(reason_note.lstrip(';'))}</span></div>")
     elif vclass == "not-applicable":
         # ⚠️ 「不适用」态**禁含「通过」字样**(per ADR-CEP-06 SU#3 §②A)
-        violation_html = ("<div class=\"warn\"><strong>⚪ 一致性闸门不适用</strong>"
-                          "(违例类未采集 ⇒ 本 run 不作一致性安全断言的证据;"
-                          "per ADR-CEP-06 SU#1 §④ + SU#3)</div>")
+        detail = ("违例类未采集" if "not-collected" in reasons else
+                  "judgeability == undecidable ⇒ 语义不可判")
+        if len(reasons) > 1:
+            detail = "违例类未采集 ∧ judgeability == undecidable"
+        violation_html = (f"<div class=\"warn\"{reason_attr}><strong>⚪ 一致性闸门不适用</strong>"
+                          f"({detail}{html.escape(reason_note)} ⇒ 本 run 不作一致性安全断言的证据;"
+                          "per ADR-CEP-06 SU#1 §④ + SU#3 + SU#13)</div>")
     else:
         violation_html = "<div class=\"ok\"><strong>✓ 一致性闸门通过</strong>(deadlock_violations == 0 且 memory_violations == 0)</div>"
     doc = f"""<!doctype html>

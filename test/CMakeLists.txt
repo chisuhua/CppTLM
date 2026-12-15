@@ -786,6 +786,17 @@ add_test(NAME cep_ic3_report_states_check
 set_tests_properties(cep_ic3_report_states_check
                      PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# spec ↔ 实现一致性闸(change `cep-ssp-l3-judgeability` · AC-21)
+add_test(NAME cep_spec_tools_consistency_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_spec_tools_consistency_check.sh)
+set_tests_properties(cep_spec_tools_consistency_check
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+add_test(NAME cep_spec_tools_consistency_check_mutations
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_spec_tools_consistency_check.sh --mutations)
+set_tests_properties(cep_spec_tools_consistency_check_mutations
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # H3 v2「一致性 × 完成域」复合装置的两道文件层闸(per ADR-CEP-06 SU#4 §② 约束 5/6)
 #  · 观测键:实例级/地址级键集须落 metrics.json **且** trace.h5,覆盖率 = 1.0
 #    (退化装置「两段拼接」⇒ 交集为空 ⇒ 判红)

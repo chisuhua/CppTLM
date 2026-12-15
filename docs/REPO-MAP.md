@@ -65,7 +65,7 @@ include/                 # 所有 .hh 头文件（src/ 仅放 .cc, 无混用）
       fabric.json / collective_planes.json / perm_upgrades.json / protocol_instances.json
       # ↑ 同名 .schema.json —— 协议实例 / 权限升级的机器可读 schema
       ssp_config_surface.hh / ssp_driven_protocol_engine.hh / ssp_interpreter.hh / ssp_loader.hh
-      e2e_metrics.hh     # 实验 sink 的 CEP collector（档 0：13 必纳全 not-collected + 双向消息计数）
+      e2e_metrics.hh     # 实验 sink 的 CEP collector（档 0：13 必纳全 not-collected + 双向消息计数 + judgeability 上抛）
     lwc/               # LWC 总线 hub (header-only, 32-port cap)
       lwc_bus_hub.hh
   framework/           # StreamAdapter 转换层 (单/多/双端口 + 双向) + AXI4Mapper + protocol_bridge

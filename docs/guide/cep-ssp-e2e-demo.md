@@ -109,7 +109,8 @@ bash scripts/test/cep_ssp_e2e_check.sh /tmp/opencode/<my>-run --runtime
   「本仓是拓扑设计真源」「生成了插件代码」「闭合了仿真回环」
 - ⛔ `total_transactions` / `transactions_per_cycle` 是 **`not-collected`**（本装置无该采集链路）
   ⇒ ⛔ 不得用 `protocol_path_msgs`（**消息级**）冒充「完成事务总数」。
-- ⛔ `verification_scope` 里的「运行期无 SSP 消费」必须随引用重复 —— 否则读者会误以为
+- ⛔ `verification_scope` 里的限定语必须随引用重复（无 participating SSP 引擎的 run 为
+  「运行期无 SSP 消费」；有引擎的 L3 run 为「SSP 在运行期被消费（档 0）」）—— 否则读者会误以为
   「跑了就证明协议对」。
 
 ## 5. 相关
@@ -140,9 +141,12 @@ bash scripts/cep/ssp_l3_run.sh --reproduce              # ③ scratch 重跑 + �
   ✓ 洞检：全域逐格无洞（states × events 全定义）
   ✓ 注入成立 + 四类出口逐类可分 + repo-derived 零回归
   ✓ 装配闸 PASS（mounted=mesh_cap）
-  ✓ 4 件套 + 档位字段 + protocol_path_msgs > 0（⛔ 无 judgeability ⇒ S2 面）
+  ✓ 4 件套 + 档位字段 + protocol_path_msgs > 0 + judgeability 四键一致
   ✓ render_report --check
 ✓ --run 完成: experimental/run-2026-11-30-ssp-l3（4 件套 + 断言全绿）
+
+# scratch 真实负控（洞命中 / flow 未声明各一，⛔ 不入库、零写盘）
+bash scripts/cep/ssp_l3_run.sh --negative-control
 ```
 
 **接线怎么成立**：引擎 `params.ssp_id` / `params.event_map_ref` 由装配方在**桥绑定步**消费 ——
@@ -155,7 +159,7 @@ user 事件映射落 `configs/cep_event_maps/user/<ssp-id>.events.json`（免授
 
 **边界（⛔ 引用本节必须一并带上）**
 
-- ⛔ **不宣称「L3 已达成」** —— per `ADR-CEP-24` SU#9 的三条准入条件，**V-24-19 的产物面部分仍未落**
-  （`judgeability` 三载体 + 冻结面五步链 属 **S2** `cep-ssp-l3-judgeability`）。
+- ⛔ **不宣称「L3 已达成」** —— per `ADR-CEP-24` SU#9 的三条准入条件，机器面已由
+  S2 `cep-ssp-l3-judgeability` 上抛 `judgeability` 四键；V-24-20 ②③ 仍属文档层人工评审项。
 - ⛔ **不升档**（仍档 0）· ⛔ 不证协议语义 / 时序 / 兼容性。
 - ⛔ 本装置只覆盖 **user-defined** SSP（`F6 作用域 = (b)`）⇒ 既有 6 协议与 repo-derived SSP **零行为变更**。

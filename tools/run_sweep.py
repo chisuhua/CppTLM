@@ -76,18 +76,19 @@ def consistency_violations(metrics):
     problems = []
     dv = metrics.get("deadlock_violations")
     mv = metrics.get("memory_violations")
-    if dv == "not-collected":
-        # 违例类未采集 ⇒ IC3「不适用」(per ADR-CEP-06 SU#1 §④ ⑤)—— 不是违例
-        return problems
-    if not isinstance(dv, int) or isinstance(dv, bool) or dv < 0:
-        problems.append(f"deadlock_violations 非法或缺失: {dv!r}")
-    elif dv > 0:
-        problems.append(f"死锁违例 {dv} 次(deadlock_violations > 0)")
+    # ⚠️ 2026-11-15(F4 形态同批修 / ADR-CEP-06 SU#13 §①2):两个违例类各自独立判定,
+    #   未采集的那一个不判、但**不阻断**另一个的检查。
+    if dv != "not-collected":
+        if not isinstance(dv, int) or isinstance(dv, bool) or dv < 0:
+            problems.append(f"deadlock_violations 非法或缺失: {dv!r}")
+        elif dv > 0:
+            problems.append(f"死锁违例 {dv} 次(deadlock_violations > 0)")
 
-    if not isinstance(mv, int) or isinstance(mv, bool) or mv < 0:
-        problems.append(f"memory_violations 非法或缺失: {mv!r}")
-    elif mv > 0:
-        problems.append(f"一致性违例 {mv} 次(memory_violations > 0)")
+    if mv != "not-collected":
+        if not isinstance(mv, int) or isinstance(mv, bool) or mv < 0:
+            problems.append(f"memory_violations 非法或缺失: {mv!r}")
+        elif mv > 0:
+            problems.append(f"一致性违例 {mv} 次(memory_violations > 0)")
 
     # 自洽性:memory_violations 必须 == kinds.swmr + kinds.data_value
     kinds = metrics.get("memory_violation_kinds")
@@ -100,6 +101,39 @@ def consistency_violations(metrics):
             if subtotal != mv:
                 problems.append(
                     f"memory_violations({mv}) 与 memory_violation_kinds 合计({subtotal}) 不自洽")
+    return problems
+
+
+VALID_JUDGEABILITY = ("judged", "undecidable")
+DISCRIMINATOR_KEYS = ("ssp_id", "ssp_violations", "ssp_judgeable")
+
+
+def judgeability_problems(metrics):
+    """F8 / F9 / F10(per ADR-CEP-06 SU#13 §⑧);F11 旧产物豁免仅限无判别子。"""
+    problems = []
+    has_disc = any(k in metrics for k in DISCRIMINATOR_KEYS)
+    has_j = "judgeability" in metrics
+    j = metrics.get("judgeability")
+    if has_j and j not in VALID_JUDGEABILITY:
+        problems.append(f"judgeability 非法取值: {j!r}(只允许 judged / undecidable)")
+    if has_disc and not has_j:
+        problems.append("含 SSP 判别子但缺 judgeability(F8:判别子绑定必写)")
+    if metrics.get("ssp_judgeable") is False and j != "undecidable":
+        problems.append("ssp_judgeable == false 但 judgeability != undecidable(F9 单向交叉校验)")
+    sv = metrics.get("ssp_violations")
+    sj = metrics.get("ssp_judgeable")
+    if isinstance(sv, int) and not isinstance(sv, bool) and sv > 0:
+        if sj is not False:
+            problems.append("ssp_violations > 0 但 ssp_judgeable != false(F10)")
+    if j == "undecidable" and isinstance(sv, int) and not isinstance(sv, bool) and sv == 0:
+        ec = metrics.get("ssp_exit_classes")
+        if isinstance(ec, dict):
+            fu = ec.get("flow_undeclared")
+            if not isinstance(fu, int) or isinstance(fu, bool) or fu <= 0:
+                problems.append("judgeability == undecidable 且 ssp_violations == 0 "
+                                "但 ssp_exit_classes.flow_undeclared <= 0(F10)")
+    if j == "undecidable":
+        problems.append("judgeability == undecidable ⇒ 本 run 语义不可判(⛔ 不得判绿)")
     return problems
 
 
@@ -242,6 +276,7 @@ def validate_exp(exp_dir, require_complete=False):
             if k not in m:
                 problems.append(f"13 必纳 metric 缺: {k}")
         problems.extend(metric_type_problems(m))
+        problems.extend(judgeability_problems(m))
         # ⚠️ 预登记闸 + IC3「不适用」分支(per ADR-CEP-06 SU#1 §④ ⑤)
         cfg_path = os.path.join(exp_dir, "simulation_config.json")
         cfg = {}
@@ -254,8 +289,8 @@ def validate_exp(exp_dir, require_complete=False):
         _pre, _na = preregistration_problems(m, cfg.get("hypothesis_id"))
         problems.extend(_pre)
         # 一致性闸门(ADR-CEP-06 IC3)+ verification 声明(IC2)
-        if not _na:
-            problems.extend(consistency_violations(m))
+        # ⚠️ SU#13 §⑥3:`if not _na: skip` 短路须除 —— 违例类的实测违例不得被漏报
+        problems.extend(consistency_violations(m))
     else:
         problems.append("缺 metrics.json")
     # verification 声明:每个实验**必须**声明(IC2)—— 不带 --render-report 的
