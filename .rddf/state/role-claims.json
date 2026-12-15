@@ -4,55 +4,55 @@
     "/workspace/project/CppTLM|general": {
       "work_root": "/workspace/project/CppTLM",
       "role": "general",
-      "session_id": "ses_d954f944effewRn18J6I96GDvo",
+      "session_id": "ses_d84c7b473ffePRz1bRy8nnkivL",
       "kind": "main",
-      "claim_gen": 11,
+      "claim_gen": 14,
       "state": "active",
-      "acquired_at": "2026-12-12T14:45:30.080Z",
-      "heartbeat_at": "2026-12-14T20:38:00.903Z"
+      "acquired_at": "2026-12-15T19:51:56.257Z",
+      "heartbeat_at": "2026-12-15T19:52:59.996Z"
     },
     "/workspace/project/CppTLM|architect": {
       "work_root": "/workspace/project/CppTLM",
       "role": "architect",
-      "session_id": "ses_d954f944effewRn18J6I96GDvo",
+      "session_id": "ses_d89aca551ffeE9l7AY76ljhnIX",
       "kind": "main",
-      "claim_gen": 60,
+      "claim_gen": 61,
       "state": "released",
-      "acquired_at": "2026-12-14T09:12:44.883Z",
-      "heartbeat_at": "2026-12-14T09:47:05.496Z",
-      "released_at": "2026-12-14T10:18:03.311Z"
+      "acquired_at": "2026-12-15T09:36:08.854Z",
+      "heartbeat_at": "2026-12-15T09:36:08.854Z",
+      "released_at": "2026-12-15T10:07:58.406Z"
     },
     "/workspace/project/CppTLM|builder": {
       "work_root": "/workspace/project/CppTLM",
       "role": "builder",
-      "session_id": "ses_d954f944effewRn18J6I96GDvo",
+      "session_id": "ses_d89aca551ffeE9l7AY76ljhnIX",
       "kind": "main",
-      "claim_gen": 93,
-      "state": "released",
-      "acquired_at": "2026-12-14T11:03:11.145Z",
-      "heartbeat_at": "2026-12-14T15:18:40.175Z",
-      "released_at": "2026-12-14T15:34:53.565Z"
+      "claim_gen": 98,
+      "state": "active",
+      "acquired_at": "2026-12-15T13:05:02.667Z",
+      "heartbeat_at": "2026-12-15T13:09:58.548Z"
     },
     "/workspace/project/CppTLM|planner": {
       "work_root": "/workspace/project/CppTLM",
       "role": "planner",
       "session_id": "ses_d89aca551ffeE9l7AY76ljhnIX",
       "kind": "main",
-      "claim_gen": 81,
-      "state": "active",
-      "acquired_at": "2026-12-14T20:52:27.767Z",
-      "heartbeat_at": "2026-12-14T21:01:50.831Z"
+      "claim_gen": 83,
+      "state": "released",
+      "acquired_at": "2026-12-15T10:07:58.390Z",
+      "heartbeat_at": "2026-12-15T10:07:58.390Z",
+      "released_at": "2026-12-15T11:52:28.362Z"
     },
     "/workspace/project/CppTLM|verifier": {
       "work_root": "/workspace/project/CppTLM",
       "role": "verifier",
-      "session_id": "ses_dafc5beb8ffetAF8I841g9cTxZ",
+      "session_id": "ses_d89aca551ffeE9l7AY76ljhnIX",
       "kind": "main",
-      "claim_gen": 18,
+      "claim_gen": 20,
       "state": "released",
-      "acquired_at": "2026-12-11T10:38:44.646Z",
-      "heartbeat_at": "2026-12-11T12:32:45.284Z",
-      "released_at": "2026-12-11T13:18:23.088Z"
+      "acquired_at": "2026-12-15T07:05:07.383Z",
+      "heartbeat_at": "2026-12-15T07:38:30.519Z",
+      "released_at": "2026-12-15T08:05:34.736Z"
     },
     "/workspace/project/CppTLM/.rddf/wt/cep-protocol-engine-capability-declaration|builder": {
       "work_root": "/workspace/project/CppTLM/.rddf/wt/cep-protocol-engine-capability-declaration",
@@ -295,8 +295,18 @@
     },
     "ses_d89aca551ffeE9l7AY76ljhnIX": {
       "work_root": "/workspace/project/CppTLM",
-      "role": "planner",
-      "claim_gen": 81
+      "role": "builder",
+      "claim_gen": 98
+    },
+    "ses_d86199e53ffeSsM3WXJJZKxO03": {
+      "work_root": "/workspace/project/CppTLM",
+      "role": "general",
+      "claim_gen": 13
+    },
+    "ses_d84c7b473ffePRz1bRy8nnkivL": {
+      "work_root": "/workspace/project/CppTLM",
+      "role": "general",
+      "claim_gen": 14
     }
   }
 }
