@@ -178,6 +178,7 @@ d = make_run("f3", 5, 0)
 expect_badge("F3 违例态(dv=5)", d, "bad", "一致性违例")
 d = make_run("f4", "not-collected", 5)
 expect_badge("F4 连带洞(dv=not-collected ∧ mv=5)", d, "bad", "一致性违例")
+expect_three_tools_red("F4 三工具不漏报(not-collected ∧ mv=5)", d, "memory_violations")
 
 # F5：undecidable ∧ dv=0 ∧ mv=0 ⇒ render ⚪；run_sweep / ab_compare 不判绿、不打印「通过」
 d = make_run("f5", 0, 0, judgeability="undecidable", ssp_id="x",
