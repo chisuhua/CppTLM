@@ -16,6 +16,7 @@
 ### §0.1 当前（**2026-11-29 复测** · per §6 的 v5 计划 · ⛔ **不锚定 HEAD**（HEAD 随每次 commit 过时 ⇒ 自造漂移面）⇒ 各行**取值 == 当场重跑**（基线闸 `scripts/test/cep_registry_baseline_check.py` 逐项比对 ⇒ 单改一侧即红））
 > ✅ **全行复测（2026-11-29 · SYN-3 归档 `cep-ssp-e2e-demo`）**：本表**每一行**均于 2026-11-29 当场重跑（`openspec validate --specs --strict` · `ls` 枚举 · `archive_verify_check.sh` · `rddf_stage_gate.sh`）⇒ 变化仅来自 SYN-3 的归档与新增件：主 spec **145 → 146**（`cep-*` **54 → 55**）· 闸族 **59 → 60**（`cep_*.sh`）· CEP 测试 **87 → 88** · 归档 change **181 → 182**（CEP **65 → 66**）· `validate --specs --strict` 总数 **138 → 146**（passed **83 → 91**，红仍 **55**）· 「顺序机关载体表」**140 数据行不变**（SYN-3 未新增载体行）。· 台账 Entry #569。
 > ℹ️ **上一版的部分行刷新说明（2026-11-26 · G-21）**：当时仅「顺序机关载体表」一行刷新（**137 → 140** 数据行 · `G-*` **18 → 21**）· 台账 Entry #555 ⇒ 其取值已被本次全行复测**包含**。
+> ℹ️ **增量刷新（2026-12-15 · P1-3 归档基线收口）**：仅「OpenSpec」行与「CEP 归档 change 缺独立验收报告」行的**归档计数**变化 —— 已入库归档 **87 → 98**（CEP **42 → 43**）· 闸实测由「扫面 64 · 基线 47 · 跟踪 53」→「扫面 64 · 基线 64 · 跟踪 64」。**成因**：`archive_verify_check` 的基线 47 与 `checked > baseline` 语义冲突（force-add 后跟踪数已达 64，基线留 47 则 CI 恒告警）⇒ 按 user 2026-12-15 裁决 **① force-add 11 个未跟踪归档目录 + 基线 → 64**（裁决全文见 `.rddf/improvement-approved.md`「裁决记录」；builder 侧实施 `0c544414`）。⚠️ 该 11 个目录此前**从未入库** ⇒ 本行计数变化**不是**测量口径变更，也与 §0.2 的历史值不可比。
 
 | 项 | 实测 | 命令 |
 |---|---|---|
@@ -25,13 +26,13 @@
 | └ 非 CEP Requirement 正文 >500 | **28**（与 Purpose 重叠 16） | 同上（按红 spec 去重计数） |
 | 闸族 | **60** 个 `cep_*.sh` **+ 14** 个 `cep_*.py` = **74** | `ls scripts/test/cep_*.sh \| wc -l` · `ls scripts/test/cep_*.py \| wc -l` |
 | CEP 测试 | **89** 个 `test_cep_*.cc` | `git ls-files 'test/test_cep_*.cc' \| wc -l` |
-| OpenSpec | active **0** · 已入库归档 **change 目录数** **87**（CEP **42**）· KPI **0/3** | `git ls-files openspec/changes \| awk -F/ '{print $3}' \| grep -v '^archive$' \| sort -u \| wc -l` |
-| CEP 归档 change 缺独立验收报告 | **0** —— I-10 落地后的现行口径 = 机关闸 `scripts/test/archive_verify_check.sh` 实测「**扫面 63 份 · 基线 47 · git 跟踪 53**」，三检 + provenance 一致性全绿（⛔ 旧「31」「40」等**逐份对账口径已作废**，现行口径**以闸为准**，⛔ 不得再用份数做判据 —— 份数会随每次归档漂移） | `bash scripts/test/archive_verify_check.sh` |
+| OpenSpec | active **0** · 已入库归档 **change 目录数** **98**（CEP **43**）· KPI **0/3** | `git ls-files openspec/changes \| awk -F/ '{print $3}' \| grep -v '^archive$' \| sort -u \| wc -l` |
+| CEP 归档 change 缺独立验收报告 | **0** —— I-10 落地后的现行口径 = 机关闸 `scripts/test/archive_verify_check.sh` 实测「**扫面 64 份 · 基线 64 · git 跟踪 64**」，三检 + provenance 一致性全绿（⛔ 旧「31」「40」等**逐份对账口径已作废**，现行口径**以闸为准**，⛔ 不得再用份数做判据 —— 份数会随每次归档漂移） | `bash scripts/test/archive_verify_check.sh` |
 | KPI 活口径同步面 | **7 处** —— 权威清单 = 既有闸 `scripts/test/rddf_stage_gate.sh` 的 `LIVE_FILES`；P-5 实测输出 = 「✓ P-5 **0 处**活口径全部同步（**锚定 7 处**，逐处取值 == 实测）」⇒ 取值全部 == `0/3` | `bash scripts/test/rddf_stage_gate.sh` |
 | 顺序机关载体表 | `scripts/test/rddf_ac_carrier.tsv` = **140** 个数据行（**58** 个 `I-*`（44 原始 + 14 W1-b 第二载体）**全 `done`** + **43** 个 `W-*` 行（W1 / W2 / W3 / W4 的实施 + 验收证据）+ **21** 个 `G-*` 行（`G-15` 3 行 · `G-16` 4 行 · `G-17` 2 行 · `G-18` 2 行 · `G-19` 2 行 · `G-20` 2 行 · `G-21` 3 行 · `G-3` / `G-7` / `G-13` 各 1 行验收证据）· **18** 个旧框架治理 `AC-01~AC-09` 行 `pending`） |
 
 > ⚠️ **计数口径 = `git` 跟踪集**（2026-12-14 · user 裁决 Q-2(a) · 闸 `scripts/test/cep_registry_baseline_check.py` 同步改为 `git ls-files`）：
-> `openspec/changes/archive/` 被 `.gitignore` 排除 ⇒ **磁盘枚举**在干净 clone / CI 上结构性不等（本地 198 个目录 vs 跟踪 87 个）⇒
+> `openspec/changes/archive/` 被 `.gitignore` 排除 ⇒ **磁盘枚举**在干净 clone / CI 上结构性不等（本地 199 个目录 vs 跟踪 98 个）⇒
 > 表格里的「已入库归档 change 目录数」是**跟踪集**口径。⛔ 不要用 `ls` 的数字回填本表 —— 那会让闸在 CI 永远红。
 >
 > ✅ **KPI 0/3**（`cep-ssp-config-surface` 已归档 · Entry #566/#567）⇒ 三个框架治理 change（`cpptlm-module-param-effect-landing` / `cpptlm-config-type-registration-align` / `cpptlm-module-param-migrate-batch2`）已于 2026-11-18~19 **全部归档** ⇒ **§1.5 整节已作废**（见该节顶部）⇒ **当前可立新提案**（`AGENTS.md` 的 Proposed ≤3 门槛 = **0/3**）。
