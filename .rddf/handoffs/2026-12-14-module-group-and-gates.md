@@ -2,7 +2,7 @@
 
 > **用法**：作为新会话第一条消息，或说「按 `.rddf/handoffs/2026-12-14-module-group-and-gates.md` 继续」。
 > **基线**：`d84d0613`（起点）→ `4a6fd514`（首次落盘）→ 本次修订见 `git log -1 -- .rddf/handoffs/`
-> **状态**：`CURRENT`（2026-12-15 · metis 修订）· **Supersedes**：无（本主题首份）· **Entry point**：**yes**（索引 `.rddf/handoffs/README.md`）
+> **状态**：`SUPERSEDED` by [`2026-12-15-d7-unfreeze-pcie-endpoint-ip.md`](./2026-12-15-d7-unfreeze-pcie-endpoint-ip.md)（2026-12-15 · P1-1 / P1-3 / P1-2-ppr18 均已收口）· **Supersedes**：无（本主题首份）· **Entry point**：**no**（索引 `.rddf/handoffs/README.md`）
 > **细节参考**：[`2026-12-14-module-group-and-gates-appendix.md`](./2026-12-14-module-group-and-gates-appendix.md)（A 必读 · B 已接受残留 P2 · C 范围外 P3 · D 环境坑 · E 流程注记）
 > **性质**：跨会话上下文（⛔ 不是 ADR、不是验收报告）· 判据真源见附录 A
 
