@@ -26,9 +26,9 @@
 | └ 非 CEP Requirement 正文 >500 | **28**（与 Purpose 重叠 16） | 同上（按红 spec 去重计数） |
 | 闸族 | **61** 个 `cep_*.sh` **+ 14** 个 `cep_*.py` = **75** | `ls scripts/test/cep_*.sh \| wc -l` · `ls scripts/test/cep_*.py \| wc -l` |
 | CEP 测试 | **90** 个 `test_cep_*.cc` | `git ls-files 'test/test_cep_*.cc' \| wc -l` |
-| OpenSpec | active **2** · 已入库归档 **change 目录数** **99**（CEP **44**）· KPI **2/3** | `git ls-files openspec/changes \| awk -F/ '{print $3}' \| grep -v '^archive$' \| sort -u \| wc -l` |
+| OpenSpec | active **1** · 已入库归档 **change 目录数** **99**（CEP **44**）· KPI **1/3** | `git ls-files openspec/changes \| awk -F/ '{print $3}' \| grep -v '^archive$' \| sort -u \| wc -l` |
 | CEP 归档 change 缺独立验收报告 | **0** —— I-10 落地后的现行口径 = 机关闸 `scripts/test/archive_verify_check.sh` 实测「**扫面 64 份 · 基线 64 · git 跟踪 64**」，三检 + provenance 一致性全绿（⛔ 旧「31」「40」等**逐份对账口径已作废**，现行口径**以闸为准**，⛔ 不得再用份数做判据 —— 份数会随每次归档漂移） | `bash scripts/test/archive_verify_check.sh` |
-| KPI 活口径同步面 | **7 处** —— 权威清单 = 既有闸 `scripts/test/rddf_stage_gate.sh` 的 `LIVE_FILES`；P-5 实测输出 = 「✓ P-5 **0 处**活口径全部同步（**锚定 7 处**，逐处取值 == 实测）」⇒ 取值全部 == `2/3` | `bash scripts/test/rddf_stage_gate.sh` |
+| KPI 活口径同步面 | **7 处** —— 权威清单 = 既有闸 `scripts/test/rddf_stage_gate.sh` 的 `LIVE_FILES`；P-5 实测输出 = 「✓ P-5 **0 处**活口径全部同步（**锚定 7 处**，逐处取值 == 实测）」⇒ 取值全部 == `1/3` | `bash scripts/test/rddf_stage_gate.sh` |
 | 顺序机关载体表 | `scripts/test/rddf_ac_carrier.tsv` = **140** 个数据行（**58** 个 `I-*`（44 原始 + 14 W1-b 第二载体）**全 `done`** + **43** 个 `W-*` 行（W1 / W2 / W3 / W4 的实施 + 验收证据）+ **21** 个 `G-*` 行（`G-15` 3 行 · `G-16` 4 行 · `G-17` 2 行 · `G-18` 2 行 · `G-19` 2 行 · `G-20` 2 行 · `G-21` 3 行 · `G-3` / `G-7` / `G-13` 各 1 行验收证据）· **18** 个旧框架治理 `AC-01~AC-09` 行 `pending`） |
 
 > ⚠️ **计数口径 = `git` 跟踪集**（2026-12-14 · user 裁决 Q-2(a) · 闸 `scripts/test/cep_registry_baseline_check.py` 同步改为 `git ls-files`）：

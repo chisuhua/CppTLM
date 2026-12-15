@@ -33,12 +33,11 @@
   "proposals_approved_count": 4,
   "features_active": [],
   "awaiting_builder": [
-    "cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip",
-    "cpptlm-tlm-module-legacy-cleanup"
+    "cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip"
   ],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-assembly"
   ],
-  "notes": "2026-12-16 刷新（planner）：① 用户确认 ADR-X.19 legacy 清退方案 A2（只删 TLMModule + FragmentBuffer；不抽 create_sub_transaction、不保留 g_sub_tid；子事务身份统一走 ADR-X.20 全局 handle）⇒ improvement 已按 A2 重写（15 条 AC），pending builder P0 立项；② ADR-X.19/ADR-X.7/X.1/X.3/X.6/X.8/SUMMARY 的 2026-12-16 SU 与 docs/architecture/02 改写已由 architect 落盘（oracle→critic 审稿中）；③ d7 仍待归档（tasks 8/8 complete）；④ metis 预算已用完（2026-12-01 1 轮），A2 不新增轮次。"
+  "notes": "2026-12-16 刷新（planner）：① 用户确认 ADR-X.19 legacy 清退方案 A2（只删 TLMModule + FragmentBuffer；不抽 create_sub_transaction、不保留 g_sub_tid；子事务身份统一走 ADR-X.20 全局 handle）⇒ change cpptlm-tlm-module-legacy-cleanup 已实施并归档（15 AC PASS，验收报告 .rddf/reviews/cpptlm-tlm-module-legacy-cleanup-verify.md；ADR-X.20 V-14 闭环 SU 已追加）；② ADR-X.19/ADR-X.7/X.1/X.3/X.6/X.8 的 2026-12-16 SU + SUMMARY 摘要行 + docs/architecture/02 改写已落盘（oracle→critic 闭合）；③ d7 仍待归档（tasks 8/8 complete）；④ metis 预算已用完（2026-12-01 1 轮），A2 不新增轮次。"
 }

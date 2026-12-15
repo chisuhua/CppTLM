@@ -4,7 +4,7 @@ priority: P1
 phase: phase-10
 category: refactor
 type: chore
-状态: 🟢 **A2 已批准**（2026-12-16 · 用户裁决方案 A2：只删 TLMModule + FragmentBuffer，不抽自由函数、不保留 g_sub_tid；决策源 = ADR-X.19 2026-12-16 SU + ADR-X.7 2026-12-16 SU）
+状态: ✅ **已实施并归档**（2026-12-16 · change `cpptlm-tlm-module-legacy-cleanup` 归档；验收报告 `.rddf/reviews/cpptlm-tlm-module-legacy-cleanup-verify.md` 15 AC PASS；决策源 = ADR-X.19 2026-12-16 A2 SU + ADR-X.7 2026-12-16 SU；ADR-X.20 V-14 闭环 SU 已追加）
 created: 2026-12-01
 ---
 
@@ -119,21 +119,21 @@ created: 2026-12-01
 
 ## Acceptance
 
-- [ ] **A-1**（ADR V-1/V-2）：`include/core/tlm_module.hh` 不存在；`grep -rn "tlm_module\.hh" include/ src/ test/ examples/` = 0；`grep -rn "\bTLMModule\b" include/ src/ test/ examples/` = 0（含测试标题/GIVEN/注释改写；不含 `docs-archived/` / `docs/archive/`）。
-- [ ] **A-2**（A2 撤回 D2/V-3/V-4/V-5/V-10）：**不新增** `create_sub_transaction` 自由函数（`grep -rn "create_sub_transaction" include/ src/ test/ examples/` = 0）；`g_sub_tid` 在 `include/` `src/` `test/` 全树无命中；全仓 `allocate_handle()` 定义点唯一（仍 1 处）。
-- [ ] **A-3**（测试迁移 · 不降判别力）：`Fix1` 保留 4 条真断言（非 0 + 两两唯一，走 `TransactionTracker`）；`Fix3` 保留 5 条真断言（child != parent / child_block.handle == child_tid / child_block.parent == parent_tid 等）；`A-31③` 迁移到 `TransactionTracker::split_transaction`（或 `allocate_handle`+`upsert`+`link_transactions`）并保留：非孤儿/`InLedger`、父子关联、20000 边界不撞号、水位不跳 20001；`A-6④` 改为「文件不存在 + 全树无 `g_sub_tid` + 唯一分配器」。
-- [ ] **A-4**（ADR V-6）：`P3.2-T12.7`（`TransactionAction` 枚举）仍绿。
-- [ ] **A-5**（ADR V-7，按具名用例，非文件级）：`P3.2-T12.5` / `P3.2-T12.6` 已不存在；`Fix1` / `Fix2` / `Fix3` 各含 ≥1 条 `REQUIRE`；`P3.2-T12.3` 标题不含 `TLMModule`；`P3.2-T12.7` / `T12.4` 仍绿。⚠️ `T10.3` 零 `REQUIRE` 为既有测试债，另立 change。
-- [ ] **A-6**（ADR V-8 部分）：`struct FragmentBuffer` 已从 `include/core/sim_object.hh` 移除；`TransactionInfo` + `TransactionAction` 仍保留；`Packet::is_fragmented` / `Packet::get_group_key` 仍在且已在 design.md「已知孤儿 API 清单」点名；5 份 ADR（X.1/X.3/X.6/X.7/X.8）已追加 2026-12-16 `## Status Update`（正文零 diff）；`ADR-X-SUMMARY.md` 按自身 v8.0 纪律更新摘要行（不新增 SU 段）。
-- [ ] **A-7**（ADR V-8 部分）：真源 `docs/architecture/02-transaction-architecture.md` 不再含 `TLMModule` / `create_sub_transaction` / `g_sub_tid` / 「TLM 侧自动重组」；`docs/ONBOARDING.md:53/:134` 与 `include/core/AGENTS.md:36` 已改写（文件路径不再悬空；`include/core/AGENTS.md` 行删除或含 ANNOTATIONS 标记）。
-- [ ] **A-8**（ADR V-9）：`./build.sh && ./test.sh` 全绿（或全量 ctest 全绿）；`bash scripts/test/docs_sync_check.sh --strict` + `python3 scripts/test/agents_md_lint.py --all --strict` 通过；`bash scripts/test/archive_verify_check.sh` 通过。
-- [ ] **A-9**（A2 人工评审项）：确认未新增自由函数/API，且 ADR-X.19 / ADR-X.7 SU 已记录 A2 撤回与退役；`docs/architecture/02` 的示例与实际 `TransactionTracker` 签名一致。
-- [ ] **A-10**：`openspec validate cpptlm-tlm-module-legacy-cleanup --strict` 通过；change 归档后 KPI 活口径回填一致。
-- [ ] **A-11**：`Phase8TestTLM` 改派生 `SimObject` 后，`onTransactionHop` 整段 + `hop_count` + `using TLMModule::createSubTransaction` 均已删除，仅保留 `tick()`。
-- [ ] **A-12**：「已知孤儿 API 清单」（`TransactionInfo` / `Packet::is_fragmented` / `Packet::get_group_key`，含保留理由 + 日期）已落在 `design.md`。
-- [ ] **A-13**：`docs/architecture/03/04/11` 的 `class ...V2 : public TLMModule` 残留已在 ADR-X.19 登记为范围外（不要求本 change 改写，但须确认登记存在）。
-- [ ] **A-14**：`sim_object.hh` 的 `<map>` include 保留（删除 `FragmentBuffer` 后如需删除须单独说明并全量重编译验证）。
-- [ ] **A-15**（收口）：change 归档后 architect 在 `ADR-X.20` 追加 SU 记 V-14 仓级② 闭环；improvement 状态回填。
+- [x] **A-1**（ADR V-1/V-2）：`include/core/tlm_module.hh` 不存在；`grep -rn "tlm_module\.hh" include/ src/ test/ examples/` = 0；`grep -rn "\bTLMModule\b" include/ src/ test/ examples/` = 0（含测试标题/GIVEN/注释改写；不含 `docs-archived/` / `docs/archive/`）。
+- [x] **A-2**（A2 撤回 D2/V-3/V-4/V-5/V-10）：**不新增** `create_sub_transaction` 自由函数（`grep -rn "create_sub_transaction" include/ src/ test/ examples/` = 0）；`g_sub_tid` 在 `include/` `src/` `test/` 全树无命中；全仓 `allocate_handle()` 定义点唯一（仍 1 处）。
+- [x] **A-3**（测试迁移 · 不降判别力）：`Fix1` 保留 4 条真断言（非 0 + 两两唯一，走 `TransactionTracker`）；`Fix3` 保留 5 条真断言（child != parent / child_block.handle == child_tid / child_block.parent == parent_tid 等）；`A-31③` 迁移到 `TransactionTracker::split_transaction`（或 `allocate_handle`+`upsert`+`link_transactions`）并保留：非孤儿/`InLedger`、父子关联、20000 边界不撞号、水位不跳 20001；`A-6④` 改为「文件不存在 + 全树无 `g_sub_tid` + 唯一分配器」。
+- [x] **A-4**（ADR V-6）：`P3.2-T12.7`（`TransactionAction` 枚举）仍绿。
+- [x] **A-5**（ADR V-7，按具名用例，非文件级）：`P3.2-T12.5` / `P3.2-T12.6` 已不存在；`Fix1` / `Fix2` / `Fix3` 各含 ≥1 条 `REQUIRE`；`P3.2-T12.3` 标题不含 `TLMModule`；`P3.2-T12.7` / `T12.4` 仍绿。⚠️ `T10.3` 零 `REQUIRE` 为既有测试债，另立 change。
+- [x] **A-6**（ADR V-8 部分）：`struct FragmentBuffer` 已从 `include/core/sim_object.hh` 移除；`TransactionInfo` + `TransactionAction` 仍保留；`Packet::is_fragmented` / `Packet::get_group_key` 仍在且已在 design.md「已知孤儿 API 清单」点名；5 份 ADR（X.1/X.3/X.6/X.7/X.8）已追加 2026-12-16 `## Status Update`（正文零 diff）；`ADR-X-SUMMARY.md` 按自身 v8.0 纪律更新摘要行（不新增 SU 段）。
+- [x] **A-7**（ADR V-8 部分）：真源 `docs/architecture/02-transaction-architecture.md` 不再含 `TLMModule` / `create_sub_transaction` / `g_sub_tid` / 「TLM 侧自动重组」；`docs/ONBOARDING.md:53/:134` 与 `include/core/AGENTS.md:36` 已改写（文件路径不再悬空；`include/core/AGENTS.md` 行删除或含 ANNOTATIONS 标记）。
+- [x] **A-8**（ADR V-9）：`./build.sh && ./test.sh` 全绿（或全量 ctest 全绿）；`bash scripts/test/docs_sync_check.sh --strict` + `python3 scripts/test/agents_md_lint.py --all --strict` 通过；`bash scripts/test/archive_verify_check.sh` 通过。
+- [x] **A-9**（A2 人工评审项）：确认未新增自由函数/API，且 ADR-X.19 / ADR-X.7 SU 已记录 A2 撤回与退役；`docs/architecture/02` 的示例与实际 `TransactionTracker` 签名一致。
+- [x] **A-10**：`openspec validate cpptlm-tlm-module-legacy-cleanup --strict` 通过；change 归档后 KPI 活口径回填一致。
+- [x] **A-11**：`Phase8TestTLM` 改派生 `SimObject` 后，`onTransactionHop` 整段 + `hop_count` + `using TLMModule::createSubTransaction` 均已删除，仅保留 `tick()`。
+- [x] **A-12**：「已知孤儿 API 清单」（`TransactionInfo` / `Packet::is_fragmented` / `Packet::get_group_key`，含保留理由 + 日期）已落在 `design.md`。
+- [x] **A-13**：`docs/architecture/03/04/11` 的 `class ...V2 : public TLMModule` 残留已在 ADR-X.19 登记为范围外（不要求本 change 改写，但须确认登记存在）。
+- [x] **A-14**：`sim_object.hh` 的 `<map>` include 保留（删除 `FragmentBuffer` 后如需删除须单独说明并全量重编译验证）。
+- [x] **A-15**（收口）：change 归档后 architect 在 `ADR-X.20` 追加 SU 记 V-14 仓级② 闭环；improvement 状态回填。
 
 ## Capabilities
 

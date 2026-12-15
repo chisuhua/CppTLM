@@ -216,3 +216,10 @@
   - 共享库单例（`cpptlm_core` STATIC→SHARED）= backlog；独立关联 token（多笔在途的壳）= **Phase 5 前置条件**。
   - `g_sub_tid{20000}` 与全局 `handle` 的合并（是否让子事务 id 改为 `handle` 派生）= 另案。
 
+## 2026-12-16 V-14 闭环 SU（ADR-X.19 A2 落地）
+
+- 触发：change `cpptlm-tlm-module-legacy-cleanup` 归档（删 `include/core/tlm_module.hh` + `sim_object.hh::FragmentBuffer`；A2 撤回 D2/D2b、不恢复 `g_sub_tid`）。
+- 落盘：`ADR-X.20` Verification V-14 checkbox `[ ]→[x]` + 2026-12-16 SU（记 V-14 仓级② 闭环；并记 `ADR-X.7` 2026-12-16 SU 已退役 `g_sub_tid{20000}` B 空间，取代正文 `:288/:303` 的「并存登记」历史表述）。
+- 证据：`.rddf/reviews/cpptlm-tlm-module-legacy-cleanup-verify.md` · 实现 commit `f76e1852`。
+- 无 BLOCKER；属实施事实回填/闭环，不改 D1~D9 决策。
+
