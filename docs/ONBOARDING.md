@@ -50,7 +50,7 @@
 - `docs-archived/superpowers/{plans,specs}/` — 已完成/已废弃的实施计划与设计文档(2026-05/06 早期系列，含 `2026-06-12-phase7-apu-fused-soc-design.md`)
 
 ### 2.3 C++ 核心层 (C++ Core,46 个文件)
-- **基类**:`sim_object.hh` ⭐complex、`sim_module.hh`、`tlm_module.hh`、`chstream_module.hh`
+- **基类**:`sim_object.hh` ⭐complex、`sim_module.hh`、`chstream_module.hh`
 - **端口系统**:`port_types.hh`(类型系统)、`master_port.hh` / `slave_port.hh` / `simple_port.hh`、`port_manager.hh` ⭐complex
 - **拓扑与连接**:`topology_node.hh`、`topology_parser.hh`、`connection_resolver.hh` + `src/core/connection_resolver.cc`
 - **工厂**:`module_factory.hh` ⭐complex + `src/core/module_factory.cc` ⭐complex(604 行)+ `src/core/module_factory_validate.cc` ⭐complex(396 行)
@@ -131,7 +131,7 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 | 1 | 项目概览 | `AGENTS.md`、`README.md` |
 | 2 | C++ 核心:SimObject 与 ModuleFactory | `include/core/sim_object.hh`、`sim_module.hh`、`module_factory.hh` |
 | 3 | 端口系统与类型抽象 | `include/core/port_types.hh`、`master_port.hh`、`slave_port.hh`、`port_manager.hh` |
-| 4 | TLM 2.0 模块基类 | `include/core/tlm_module.hh`、`chstream_module.hh`、`chstream_port.hh`、`chstream_register.hh` |
+| 4 | TLM 2.0 模块基类 | `include/core/chstream_module.hh`、`chstream_port.hh`、`chstream_register.hh` |
 | 5 | 周期精确 TLM 模块 | `include/tlm/cache_tlm.hh`、`crossbar_tlm.hh`、`memory_tlm.hh`、`router_tlm.hh`、`nic_tlm.hh`、`link_tlm.hh`、`tlm_stub.hh` |
 | 6 | Bundle 消息格式 | `include/bundles/cache_bundles_tlm.hh`、`noc_bundles_tlm.hh`、`bundle_serialization.hh` |
 | 7 | StreamAdapter 适配层 | `include/framework/stream_adapter.hh`、`multi_port_stream_adapter.hh`、`dual_port_stream_adapter.hh`、`bidirectional_port_adapter.hh`、`debug_tracker.hh`、`transaction_tracker.hh` |

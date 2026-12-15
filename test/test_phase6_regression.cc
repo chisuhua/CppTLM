@@ -293,7 +293,7 @@ TEST_CASE("REGRESSION: MemoryTLM 终止", "[regression][phase5]") {
     //     释放 TransactionContextExt, 增加 errors 计数。
     //   - MemoryTLM 行为: 无错误路径处理, 任何有效请求均返回 0xDEADBEEF 响应。
     // 此差异为有意的架构调整 — TLM 模块专注于周期精确性能建模,
-    // 错误注入测试应在 TLMModule 派生类 (test_p3_2_tlm_integration.cc) 中覆盖。
+    // 错误注入测试应在模块层测试 (test_p3_2_tlm_integration.cc 等) 中覆盖。
 
     bundles::CacheReqBundle req;
     req.txn_handle.write(42);

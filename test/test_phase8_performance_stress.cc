@@ -3,8 +3,9 @@
 
 #include <vector>
 #include "core/packet_pool.hh"
-#include "core/tlm_module.hh"
+#include "core/sim_object.hh"
 #include "ext/transaction_context_ext.hh"
+#include "ext/txn_block_ext.hh"
 #include "framework/debug_tracker.hh"
 #include "framework/transaction_tracker.hh"
 #include <catch2/catch_all.hpp>
@@ -13,24 +14,12 @@
 
 using tlm::tlm_generic_payload;
 
-class Phase8TestTLM : public TLMModule {
+class Phase8TestTLM : public SimObject {
 public:
-    Phase8TestTLM(const std::string& n, EventQueue* eq) : TLMModule(n, eq) {
+    Phase8TestTLM(const std::string& n, EventQueue* eq) : SimObject(n, eq) {
     }
     void tick() override {
     }
-
-    int hop_count = 0;
-
-    TransactionInfo onTransactionHop(Packet* p) override {
-        ++hop_count;
-        (void)p;
-        TransactionInfo info;
-        info.action = TransactionAction::PASSTHROUGH;
-        return info;
-    }
-
-    using TLMModule::createSubTransaction;
 };
 
 // ========== T10.1: 大量并发交易测试 ==========
@@ -161,48 +150,40 @@ TEST_CASE("T10.3: 内存泄漏检测", "[performance][memory][P2]") {
 
 // ========== P3.2 Lifecycle & Risk Fixes Verification ==========
 
-TEST_CASE("Fix1: TLMModule Child Transaction ID Uniqueness (No Collision)", "[P3.2][cache][id]") {
-    GIVEN("A TLMModule-derived module in a miss scenario") {
-        EventQueue eq;
-        Phase8TestTLM cache("cache", &eq);
-        cache.init();
+TEST_CASE("Fix1: Child Transaction ID Uniqueness (No Collision)", "[P3.2][cache][id]") {
+    GIVEN("Multiple parent transactions in the tracker") {
+        auto& tracker = TransactionTracker::instance();
+        uint64_t parent_tids[3];
+        uint64_t child_tids[3];
 
         WHEN("Creating multiple child sub-transactions for different parents") {
-            Packet* parents[3];
-            Packet* children[3];
-            uint64_t child_tids[3];
-
             for (int i = 0; i < 3; ++i) {
-                parents[i] = PacketPool::get().acquire();
-                parents[i]->payload->set_address(0x99990 + i);
-                parents[i]->set_transaction_id(1000 + i);
-
-                children[i] = PacketPool::get().acquire();
-                children[i]->payload->set_address(0x99990 + i);
-
-                child_tids[i] = cache.createSubTransaction(parents[i], children[i]);
+                parent_tids[i] = tracker.create_transaction("cpu", "READ");
+                const auto kids = tracker.split_transaction(
+                    parent_tids[i], 1,
+                    static_cast<uint8_t>(tlm_unit::Completion::AGGREGATE));
+                child_tids[i] = kids[0];
             }
 
             THEN("All child TIDs are globally unique and above the global baseline") {
                 REQUIRE(child_tids[0] != child_tids[1]);
                 REQUIRE(child_tids[1] != child_tids[2]);
                 REQUIRE(child_tids[0] != child_tids[2]);
-                // ADR-X.20 已决：子事务 id 改走全局单调 handle（取代 ADR-X.7 的 B 空间
-                // 局部计数器 g_sub_tid{20000}）⇒ 只断言「非 0 + 全局唯一」，不断言 ≥20000。
+                // ADR-X.20 已决：子事务 id 走全局单调 handle（TransactionTracker 唯一分配器）
                 REQUIRE(child_tids[0] > 0);
             }
 
             for (int i = 0; i < 3; ++i) {
-                PacketPool::get().release(parents[i]);
-                PacketPool::get().release(children[i]);
+                tracker.remove(child_tids[i]);
+                tracker.remove(parent_tids[i]);
             }
         }
     }
 }
 
-TEST_CASE("Fix2: TLMModule Reset Ordering (Fragment Buffers Cleared Before SimObject::do_reset)",
+TEST_CASE("Fix2: SimObject Reset Ordering (No Pending State)",
           "[P3.2][cache][reset]") {
-    GIVEN("A TLMModule-derived module with no pending state") {
+    GIVEN("A SimObject-derived module with no pending state") {
         EventQueue eq;
         Phase8TestTLM cache("cache", &eq);
         cache.init();
@@ -221,18 +202,14 @@ TEST_CASE("Fix2: TLMModule Reset Ordering (Fragment Buffers Cleared Before SimOb
     }
 }
 
-TEST_CASE("Fix3: TLMModule Lifecycle (Child TID Assigned Before Parent Release)",
+TEST_CASE("Fix3: Child Transaction ID Assigned Before Parent Release (Ledger Linkage)",
           "[P3.2][cache][link]") {
-    GIVEN("A TLMModule-derived module and a Tracker") {
-        EventQueue eq;
-        Phase8TestTLM cache("cache", &eq);
-        cache.init();
-
+    GIVEN("A parent transaction in the tracker") {
         auto& tracker = TransactionTracker::instance();
         tracker.initialize();
 
         WHEN("A child transaction is created linked to a parent") {
-            uint64_t parent_tid = tracker.create_transaction("cpu", "READ");
+            const uint64_t parent_tid = tracker.create_transaction("cpu", "READ");
 
             Packet* parent = PacketPool::get().acquire();
             parent->set_transaction_id(parent_tid);
@@ -241,7 +218,12 @@ TEST_CASE("Fix3: TLMModule Lifecycle (Child TID Assigned Before Parent Release)"
             Packet* child = PacketPool::get().acquire();
             child->payload->set_address(0x88888);
 
-            uint64_t child_tid = cache.createSubTransaction(parent, child);
+            const auto kids = tracker.split_transaction(
+                parent_tid, 1, static_cast<uint8_t>(tlm_unit::Completion::AGGREGATE));
+            const uint64_t child_tid = kids[0];
+            const auto rec = tracker.record(child_tid);
+            REQUIRE(rec.has_value());
+            tlm_unit::replace_txn_block(*child->payload, rec->id);
 
             THEN("Child TID is distinct from parent and parent_id linkage is recorded") {
                 REQUIRE(child_tid != 0);
@@ -250,8 +232,11 @@ TEST_CASE("Fix3: TLMModule Lifecycle (Child TID Assigned Before Parent Release)"
 
                 const tlm_unit::TxnBlock child_block = tlm_unit::get_txn_block(*child->payload);
                 REQUIRE(child_block.parent == parent_tid);
+                REQUIRE(tracker.contains(child_tid));
             }
 
+            tracker.remove(child_tid);
+            tracker.remove(parent_tid);
             PacketPool::get().release(parent);
             PacketPool::get().release(child);
         }

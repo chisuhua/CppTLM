@@ -17,7 +17,6 @@
 #include "core/packet.hh"
 #include "core/packet_pool.hh"
 #include "core/payload_type_registry.hh"
-#include "core/tlm_module.hh"
 #include "core/tlm_unit.hh"
 #include "core/tlm_unit_codec.hh"
 #include "core/txn_block.hh"
@@ -1445,44 +1444,41 @@ TEST_CASE("A-31: 非定义 DSO 分配 handle ⇒ fail-loud", "[tlm_unit][tracker
 // ────────────────────────────────────────────────────────────────────────────
 // A-6④ / A-31③（critic 第 1 轮 BLOCKER 回归）：子事务 id 不走第二分配器
 //
-// BLOCKER：`TLMModule::createSubTransaction` 曾用局部 `static std::atomic<uint64_t>
-// g_sub_tid{20000}`（ADR-X.7 的 B 空间）签发子事务 id，并写进 `TxnBlock.handle`
-// （ADR-X.20 唯一投影）⇒ 两个 id 空间被**静默合并**（ADR-X.20 关联章明文禁止）。
+// 历史 BLOCKER：Legacy 基类曾用局部 static 计数器签发子事务 id，并写进
+// `TxnBlock.handle`（ADR-X.20 唯一投影）⇒ 两个 id 空间被**静默合并**
+// （ADR-X.20 关联章明文禁止）。A2 已删该类与局部计数器；现行子事务身份
+// 唯一走 `TransactionTracker` 全局 handle。
 // 危害：① 合法子事务被 `decode_external_response` 误判为孤儿（fail-loud 误杀）；
 //      ② `upsert` 抬高 `next_issued_` ⇒ A-20 三态水位对低段 handle 退化为恒真；
-//      ③ tracker 计数涨到 20000 后与 B 空间撞号 ⇒ 重复 upsert **静默覆盖**他人账本条目。
+//      ③ tracker 计数涨到 20000 后与旧 B 空间撞号 ⇒ 重复 upsert **静默覆盖**他人账本条目。
 // ────────────────────────────────────────────────────────────────────────────
 
 TEST_CASE("A-6④: 子事务 id 不经第二分配器（无 B 空间计数器）", "[tlm_unit][guard]") {
-    // ① 源码层面：`g_sub_tid` 局部计数器已不存在于任何生产头
-    const std::string tlm_module = read_repo_file("include/core/tlm_module.hh");
-    REQUIRE_FALSE(tlm_module.empty());
-    const std::string sub_tid = std::string("g_sub_") + "tid";
-    REQUIRE(strip_comments(tlm_module).find(sub_tid) == std::string::npos);
-    REQUIRE(strip_comments(tlm_module).find("20000") == std::string::npos);
+    // ① A2：Legacy 基类头已删除（拼接串避免本断言自身命中源码 grep）
+    const std::string legacy_header =
+        std::string("include/core/") + std::string("tlm_module") + ".hh";
+    REQUIRE_FALSE(std::filesystem::exists(
+        std::filesystem::path(CPPTLM_SOURCE_DIR) / legacy_header));
 
-    // ② 仓内无第二套 handle 分配器：全树扫描 `allocate_handle` 的定义点唯一
+    // ② 全树无旧局部计数器（用拼接串避免本测试自身命中）
+    const std::string sub_tid = std::string("g_sub_") + "tid";
+    for (const char* dir : {"include", "src", "test"}) {
+        const auto hits = scan_tree(dir, sub_tid);
+        INFO("dir=" << dir);
+        for (const auto& h : hits) INFO("hit: " << h);
+        REQUIRE(hits.empty());
+    }
+
+    // ③ 仓内无第二套 handle 分配器：全树扫描 `allocate_handle` 的定义点唯一
     const auto alloc_defs = scan_tree("include", "uint64_t allocate_handle()");
     REQUIRE(alloc_defs.size() == 1);
 }
 
-TEST_CASE("A-31③: createSubTransaction 的子事务 handle 可被账本识别（非孤儿）",
+TEST_CASE("A-31③: 子事务 handle 可被账本识别（非孤儿）",
           "[tlm_unit][tracker]") {
     auto& tracker = TransactionTracker::instance();
 
-    // 用例替身：暴露 protected 的 createSubTransaction
-    struct SubTxnHost : public TLMModule {
-        using TLMModule::createSubTransaction;
-        SubTxnHost(const std::string& n, EventQueue* eq) : TLMModule(n, eq) {
-        }
-        void tick() override {
-        }
-    };
-
-    EventQueue eq;
-    SubTxnHost host("sub_txn_host", &eq);
-
-    // 父事务：走唯一真源分配 + 登记（⇒ 在账本内，link_transactions 才生效）
+    // 父事务：走唯一真源分配 + 登记（⇒ 在账本内，split/link 才生效）
     const uint64_t parent_handle = tracker.create_transaction("cpu", "READ");
     REQUIRE(tracker.contains(parent_handle));
 
@@ -1491,7 +1487,14 @@ TEST_CASE("A-31③: createSubTransaction 的子事务 handle 可被账本识别�
     Packet* child = PacketPool::get().acquire();
 
     const uint64_t issued_before = tracker.next_issued();
-    const uint64_t child_handle = host.createSubTransaction(parent, child);
+    const auto kids = tracker.split_transaction(
+        parent_handle, 1, static_cast<uint8_t>(Completion::AGGREGATE));
+    REQUIRE(kids.size() == 1);
+    const uint64_t child_handle = kids[0];
+    const auto child_rec = tracker.record(child_handle);
+    REQUIRE(child_rec.has_value());
+    const tlm_unit::TxnBlock child_block = child_rec->id;
+    tlm_unit::replace_txn_block(*child->payload, child_block);
 
     // ① 子事务 handle ≠ 0，且**在账本内** ⇒ `classify_handle` 判 InLedger 而非 Unknown
     REQUIRE(child_handle != 0);
@@ -1499,14 +1502,14 @@ TEST_CASE("A-31③: createSubTransaction 的子事务 handle 可被账本识别�
     REQUIRE(tlm_unit::classify_handle(tracker, child_handle) == tlm_unit::HandleState::InLedger);
 
     // ①b 反例（BLOCKER 危害②：水位污染）：子事务 id 必须来自 tracker 计数器 ⇒
-    //      水位只推进 1；若改回 B 空间 `g_sub_tid{20000}`，upsert 会把
+    //      水位只推进 1；若改回旧 B 空间计数器，upsert 会把
     //      `next_issued_` 抬到 ≥20001 ⇒ A-20 三态判别对低段 handle 退化为恒真。
     REQUIRE(tracker.next_issued() <= issued_before + 2);
 
     // ② 父子关联成立（投影的 parent 指向父句柄）
-    const tlm_unit::TxnBlock child_block = tlm_unit::get_txn_block(*child->payload);
-    REQUIRE(child_block.handle == child_handle);
-    REQUIRE(child_block.parent == parent_handle);
+    const tlm_unit::TxnBlock child_block_pkt = tlm_unit::get_txn_block(*child->payload);
+    REQUIRE(child_block_pkt.handle == child_handle);
+    REQUIRE(child_block_pkt.parent == parent_handle);
     REQUIRE(tracker.get_children(parent_handle).size() == 1);
 
     // ③ 该子事务响应经边界解码**不被误判为孤儿**（BLOCKER 危害 ① 的可证伪回归）
@@ -1517,6 +1520,8 @@ TEST_CASE("A-31③: createSubTransaction 的子事务 handle 可被账本识别�
     tlm_unit::replace_txn_block(*resp->payload, child_block);
     REQUIRE_NOTHROW(tlm_unit::decode_external_response(resp, "sub_txn_host", tracker));
 
+    tracker.remove(child_handle);
+    tracker.remove(parent_handle);
     PacketPool::get().release(resp);
     PacketPool::get().release(child);
     PacketPool::get().release(parent);
@@ -1525,7 +1530,7 @@ TEST_CASE("A-31③: createSubTransaction 的子事务 handle 可被账本识别�
 TEST_CASE("A-31③: 越过 20000 边界的 handle 仍唯一且在账本内（无孤儿陷阱）", "[tlm_unit][tracker]") {
     auto& tracker = TransactionTracker::instance();
 
-    // 造出「handle 恰好等于 ADR-X.7 B 空间起点」的撞号条件
+    // 造出「handle 恰好等于旧 B 空间起点」的撞号条件
     tracker.set_next_handle_for_testing(20000);
     const uint64_t boundary = tracker.allocate_handle();
     REQUIRE(boundary == 20000);
@@ -1538,7 +1543,7 @@ TEST_CASE("A-31③: 越过 20000 边界的 handle 仍唯一且在账本内（无
     tracker.upsert(first);
 
     // ① 边界 handle **在账本内** ⇒ 判 InLedger 而非 Unknown。
-    //    ⚠️ 旧实现下这个 id 来自 `g_sub_tid{20000}`（从不入账本）⇒ 20000 ≥ next_issued_
+    //    ⚠️ 旧实现下这个 id 来自旧局部计数器（从不入账本）⇒ 20000 ≥ next_issued_
     //    且不在账本 ⇒ 被 `decode_external_response` 误判**孤儿**（合法子事务被 fail-loud 误杀）。
     REQUIRE(tracker.contains(boundary));
     REQUIRE(tlm_unit::classify_handle(tracker, boundary) == tlm_unit::HandleState::InLedger);
@@ -1561,42 +1566,33 @@ TEST_CASE("A-31③: 越过 20000 边界的 handle 仍唯一且在账本内（无
     REQUIRE(rec_boundary->id.handle == boundary);
     REQUIRE(rec_boundary->id.type_id == 7);
     REQUIRE(rec_next->id.type_id == 9);
+
+    tracker.remove(boundary);
+    tracker.remove(next);
 }
 
 TEST_CASE("A-31③: 子事务与 tracker 分配不撞号（第二分配器消失的判别力）", "[tlm_unit][tracker]") {
     auto& tracker = TransactionTracker::instance();
 
-    struct SubTxnHost : public TLMModule {
-        using TLMModule::createSubTransaction;
-        SubTxnHost(const std::string& n, EventQueue* eq) : TLMModule(n, eq) {
-        }
-        void tick() override {
-        }
-    };
-
-    EventQueue eq;
-    SubTxnHost host("sub_txn_host2", &eq);
-
-    // ⚠️ 撞号条件：tracker 的下一个 handle **恰好**落在 ADR-X.7 B 空间起点 20000。
-    //    旧实现下 `g_sub_tid{20000}` 也从 20000 起发号 ⇒ 子事务与 tracker 分配拿到
+    // ⚠️ 撞号条件：tracker 的下一个 handle **恰好**落在旧 B 空间起点 20000。
+    //    旧实现下旧局部计数器也从 20000 起发号 ⇒ 子事务与 tracker 分配拿到
     //    **同一个 handle** ⇒ 两个事务共用一条账本条目 ⇒ 后者 upsert 静默覆盖前者
     //    （`transaction_tracker.hh` 的同 key 刷新分支）= intent 要消灭的「静默错链」。
     tracker.set_next_handle_for_testing(20000);
 
-    Packet* parent = PacketPool::get().acquire();
-    parent->set_transaction_id(tracker.create_transaction("cpu", "READ"));
-    Packet* child = PacketPool::get().acquire();
-
-    const uint64_t child_handle = host.createSubTransaction(parent, child);
+    const uint64_t parent_handle = tracker.create_transaction("cpu", "READ");
+    const auto kids = tracker.split_transaction(
+        parent_handle, 1, static_cast<uint8_t>(Completion::AGGREGATE));
+    const uint64_t child_handle = kids[0];
     const uint64_t tracker_handle = tracker.allocate_handle();
 
     // ① 两者必须不同 ⇒ 只有一个分配器
     REQUIRE(child_handle != tracker_handle);
 
     // ② 两笔事务的账本条目各自独立（未互相覆盖）
-    tlm_unit::TxnBlock child_block{};
-    child_block.handle = child_handle;
-    child_block.sibling_total = 1;
+    const auto child_rec = tracker.record(child_handle);
+    REQUIRE(child_rec.has_value());
+    tlm_unit::TxnBlock child_block = child_rec->id;
     child_block.type_id = 5;
     tracker.upsert(child_block);
 
@@ -1613,8 +1609,9 @@ TEST_CASE("A-31③: 子事务与 tracker 分配不撞号（第二分配器消失
     REQUIRE(rec_child->id.type_id == 5);
     REQUIRE(rec_tracker->id.type_id == 6);
 
-    PacketPool::get().release(child);
-    PacketPool::get().release(parent);
+    tracker.remove(child_handle);
+    tracker.remove(tracker_handle);
+    tracker.remove(parent_handle);
 }
 
 // ───────────────────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-15T05:02:38+08:00",
+  "planner_complete_at": "2026-12-16T04:50:00+08:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
     {
@@ -16,16 +16,29 @@
       "approved": true,
       "approved_by": "user",
       "approved_at": "2026-12-15"
+    },
+    {
+      "name": "cpptlm-tlm-module-legacy-cleanup",
+      "priority": "P1",
+      "category": "refactor",
+      "blocking": "ADR-X.19 2026-12-16 A2 SU（已落盘，oracle→critic 审稿中）· ADR-X.7 2026-12-16 SU 正式退役 g_sub_tid（已落盘）",
+      "metis_rounds": 1,
+      "ac_count": 15,
+      "path": ".rddf/improvements/cpptlm-tlm-module-legacy-cleanup.md",
+      "approved": true,
+      "approved_by": "user",
+      "approved_at": "2026-12-16"
     }
   ],
-  "proposals_approved_count": 3,
+  "proposals_approved_count": 4,
   "features_active": [],
   "awaiting_builder": [
-    "cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip"
+    "cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip",
+    "cpptlm-tlm-module-legacy-cleanup"
   ],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-assembly"
   ],
-  "notes": "2026-12-15 刷新（planner）：① cep-ssp-l3-judgeability 已归档（Entry #583 · 26 pass/1 partial/0 fail · 五步链 7 件闭合）；② ppr18 已通过 rdd-quick 实施并验收（commit 684feea6 · 验收 e3a8699e/报告 .rddf/reviews/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report-verify.md）⇒ 移出 awaiting_builder；③ d7 已批准待立项（builder P0）—— AC-6 前置①②（ADR-X.22 2026-12-15 SU / json-assembly AC-12 5→4）已落盘（commit 6eb21833 / f6f50df4），前置③ = main spec `tlm-unit-frozen-surface:169` 5→4 的 `## MODIFIED` delta（须随 d7 change 同批落盘；delta 落盘前不得改 pcie_endpoint_ip.hh）；④ 注意：improvement 中无 `**delta**` 声明，d7 P0 须手写该 delta；⑤ 另登记：ADR-DGPU-15:23 / pcie_endpoint_ip.cc:187,:620 / module-param-baseline.md:119 为跨文档指针待同步。"
+  "notes": "2026-12-16 刷新（planner）：① 用户确认 ADR-X.19 legacy 清退方案 A2（只删 TLMModule + FragmentBuffer；不抽 create_sub_transaction、不保留 g_sub_tid；子事务身份统一走 ADR-X.20 全局 handle）⇒ improvement 已按 A2 重写（15 条 AC），pending builder P0 立项；② ADR-X.19/ADR-X.7/X.1/X.3/X.6/X.8/SUMMARY 的 2026-12-16 SU 与 docs/architecture/02 改写已由 architect 落盘（oracle→critic 审稿中）；③ d7 仍待归档（tasks 8/8 complete）；④ metis 预算已用完（2026-12-01 1 轮），A2 不新增轮次。"
 }

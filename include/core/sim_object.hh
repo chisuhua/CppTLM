@@ -43,16 +43,6 @@ struct TransactionInfo {
     //    本结构只表达模块对事务的**动作意图**。
 };
 
-struct FragmentBuffer {
-    uint64_t parent_id = 0;
-    uint8_t fragment_total = 0;
-    std::map<uint8_t, Packet*> fragments;
-    uint64_t first_arrival_time = 0;
-    
-    bool is_complete() const { return fragment_total > 0 && fragments.size() == fragment_total; }
-    bool has_fragment(uint8_t id) const { return fragments.count(id) > 0; }
-};
-
 /**
  * @brief 复位配置
  * 

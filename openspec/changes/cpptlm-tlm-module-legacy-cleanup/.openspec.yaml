@@ -1,0 +1,6 @@
+schema: spec-driven
+created: 2026-12-16
+skip_specs: true
+# 本 change 无 main-spec delta：既有 openspec/specs/ 未规定 create_sub_transaction 或 TLMModule；
+# 删除的是 Legacy 实现与假覆盖测试，事务身份契约由 ADR-X.20 的既有 main spec 约束（不变）。
+# ⇒ 按 openspec 要求设 skip_specs: true（纯删除重构 / 无契约面改动）。

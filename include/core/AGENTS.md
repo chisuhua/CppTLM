@@ -33,7 +33,6 @@ SimObject (基类 — 所有仿真模块)
 | `packet_pool.hh` | — | 对象池 |
 | `error_category.hh` | — | 错误分类 |
 | `cmd.hh` | — | 仿真命令 |
-| `tlm_module.hh` | — | TLM 模块基类（Legacy；ADR-X.19 规划清退） |
 | `txn_block.hh` | — | `TxnBlock` 唯一事务身份投影（POD，`ADR-X.20` D2/D4） |
 | `tlm_unit.hh` | — | `TlmUnit : SimModule` 事务边界基类（`on_tick()`；`ADR-X.20` D1） |
 | `tlm_unit_codec.hh` | — | 边界 codec（Packet payload ↔ Bundle，`ADR-X.20` D2/D9）；**唯一 core→bundles 依赖点** |
