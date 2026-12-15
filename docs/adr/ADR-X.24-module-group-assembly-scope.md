@@ -279,3 +279,9 @@
     - ⑧ **装配期可见性（钉住「不改清理点 1 时机」这一承重不变量）**：gen1 的唯一实例名为 `old_only`；gen2 的 config 带一条 `group:*` 通配连接 ⇒ gen2 **装配期**展开**不得**命中 `old_only`（入口摘除语义保留）。⛔ 若实现改推 (A)（装配期可见旧代），本条必红 —— 该不变量此前**无判据**，`V24-3` 系列的取样点在返回之后 ⇒ 抓不到。
   - **⚠️ 与旧结论的关系（必读，防误读为自相矛盾）**：正文 `:202` 的「V24 判据尚未全部闭合 ⇒ Status 不转 Accepted」与 `:215` 的「⛔ 不转 Accepted 的剩余门槛」是 **2026-12-13/14 的阶段性判定**，两者均已被**本 SU（user 2026-12-14 裁决 Accept）supersede**。⛔ **判据闭合度本身未变**（仍以 `:191-195` 的分级表为准：`V24-8` ⑤ 为代理 · `V24-1`/`V24-2a`/`V24-4` 的 ② 为论证级 · `V24-5` 的 ASan 未实跑）；改变的是**状态判定依据** —— 由「判据全闭才转 Accepted」改为「user 显式裁决 + 残留登记」。⇒ 读者不得据本 ADR 的 `Accepted` 反推「V24 全部验证通过」。
   - **实施载体**：`cpptlm-module-group-assembly-failure-rollback`（improvement 已起草 · metis 1 轮已回填）⇒ 其 AC 须按本 SU 的 `V24-11` ①~⑦ 重写；⛔ 原「两视图相等」判据作废（作用域不同 + 可被 (C) 空集平凡满足）。
+
+- **2026-12-15 · V24-7 冻结路径集修正（5 → 4 · 同 `ADR-X.22` 2026-12-15 SU · d7 AC-6 前置①）**：
+  - **裁定（supersede `:99-100` / `V24-7` `:151` 的 5 路径字面）**：冻结面有效真实路径 SHALL 读作 `ADR-DGPU-08` §2.4 的 4 头（`include/abi/cpptlm_emulator.h` / `include/tlm/gpu/pcie_endpoint_tlm.h` / `include/bundles/pcie_bundles_tlm.hh` / `include/tlm/gpu/pcie_display_device.hh`）；`include/tlm/pcie/pcie_endpoint_ip.hh` 移出（属 `ADR-X.20` D7 放开面，非 IC5 真实冻结）。
+  - **保留**：`V24-7` 的 `[x]` 与 2026-12-13/14 的「5 路径零 diff」实测保留为**历史事实**（当时 d7 尚未实施）；该取证是 5 路径**超集**零 diff ⇒ 收窄为 4 路径后子集仍成立（不丢失）；本条不推翻也不重新取证；`SimModule::simulate_instantiate` 签名 / `SimModule` 尺寸不变；`module_group.hh` 白名单不变。
+  - **边界**：不改本 ADR 正文 / 其他 V24 条目 / Status / 其他 SU；不宣称 main spec 已对齐（见 `ADR-X.22` 2026-12-15 SU 的交办 1）。
+  - **关联**：`ADR-X.22` 2026-12-15 SU；`cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip` AC-6①；`ADR-DGPU-08` §2.4 / `:35` / `:289`；`cep-core-contracts:165`。

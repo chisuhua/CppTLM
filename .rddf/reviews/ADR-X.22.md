@@ -458,3 +458,31 @@
 - `grep -n "跨壳错连" openspec/specs/tlm-unit-assembly-surface/spec.md` ⇒ 仅 `:196` 一处（「未被关闭 ⇒ F-14」正向表述）⇒ 旧括注确已移除且残余风险未被删除
 - `git diff --numstat` ⇒ 两份报告 = 纯新增 + 4 处内联标注；ADR = 判据行 1 处替换 + Status Update 追加
 - 计数三方一致：`[v22-10]` = 2 例（test 文件 tag 仅 2 处）· `[b7-ambiguity]` = 12 例 · B7 T7 用例名与 `test/test_tlm_unit_json_assembly.cc:1641` 逐字一致
+
+---
+
+## 十三、2026-12-15 V22-20 路径集 5→4 SU 审稿（architect · oracle → critic）
+
+> 对应 ADR 追加条：`docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md` 2026-12-15 SU；同日联动 `docs/adr/ADR-X.24-module-group-assembly-scope.md` 2026-12-15 SU。
+
+### 13.1 意图与范围
+- 意图：`cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip` AC-6 前置① —— 修正 V22-20 冻结头路径集 5→4（移除 `include/tlm/pcie/pcie_endpoint_ip.hh`），对齐 `ADR-DGPU-08` §2.4 4 头 + `cep-core-contracts:165`。
+- 范围：只 append SU；不改 D1~D8 / 判据正文 / Status / 其他 SU；不放开其余 4 头；不改 `simulate_instantiate` 签名。
+
+### 13.2 oracle 第 1 轮（REJECT）与窄复审（APPROVE）
+- **第 1 轮 REJECT**：草案只 supersede「路径集」未 supersede「两组零 diff / IC5 组合法约束」；遗漏 main spec `tlm-unit-frozen-surface:169` 与 `ADR-X.24:99-100/:151` 绑定面；锚点 `cep-core-contracts:163→165`、`ADR-DGPU-08:116` 笔误未校正；D5 `:110` / E `:156` 失效理由未登记；`ADR-DGPU-15:23` 指针未登记。
+- **处置**：SU 增补 precedence 句、main spec / ADR-X.24 / json-assembly AC-12 交办、失效理由登记与跨 ADR 指针；同批起草 ADR-X.24 同口径 SU。
+- **窄复审 APPROVE**：6 项 must-fix 逐项闭合，无未闭合项。
+
+### 13.3 critic（arch 档 · APPROVE_WITH_CONDITIONS · 0 BLOCKER · mergeable yes · scope_exceeded false）
+| # | critic finding | 处置 |
+|---|---|---|
+| S1 | 「不属任何一组的冻结面」与 `ADR-X.20` F-13/D7 实况冲突：该头当前仍被 seam frozen 向量（`test_cep_module_factory_seam.cc:136`）+ A-13（`test_tlm_unit_kernel.cc:816`）机器锁着 | ✅ 改仓内措辞：契约上不属 §2.4 4 头冻结集；当前仍被两处守卫锁着（移除由 d7 AC-2/AC-3 承接）；补「不读作 IC5 判据面整体 = 4 头」限定 |
+| S2 | 交办 1 未点名 d7 improvement `:29/:93/:117` 的「无需/无 spec delta」与 main spec `:169` 冲突 | ✅ 交办 1 增补：planner 校正 d7 improvement 并列为第三前置（delta 落盘前不得改该头）；`:163→:165` 锚点校正 |
+| S3 | 交办漏其他「5 路径」载体（obj Entry #579 ⑤ / 归档 proposal :81） | ✅ 增补交办 4（历史散文按本条 precedence 读、归档件不改） |
+| N1/N2 | 失效注释面 `pcie_endpoint_ip.cc:187/:620`、`module-param-baseline.md:119`、obj `:26016/:26610`；ADR-X.24 超集逻辑 | ✅ SU 增补指针待同步 + d7 AC-8 补两处；ADR-X.24 SU 补「5 路径超集 ⇒ 子集仍成立」 |
+
+### 13.4 落盘自检
+- `git diff --numstat -- docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md docs/adr/ADR-X.24-module-group-assembly-scope.md` ⇒ 仅追加（`+12/-0` · `+6/-0`），无已有行删除/改写（append-only）。
+- 裁定四路径均真实存在（`include/abi/cpptlm_emulator.h` / `include/tlm/gpu/pcie_endpoint_tlm.h` / `include/bundles/pcie_bundles_tlm.hh` / `include/tlm/gpu/pcie_display_device.hh`）。
+- 审稿结论：**无 BLOCKER；mergeable=yes**。剩余 SHOULD_FIX 已全部并入 SU 文本。

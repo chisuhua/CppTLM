@@ -132,3 +132,9 @@
 
 - critic 与 oracle 的会话内 `shell` 均被拒 ⇒ 「(A) 变体下 `V24-3d/f/g` 仍绿」「`[pcie]` 计数」等均为**读码推断**，未实跑。
 - `V24-11` ①~⑧ 属**前瞻判据**：由承接载体 `cpptlm-module-group-assembly-failure-rollback` 落地时实跑（含变异必红）。
+
+---
+
+## 2026-12-15 · V24-7 冻结路径集 5→4 SU 审稿记录（link to ADR-X.22 §十三）
+- 同日追加 `ADR-X.24` SU：supersede `:99-100` / `V24-7` `:151` 的 5 路径字面为 4 路径（移除 `include/tlm/pcie/pcie_endpoint_ip.hh`；属 d7 放开面）；保留 `V24-7` `[x]` 与 5 路径零 diff 实测为历史事实（超集 ⇒ 子集仍成立）；不推翻/不重新取证；`simulate_instantiate` 签名、`SimModule` 尺寸、`module_group.hh` 白名单不变。
+- 审查链：oracle 同轮审查（含在 ADR-X.22 2026-12-15 SU 的 oracle→critic 审查中；窄复审 APPROVE）→ critic APPROVE_WITH_CONDITIONS（0 BLOCKER · mergeable yes）。完整 finding 处置见 `.rddf/reviews/ADR-X.22.md` §十三。
