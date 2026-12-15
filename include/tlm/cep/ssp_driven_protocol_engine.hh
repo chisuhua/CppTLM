@@ -76,6 +76,7 @@ namespace tlm::cep {
             ready_ = false;
             error_code_.clear();
             state_.clear();
+            judgeable_ = true;
 
             const auto sc = ssp::check_ssp_document(ssp_doc_);
             if (!sc.ok) {
@@ -137,6 +138,9 @@ namespace tlm::cep {
 
         /// 洞命中累计（⛔ 不 panic · ⛔ 不静默跳过）
         std::uint64_t violations() const { return violations_; }
+
+        /// 可判性累计（解释器 `judgeable` 的 AND；零 dispatch ⇒ vacuous `true`）
+        bool judgeable() const { return judgeable_; }
 
         // ── 出口计数（V-24-18 引擎侧 · 四类两两不重合）────────────────────
         //
@@ -308,6 +312,7 @@ namespace tlm::cep {
                 return;
             }
             violations_ += static_cast<std::uint64_t>(r.violation_count);
+            judgeable_ = judgeable_ && r.judgeable;
             // 末个**非空**目标态 = 推进后的状态（洞命中处保持原态并继续，见解释器语义）
             std::string next = cur;
             for (const auto& st : r.steps) {
@@ -325,6 +330,7 @@ namespace tlm::cep {
         bool ready_ = false;
         std::map<std::uint64_t, std::string> state_;
         std::uint64_t violations_ = 0;   ///< **洞命中族（唯一）** —— 来自解释器 `violation_count`
+        bool judgeable_ = true;          ///< 解释器 `judgeable` 的 AND（洞命中 ⇒ false）
         /// 出口计数（V-24-18 引擎侧 · 四类两两不重合；①/④ 由装配方标记）
         std::uint64_t not_injected_ = 0;
         std::uint64_t flow_undeclared_ = 0;

@@ -23,6 +23,7 @@
   "collective_stalls": "not-collected",
   "deadlock_violations": "not-collected",
   "directory_misses": "not-collected",
+  "judgeability": "judged",
   "max_latency_cycles": "not-collected",
   "memory_violations": "not-collected",
   "observation_keys": {
@@ -35,9 +36,18 @@
   "p95_latency_cycles": "not-collected",
   "p99_latency_cycles": "not-collected",
   "protocol_path_msgs": 40,
+  "ssp_exit_classes": {
+    "empty_sequence": 0,
+    "flow_undeclared": 0,
+    "not_injected": 0,
+    "out_of_scope": 0
+  },
+  "ssp_id": "mesh_cap_ssp",
+  "ssp_judgeable": true,
+  "ssp_violations": 0,
   "total_cycles": 300,
   "total_transactions": "not-collected",
   "transactions_per_cycle": "not-collected",
   "verification_mode": "sampled",
-  "verification_scope": "SSP 驱动的生成 + 拓扑级 E2E（档 0）· 300 ticks（tick 数，⛔ 非模型测得延迟）· 零时序 · SSP 仅生成期生效（**运行期无 SSP 消费**）· ⛔ 不承诺语义（活性 / 无死锁 / 一致性 / 兼容性）"
+  "verification_scope": "SSP 驱动的生成 + 拓扑级 E2E（档 0）· 300 ticks（tick 数，⛔ 非模型测得延迟）· 零时序 · SSP 在运行期被消费（档 0） · 样本未触达（participating SSP 引擎零 dispatch） · ⛔ 不承诺语义（活性 / 无死锁 / 一致性 / 兼容性）"
 }

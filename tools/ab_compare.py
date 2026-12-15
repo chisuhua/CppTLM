@@ -65,18 +65,19 @@ def consistency_violations(metrics):
     problems = []
     dv = metrics.get("deadlock_violations")
     mv = metrics.get("memory_violations")
-    if dv == "not-collected":
-        # 违例类未采集 ⇒ IC3「不适用」(per ADR-CEP-06 SU#1 §④ ⑤)—— 不是违例
-        return problems
-    if not isinstance(dv, int) or isinstance(dv, bool) or dv < 0:
-        problems.append(f"deadlock_violations 非法或缺失: {dv!r}")
-    elif dv > 0:
-        problems.append(f"死锁违例 {dv} 次(deadlock_violations > 0)")
+    # ⚠️ 2026-11-15(F4 形态同批修 / ADR-CEP-06 SU#13 §①2):两个违例类各自独立判定,
+    #   未采集的那一个不判、但**不阻断**另一个的检查。
+    if dv != "not-collected":
+        if not isinstance(dv, int) or isinstance(dv, bool) or dv < 0:
+            problems.append(f"deadlock_violations 非法或缺失: {dv!r}")
+        elif dv > 0:
+            problems.append(f"死锁违例 {dv} 次(deadlock_violations > 0)")
 
-    if not isinstance(mv, int) or isinstance(mv, bool) or mv < 0:
-        problems.append(f"memory_violations 非法或缺失: {mv!r}")
-    elif mv > 0:
-        problems.append(f"一致性违例 {mv} 次(memory_violations > 0)")
+    if mv != "not-collected":
+        if not isinstance(mv, int) or isinstance(mv, bool) or mv < 0:
+            problems.append(f"memory_violations 非法或缺失: {mv!r}")
+        elif mv > 0:
+            problems.append(f"一致性违例 {mv} 次(memory_violations > 0)")
 
     # 自洽性:memory_violations 必须 == kinds.swmr + kinds.data_value
     kinds = metrics.get("memory_violation_kinds")
@@ -89,6 +90,39 @@ def consistency_violations(metrics):
             if subtotal != mv:
                 problems.append(
                     f"memory_violations({mv}) 与 memory_violation_kinds 合计({subtotal}) 不自洽")
+    return problems
+
+
+VALID_JUDGEABILITY = ("judged", "undecidable")
+DISCRIMINATOR_KEYS = ("ssp_id", "ssp_violations", "ssp_judgeable")
+
+
+def judgeability_problems(metrics):
+    """F8 / F9 / F10(per ADR-CEP-06 SU#13 §⑧);F11 旧产物豁免仅限无判别子。"""
+    problems = []
+    has_disc = any(k in metrics for k in DISCRIMINATOR_KEYS)
+    has_j = "judgeability" in metrics
+    j = metrics.get("judgeability")
+    if has_j and j not in VALID_JUDGEABILITY:
+        problems.append(f"judgeability 非法取值: {j!r}(只允许 judged / undecidable)")
+    if has_disc and not has_j:
+        problems.append("含 SSP 判别子但缺 judgeability(F8:判别子绑定必写)")
+    if metrics.get("ssp_judgeable") is False and j != "undecidable":
+        problems.append("ssp_judgeable == false 但 judgeability != undecidable(F9 单向交叉校验)")
+    sv = metrics.get("ssp_violations")
+    sj = metrics.get("ssp_judgeable")
+    if isinstance(sv, int) and not isinstance(sv, bool) and sv > 0:
+        if sj is not False:
+            problems.append("ssp_violations > 0 但 ssp_judgeable != false(F10)")
+    if j == "undecidable" and isinstance(sv, int) and not isinstance(sv, bool) and sv == 0:
+        ec = metrics.get("ssp_exit_classes")
+        if isinstance(ec, dict):
+            fu = ec.get("flow_undeclared")
+            if not isinstance(fu, int) or isinstance(fu, bool) or fu <= 0:
+                problems.append("judgeability == undecidable 且 ssp_violations == 0 "
+                                "但 ssp_exit_classes.flow_undeclared <= 0(F10)")
+    if j == "undecidable":
+        problems.append("judgeability == undecidable ⇒ 本 run 语义不可判(⛔ 不得判绿)")
     return problems
 
 
@@ -244,6 +278,7 @@ def load_cfg(exp_dir):
 
 def check(a, b):
     problems = []
+    ic3_na = False
     for d in (a, b):
         if not os.path.isdir(d):
             problems.append(f"目录不存在: {d}")
@@ -266,16 +301,25 @@ def check(a, b):
                 m = None
             if m is not None:
                 problems.extend(metric_type_problems(m))
+                problems.extend(judgeability_problems(m))
                 # ⚠️ 预登记闸 + IC3「不适用」分支(per ADR-CEP-06 SU#1 §④ ⑤)
                 _pre, _na = preregistration_problems(m, cfg.get("hypothesis_id"))
                 problems.extend(_pre)
-                if not _na:
-                    problems.extend(consistency_violations(m))
+                # ⚠️ SU#13 §⑥3:`if not _na: skip` 短路须除 —— 实测违例不得漏报
+                problems.extend(consistency_violations(m))
+                if (_na or m.get("judgeability") == "undecidable" or
+                        m.get("deadlock_violations") == "not-collected" or
+                        m.get("memory_violations") == "not-collected"):
+                    ic3_na = True
     if problems:
         for p in problems:
             print(f"  ✗ {p}")
         return 1
-    print("  ✓ A/B 两侧 2 件套(metrics + config)齐备 + verification 声明完整 + 一致性闸门通过")
+    if ic3_na:
+        print("  ✓ A/B 两侧 2 件套(metrics + config)齐备 + verification 声明完整 + "
+              "一致性闸门不适用(不作一致性安全断言)")
+    else:
+        print("  ✓ A/B 两侧 2 件套(metrics + config)齐备 + verification 声明完整 + 一致性闸门通过")
     return 0
 
 

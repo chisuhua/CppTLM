@@ -2,14 +2,15 @@
 # scripts/cep/ssp_l3_run.sh
 #   —— **SSP 运行期消费（L3 · S1 机制侧）** 的一条命令入口（change `cep-ssp-l3-wiring`）
 #
-# 三个模式（照 `scripts/cep/ssp_e2e_run.sh` · ⛔ 禁止「先生成、再 --check 自己刚写的文件」的自证路径）:
+# 模式（照 `scripts/cep/ssp_e2e_run.sh` · ⛔ 禁止「先生成、再 --check 自己刚写的文件」的自证路径）:
 #   --run                  生成可重放校验 → 洞检 → **仿真器** → 4 件套 → 断言
 #   --verify-committed     对**入库**产物重跑断言（⛔ 零写盘）
 #   --reproduce            在 scratch 重跑，断言两件产物与入库件**字节相同**
+#   --negative-control     scratch 真实负控（洞命中 / flow 未声明各一，⛔ 不入库、零写盘）
 #
 # ⚠️ 档 0 边界（⛔ 不得读成「协议语义已验证」）：本脚本只证
-#    「SSP 声明在运行期被真实消费 + 出口逐类可分（引擎侧）」；
-#    ⛔ 不证协议语义 / 时序 / 兼容性 · ⛔ 不写 `judgeability`（属 S2 `cep-ssp-l3-judgeability`）。
+#    「SSP 声明在运行期被真实消费 + 出口逐类可分（引擎侧）+ 产物层 judgeability 上抛」；
+#    ⛔ 不证协议语义 / 时序 / 兼容性；⛔ `judgeability == "judged"` 不等于一致性安全已证。
 #
 # 前置（三模式共用，缺则给可执行修复命令后非零退出）:
 #   · **仓根 CWD**（`event_map_ref` / `protocol_instances` 都按 CWD 解析）
@@ -38,8 +39,8 @@ MODE=""
 OUT="$EVIDENCE"
 CYCLES=300
 case "${1:-}" in
-    --run|--verify-committed|--reproduce|--delta-ssp) MODE="${1#--}"; shift ;;
-    *) sed -n '2,20p' "$0"; exit 2 ;;
+    --run|--verify-committed|--reproduce|--delta-ssp|--negative-control) MODE="${1#--}"; shift ;;
+    *) sed -n '2,22p' "$0"; exit 2 ;;
 esac
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -101,17 +102,41 @@ scope = str(m.get("verification_scope", ""))
 for kw in ("零时序", "不承诺语义"):
     if kw not in scope:
         bad.append(f"verification_scope 缺限定语: {kw}")
+if "运行期被消费" not in scope:
+    bad.append("verification_scope 缺「运行期被消费」（有 participating 引擎时必写）")
+if "运行期无 SSP 消费" in scope:
+    bad.append("verification_scope 含「运行期无 SSP 消费」（与有 participating 引擎的事实矛盾）")
 if m.get("protocol_path_msgs", 0) <= 0:
     bad.append("protocol_path_msgs <= 0（拓扑级通路未闭合）")
-if "judgeability" in m:
-    bad.append("本 change（S1）⛔ 不得写 judgeability（属 S2）")
+for k in ("ssp_id", "ssp_violations", "ssp_judgeable", "judgeability"):
+    if k not in m:
+        bad.append(f"缺 SSP 判定面键: {k}")
+j = m.get("judgeability")
+if j not in ("judged", "undecidable"):
+    bad.append(f"judgeability 非法取值: {j!r}")
+sv = m.get("ssp_violations")
+sj = m.get("ssp_judgeable")
+if not isinstance(sv, int) or isinstance(sv, bool) or sv < 0:
+    bad.append(f"ssp_violations 非法: {sv!r}")
+if not isinstance(sj, bool):
+    bad.append(f"ssp_judgeable 非法: {sj!r}")
+if isinstance(sv, int) and not isinstance(sv, bool) and sv > 0 and sj is not False:
+    bad.append("ssp_violations > 0 但 ssp_judgeable != false（F10）")
+if sj is False and j != "undecidable":
+    bad.append("ssp_judgeable == false 但 judgeability != undecidable（F9）")
+if j == "undecidable" and isinstance(sv, int) and not isinstance(sv, bool) and sv == 0:
+    ec = m.get("ssp_exit_classes")
+    if isinstance(ec, dict):
+        fu = ec.get("flow_undeclared")
+        if not isinstance(fu, int) or isinstance(fu, bool) or fu <= 0:
+            bad.append("undecidable ∧ ssp_violations == 0 但 flow_undeclared <= 0（F10）")
 if bad:
     print("✗ [SSPL3-01] 产物断言失败：", file=sys.stderr)
     for b in bad:
         print("   · " + b, file=sys.stderr)
     sys.exit(1)
 PY
-        echo "  ✓ 4 件套 + 档位字段 + protocol_path_msgs > 0（⛔ 无 judgeability ⇒ S2 面）"
+        echo "  ✓ 4 件套 + 档位字段 + protocol_path_msgs > 0 + judgeability 四键一致"
         python3 tools/render_report.py "$dir" --check >/dev/null || {
             echo "✗ [SSPL3-01] render_report --check 失败" >&2; exit 1; }
         echo "  ✓ render_report --check"
@@ -183,9 +208,98 @@ case "$MODE" in
     echo "✓ --reproduce 通过（两件产物字节相同）"
     ;;
 
+  # ── AC-15：scratch 真实负控（洞命中 / flow 未声明各一，⛔ 不入库、零写盘）──
+  negative-control)
+    base="$(mktemp -d "${TMPDIR:-/tmp/opencode}/ssp-l3-neg.XXXXXX")"
+    trap 'rm -rf "$base"' EXIT
+    python3 - "$base" <<'PY'
+import json, os, shutil, sys
+base = sys.argv[1]
+root = os.getcwd()
+topo = json.load(open("configs/cep_ssp_l3_minimal.json", encoding="utf-8"))
+# 原载体 ssp0 零 dispatch（T5.0 实测）⇒ 负控把 w.1 接到 ssp0.0，使引擎真实收到 request。
+topo["connections"] = [
+    {"src": "tg", "dst": "w.0", "latency": 0, "bandwidth": 100},
+    {"src": "w.1", "dst": "ssp0.0", "latency": 0, "bandwidth": 100},
+]
+# ① flow 未声明：event_map 删掉 request（loader 允许，因无私有事件未映射）
+flow_map = json.load(open("configs/cep_event_maps/user/mesh_cap_ssp.events.json", encoding="utf-8"))
+flow_map["maps"]["mesh_cap_ssp"].pop("request")
+flow_map_path = os.path.join(base, "flow.events.json")
+json.dump(flow_map, open(flow_map_path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+flow_topo = json.loads(json.dumps(topo))
+for m in flow_topo["modules"]:
+    if m.get("name") == "ssp0":
+        m["params"]["event_map_ref"] = flow_map_path
+json.dump(flow_topo, open(os.path.join(base, "flow.json"), "w", encoding="utf-8"),
+          ensure_ascii=False, indent=2)
+
+# ② 洞命中：scratch 声明面把 transition[0][0] 置 null（loader E6 允许单格空洞）
+cep_dir = os.path.join(base, "cep_hole")
+os.makedirs(os.path.join(cep_dir, "std"), exist_ok=True)
+os.makedirs(os.path.join(cep_dir, "user"), exist_ok=True)
+for f in os.listdir("configs/cep/std"):
+    if f.endswith(".json"):
+        shutil.copy(os.path.join("configs/cep/std", f), os.path.join(cep_dir, "std", f))
+ssp_doc = json.load(open("configs/cep/user/mesh_cap_ssp.json", encoding="utf-8"))
+ssp_doc["ssps"][0]["transition"][0][0] = None
+json.dump(ssp_doc, open(os.path.join(cep_dir, "user", "mesh_cap_ssp.json"), "w",
+                        encoding="utf-8"), ensure_ascii=False, indent=2)
+hole_topo = json.loads(json.dumps(topo))
+hole_topo.setdefault("cep", {})["ssps"] = cep_dir
+for m in hole_topo["modules"]:
+    if m.get("name") == "ssp0":
+        m["params"]["event_map_ref"] = os.path.join(
+            root, "configs/cep_event_maps/user/mesh_cap_ssp.events.json")
+json.dump(hole_topo, open(os.path.join(base, "hole.json"), "w", encoding="utf-8"),
+          ensure_ascii=False, indent=2)
+PY
+    for case in flow hole; do
+        "$SIM" "$base/$case.json" --cycles "$CYCLES" --experiment-dir "$base/${case}_exp" >/dev/null 2>&1 || {
+            echo "✗ [SSPL3-06] 负控 $case 仿真失败" >&2; exit 1; }
+    done
+    python3 - "$base" <<'PY'
+import json, sys
+base = sys.argv[1]
+bad = []
+flow = json.load(open(f"{base}/flow_exp/metrics.json", encoding="utf-8"))
+hole = json.load(open(f"{base}/hole_exp/metrics.json", encoding="utf-8"))
+# flow 未声明形态（AC-2②）
+if flow.get("judgeability") != "undecidable":
+    bad.append(f"flow: judgeability != undecidable ({flow.get('judgeability')!r})")
+if flow.get("ssp_violations") != 0:
+    bad.append(f"flow: ssp_violations != 0 ({flow.get('ssp_violations')!r})")
+if flow.get("ssp_judgeable") is not True:
+    bad.append(f"flow: ssp_judgeable != true ({flow.get('ssp_judgeable')!r})")
+if (flow.get("ssp_exit_classes") or {}).get("flow_undeclared", 0) <= 0:
+    bad.append("flow: ssp_exit_classes.flow_undeclared <= 0")
+if "洞" in json.dumps(flow, ensure_ascii=False):
+    bad.append("flow: 产物不得出现「洞」字样")
+# 洞命中形态（AC-2①）
+if hole.get("judgeability") != "undecidable":
+    bad.append(f"hole: judgeability != undecidable ({hole.get('judgeability')!r})")
+if (hole.get("ssp_violations") or 0) <= 0:
+    bad.append(f"hole: ssp_violations <= 0 ({hole.get('ssp_violations')!r})")
+if hole.get("ssp_judgeable") is not False:
+    bad.append(f"hole: ssp_judgeable != false ({hole.get('ssp_judgeable')!r})")
+for name, m in (("flow", flow), ("hole", hole)):
+    if m.get("ssp_id") != "mesh_cap_ssp":
+        bad.append(f"{name}: ssp_id != mesh_cap_ssp ({m.get('ssp_id')!r})")
+if bad:
+    print("✗ [SSPL3-06] 负控断言失败：", file=sys.stderr)
+    for b in bad:
+        print("   · " + b, file=sys.stderr)
+    sys.exit(1)
+PY
+    echo "  ✓ scratch 真实负控：flow 未声明（undecidable ∧ violations=0 ∧ judgeable=true）"
+    echo "  ✓ scratch 真实负控：洞命中（undecidable ∧ violations>0 ∧ judgeable=false）"
+    echo "✓ --negative-control 通过（两条仿真器真实产物 · 全程 scratch · 零写盘）"
+    ;;
+
   # ── AC-13：端到端判别力（改 SSP 一格 ⇒ 端到端行为随之变化）────────────────
   #
-  # ⚠️ 产物层**没有** SSP 状态可观测量（那正是 S2 `judgeability` 要补的面）⇒
+  # ⚠️ 产物层**没有** SSP 状态可观测量（`judgeability` 补的是**语义可判性**，
+  #    不是状态可观测面）⇒
   #    本模式用**两个可判形态**证明「SSP 是被端到端读取的，不是缓存/陈旧副本」：
   #      ① 合法改一格 ⇒ 注入仍成立（仿真 rc=0）⇒ 说明**新的**声明被读到并接受；
   #      ② 改到非法（事件名与映射件对不上）⇒ **装配期红** ⇒ 说明**同一个**声明

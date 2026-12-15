@@ -245,6 +245,15 @@
       "rationale": "**跨档聚合禁令**的机器面(registry 校验 `evidence_scope` 档位词)尚未落地 ⇒ 载体 = `backlog: cep-evidence-tier-declaration` ⇒ ⛔ 落地前**禁当作鉴别力判据**。",
       "review_ledger_entry": "Entry #402",
       "next_action": "backlog change `cep-evidence-tier-declaration` 落地后补机器载体"
+    },
+    {
+      "adr": "ADR-CEP-06-experiment-protocol.md",
+      "chapter": "⑧ Verification",
+      "disposition": "carrier_buildable_id_blocked",
+      "rationale": "SU#13 §⑧ 的机器载体（F5~F11 fixture + 三处判据输出面同组 + schema 解析 fixture）已在 change `cep-ssp-l3-judgeability` 落地；⛔ 新造 invariant id 被 `ADR-CEP-06:220-221`（本章不新造 id）与 SU#13 §⑧（归因 id 待建立 / ⛔ 硬套 IC4）挡。",
+      "blocked_by": "docs/adr/ADR-CEP-06-experiment-protocol.md",
+      "carrier_anchor": "scripts/test/cep_ic3_report_states_check.sh",
+      "next_action": "归因 id 另行建立后挂载（本次不新造 id）"
     }
   ]
 }

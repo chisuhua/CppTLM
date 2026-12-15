@@ -8,5 +8,5 @@
   "simulation_mode": "functional",
   "topology_config": "configs/cep_ssp_l3_minimal.json",
   "verification_mode": "sampled",
-  "verification_scope": "SSP 驱动的生成 + 拓扑级 E2E（档 0）· 300 ticks（tick 数，⛔ 非模型测得延迟）· 零时序 · SSP 仅生成期生效（**运行期无 SSP 消费**）· ⛔ 不承诺语义（活性 / 无死锁 / 一致性 / 兼容性）"
+  "verification_scope": "SSP 驱动的生成 + 拓扑级 E2E（档 0）· 300 ticks（tick 数，⛔ 非模型测得延迟）· 零时序 · SSP 在运行期被消费（档 0） · 样本未触达（participating SSP 引擎零 dispatch） · ⛔ 不承诺语义（活性 / 无死锁 / 一致性 / 兼容性）"
 }

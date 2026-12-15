@@ -224,6 +224,13 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "judgeability": {
+      "description": "run 级语义可判性(per ADR-CEP-06 SU#13):值域恰 judged / undecidable;undecidable = 本 run 的 SSP 观测不全落在模型已定义空间(洞命中 ∨ 整条 flow 未声明)⇒ ⛔ 不得读成通过;⛔ 不得读成一致性安全已证;进 properties ⛔ 不进 required",
+      "enum": [
+        "judged",
+        "undecidable"
+      ]
     }
   }
 }

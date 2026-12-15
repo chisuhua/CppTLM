@@ -128,6 +128,7 @@ TEST_CASE("harness-only · SSP 档 0 实验产出 · 4 件套输入(仅 CEP_EXP_
         m["ssp_steps"] = r.steps.size();
         m["ssp_violations"] = r.violation_count;
         m["ssp_judgeable"] = r.judgeable;
+        m["judgeability"] = r.judgeable ? "judged" : "undecidable";
         m["ssp_target_mask"] = r.masks;
 
         std::ofstream os(out / "metrics.json");
