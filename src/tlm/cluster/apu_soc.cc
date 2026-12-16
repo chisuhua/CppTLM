@@ -8,6 +8,7 @@
 #include "core/module_factory.hh"
 #include "tlm/cache_tlm.hh"         // P1: collectAndRegisterPeerCaches needs CacheTLM
 #include "tlm/coherent_xbar_tlm.hh" // P1: incorporate_parent wiring needs CoherentXBarTLM
+#include "utils/blueprint_contract.hh"
 #include "utils/json_includer.hh"
 
 namespace cpptlm::tlm {
@@ -65,10 +66,12 @@ namespace cpptlm::tlm {
         }
         if (!cpu_topology_.empty()) {
             auto tmpl = JsonIncluder::loadAndInclude(cpu_topology_);
+            cpptlm::blueprint::validate_blueprint(tmpl, cpu_topology_);
             wrap["modules"].push_back(wrap_template_as_module(tmpl, "cpu", "CpuCluster"));
         }
         if (!gpu_topology_.empty()) {
             auto tmpl = JsonIncluder::loadAndInclude(gpu_topology_);
+            cpptlm::blueprint::validate_blueprint(tmpl, gpu_topology_);
             wrap["modules"].push_back(wrap_template_as_module(tmpl, "gpu", "GpuCluster"));
         }
 

@@ -35,6 +35,7 @@
 #define TLM_CEP_CEP_MESH_INTERCONNECT_HH
 
 #include "core/sim_module.hh"
+#include "utils/blueprint_contract.hh"
 #include "utils/json_includer.hh"
 
 #include <nlohmann/json.hpp>
@@ -91,11 +92,7 @@ public:
         }
         // ② 加载蓝图（相对路径以 CWD 为准 ⇒ 配置须给仓库根相对路径）
         nlohmann::json blueprint = JsonIncluder::loadAndInclude(template_path_);
-        if (!blueprint.contains("modules") || !blueprint["modules"].is_array() ||
-            blueprint["modules"].empty()) {
-            throw std::runtime_error(
-                "CepMeshInterconnect: 蓝图必须含非空 'modules' 数组: " + template_path_);
-        }
+        cpptlm::blueprint::validate_blueprint(blueprint, template_path_);
         // ③ 装配蓝图内部件
         if (!internal_factory->instantiateAll(blueprint)) {
             throw std::runtime_error("CepMeshInterconnect: 蓝图装配失败: " + template_path_);

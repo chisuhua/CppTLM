@@ -353,6 +353,15 @@ add_test(NAME config_type_registration
 set_tests_properties(config_type_registration config_type_registration_check
                      PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# 蓝图契约闸（doc16 §3.8 / V16-4 · change cpptlm-tlm-unit-blueprint-contract-gate）
+# —— 扫描 configs/templates/*.json + configs/interconnect/*.json：非空 modules /
+#    无 outputs / 无 inputs / 模块 type ∈ 运行时注册表；含反向自测。
+add_test(NAME blueprint_contract_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/tlm_unit_blueprint_contract_check.sh
+                 --bin $<TARGET_FILE:cpptlm_sim>)
+set_tests_properties(blueprint_contract_check
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # ADR **结构闸**(per oracle 2026-11-09 裁决 C-1 / 台账 Entry #307 §③ T1)
 # —— 把「ADR 正文缺顶层 Verification 章」从暗变可见,并**锁住**例外登记:
 #    ① 分区完整性(新 ADR 必须显式归类)② 未登记即红 ③ 豁免锚点存活(反后门)

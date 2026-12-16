@@ -3,6 +3,7 @@
 #include "tlm/cluster/compute_cluster.hh"
 #include <stdexcept>
 #include "core/module_factory.hh"
+#include "utils/blueprint_contract.hh"
 #include "utils/json_includer.hh"
 
 namespace cpptlm::tlm {
@@ -53,10 +54,7 @@ namespace cpptlm::tlm {
         if (cu_template_path_.empty())
             return;
         auto tmpl = JsonIncluder::loadAndInclude(cu_template_path_);
-        if (!tmpl.contains("modules")) {
-            throw std::runtime_error("ComputeCluster: cu_template must contain 'modules' array: " +
-                                     cu_template_path_);
-        }
+        cpptlm::blueprint::validate_blueprint(tmpl, cu_template_path_);
         nlohmann::json cu_cfg;
         cu_cfg["modules"] = nlohmann::json::array();
         cu_cfg["connections"] = nlohmann::json::array();
