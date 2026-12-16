@@ -65,13 +65,11 @@ namespace cpptlm::tlm {
             }
         }
         if (!cpu_topology_.empty()) {
-            auto tmpl = JsonIncluder::loadAndInclude(cpu_topology_);
-            cpptlm::blueprint::validate_blueprint(tmpl, cpu_topology_);
+            auto tmpl = cpptlm::blueprint::load_blueprint(cpu_topology_);
             wrap["modules"].push_back(wrap_template_as_module(tmpl, "cpu", "CpuCluster"));
         }
         if (!gpu_topology_.empty()) {
-            auto tmpl = JsonIncluder::loadAndInclude(gpu_topology_);
-            cpptlm::blueprint::validate_blueprint(tmpl, gpu_topology_);
+            auto tmpl = cpptlm::blueprint::load_blueprint(gpu_topology_);
             wrap["modules"].push_back(wrap_template_as_module(tmpl, "gpu", "GpuCluster"));
         }
 

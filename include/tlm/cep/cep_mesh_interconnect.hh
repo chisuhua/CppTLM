@@ -91,8 +91,7 @@ public:
             return;
         }
         // ② 加载蓝图（相对路径以 CWD 为准 ⇒ 配置须给仓库根相对路径）
-        nlohmann::json blueprint = JsonIncluder::loadAndInclude(template_path_);
-        cpptlm::blueprint::validate_blueprint(blueprint, template_path_);
+        nlohmann::json blueprint = cpptlm::blueprint::load_blueprint(template_path_);
         // ③ 装配蓝图内部件
         if (!internal_factory->instantiateAll(blueprint)) {
             throw std::runtime_error("CepMeshInterconnect: 蓝图装配失败: " + template_path_);

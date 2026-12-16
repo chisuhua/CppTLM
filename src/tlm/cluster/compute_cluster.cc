@@ -4,7 +4,6 @@
 #include <stdexcept>
 #include "core/module_factory.hh"
 #include "utils/blueprint_contract.hh"
-#include "utils/json_includer.hh"
 
 namespace cpptlm::tlm {
 
@@ -53,20 +52,12 @@ namespace cpptlm::tlm {
         // 此处不再构造额外 cu_cfg (避免 cu_count_ 重复实例化).
         if (cu_template_path_.empty())
             return;
-        auto tmpl = JsonIncluder::loadAndInclude(cu_template_path_);
-        cpptlm::blueprint::validate_blueprint(tmpl, cu_template_path_);
+        auto tmpl = cpptlm::blueprint::load_blueprint(cu_template_path_);
         nlohmann::json cu_cfg;
-        cu_cfg["modules"] = nlohmann::json::array();
+        cu_cfg["modules"] = cpptlm::blueprint::copy_blueprint_instances(
+            tmpl, "cu", cu_count_, "ComputeCluster",
+            nlohmann::json{{"cu_template", ""}, {"cu_count", 0}});
         cu_cfg["connections"] = nlohmann::json::array();
-        for (int i = 0; i < cu_count_; ++i) {
-            nlohmann::json cu_entry;
-            cu_entry["name"] = "cu" + std::to_string(i);
-            cu_entry["type"] = "ComputeCluster";
-            cu_entry["params"] = {{"cu_template", ""}, {"cu_count", 0}};
-            cu_entry["modules"] = tmpl["modules"];
-            cu_entry["connections"] = nlohmann::json::array();
-            cu_cfg["modules"].push_back(cu_entry);
-        }
         instantiate_ok_ = internal_factory->instantiateAll(cu_cfg);
     }
 

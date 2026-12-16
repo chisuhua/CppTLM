@@ -12,6 +12,7 @@
 #include "tlm/cep/cep_mesh_interconnect.hh"
 #include "tlm/cluster/apu_soc.hh"
 #include "tlm/cluster/compute_cluster.hh"
+#include "utils/blueprint_contract.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -126,6 +127,53 @@ namespace {
     }
 
 } // namespace
+
+TEST_CASE("blueprint base helper: load_blueprint + copy_blueprint_instances",
+          "[tlm_unit][blueprint]") {
+    json bp_json = json{{"modules",
+                         json::array({
+                             {{"name", "a"}, {"type", "CacheTLM"}},
+                             {{"name", "b"}, {"type", "CacheTLM"}},
+                         })},
+                        {"connections", json::array()}};
+    TempJson f("helper_valid", bp_json);
+    const json bp = cpptlm::blueprint::load_blueprint(f.str());
+    REQUIRE(bp.contains("modules"));
+    REQUIRE(bp["modules"].size() == 2);
+
+    const json params = {{"cu_template", ""}, {"cu_count", 0}};
+    const json copies =
+        cpptlm::blueprint::copy_blueprint_instances(bp, "cu", 2, "ComputeCluster", params);
+    REQUIRE(copies.is_array());
+    REQUIRE(copies.size() == 2);
+    REQUIRE(copies[0]["name"] == "cu0");
+    REQUIRE(copies[1]["name"] == "cu1");
+    REQUIRE(copies[0]["type"] == "ComputeCluster");
+    REQUIRE(copies[0]["params"] == params);
+    REQUIRE(copies[0]["modules"].size() == 2);
+    REQUIRE(copies[1]["modules"].size() == 2);
+    REQUIRE(copies[0]["connections"].is_array());
+    REQUIRE(copies[0]["connections"].empty());
+
+    // 负控：缺 modules 的蓝图交给 copy helper ⇒ 抛（不会产出空/半成品）
+    const json bad = {{"connections", json::array()}};
+    REQUIRE_THROWS_AS(
+        cpptlm::blueprint::copy_blueprint_instances(bad, "cu", 1, "ComputeCluster", params),
+        std::runtime_error);
+}
+
+TEST_CASE("ComputeCluster empty cu_template early-return and cu_count clamp preserved",
+          "[tlm_unit][blueprint]") {
+    EventQueue eq;
+    auto cluster = std::make_unique<ComputeCluster>("c", &eq);
+    cluster->set_config({{"cu_count", 100}});
+    REQUIRE(cluster->cu_count() == 64);   // 上界钳位保持
+    cluster->set_config({{"cu_count", 0}});
+    REQUIRE(cluster->cu_count() == 1);    // 下界钳位保持
+    // 无 cu_template（子 ComputeCluster 形态）⇒ 早退，不装配 cu* 实例
+    REQUIRE_NOTHROW(cluster->simulate_instantiate(json::object()));
+    REQUIRE(cluster->getInternalInstance("cu0") == nullptr);
+}
 
 TEST_CASE("ComputeCluster rejects invalid blueprints and reports path", "[tlm_unit][blueprint]") {
     for (const auto& [tag, bad] : invalid_blueprints()) {

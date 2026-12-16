@@ -8,10 +8,13 @@
 #ifndef CPPTLM_UTILS_BLUEPRINT_CONTRACT_HH
 #define CPPTLM_UTILS_BLUEPRINT_CONTRACT_HH
 
+#include "utils/json_includer.hh"
+
 #include <nlohmann/json.hpp>
 
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace cpptlm::blueprint {
 
@@ -33,6 +36,37 @@ namespace cpptlm::blueprint {
             throw std::runtime_error(
                 "blueprint contract violation: 'inputs' not allowed in blueprint: " + path);
         }
+    }
+
+    /// 统一蓝图加载入口：`JsonIncluder::loadAndInclude`（含 `include` 展开）+ 契约校验。
+    inline nlohmann::json load_blueprint(const std::string& path) {
+        nlohmann::json bp = JsonIncluder::loadAndInclude(path);
+        validate_blueprint(bp, path);
+        return bp;
+    }
+
+    /// 把蓝图 `modules` 复制为 `count` 份容器实例条目（名称 `<prefix><i>`；每份 `connections` 为空数组）。
+    /// 仅负责复制/命名；`count` 钳位与 `entry_params` 语义由调用方负责。
+    inline nlohmann::json copy_blueprint_instances(const nlohmann::json& bp,
+                                                   const std::string& prefix,
+                                                   int count,
+                                                   const std::string& entry_type,
+                                                   const nlohmann::json& entry_params) {
+        if (!bp.is_object() || !bp.contains("modules") || !bp["modules"].is_array() ||
+            bp["modules"].empty()) {
+            throw std::runtime_error("blueprint contract violation: missing/empty 'modules' array");
+        }
+        nlohmann::json out = nlohmann::json::array();
+        for (int i = 0; i < count; ++i) {
+            nlohmann::json entry;
+            entry["name"] = prefix + std::to_string(i);
+            entry["type"] = entry_type;
+            entry["params"] = entry_params;
+            entry["modules"] = bp.at("modules");
+            entry["connections"] = nlohmann::json::array();
+            out.push_back(std::move(entry));
+        }
+        return out;
     }
 
 } // namespace cpptlm::blueprint
