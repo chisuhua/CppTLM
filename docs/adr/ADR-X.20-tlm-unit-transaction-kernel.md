@@ -256,7 +256,7 @@ PoC = **Packet-only 边界 + 容器统一**；拆分/聚合/时间层为 Phase 2
 - [x] **V-6**（P4）：Event 不再泄漏（`run()` 后计数归零）；同配置两次运行事件序列 hash 相同；**打乱 JSON `modules` 顺序结果不变**（由 `(stable_id, intra_id)` 保证；同一完整 key 两事件 ⇒ fail-loud）。
 - [x] **V-7**（P4）：**同一 `ModuleFactory` 装配树内** `event_queue` 不一致 ⇒ fail-loud；`DGpuBoard` 每卡独立 EQ 仍允许（`src/tlm/gpu/dgpu_board_shell.cc:26`）。
 - [x] **V-8**（P2）：10k 事务后 `PacketPool::current_usage()` 归零 + ASan 干净 + 在途事件归零 + 账本内**无残留裸 payload 指针**。
-- [ ] **V-9**（P1 · AC A-15）：`[cep]` / `[pcie]` / `[dgpu_soc_timing]` 全量无回归。⚠️ `--list-types` 导出的是**模块类型**表 ⇒ 与 payload 注册表无关 ⇒ 本 ADR **不**新增 JSON 模块类型 ⇒ `--list-types` 输出**不变**（作无回归断言）。
+- [x] **V-9**（P1 · AC A-15）：`[cep]` / `[pcie]` / `[dgpu_soc_timing]` 全量无回归。⚠️ `--list-types` 导出的是**模块类型**表 ⇒ 与 payload 注册表无关 ⇒ 本 ADR **不**新增 JSON 模块类型 ⇒ `--list-types` 输出**不变**（作无回归断言）。（2026-12-16 回填 · 证据见 2026-12-16 SU · 口径：`--list-types` 65 行条数对齐，非逐字节 golden diff）
 - [x] **V-10**（P1 · 冻结 · AC A-12）：`cpptlm_emulator.h` 零 diff；放开 `pcie_endpoint_ip.hh` = Catch2 `frozen` 向量移除该项 + 替代判据；`pcie_display_device.hh` / `pcie_bundles_tlm.hh` **保持冻结**。⚠️ D9 的 Bundle 改版**不触碰** `pcie_bundles_tlm.hh` —— 但理由由「该文件不含身份字段」更正为「该文件的 `trans_id`（32-bit）**显式豁免**」（F-21）。
 - [x] **V-11**（P3）：`TxnBoundary` 违反「禁域状态」契约 ⇒ 红。命令示例：`grep -nE '(hit|miss|mesif|moesi|chi|cxl|tilelink)' include/core/txn_boundary*.hh | grep -v '//'`（命中非注释行 ⇒ 红）。
 - [x] **V-12**（P1 · 注册表 · AC A-7/A-8）：`payload_type_registry` ① **幂等** ② **异名** ⇒ 不同 id ③ 第 **257** 个 ⇒ fail-loud ④ 全局注册在 `main` 前**可见**（Meyers singleton，无 SIOF）。⚠️ 「两个 TU 同名返回同一 id」在静态库下**恒真、无判别力** ⇒ 不作判据；跨 DSO 唯一**不保证**。
@@ -349,3 +349,11 @@ PoC = **Packet-only 边界 + 容器统一**；拆分/聚合/时间层为 Phase 2
 - **2026-12-16 · V-6 回填（P4 时间层确定性；实施事实；无决策变更）**：独立 change `cpptlm-tlm-unit-v6-event-determinism` 已实施并归档（`openspec/changes/archive/2026-12-16-cpptlm-tlm-unit-v6-event-determinism/`；验收报告 `.rddf/reviews/cpptlm-tlm-unit-v6-event-determinism-verify.md`）。`Event` 增 `phase_rank`/`stable_id`/`intra_id`/`seq`，`EventQueue` 排序键改为 `(fire_time, phase_rank, stable_id, intra_id, seq)`（`DELIVERY(0) < TICK(1)`）；`SimObject::getStableId()` 装配路径 + `initiate_tick()` 赋 `TickEvent.stable_id`/`intra_id=0`；同一完整 key 重复与匿名事件竞争 ⇒ 调度期 fail-loud；`~EventQueue()` 释放未处理事件；测试 `V6-R2`/`V6-R3b`/`V6-AC`（同配置两次运行 + JSON `modules` 乱序 hash 相同）全绿；`[tlm_unit]` 169 cases / 1461 assertions、`[pcie]` 453/36777、`[e2e]` 159/7548 全绿。V-6 勾选；**未勾仅剩 V-9**（运行级全量回归 + `--list-types` 断言）。R4（`delay=0` delivery 推下一拍）当前无生产调度点，登记为后续 backlog（不在本 change）。
 
 - **2026-12-16 · V-20 生产调用点补齐（M4 边界校验单一入口；实施事实；无决策变更）**：M4 change 将端口 `TlmUnitPacketPortInitiator/Target::send` 的投递失败路径统一走 `tlm_unit::check_send_result(ok, unit_name)` ⇒ V-20 的 `send false ⇒ fail-loud` 不再只有测试调用点，生产端口路径有唯一检查点（先释放未送达副本再抛 `TlmUnitBoundaryError`）。证据：`openspec/changes/archive/2026-12-16-cpptlm-tlm-unit-m4-boundary-single-entry/`；`include/core/tlm_unit_packet_port.hh`。
+
+- **2026-12-16 · V-9 回填（P1 运行级零回归；实施事实；无决策变更）**：V-9 运行级复跑全绿（本轮实跑）：
+  - `./build/bin/cpptlm_tests "[cep]" -r compact` → `All tests passed (14410 assertions in 666 test cases)`
+  - `./build/bin/cpptlm_tests "[pcie]" -r compact` → `All tests passed (36777 assertions in 453 test cases)`
+  - `./build/bin/cpptlm_tests "[dgpu_soc_timing]" -r compact` → `All tests passed (12024 assertions in 37 test cases)`
+  - `./build/bin/cpptlm_tests "[e2e]" -r compact` → `All tests passed (7548 assertions in 159 test cases)`
+  - `./build/bin/cpptlm_sim --list-types | wc -l` → `65`（**条数对齐**，非逐字节 golden diff —— 仓内无 `--list-types` 全量 golden 闸；零 PoC 注册由 `[poc_ledger]` 6/205 与 `X18-V12` 断言提供）；`./build/bin/cpptlm_tests "[poc_ledger]" -r compact` → `All tests passed (205 assertions in 6 test cases)`
+  ⇒ 勾选 **V-9**。本 ADR Verification 章判据即全勾；无决策内容变更。

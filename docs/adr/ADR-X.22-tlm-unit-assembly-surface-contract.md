@@ -545,3 +545,7 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
     3. `json-assembly` improvement AC-12「真实 5 路径」→「4 路径」（planner）；
     4. 其他「5 路径」文本载体：`.rddf/roadmap/objectives/obj-cep-platform.md` Entry #579 ⑤「5 路径零 diff」历史散文按本条 precedence 读（append-only 不改）· 归档件 `openspec/changes/archive/2026-12-10-cpptlm-tlm-unit-json-assembly/proposal.md:81` 为历史记录不改 · `ADR-DGPU-15:23` / `module-param-baseline.md:119` / `pcie_endpoint_ip.cc` 见上条指针待同步。
   - **关联**：`cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip` AC-6①；`ADR-DGPU-08` §2.4（`:110-117`）/`:35`/`:289`；`ADR-X.20` D7 / V-10；`ADR-X.22` F-18（`:39`）/ V22-20（`:236`）；`cep-core-contracts:165`；`ADR-X.24` 2026-12-15 SU。
+
+- **2026-12-16 · PPR-18 实现闭环回填（supersede 2026-12-11 SU 的「PPR-18 当前未满足」条）**：提交 `684feea6` 已按 `ADR-X.22` 2026-12-09 SU 的裁定改实现 —— `src/core/module_factory.cc` 两方向子图（固定 Request → Response）各取至多一个 witness，两桶都检查后统一失败；`test/test_tlm_unit_directional_cycle.cc` 增/改 `DC-B9`（两不相交环分别报出）+ `DC-B9b/c/d`（同桶只报一个 witness / 仅单方向有环）并经决定性变异 M1/M3 验证。⇒ `openspec/specs/tlm-unit-packet-plane/spec.md` 的 PPR-18 场景现已满足；`ADR-X.21` 的「PPR-18 阻塞 Accepted」解除。`ADR-X.21` 的 Status 仍为 Proposed，转 Accepted 待 user 显式 Accept 裁决（见其 2026-12-16 SU）。本条不改变本 ADR 的 D1~D8、V22 判据与既有残留登记。
+
+  > **2026-12-16 续**：user 已显式 Accept，`ADR-X.21` Status 已转 Accepted（见其同日收尾 SU）；前段「仍为 Proposed / 待 Accept」为上一时点记录，以本续条为准。

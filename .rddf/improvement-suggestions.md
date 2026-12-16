@@ -162,3 +162,21 @@
 | [cpptlm-module-group-instance-registry-fix](improvements/cpptlm-module-group-instance-registry-fix.md) | P1 · ✅ **已实施**（2026-12-14 planner 同步 · F-14 全量修复载体 · 组表按名覆盖 / 跨装配残留 / 失败清理误摘 + 残余闭合 · 剪枝缺口的**实现**由 A 承接 · 实现由两个**已归档** change 承接：D3 = `cpptlm-module-group-unregister-delete-removal` · D1/D2/D4/D5 = `cpptlm-module-group-instance-registry-fix` · 决策真源 `ADR-X.24`（Proposed）· AC-1~AC-7 实质内容均达成 · ⛔ **未完全闭合**：G-1 交接包载体（✅ 已建 2026-12-14 builder · commit `93cd6fca`）· G-2 change AC 弱化差异 · G-3 `ADR-X.22` 残余回填（✅ 已回填 2026-12-14 architect）· G-4 转 Accepted 待 user 裁决 · G-5 三项 critic backlog（✅ 已裁决 2026-12-14 architect：三项均维持 backlog、均不升为 D2/D4 修订）⇒ 详见 improvement「已知缺口与交办」段） | `ADR-X.22:325`（F-14 全量修复另立载体）+ `:359` ⑥ 具名载体门槛 + ③ 的 AC-4（条件已解除） | 2026-12-11 | `ADR-X.22` 2026-12-11 SU（无活载体风险 + AC-2 判据形式）+ critic SF-1/SF-2/SF-5/NIT-3 | 2026-12-11 |
 | [cpptlm-gate-drift-reconcile](improvements/cpptlm-gate-drift-reconcile.md) | P1 · ✅ **已实施**（2026-12-14 builder 实施 + 验收 · 7 闸 → 6 绿 + 1 阻塞 · 台账 Entry **#580** · 验收报告 `.rddf/reviews/cpptlm-gate-drift-reconcile-verify.md` · metis 1 轮已回填（P0 7 / P1 5 / P2 3 + 6 边界）· 7 闸 = **6 绿 + 1 阻塞**：G-E 被 `cep-ssp-l3-judgeability` T5.6/AC-17 阻塞 ⇒ 只登记不修 · ✅ **口径已裁决（2026-12-14 user）**：Q-1 = (b) 窄词法修正 + SELFTEST · Q-2 = (a) `git ls-files` 入库口径 · Q-3 = `rdd-quick`（builder P0 判定）· G-E 阻塞登记（T5.6/AC-17）） | 2026-12-14 实测（仓根）：7 闸 7 红 —— `cep_docs_sync_check` 26 处（**4 个文件**：10/10/3/3）· `cep_registry_baseline_check` 5 项计数（声明在 `obj-cep-platform-remaining.md:22/27/28`；disk 198 / tracked 87 / 日期过滤 63 vs 53）· `archive_verify_check` 2 项缺 `-verify.md` · `cep_doc_ref_check` 1 处（**分支名** `openspec/cep-ssp-l3-wiring` 被路径闸误捕）· `cep_e2e_reconcile_check` 1 orphan（阻塞）· `cep_iag_gate_reconcile_check` C6 12≠13（清单在 `scripts/CMakeLists.txt:78`）· `cep_ssp_declaration` ctest 工作目录缺陷（仓根实跑全绿） | 2026-12-14 |
 | [cpptlm-module-group-assembly-failure-rollback](improvements/cpptlm-module-group-assembly-failure-rollback.md) | P1 · ✅ **已实施并归档**（2026-12-14 · 台账 Entry **#582** · 实现 `5630b365` · 归档 `855dd98a` · AC-1~AC-10 全 ✅ · 2 处决定性变异 · 20 例/128 · 回归 `[pcie]` 453/36777 · 承接 S1 裁决「② 改机制」· metis 1 轮已回填（P0 5 / P1 5 / P2 2 + 6 边界）· ✅ **Q-1 已决 = (B) 失败时恢复旧代登记**（`ADR-X.24` SU「S1 收口」条 · oracle APPROVE · critic 0 BLOCKER · 新增判据 `V24-11` ①~⑧）· AC 已按 V24-11 重写 · Q-2 门槛按 ≥2 模块/公共 API/schema（若新增访问器 ⇒ 走 OpenSpec change）· **待 user 批准**） | `ADR-X.24` §Status Update 2026-12-14「G-5 收口」条的 **S1** 行（失败路径下 `getAllInstances()` 与 `registeredInstanceNames()` 不同源 · 可达）⇒ D2 清理点 1 的机制变更 | 2026-12-14 |
+
+## 2026-12-16 · D3-β 前置登记（1 项 · 仅登记未起草）
+
+> **来源**：`docs/architecture/16-tlm-unit-subtopology-system-design.md` §5 2026-12-16 裁决（D3 拆 D3-α / D3-β）+ `.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`（architect / oracle 复核）。
+> **性质**：🟢 **仅登记名**（⛔ 未起草 improvement 文件、不占 Proposed change slot）；前置 = 该子树 P5 叶子壳化完成 + X.18 后续 ADR（多入向 B-5 / 单元自发事务 D7）+ 父链子树同批迁移或过渡态豁免；D3-α 蓝图基座不依赖此项。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| `cpptlm-tlm-unit-followup-inbound-spontaneous-adr`（待起草） | P2 | D3-β 前置 · `ADR-X.18` B-5（多入向转发）/ D7（单元自发事务）后续 ADR | 2026-12-16 |
+
+## 2026-12-16 · D3-α 前置（1 份）
+
+> **来源**：`docs/architecture/16-tlm-unit-subtopology-system-design.md` §5 2026-12-16 裁决（D3-α 蓝图基座）+ §3.3/§3.8；`.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`。
+> **性质**：🟢 已立项（`openspec/changes/cpptlm-tlm-unit-blueprint-contract-gate/proposal.md` 已起草，待 P0 批准 / builder 实施）；范围 = V16-4 蓝图契约运行时校验 + 蓝图契约 ctest 闸，⛔ 不含 D4/D5/D3-β/P5/P6。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-blueprint-contract-gate](improvements/cpptlm-tlm-unit-blueprint-contract-gate.md) | P1 · 🟢 已立项（待批准/实施） | doc16 §5 2026-12-16 D3-α 前置 · V16-4 | 2026-12-16 |

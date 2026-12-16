@@ -496,7 +496,7 @@ config.save("configs/mesh_2x2.json")
 | 层 | 载体 | 内容 | 状态 |
 |---|---|---|---|
 | **决策** | `ADR-X.20` | 事务内核：唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock`（8 字段）+ 三态水位 + 边界 codec + I1~I5 不变式 | ✅ Accepted · **P1 已实施（契约层 / 生产未接线）** |
-| **决策** | `ADR-X.21` | 外部 **Packet 平面**契约：复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` = `MasterPort`/`SlavePort` 薄子类 + 失败路径 D3 / 成功路径 D3b 双侧守卫 + D7b Step 7c 分流 + D5 所有权 / D6 发送失败 | 🟢 Proposed · 装配面 **D1/D3/D3b/D4/D5/D6/D7/D7b 已实施**（subtopology 归档）；⚠️ **D2 `payload_type` 未强制**（F2 / M5 移出）；⚠️ **V-3f 待补**（D7b 混合形态未专测） |
+| **决策** | `ADR-X.21` | 外部 **Packet 平面**契约：复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` = `MasterPort`/`SlavePort` 薄子类 + 失败路径 D3 / 成功路径 D3b 双侧守卫 + D7b Step 7c 分流 + D5 所有权 / D6 发送失败 | ✅ Accepted（2026-12-16 user Accept）· 装配面已实施；判据 11/11 已勾；D2 `payload_type` 由 M5+M4 落地；PPR-18 已闭环（`684feea6`）；残余限制/已接受债务见 ADR 2026-12-16 SU |
 | **决策** | `ADR-X.22` | **装配面**契约：端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 通用路径 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准（去掉「唯一 `PortPair`」全称依赖） | 🟢 Proposed · 未实施（core-consolidation 已落地邻近面 M1~M3；D2/D3b/D5 归 json-assembly） |
 | **决策** | `ADR-X.23` | **端口所有权与生命周期**：`PortManager` 自持**自建端口**（属主 `unique_ptr` + 只读视图双 vector）+ `mirrorExisting*` 外部拥有 + 寿命边界 / teardown 不变量（6 条） | 🟢 Proposed · **未实施** |
 | **决策** | `ADR-X.18` | **转发与方向**契约：方向由 `Packet::type` 承载（⛔ 不给 `TxnBlock` 加字段）+ D2 边界双向校验方向 + D3 出向请求路径 + **D3b 出向响应打标** + D4 按配对通道分槽（**回声驱动选腿**）+ D5 收敛 V-25 判据形式 + D6 转发者身份禁令 + D8 `send` false 语义收窄 | 🟢 Proposed · **D2/D3/D3b/D5 已由 PoC 实施**；判据回填中（V-5~V-10/V-8b/V-18/V-19 有直接用例） |

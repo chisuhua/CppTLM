@@ -18,6 +18,8 @@
 
 #include "catch_amalgamated.hpp"
 
+#include "bundles/bundle_serialization.hh"
+#include "bundles/cache_bundles_tlm.hh"
 #include "core/packet_pool.hh"
 #include "core/tlm_unit_codec.hh"
 #include "core/txn_block.hh"
@@ -238,7 +240,7 @@ TEST_CASE("P-6.1: 形态 B 拓扑例 —— 身份与边界语义同样成立", 
     REQUIRE(topo.traffic_gen()->last_read_value() == 0x77);
 }
 
-TEST_CASE("P-6.2/P-6.2a: 多入一出汇聚 —— 歧义探针恒绿 + 结论机器可读登记",
+TEST_CASE("P-6.2/P-6.2a: 多入一出汇聚 —— 歧义探针（当前仅检出歧义分支为绿）+ 结论机器可读登记",
           "[tlm_unit][poc][poc_s07]") {
     const size_t pool_before = PacketPool::get().current_usage();   // T7.2
     {
@@ -252,8 +254,9 @@ TEST_CASE("P-6.2/P-6.2a: 多入一出汇聚 —— 歧义探针恒绿 + 结论�
         // ⚠️ 必须让**第二个入向源**也发一笔 ⇒ 才构造出「同一下游、两入向」
         topo.traffic_gen2()->configure({poc::PocReqSpec{0x80, 8, false, 0}});
 
-        // ⚠️ 本用例**恒绿**（结论型）：无论结论是「检出歧义」还是「未检出」，
-        //    都必须**成功跑完**并把结论登记为机器可读行（AC-POC-05）。
+        // ⚠️ 本用例在**当前 fixture** 下只覆盖「检出歧义」分支（doc17 §6 P-6.2a
+        //    既有登记：源码注释曾自称恒绿与代码不符）⇒ 断言要求结论含「同一配对通道」；
+        //    结论仍须以机器可读行登记（AC-POC-05）。
         std::string verdict;
         try {
             topo.tick(12);
@@ -526,6 +529,24 @@ TEST_CASE("P-2.1/P-2.2/V17-5: 真实 ChStream 跳后 extension 必丢（只判�
 
     // P-2.1：真实路径 —— 下游观测到的身份 == 上游创建的（非手抄）
     REQUIRE(topo.memory()->observed_request_blocks().size() == 1);
+
+    // V17-4：A / M / C 三点逐字段相等 + 经**真实** serialize_bundle / deserialize_bundle
+    // 往返（⛔ 非手抄；直探针 = CacheReqBundle 序列化字节流往返后再转回 TxnBlock）。
+    const auto created = topo.traffic_gen()->created_blocks();
+    REQUIRE(created.size() == 1);
+    const auto m_obs = topo.passthrough()->observed_request_blocks();
+    const auto c_obs = topo.memory()->observed_request_blocks();
+    REQUIRE(m_obs.size() == 1);
+    REQUIRE(c_obs.size() == 1);
+    REQUIRE(blocks_equal(created[0], m_obs[0]));
+    REQUIRE(blocks_equal(created[0], c_obs[0]));
+    bundles::CacheReqBundle req_bundle{};
+    tlm_unit::from_block(created[0], req_bundle);
+    std::vector<uint8_t> raw(sizeof(bundles::CacheReqBundle), 0);
+    REQUIRE(bundles::serialize_bundle(req_bundle, raw.data(), raw.size()));
+    bundles::CacheReqBundle decoded{};
+    REQUIRE(bundles::deserialize_bundle(raw.data(), raw.size(), decoded));
+    REQUIRE(blocks_equal(created[0], tlm_unit::to_block(decoded)));
     // P-2.2 / V17-5：叶侧入向**请求**跳确实发生过（≥1 次跳跃）
     auto* link = topo.passthrough()->link();
     REQUIRE(link != nullptr);

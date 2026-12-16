@@ -206,6 +206,17 @@
 
 ⇒ 处置二选一（D3 立项前必须定，不留未决）：**① 按修正理由推进 D3，但同批处理父链拓扑**（该子树整体迁 or 显式过渡态豁免并登记）；**② 把 D3 重定为「蓝图基座统一 + 容器类迁移，外部平面转换待该子树 P5 完成后跟进」**，并写明过渡态豁免。评审判定顺序对调**不必要**（蓝图基座统一是纯机制、零边界语义，值得先行）。
 
+**2026-12-16 裁决（architect，oracle 复核 APPROVE）**：采用上述**处置②**，并把 D3 显式拆成 **D3-α / D3-β**（旧 D3 行的「外部平面转换」部分由本条限定；旧行历史表述保留为原始设计目标）：
+
+- **D3-α（先行，可立项）**：蓝图基座统一（蓝图 schema / 校验 / 复制，闭 `V16-4` 为其前置）+ 容器类迁移至蓝图基座；**不切换对外平面**（对外边界仍走 ChStream 现状），不依赖 X.18 后续 ADR。D4（实例级端口数）可独立并行，D5（类型级蓝图注册表）依赖 D3-α。
+- **D3-β（延期，不在当前 D3）**：外部平面转换（容器对外转 `TlmUnit` Packet 边界、多入向转发、单元自发事务边界语义）。前置 = 该子树 **P5 叶子壳化完成** + **X.18 后续 ADR**（覆盖 B-5 多入向 / D7 单元自发事务）+ 父链子树同批迁移或显式过渡态豁免登记；另立 change / ADR，不纳入 D3-α。
+- **过渡态豁免 5 条边界（D3-α 期间必须遵守）**：
+  1. **平面边界**：豁免期内迁移容器对外仍走 ChStream；豁免对象是 §3.1 / `ADR-X.20` D2「外部仅 Packet」的**目标态**，⛔ 不是允许 `TlmUnitPacketPort ↔ ChStream*Port` 直连混接（`ADR-X.21` D3b 始终绝对禁止）。
+  2. **类型绊线边界**：D3-β 之前，改继承 `TlmUnit` 的容器**不得**在自身 `PortManager` 注册 L1 裸 ChStream 端口（`src/core/module_factory.cc:745/757`），不得新增「直接内部属主为 `TlmUnit`」的多层 exposed 引用（`:939/:2067`）；`CepMeshInterconnect` 带 `latency:1` 的 ChStream 边须留在非 `TlmUnit` 端点路径。
+  3. **能力宣称边界**：D3-α 完成 ≠ P6 完成 ≠ 外部 Packet 契约达成；`V16-6` 仅证蓝图多实例隔离。
+  4. **语义排除边界**：多入向转发（X.18 B-5）与单元自发事务（X.18 D7）仍不支持，归 P5 后的后续 ADR；不得引 `P-6.2a/b` 为「多入向已支持」。
+  5. **时效与回滚边界**：豁免按容器列白名单（退出条件 = 该子树 P5 + 后续 ADR + D3-β 完成）；回滚单位按父链子树计（见 §5 连带阻塞②）。
+
 **纪律**：D1~D6 每段独立可验证、独立可 revert；⛔ 不得在 `TlmUnit` 生产装配就绪前宣称「业务拓扑已基于 TlmUnit」；⛔ 不得新增 `BlueModule` 命名或并行容器基类。
 
 ---
@@ -217,11 +228,11 @@
 - **G1 严格解析的回归面**：Step 6 WARN+continue 对既有非 TlmUnit 路径必须保留 ⇒ 严格化只对 `TlmUnit` 端点生效（白名单/类型判定），否则破坏 V16-8 零回归。⚠️ 端点名**拼错且对端是 TlmUnit** 的判定洞由 `ADR-X.21` **D3** 封死（「连接任一端声明/解析为 `TlmUnit` ⇒ 整条 connection 硬错误」）。
 - **冻结面**：`pcie_endpoint_ip.hh` 的放开属独立治理（`ADR-DGPU-08` SU）；本设计不扩大冻结面。`PcieEndpointIP` 是 **D6 迁移目标（走冻结放开）**，**不是永久排除**（与 §4 / `ADR-X.20` D7/D8 一致）。
 - **R6 例外**：`StreamingMultiprocessorTLM` 保持叶子（多继承 + 跨仓 `IComputeDevice`）。
-- **需 ADR（D2 前签发）**：`ADR-X.21-tlm-unit-packet-plane-contract.md`（**Proposed**，oracle 2 轮 + critic 1 轮，0 BLOCKER）—— 复用 `connections[]` vs 新增键口径、`TlmUnit` 端点失败/成功双侧守卫（D3/D3b）、Step 7c 分流（D7b）、时序/所有权/背压（D4/D5/D6）、`mirrorExisting*` 注册 API（D7）。类型级 MAX 模板化（additive 可 revert）留 D4 change design，不必升 ADR。
+- **需 ADR（D2 前签发）**：`ADR-X.21-tlm-unit-packet-plane-contract.md`（**Accepted**，oracle 2 轮 + critic 1 轮，0 BLOCKER）—— 复用 `connections[]` vs 新增键口径、`TlmUnit` 端点失败/成功双侧守卫（D3/D3b）、Step 7c 分流（D7b）、时序/所有权/背压（D4/D5/D6）、`mirrorExisting*` 注册 API（D7）。类型级 MAX 模板化（additive 可 revert）留 D4 change design，不必升 ADR。
 - **跨平面直连与 Step 7c 分流是硬约束**：`TlmUnit` Packet ↔ ChStream Bundle 直连（含 Step 7a mirror 端口）⇒ 硬错误；宿主 exposed 子 `TlmUnit` 端口必须走 Packet 接线而非四后缀规则。二者缺一则「Bundle 只在 TlmUnit 内部」不成立。
 - ⚠️ **开放项 · 多层 exposed 无已批准路径**（2026-12-04 登记）：孙层 `TlmUnit` 端口经宿主再暴露给宿主的宿主，链式与直写多跳两种形态均不可达（机制证据见 §3.3 注）。⇒ 归口 **D2 change design**；`ADR-X.21` D7 已声明「不承诺多层，V-3f/V-3g 仅覆盖单层」⇒ 多层若实现 SHALL 另补判据。⛔ 不需新开 ADR，只需本文挂指针。
-- ⚠️ **D3 对 `ADR-X.18` 的依赖 + 排除区**（2026-12-04 登记，详见 §5 重写段）：`CepMeshInterconnect`（转发者·多入向）命中 X.18 **B-5**「只承诺单入向」；`ComputeCluster`（cache miss 自发外发）命中 X.18 **D7**「不裁单元自发事务」。⇒ ⛔ **X.18 尚未签发**（状态**以 `ADR-X.18` 自身 `## Status` 段为唯一真源**，本文不复述审稿轮次 —— 复述必随其推进而陈旧），且即便签发也不覆盖上述两类 ⇒ D3 前置 = X.18 签发 **+** 其后续 ADR（多入向 / 自发事务）。⚠️ 规划 D3 时读到「X.21 已 Proposed」**不等于**前置全清。
-- ⚠️ **D3 的 revert 单位 = 整棵父链子树，非单容器**（2026-12-04 更正）：现有父链（GpuCluster→Gpc→Tpc→ComputeCluster；CEP 主拓扑经 `outputs.internal` + 四后缀 ChStream）全是 ChStream 面 ⇒ 单容器转 Packet 面即触发 X.21 **D3b** 硬错误 ⇒ V16-8 零回归必红。⇒ 同批处理该子树或登记显式过渡态豁免。
+- ⚠️ **D3 对 `ADR-X.18` 的依赖 + 排除区**（2026-12-04 登记，详见 §5 重写段；**2026-12-16 裁决后：该依赖仅属 D3-β，D3-α 蓝图基座不依赖**）：`CepMeshInterconnect`（转发者·多入向）命中 X.18 **B-5**「只承诺单入向」；`ComputeCluster`（cache miss 自发外发）命中 X.18 **D7**「不裁单元自发事务」。⇒ ⛔ **X.18 尚未签发**（状态**以 `ADR-X.18` 自身 `## Status` 段为唯一真源**，本文不复述审稿轮次 —— 复述必随其推进而陈旧），且即便签发也不覆盖上述两类 ⇒ D3-β 前置 = X.18 签发 **+** 其后续 ADR（多入向 / 自发事务）+ P5。⚠️ 规划 D3 时读到「X.21 已 Accepted」**不等于** D3-β 前置全清。
+- ⚠️ **D3-β 的 revert 单位 = 整棵父链子树，非单容器**（2026-12-04 更正；**2026-12-16 裁决后适用 D3-β**）：现有父链（GpuCluster→Gpc→Tpc→ComputeCluster；CEP 主拓扑经 `outputs.internal` + 四后缀 ChStream）全是 ChStream 面 ⇒ 单容器转 Packet 面即触发 X.21 **D3b** 硬错误 ⇒ V16-8 零回归必红。⇒ 同批处理该子树或登记显式过渡态豁免；D3-α 的豁免边界见 §5 裁决。
 - **未实施声明（2026-12-07 更新）**：**D3~D6 未实施**，本文涉及 D3~D6 的表述均为设计目标。⚠️ **D2 已部分实施**（随 `cpptlm-tlm-unit-subtopology` 归档，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）：**已落地** = 端口薄子类（AC-2）+ 装配守卫 G1/G1b/G1c（AC-3/4/5/13/14）+ **时序契约**（`latency≠0` 硬错误，AC-7）+ **背压/发送失败**（`send` false ⇒ `TlmUnitBoundaryError`，AC-8）+ **所有权**（入向接收方释放 / 出向副本 / 池归零 / ASan 零 UAF，AC-8）；环检测（AC-10）**属 `ADR-X.18` V-14 义务，⛔ 不计入 D2 定义项**。**D2 的 G3 `payload_type` 严格解析已由 M5 补齐（2026-12-08）；`ADR-X.21` V-3f 混合形态用例已于 2026-12-15 补齐**。⚠️ §5 D2 行的「严格解析」**术语过载**：G1（端点严格，**已落地**）≠ G3（`payload_type`，**未落地**）—— 引用时须消歧。
 
 ---

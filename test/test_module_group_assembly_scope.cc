@@ -17,6 +17,7 @@
 #include "core/sim_module.hh"
 #include "core/tlm_unit.hh"
 #include "mock_modules.hh"
+#include "tlm/gpu/dgpu_board_shell.hh"
 #include "tlm/gpu/dgpu_soc.hh"
 #include "tlm/pcie/pcie_endpoint_ip.hh"
 
@@ -476,6 +477,71 @@ TEST_CASE("V24-8b: 多卡并存（两个 DGpuSoc）⇒ 各自独立域、互不�
     REQUIRE(ctx1->registeredInstanceNames() == std::vector<std::string>({"ep"}));
     REQUIRE(ctx2->registeredInstanceNames() == std::vector<std::string>({"ep"}));
     // 域层无跨卡冲突（不同域不互报）。
+    REQUIRE(ctx1->conflicts().empty());
+    REQUIRE(ctx2->conflicts().empty());
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V24-8d（V24-8 ⑤ 的 `DGpuBoard` 直测 · 零公开 API 变更）：不暴露私有 `soc_`，
+// 走既有公开面 `DGpuBoard::pcie_ep()` + `SimModule::getInternalFactory().assembly_context()`。
+// 两个 `DGpuBoard` 仅 `load_soc_config`（不起 `init()` / 线程）⇒ 各自 `DGpuSoc`
+// 的 internal_factory 未注入 ⇒ 各自自建根域 ⇒ 两板 ctx 非空且互异；同板子模块
+// （`pcie_ep` + `helper`）登记在同一个 ctx 中（域内可见）。
+// ⚠️ 这是 V24-8⑤ 的小范围直测；板级 EQ 生命周期 / destroy→reload / 乱序销毁 /
+//    ABI 多卡入口仍属未覆盖边界（见 `.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`）。
+// ─────────────────────────────────────────────────────────────────────────────
+TEST_CASE("V24-8d: DGpuBoard 零 API 直测 —— 两板独立自建域，板内实例共享同一域",
+          "[module][group][assembly-scope][dgpu]") {
+    ensure_types_registered();
+    REGISTER_ALL;  // 注册 `DGpuSoc` / `PcieEndpointIP` 等生产类型
+    auto board_cfg = [] {
+        return json::parse(R"({
+            "name": "v24_card",
+            "params": {"device_id": "0x1234", "quantum_cycles": 1000},
+            "modules": [{
+                "name": "soc", "type": "DGpuSoc",
+                "modules": [
+                    {"name": "pcie_ep", "type": "PcieEndpointIP",
+                     "params": {
+                         "config_size": 4096,
+                         "bar_sizes": [65536, 268435456],
+                         "bar0_registers": [
+                             {"offset": 0, "name": "GPU_REG_GPFIFO_PUT", "access": "rw"},
+                             {"offset": 20, "name": "GPU_REG_DOORBELL", "access": "wo",
+                              "side_effect": "doorbell"}
+                         ]
+                     }},
+                    {"name": "helper", "type": "MockSim"}
+                ],
+                "connections": []
+            }],
+            "connections": []
+        })");
+    };
+
+    tlm::gpu::DGpuBoard card1("v24_card1");
+    tlm::gpu::DGpuBoard card2("v24_card2");
+    REQUIRE(card1.load_soc_config(board_cfg()));
+    REQUIRE(card2.load_soc_config(board_cfg()));
+
+    auto* ep1 = card1.pcie_ep();
+    auto* ep2 = card2.pcie_ep();
+    REQUIRE(ep1 != nullptr);
+    REQUIRE(ep2 != nullptr);
+    const auto& ctx1 = ep1->getInternalFactory().assembly_context();
+    const auto& ctx2 = ep2->getInternalFactory().assembly_context();
+    REQUIRE(ctx1 != nullptr);
+    REQUIRE(ctx2 != nullptr);
+    REQUIRE(ctx1 != ctx2);
+
+    const auto names1 = to_set(ctx1->registeredInstanceNames());
+    const auto names2 = to_set(ctx2->registeredInstanceNames());
+    // 同板两实例共享同一域（域内可见）；不同板不串域（ctx1 != ctx2 已断言）。
+    REQUIRE(names1.count("pcie_ep") == 1);
+    REQUIRE(names1.count("helper") == 1);
+    REQUIRE(names1.count("soc") == 0);
+    REQUIRE(names2.count("pcie_ep") == 1);
+    REQUIRE(names2.count("helper") == 1);
     REQUIRE(ctx1->conflicts().empty());
     REQUIRE(ctx2->conflicts().empty());
 }

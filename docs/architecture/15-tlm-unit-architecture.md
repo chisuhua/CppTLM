@@ -368,7 +368,7 @@ struct TxnBlock {
 - **冻结面**：本 ADR 只放开 `pcie_endpoint_ip.hh`（不在 `ADR-DGPU-08` §2.4 的 4 头冻结集内）；`pcie_display_device.hh` / `pcie_bundles_tlm.hh` 的放开需先给 ADR-DGPU-08 追加 Status Update，属独立治理决策。两条通道（CEP manifest / Catch2 向量）不能混。
 - **`fragment_id/total` 已从 TLM Bundle 退役**（ADR-X.20 D9）⇒ 事务级分片字段在 `TxnBlock`（`sibling_index`/`sibling_total`，`uint8_t` ⇒ >255 回绕，宽化需兼容性说明）；RTL 侧拍字段改名 = 独立 change。
 - ⚠️ **开放项 · 外部出向请求（转发）契约未定**（2026-12-04 登记）：§4.3 的关联流程当前只有五步（外部入 / 壳内出 / 叶子出 / 壳内入 / 外部出**响应**）⇒ **一个单元把不是自己发起的请求转发给另一个单元，在契约层无路径**（实测 `include/core/tlm_unit_codec.hh` 只有 `encode_external_response`，无出向请求入口）。⇒ 由 **`ADR-X.18`（TlmUnit 转发与方向契约，起草中）** 承接；其签发后按该 ADR 的 **V-13** 补本流程图第 6 步。⛔ 在 X.18 签发前**不得**提前把该步写进真源（= 把未签批契约写成现状）。配套未决还有：边界方向校验（`decode_external_response` 现不查 `isResponse()`，而 `Packet::reset()` 默认置 `PKT_REQ`）、`ShellOutstanding` 单槽不足以承载透传的双配对通道。
-- **开放项 · Packet 端口装配**：现有 `connections[]` + `ModuleFactory` Step 5/6 + `PortPair` + `MasterPort`/`SlavePort` **已是 Packet 装配路径**（`SimplePort::send` 同步投递 `Packet*`）。真实缺口 = ① Step 6 端点缺失是 `WARN + continue`（静默容错）；② `delay_cycles` 不参与调度（latency 仅被可视化消费）；③ 无 `TxnBlock`/`payload_type` 边界语义；④ **`TlmUnit` 自身未注册 `ModuleFactory`、无生产装配**（`include/core/tlm_unit.hh`；注册与装配硬化 = `ADR-X.21` **D2**，Proposed）。设计方案见 `16-tlm-unit-subtopology-system-design.md` §3.2/§3.5 与 §1.3（G1~G4）；**硬化决策载体 = `ADR-X.21`**（Proposed，oracle 2 轮 + critic 1 轮，0 BLOCKER）。
+- **开放项 · Packet 端口装配**：现有 `connections[]` + `ModuleFactory` Step 5/6 + `PortPair` + `MasterPort`/`SlavePort` **已是 Packet 装配路径**（`SimplePort::send` 同步投递 `Packet*`）。真实缺口 = ① Step 6 端点缺失是 `WARN + continue`（静默容错）；② `delay_cycles` 不参与调度（latency 仅被可视化消费）；③ 无 `TxnBlock`/`payload_type` 边界语义；④ **`TlmUnit` 自身未注册 `ModuleFactory`、无生产装配**（`include/core/tlm_unit.hh`；注册与装配硬化 = `ADR-X.21` **D2**，Accepted）。设计方案见 `16-tlm-unit-subtopology-system-design.md` §3.2/§3.5 与 §1.3（G1~G4）；**硬化决策载体 = `ADR-X.21`**（Accepted，oracle 2 轮 + critic 1 轮，0 BLOCKER）。
 - **开放项 · 可复用子拓扑蓝图化（承接 BlueModule R2/R3/R4/R7）**：BlueModule 计划已作废；R2/R3/R4/R7 由 `TlmUnit` 体系承接，作为 **P6 backlog** —— 需在 P6 设计中明确：`TlmUnit` 子类如何声明可复用蓝图、如何实例复制、实例级端口数如何表达、与 `JsonIncluder` 的边界。**在该设计落地前，不得新增 BlueModule 命名或并行容器基类。**
 - **开放项 · 相位循环**：`DELIVER→TICK→COMMIT` 作为长期备选，未在本 ADR 裁决。
 - **开放项 · TLMModule 等 Legacy 基类清退**：`ADR-X.19` 已裁决移除 `TLMModule`；生产侧清零与测试锚点迁移按 P6 路径推进，期间不得新增 `TLMModule` 派生。其余 Legacy 模块以「TlmUnit 承接能力 → 旧路径下线」同口径清退，逐项按独立 change 立项，不并入本架构。
@@ -386,7 +386,7 @@ struct TxnBlock {
 | `02-transaction-architecture.md` | 当前交易处理实现（本文件所替代的当前实现） |
 | `06-inter-module-network.md` | Bundle 与网络基线 |
 | `ADR-X.20` | 本架构的决策记录（**Accepted**，2026-12-02 修订版） |
-| `ADR-X.21` | TlmUnit 外部 **Packet 平面**契约（**Proposed**，oracle 2 + critic 1，0 BLOCKER）—— 本文件 §8 缺口 ①②③④ 的决策载体 |
+| `ADR-X.21` | TlmUnit 外部 **Packet 平面**契约（**Accepted**，oracle 2 + critic 1，0 BLOCKER）—— 本文件 §8 缺口 ①②③④ 的决策载体 |
 | `ADR-X.18` | TlmUnit **转发与方向**契约（**Proposed**，2026-12-04 双审闭环：oracle 一审 2 BLOCKER→复审判均闭合、critic 0 BLOCKER；收口 SU 与真源补步已执行）—— 承接本文件 §4.3 缺失的「外部出（请求）」一步（其 V-13）+ 修订本架构所引 `ADR-X.20` 的 V-25 判据形式 |
 | `ADR-X.8` | 分片标识设计（复用，不复活 `FragmentBuffer`） |
 | `ADR-X.19` | `TLMModule` 删除（删除偏离实现，不否定能力） |

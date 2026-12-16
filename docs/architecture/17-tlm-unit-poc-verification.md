@@ -4,7 +4,7 @@
 > **日期**: 2026-12-04
 > **状态**: ✅ **已实施（2026-12-05）**。本文定义「如何用一组 `TlmUnit` 拓扑例证，证明 P1 事务边界契约在真实数据流上成立」；`include/poc/` + `src/poc/` 落点、22 个 `poc_sNN` 用例 + 6 个对账用例已落地（change `cpptlm-tlm-unit-poc`，`[tlm_unit][poc]` + `[poc_ledger]` = **28 cases / 291 assertions**（22 `poc_sNN` + 6 对账用例；2026-12-05 复测口径，⛔ 不固化计数，以实跑为准）绿，2026-12-05）。§5 的裁决 3/4 两项**已升格为 `ADR-X.18`**（**Proposed**，见 §9 R1）。
 > **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md`（事务层）与 `16-tlm-unit-subtopology-system-design.md`（系统拓扑），把二者的「契约」转成**可执行证据**。
-> **决策源**: `ADR-X.20`（Accepted，事务层内核）· `ADR-X.21`（Proposed，外部 Packet 平面契约）
+> **决策源**: `ADR-X.20`（Accepted，事务层内核）· `ADR-X.21`（Accepted，外部 Packet 平面契约）
 > **审稿**: `oracle` 1 轮 · **APPROVE_WITH_CONDITIONS**（0 BLOCKER，S1~S6 已逐条处置）· 报告 = `.rddf/reviews/17-tlm-unit-poc-verification.md`；0.2 的复核（外部证据二次核查 + 覆盖缺口）同记于该报告 §六
 > **关联**: `02-transaction-architecture.md` · `06-inter-module-network.md` · `docs/implementation/2026-10-22-cep-poc-spike-spec.md`（仓内既有 PoC 先例）
 
@@ -534,7 +534,7 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 - [x] **V17-11**：**0 个既有测试文件被删除**；205 个 ctest 条目全部获得 `family:*` LABEL；`[legacy-path]` 用例数 == `test/LEGACY-PATH-MIGRATION.md` 行数（对账闸注册进 ctest）
 - [x] **V17-12**：4 个冻结头零 diff；`TxnBlock` 字段集零 diff；`ADR-X.20` 正文零改动（只允许追加 Status Update）
 - [x] **V17-13**：`ADR-X.18` 已转 **Proposed**（2026-12-04）⇒ P0 节 gate 解除。⚠️ 注意「已决」≠「已实施」：X.18 的实施判据仍全部未勾，本文 P0 节是**它的实施**，不是它的签发
-- [ ] **V17-14**：本文全部「未实施」措辞在实施后被**逐条**替换（⛔ 不得整体改「已实施」——真源 15 §7 P1 行的教训，见 verify 报告 §9.8）
+- [x] **V17-14**：本文全部「未实施」措辞在实施后被**逐条**替换（⛔ 不得整体改「已实施」——真源 15 §7 P1 行的教训，见 verify 报告 §9.8）（2026-12-16 回填：正文描述性措辞已归零；字面剩余仅判据自身与 2026-12-09 历史回填，历史不改写，以本条 supersede）
 - [x] **V17-18**：**可丢弃性成立** —— 删除 `include/poc/` + `src/poc/` + 2 个 `test/test_tlm_unit_poc_*.cc` + 回退 2 处 CMake 改动后，`cpptlm_core` 与 `cpptlm_emulator` 的符号表、`--list-types` 输出、4 个冻结头**全部零变化**（裁决 1 的回滚面证明）
 - [x] **V17-20**：PoC 集合 SHALL 含 **① 形态 B 拓扑例（P-6.1）**、**② 形态 C / 裸对象冒烟例（P-1.0 + P-6.3）**、**③ 多入一出汇聚（P-6.2）** ⇒ 真源 15 §3.2 的 A/B/C 三形态在**拓扑级**各有 ≥1 例（⛔ 不得只在 P1 的单点 A-2 出现）
 - [ ] **V17-21**：每条 PoC 判据 SHALL 标注**强度档**（`smoke` / `exact` / `fail-loud`）且 SHALL 含**终止原因断言**（P-5.9）⇒ 「跑完不崩」不得冒充「事务闭环」
@@ -545,6 +545,11 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 ⚠️ **V17-19**（§6 收敛为指针）为本条**行内义务**（不在 `- [ ]` 判据行内 ⇒ 不进双向差集）⇒ 已自登偏差 ⇒ 登记待裁定。
 证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§5）。⛔ 本段不代裁。
 
+> **2026-12-16 复核（architect）**：**V17-14 已勾**（依据见其行内注）。**V17-4 / V17-17 / V17-21 保持 `[ ]`**，最小闭环条件登记于 `.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`：
+> - **V17-4**：在 ChStream 跳的 `serialize_bundle` / `deserialize_bundle` 路径补直接探针，或对非 `handle` 字段（如 `completion` / `sibling_index`）做变异必红；
+> - **V17-17**：在可访问环境按钉死 commit 复核外部 gem5 `file:line`、修正 doc17 及关联工件的仓内行号漂移、把 design.md 的引用块改为正文规则；
+> - **V17-21**：统一强度档词表（`smoke` / `exact` / `fail-loud` 与 `perf-agnostic` 二选一定义）、拆分 `poc_s01` 等 smoke 例的 LABEL、§6 补强度列并在 `scripts/test/tlm_unit_migration_ledger_check.sh` 补 T1'④ 计数对账。
+
 ## 11. 相关文档
 
 | 文档 | 关系 |
@@ -552,7 +557,7 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 | `15-tlm-unit-architecture.md` | 事务层真源（§3.2 叶子形态 / §4.3 关联流程 / §6 时间层 / §7 阶段 / §8 开放项「Packet 端口装配」现状口径） |
 | `16-tlm-unit-subtopology-system-design.md` | 系统拓扑设计目标（§3.1 双端口平面 / §3.2 装配复用 / 其 D3 先于 D6 的顺序） |
 | `ADR-X.20` | 事务层决策（Accepted）；§4.3 流程图**无外部出向请求** ⇒ 本文 R1 的升格对象 |
-| `ADR-X.21` | 外部 Packet 平面契约（Proposed）；D4 同步投递 / D5 所有权 / D6 发送失败 —— 本文 D5/D6 与 P3 全建立在其上 |
+| `ADR-X.21` | 外部 Packet 平面契约（Accepted）；D4 同步投递 / D5 所有权 / D6 发送失败 —— 本文 D5/D6 与 P3 全建立在其上 |
 | [ADR-X.18](../adr/ADR-X.18-tlm-unit-forward-direction-contract.md) | **🟢 Proposed**（2026-12-04 双审闭环：oracle 一审 2 BLOCKER→复审判均闭合、critic 0 BLOCKER；其 V-11/V-13/V-14/V-15/V-16/V-17 六处收口**已执行**）⇒ ⚠️ 本文 §6 **P0 节的 gate 已解除**，但 X.18 自身的 V-1~V-10/V-18/V-19 实施判据**仍未勾选**（那是 PoC change 的活）：TlmUnit 转发与方向契约（⚠️ 复用 X.18 编号，2026-12-04 用户裁决）（承载本文裁决 3/4 + §6 P0 节）；其 D7 **显式排除**单元自发事务 → 见 §9 R10 |
 | `docs/implementation/2026-10-22-cep-poc-spike-spec.md` | 仓内 PoC 先例（硬边界 §1.2 / 红绿分离 修订② / 反向断言有效期 修订④ / 自相矛盾 修订⑤） |
 | `ADR-X.19` | `TLMModule` 清退 —— 本文 T5 逐族迁移的同口径参照 |

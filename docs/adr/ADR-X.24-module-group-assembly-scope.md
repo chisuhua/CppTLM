@@ -285,3 +285,10 @@
   - **保留**：`V24-7` 的 `[x]` 与 2026-12-13/14 的「5 路径零 diff」实测保留为**历史事实**（当时 d7 尚未实施）；该取证是 5 路径**超集**零 diff ⇒ 收窄为 4 路径后子集仍成立（不丢失）；本条不推翻也不重新取证；`SimModule::simulate_instantiate` 签名 / `SimModule` 尺寸不变；`module_group.hh` 白名单不变。
   - **边界**：不改本 ADR 正文 / 其他 V24 条目 / Status / 其他 SU；不宣称 main spec 已对齐（见 `ADR-X.22` 2026-12-15 SU 的交办 1）。
   - **关联**：`ADR-X.22` 2026-12-15 SU；`cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip` AC-6①；`ADR-DGPU-08` §2.4 / `:35` / `:289`；`cep-core-contracts:165`。
+
+- **2026-12-16 · V24-8⑤ `DGpuBoard` 多卡并存取证口径裁决（不新增公开 API；代理仅按 ◐ 机制级证据接受，V24-8⑤ 未完全闭合）**：
+  - **事实**：`DGpuBoard::load_soc_config` 每卡 `make_unique<DGpuSoc>`（`src/tlm/gpu/dgpu_board_shell.cc:49-51,71-72`）→ `DGpuSoc::simulate_instantiate` → `SimModule::simulate_instantiate` → `if (!ctx_) ctx_ = std::make_shared<AssemblyContext>()`（`src/core/module_factory.cc:201-205`）。在「未注入 ⇒ 自建根域」判定点上，`DGpuSoc` 代理与 `DGpuBoard` 内部路径逐行同构。
+  - **裁决 1（⛔ 不新增公开 API）**：不为测试暴露私有 `DGpuBoard::soc_` 或新增 `assembly_context()` accessor。已有零 API 直测路径：`DGpuBoard::pcie_ep()`（`include/tlm/gpu/dgpu_board_shell.hh:128-132`）/ `soc_noc_module()`（`:151`）为公开；`SimModule::getInternalFactory()`（`include/core/sim_module.hh:167-169`）与 `AssemblyContext` 查询为公开；子工厂在 `src/core/module_factory.cc:501` 被注入 `soc_` 的 `ctx_`。
+  - **裁决 2（代理口径 = ◐ 机制级，⛔ 不得写成「DGpuBoard 多卡并存已完全取证」）**：`V24-8b`（`test/test_module_group_assembly_scope.cc:452-480`，两个 `DGpuSoc`）**仅**覆盖「独立 standalone `DGpuSoc` 未注入 ⇒ 各自自建根域、域互不可见」这一机制面。明确**未覆盖**的 `DGpuBoard` 板级面：每卡独立 `eq_`、`board_cfg["modules"][0]` 解包与失败传播、`destroy()` 析构后重载生成新域、板级乱序销毁（V24-8④ 板级形态）、ABI 多卡入口，以及未来 `DGpuBoard` 改为外层工厂装配的回归。⇒ **V24-8⑤ 尚未完全闭合**；本 ADR 的 D1~D5 决策与既有 V24 判据文字不变（仅追加本口径）。
+  - **闭环条件（交 builder，零 API 变更）**：在 `test/test_module_group_assembly_scope.cc` 补 `DGpuBoard` 直测 —— 两个 `DGpuBoard` 仅调 `load_soc_config`（不起 `init()` / 线程），断言两板 `pcie_ep()->getInternalFactory().assembly_context()` 非空且互异；同板 `pcie_ep()` 与另一可查 `SimModule` 子模块的 `assembly_context()` 相等。本条不授权/不要求本 ADR 改 Verification 文本；直测落地后由 architect 在本段追加闭合记录。
+  - **关联**：`ADR-X.24` 2026-12-14 SU（V24-8⑤ 登记「登记为待决」）；`.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`（oracle 复核处置）。

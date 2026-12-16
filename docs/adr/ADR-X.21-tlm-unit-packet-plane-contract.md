@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-03 · oracle 一审 REJECT→修订 · oracle 复审 APPROVE_WITH_CONDITIONS · critic APPROVE_WITH_CONDITIONS · 0 BLOCKER · 审稿报告 `.rddf/reviews/ADR-X.21.md` — Proposed
+2026-12-03 · oracle 一审 REJECT→修订 · oracle 复审 APPROVE_WITH_CONDITIONS · critic APPROVE_WITH_CONDITIONS · 0 BLOCKER · 审稿报告 `.rddf/reviews/ADR-X.21.md`；2026-12-16 判据 11/11 全勾 + D2 payload_type 落地 + V-3f/PPR-18 闭环 + user 显式 Accept 裁决（残余限制逐条承接见 2026-12-16 SU） — Accepted
 
 > ⚠️ **状态行书写约束**（机械闸 `scripts/docs/gen_adr_index.py`）：状态源 = `## Status` 之后首个非空行，判定取该行中词表命中的**最后一个** ⇒ 状态词必须放在行尾；后续说明不得再出现 `Accepted`/`Proposed`/`已签发`/`已实施`/`已确认`/`起草中`/`部分实施`/`提案`/`待确认` 等词。
 
@@ -194,3 +194,10 @@ D1~D7b 全为**新增/硬化**（新端口子类 + 新增检查 + Step 6/7c 扩�
 - **2026-12-15 · 覆盖补全回填（实施事实；无决策变更）**：回填 `V-3f` —— 新增用例 `V-3f: 混合形态 hostA.ext_a → unitB.pkt_in 装配成功`（`test/test_tlm_unit_packet_plane.cc`，`[tlm_unit][packet-plane][v3f]`），验证宿主 exposed 子 TlmUnit 端口 ↔ 兄弟顶层 TlmUnit Packet 端口装配成功且两端 `isBound()`。
 
 - **2026-12-16 · M4 边界校验单一入口 —— D2 校验落点迁至 codec（实施事实；无决策变更）**：change `cpptlm-tlm-unit-m4-boundary-single-entry` 修正了 D2 条款「边界 `send/recv` 校验 `TxnBlock` 与 `payload_type`」的**落点**读法：端口薄子类（`TlmUnitPacketPortInitiator/Target`）只负责**投递 + 所有权**（`send` clone/消费原包/失败 `check_send_result` fail-loud；`recvReq`/`recvResp` 入队即转移所有权，不做 payload/`TxnBlock`/方向/`payload_type` 校验）；边界校验唯一入口 = codec `decode_external_request` / `decode_external_response`，固定序 **空包 → 事务类型 → payload 存在性 → 方向（`require_direction`）→ `TxnBlock` 身份（handle != 0）→ `payload_type` 已注册 → `validate_block`**（ingress 模式仍自动分配 handle 且保留既有 `type_id`/`len`）。`tlm-unit-packet-plane` main spec 两 requirement（`tlm-unit-packet-port` / `tlm-unit-packet-ownership`）已以 `## MODIFIED` delta 合并；`ADR-X.18` D2 顺序句同日 SU 同步；V-20 生产调用点（`send` 内 `check_send_result`）已落地。⛔ 不改变 D1~D8 决策内容、Verification 判据集合与 Proposed 定位。证据：`openspec/changes/archive/2026-12-16-cpptlm-tlm-unit-m4-boundary-single-entry/` · `.rddf/reviews/cpptlm-tlm-unit-m4-boundary-single-entry-verify.md`。
+
+- **2026-12-16 · PPR-18 闭环 + 判据全勾 → 转 Accepted 前置评估（实施事实；**Status 仍 Proposed，待 user 显式 Accept 裁决**）**：
+  - **PPR-18 两方向子图分别报出已闭环**：提交 `684feea6` 将 `src/core/module_factory.cc:2411-2430` 改为两桶（Request → Response）各取至多一个 witness 后统一失败（不再首环 `fail_hard` + immediate return）；`test/test_tlm_unit_directional_cycle.cc` 的 `DC-B9`（两不相交环分别报出）+ `DC-B9b/c/d`（同桶双环/仅请求/仅响应）全绿，决定性变异 M1/M3 已验。`ADR-X.22` 2026-12-11 SU 的「PPR-18 当前未满足 / 阻塞 X.21 Accepted」由本条 supersede。证据：`.rddf/reviews/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report-verify.md`。
+  - **Verification 实为 11 行全勾**（V-1 / V-2 / V-3 / V-3e / V-3f / V-3g / V-4 / V-5 / V-6 / V-7 / V-8；历史文字「10 条」为旧计数，不改写）；**D2 `payload_type` 已由 M5 + M4 落地**（校验落点统一到 codec，见同日 M4 SU）；**V-3f 混合形态**已于 2026-12-15 补测（`test_tlm_unit_packet_plane.cc` 的 `V-3f`）；V-7 的 1808B/8 allocs 泄漏由 C1（`cpptlm-port-manager-ownership-lifetime`）归零。
+  - **转 Accepted 前置的既有残余限制承接（⛔ Accepted ≠ 全部限制解除；不得删除/淡化）**：① D4 禁非零 `latency` ⇒ 想配延迟的用户在 Packet 平面不可用（事件调度 backlog）；② 仅承诺**单层 exposed**（V-3f/V-3g 单层，多层无已批准路径）；③ 方向校验只在 codec `require_direction`（端口层不做方向校验，绕过 codec 的单元不被运行时抓 —— 已接受债务）；④ per-layer 环检测不覆盖**跨层环**与 `on_assembled()` 代码级转发（X.22 D7 范围外）；⑤ 生产壳无活性看门狗（PoC 夹具内机制，未被环检测覆盖的成环表现为队列增长）；⑥ 非 TlmUnit Packet 连接的 `latency` 仍为惰性（F-5，已接受债务）。
+  - **Status 处置**：本 SU 当时不改 Status。按 `ADR-X.22` / `ADR-X.24` 先例，`Proposed → Accepted` 需 **user 显式 Accept 裁决**；前置已实质满足，待裁决落盘后由 architect 改 `## Status` 行末词为 `Accepted` 并同步 ADR 索引 / `ADR-X-SUMMARY.md` / 相关真源引用。⛔ 本 SU 不宣称已完成转 Accepted。
+- **2026-12-16 · user 显式 Accept → Status 转 Accepted（无决策变更）**：user 确认按建议顺序推进并批准本 ADR 收尾；本 ADR `## Status` 行末词由 `Proposed` 改为 `Accepted`。转 Accepted 前置（11/11 判据 + D2 `payload_type` 由 M5+M4 落地 + V-3f 混合形态 + PPR-18 闭环 + V-7 泄漏由 C1 归零）见上一条 2026-12-16 SU；上一条列出的 **6 条既有残余限制 / 已接受债务原样保留**（⛔ `Accepted` ≠ 限制全消，逐条承接见上一条）。同步 `docs/adr/README.md`（机械索引）、`docs/adr/ADR-X-SUMMARY.md`、`docs/architecture/{15,16,17}-tlm-unit-*.md` 的状态引用。
