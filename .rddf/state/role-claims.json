@@ -14,34 +14,34 @@
     "/workspace/project/CppTLM|architect": {
       "work_root": "/workspace/project/CppTLM",
       "role": "architect",
-      "session_id": "ses_d81ee6770ffekP1b0BbnqD87rW",
+      "session_id": "ses_d828c1914ffeGD9PzbofP1s8HA",
       "kind": "main",
-      "claim_gen": 68,
+      "claim_gen": 69,
       "state": "released",
-      "acquired_at": "2026-12-16T10:21:53.919Z",
-      "heartbeat_at": "2026-12-16T10:22:29.957Z",
-      "released_at": "2026-12-16T10:22:40.936Z"
+      "acquired_at": "2026-12-16T11:52:37.352Z",
+      "heartbeat_at": "2026-12-16T11:53:48.678Z",
+      "released_at": "2026-12-16T11:54:34.264Z"
     },
     "/workspace/project/CppTLM|builder": {
       "work_root": "/workspace/project/CppTLM",
       "role": "builder",
-      "session_id": "ses_d81ee6770ffekP1b0BbnqD87rW",
+      "session_id": "ses_d828c1914ffeGD9PzbofP1s8HA",
       "kind": "main",
-      "claim_gen": 108,
+      "claim_gen": 109,
       "state": "active",
-      "acquired_at": "2026-12-16T11:12:22.796Z",
-      "heartbeat_at": "2026-12-16T11:12:22.796Z"
+      "acquired_at": "2026-12-16T11:55:34.186Z",
+      "heartbeat_at": "2026-12-16T11:56:23.986Z"
     },
     "/workspace/project/CppTLM|planner": {
       "work_root": "/workspace/project/CppTLM",
       "role": "planner",
       "session_id": "ses_d828c1914ffeGD9PzbofP1s8HA",
       "kind": "main",
-      "claim_gen": 89,
+      "claim_gen": 90,
       "state": "released",
-      "acquired_at": "2026-12-16T08:10:46.286Z",
-      "heartbeat_at": "2026-12-16T08:14:45.075Z",
-      "released_at": "2026-12-16T08:14:45.483Z"
+      "acquired_at": "2026-12-16T11:54:34.196Z",
+      "heartbeat_at": "2026-12-16T11:55:33.825Z",
+      "released_at": "2026-12-16T11:55:34.215Z"
     },
     "/workspace/project/CppTLM|verifier": {
       "work_root": "/workspace/project/CppTLM",
@@ -316,7 +316,7 @@
     "ses_d828c1914ffeGD9PzbofP1s8HA": {
       "work_root": "/workspace/project/CppTLM",
       "role": "builder",
-      "claim_gen": 107
+      "claim_gen": 109
     },
     "ses_d81ee6770ffekP1b0BbnqD87rW": {
       "work_root": "/workspace/project/CppTLM",
