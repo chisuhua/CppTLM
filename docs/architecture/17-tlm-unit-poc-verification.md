@@ -521,7 +521,7 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 - [x] **V17-1**：`src/poc/` + `include/poc/` 独立 target `cpptlm_poc`；`cpptlm_core` 与 `cpptlm_emulator` **零 PoC 符号**（`nm` / `--list-types` 与基线逐行一致双向取证）
 - [x] **V17-2**：PoC **不**新增 `ModuleFactory` 注册类型（`--list-types` 条数 == 基线）；拓扑靠手工接线，但用的是**真实** `PortPair`/`MasterPort`/`SlavePort`/`StreamAdapter`（测试文件里 ⛔ 无 `leaf_->process()` 式直连）
 - [x] **V17-3**：3 单元拓扑的**读**与**写**两条事务各自闭环，发起端 `numRecv == numSent`，且 backing 已注入（P-1.2 的反向：不注入 backing 时判据**必须**红）
-- [ ] **V17-4**：`TxnBlock` 8 字段在 A/M/C 三点逐字段相等，且**经真实 `serialize_bundle`/`deserialize_bundle` 路径**（非手抄）
+- [x] **V17-4**：`TxnBlock` 8 字段在 A/M/C 三点逐字段相等，且**经真实 `serialize_bundle`/`deserialize_bundle` 路径**（非手抄）（2026-12-16 回填：`poc_s10` 已补 A/M/C 三字段逐等 + 真实 `CacheReqBundle` `serialize_bundle`/`deserialize_bundle` 往返断言；commit `fd0b17b5`）
 - [x] **V17-5**：跨 ChStream 跳后 `get_txn_block()` 返回全 0 被**显式断言**（载体职责的证据，不是推论）
 - [x] **V17-6**：方向违例（`PKT_REQ` 送进响应解码）⇒ `TlmUnitBoundaryError`；`clone_for_split()` 复制 `type` 后仍成立
 - [x] **V17-7**：`send` 失败路径后 **outstanding 槽已释放** + `PacketPool::current_usage()` 归零（错误路径不卡死、不泄漏）
@@ -545,8 +545,7 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 ⚠️ **V17-19**（§6 收敛为指针）为本条**行内义务**（不在 `- [ ]` 判据行内 ⇒ 不进双向差集）⇒ 已自登偏差 ⇒ 登记待裁定。
 证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§5）。⛔ 本段不代裁。
 
-> **2026-12-16 复核（architect）**：**V17-14 已勾**（依据见其行内注）。**V17-4 / V17-17 / V17-21 保持 `[ ]`**，最小闭环条件登记于 `.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`：
-> - **V17-4**：在 ChStream 跳的 `serialize_bundle` / `deserialize_bundle` 路径补直接探针，或对非 `handle` 字段（如 `completion` / `sibling_index`）做变异必红；
+> **2026-12-16 复核（architect）**：**V17-14 已勾**（依据见其行内注）；**V17-4 已补并勾选**（`poc_s10` 增补 A/M/C 三点逐等 + 真实 `serialize_bundle`/`deserialize_bundle` 往返断言，commit `fd0b17b5`，`[tlm_unit][poc]` 实测绿）。**V17-17 / V17-21 保持 `[ ]`**，最小闭环条件登记于 `.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`：
 > - **V17-17**：在可访问环境按钉死 commit 复核外部 gem5 `file:line`、修正 doc17 及关联工件的仓内行号漂移、把 design.md 的引用块改为正文规则；
 > - **V17-21**：统一强度档词表（`smoke` / `exact` / `fail-loud` 与 `perf-agnostic` 二选一定义）、拆分 `poc_s01` 等 smoke 例的 LABEL、§6 补强度列并在 `scripts/test/tlm_unit_migration_ledger_check.sh` 补 T1'④ 计数对账。
 

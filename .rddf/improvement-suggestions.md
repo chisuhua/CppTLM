@@ -180,3 +180,13 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cpptlm-tlm-unit-blueprint-contract-gate](improvements/cpptlm-tlm-unit-blueprint-contract-gate.md) | P1 · 🟢 已立项（待批准/实施） | doc16 §5 2026-12-16 D3-α 前置 · V16-4 | 2026-12-16 |
+
+## 2026-12-16 · D3-α 其余切片（1 份）
+
+> **来源**：`.rddf/reviews/d3-alpha-container-blueprintization-design-2026-12-16.md`（architect 设计交办）+ doc16 §5 D3-α 裁决。
+> **依赖**：`cpptlm-tlm-unit-blueprint-contract-gate`（已完成，V16-4 已勾）。
+> **性质**：🟢 已立项（`openspec/changes/cpptlm-tlm-unit-blueprint-base-container-migration/proposal.md` 已起草，待 P0 批准 / builder 实施）；范围 = 蓝图基座 helper + 三入口迁移，行为保持，无 main spec delta。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-blueprint-base-container-migration](improvements/cpptlm-tlm-unit-blueprint-base-container-migration.md) | P1 · 🟢 已立项（待批准/实施） | D3-α 其余切片 · architect design handoff | 2026-12-16 |
