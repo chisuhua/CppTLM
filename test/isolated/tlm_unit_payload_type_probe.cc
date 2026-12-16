@@ -1,21 +1,27 @@
 // test/isolated/tlm_unit_payload_type_probe.cc
-// M5 边界 payload_type 校验的**独立进程探针**（裸 main，不匹配 test_*.cc GLOB ⇒ 不进 cpptlm_tests）
+// M4/M5 边界校验单一入口（codec `decode_external_*`）的**独立进程探针**
+// （裸 main，不匹配 test_*.cc GLOB ⇒ 不进 cpptlm_tests）
 //
 // 为什么必须独立进程：
 //   `test/test_tlm_unit_kernel.cc` 的 A-7 用例把 payload_type_registry **填满 256 且不清理**；
 //   主测试二进制是单进程 ⇒ 跑过 A-7 之后**不存在未注册 id** ⇒ 本文件的负例（未注册 ⇒ 拒绝）
 //   在主二进制里不可构造。本探针**只 link cpptlm_core**，进程启动时注册表为空。
 //
-// 判据来源：openspec/changes/cpptlm-tlm-unit-payload-type-validation/（AC-2/3/4/5/12/15）
+// 判据来源：openspec/changes/cpptlm-tlm-unit-m4-boundary-single-entry/proposal.md `## Acceptance`
+//           （AC-2 codec 单一入口 + 固定序 / AC-3 端口只投递+所有权）+
+//           openspec/changes/archive/2026-12-08-cpptlm-tlm-unit-payload-type-validation/
+//           （AC-2/3/4/5/12/15 语义，校验落点已由 M4 迁至 codec）
 //
 // 作者: CppTLM Team
-// 日期: 2026-12-08
+// 日期: 2026-12-08（M4 迁移 2026-12-16）
 #include "core/event_queue.hh"
 #include "core/packet_pool.hh"
 #include "core/payload_type_registry.hh"
 #include "core/simple_port.hh"
+#include "core/tlm_unit_codec.hh"
 #include "core/tlm_unit_error.hh"
 #include "core/tlm_unit_packet_port.hh"
+#include "framework/transaction_tracker.hh"
 #include "ext/txn_block_ext.hh"
 
 #include <cstdint>
@@ -60,128 +66,156 @@ namespace {
 
     /// 造包：with_txn_block=false ⇒ 无 TxnBlockExt（get_txn_block 返回全 0 块）
     Packet* make_packet(PacketType type, std::uint64_t handle, std::uint8_t type_id,
-                        bool with_txn_block = true) {
+                        bool with_txn_block = true, std::uint16_t len = 0,
+                        std::uint8_t sibling_total = 1) {
         Packet* pkt = PacketPool::get().acquire();
         pkt->type = type;
         if (with_txn_block) {
             tlm_unit::TxnBlock tb{};
             tb.handle = handle;
             tb.type_id = type_id;
-            tb.sibling_total = 1;
+            tb.sibling_total = sibling_total;
+            tb.len = len;
             tlm_unit::replace_txn_block(*pkt->payload, tb);
         }
         return pkt;
     }
 
-    Packet* make_outbound(std::uint8_t type_id, PacketType type = PKT_REQ,
-                          std::uint64_t handle = 1) {
-        return make_packet(type, handle, type_id);
+    tlm_unit::TxnBlock decode_req(Packet* pkt, tlm_unit::InboundMode mode = tlm_unit::InboundMode::strict) {
+        return tlm_unit::decode_external_request(pkt, mode, "probe",
+                                                 TransactionTracker::instance());
     }
 
-    /// 出向：单端口（未绑定 ⇒ 校验通过后抛「send 失败」，校验失败先抛边界错误）
-    /// ⚠️ send 恒消费原包（校验失败也释放）⇒ 调用方不得再 release
-    void send_single(Packet* pkt) {
-        TlmUnitPacketPortInitiator out("probe_out", nullptr, nullptr, "probe",
-                                       PacketDirection::Request);
-        out.send(pkt);
+    tlm_unit::TxnBlock decode_resp(Packet* pkt) {
+        return tlm_unit::decode_external_response(pkt, "probe", TransactionTracker::instance());
     }
 
 } // namespace
 
 int main() {
     auto& reg = payload_type_registry::instance();
+    auto& tracker = TransactionTracker::instance();
 
     // ── ⓪ AC-15（必须在任何 register_type 之前）：空注册表 ⇒ 同样拒绝 ──
     check(reg.size() == 0, "AC-15: 探针进程启动时注册表应为空（只 link cpptlm_core）");
-    expect_throw([&] { send_single(make_outbound(0)); }, "payload_type", "缺失 TxnBlock",
-                 "AC-15: registry 为空 ⇒ 边界拒绝（⛔ 不因「没人注册过」而放行）");
+    {
+        Packet* pkt = make_packet(PKT_REQ, /*handle=*/1, /*type_id=*/0);
+        expect_throw([&] { decode_req(pkt); }, "payload_type", "缺失 TxnBlock",
+                     "AC-15: registry 为空 ⇒ codec 边界拒绝（⛔ 不因「没人注册过」而放行）");
+        PacketPool::get().release(pkt);
+    }
 
     // ── 注册本进程的测试类型（此后 size()==1） ──
     const std::uint8_t registered = reg.register_type("tlm_unit.probe.payload");
     check(reg.contains_id(registered), "registry: register_type 后 contains_id 应为 true");
-    check(!reg.contains_id(static_cast<std::uint8_t>(reg.size())),
-          "registry: 稠密空位（size()）应未注册");
-
-    // ── ① AC-2（出向 · 未注册 ⇒ 抛且消息含 payload_type 与该 id） ──
     const std::uint8_t hole = static_cast<std::uint8_t>(reg.size());
-    check(hole < payload_type_registry::kCapacity, "AC-2: 探针仍有未注册的稠密空位");
-    expect_throw([&] { send_single(make_outbound(hole)); }, "payload_type", "缺失 payload",
-                 "AC-2: 出向未注册 ⇒ 抛 payload_type");
-    expect_throw([&] { send_single(make_outbound(hole)); }, std::to_string(hole).c_str(), nullptr,
-                 "AC-2: 消息含未注册 type_id 数值");
+    check(hole < payload_type_registry::kCapacity && !reg.contains_id(hole),
+          "probe 仍需存在未注册的稠密空位");
 
-    // ── ② AC-3 四调用点覆盖矩阵（每点单独断言；删该点判定 ⇒ 本断言必红） ──
-    // initiator.send
-    expect_throw([&] { send_single(make_outbound(hole)); }, "payload_type", nullptr,
-                 "AC-3a: initiator.send");
-    // initiator.recvResp（入向失败 ⇒ 未入队 ⇒ 所有权仍属调用方 ⇒ 自带 release）
+    // ── ① AC-2（codec 单一入口 · 未注册 ⇒ 抛且消息含 payload_type 与该 id） ──
     {
-        TlmUnitPacketPortInitiator in("probe_resp_in", nullptr, nullptr, "probe",
-                                      PacketDirection::Request);
-        Packet* pkt = make_outbound(hole, PKT_RESP);
-        expect_throw([&] { in.recvResp(pkt); }, "payload_type", nullptr,
-                     "AC-3b: initiator.recvResp");
-        check(!in.hasResponse(), "AC-3b: 校验失败不得入队");
+        Packet* pkt = make_packet(PKT_REQ, /*handle=*/1, hole);
+        expect_throw([&] { decode_req(pkt); }, "payload_type", "缺失 payload",
+                     "AC-2: 请求未注册 payload_type ⇒ 抛 payload_type");
+        expect_throw([&] { decode_req(pkt); }, std::to_string(hole).c_str(), nullptr,
+                     "AC-2: 消息含未注册 type_id 数值");
         PacketPool::get().release(pkt);
     }
-    // target.recvReq
     {
-        TlmUnitPacketPortTarget in("probe_req_in", nullptr, nullptr, "probe");
-        Packet* pkt = make_outbound(hole, PKT_REQ);
-        expect_throw([&] { in.recvReq(pkt); }, "payload_type", nullptr, "AC-3c: target.recvReq");
-        check(!in.hasRequest(), "AC-3c: 校验失败不得入队");
-        PacketPool::get().release(pkt);
-    }
-    // target.send
-    {
-        TlmUnitPacketPortTarget out("probe_resp_out", nullptr, nullptr, "probe");
-        Packet* pkt = make_outbound(hole, PKT_RESP);
-        expect_throw([&] { out.send(pkt); }, "payload_type", nullptr, "AC-3d: target.send");
-    }
-
-    // ── ③ AC-4：非事务类型包（有 payload 对象、无 TxnBlockExt）⇒ 序 2 先于序 3/4/5 ──
-    expect_throw(
-        [&] { send_single(make_packet(PKT_CREDIT_RETURN, 0, 0, /*with_txn_block=*/false)); },
-        "非事务类型包", "payload_type",
-        "AC-4: 出向 credit ⇒ 非事务类型包（不被 payload_type 截胡）");
-    expect_throw([&] { send_single(make_packet(PKT_CREDIT_RETURN, 0, 0, false)); }, "非事务类型包",
-                 "缺失 payload", "AC-4: 出向 credit ⇒ 不被「缺失 payload」截胡");
-    {
-        TlmUnitPacketPortTarget in("probe_credit_in", nullptr, nullptr, "probe");
-        Packet* pkt = make_packet(PKT_CREDIT_RETURN, 0, 0, false);
-        expect_throw([&] { in.recvReq(pkt); }, "非事务类型包", nullptr,
-                     "AC-4: 入向 credit 同样拒绝（固定顺序对 send / recv 同效）");
-        check(!in.hasRequest(), "AC-4: 入向拒绝不得入队");
+        Packet* pkt = make_packet(PKT_RESP, /*handle=*/2, hole);
+        expect_throw([&] { decode_resp(pkt); }, "payload_type", "缺失 payload",
+                     "AC-2: 响应未注册 payload_type ⇒ 抛 payload_type");
         PacketPool::get().release(pkt);
     }
 
-    // ── ④ AC-5：事务包缺 TxnBlock 身份 ⇒ 序 4 先于序 5 ──
-    // ④a 完全无 TxnBlockExt（get_txn_block 返回全 0 块；type_id==0 已注册 ⇒ 只验 handle 分支）
-    expect_throw([&] { send_single(make_packet(PKT_REQ, 0, 0, /*with_txn_block=*/false)); },
-                 "缺失 TxnBlock", "payload_type", "AC-5a: 缺 TxnBlockExt ⇒ 缺失 TxnBlock");
-    // ④b handle==0 且 type_id **未注册** ⇒ 序 4 必须先于序 5
-    //     （变异「payload_type 判定前移到 handle 之前」⇒ 消息会变成 payload_type ⇒ 本断言必红）
+    // ── ② AC-2 固定序：事务类型先于 payload（credit 无 payload 不被「缺失 payload」截胡） ──
     {
-        Packet* pkt = PacketPool::get().acquire();
-        pkt->type = PKT_REQ;
+        Packet* credit = PacketPool::get().acquire();
+        credit->type = PKT_CREDIT_RETURN;
+        auto* saved = credit->payload;
+        credit->payload = nullptr;
+        expect_throw([&] { decode_req(credit); }, "非事务类型包", "缺失 payload",
+                     "AC-2: 请求 credit ⇒ 非事务类型包（不被缺失 payload 截胡）");
+        expect_throw([&] { decode_resp(credit); }, "非事务类型包", "缺失 payload",
+                     "AC-2: 响应 credit ⇒ 非事务类型包（不被缺失 payload 截胡）");
+        credit->payload = saved;
+        PacketPool::get().release(credit);
+    }
+
+    // ── ③ AC-2 固定序：TxnBlock 身份（handle==0）先于 payload_type ──
+    {
+        Packet* pkt = make_packet(PKT_REQ, /*handle=*/0, hole);   // handle 缺 + type 未注册
+        expect_throw([&] { decode_req(pkt); }, "缺失 TxnBlock", "payload_type",
+                     "AC-2: handle==0 且 type_id 未注册 ⇒ 必须先报缺失 TxnBlock");
+        PacketPool::get().release(pkt);
+    }
+    {
+        Packet* pkt = make_packet(PKT_RESP, /*handle=*/0, hole);
+        expect_throw([&] { decode_resp(pkt); }, "缺失 TxnBlock", "payload_type",
+                     "AC-2: 响应 handle==0 且 type_id 未注册 ⇒ 必须先报缺失 TxnBlock");
+        PacketPool::get().release(pkt);
+    }
+
+    // ── ④ AC-2 方向先于身份（方向错的包不得推进水位） ──
+    {
+        Packet* pkt = make_packet(PKT_RESP, /*handle=*/0, registered);
+        expect_throw([&] { decode_req(pkt); }, "方向违例", nullptr,
+                     "AC-2: PKT_RESP 进请求解码 ⇒ 方向违例");
+        PacketPool::get().release(pkt);
+    }
+
+    // ── ⑤ AC-2 正例（守卫「contains_id 恒 false」类错误）：已注册 + handle != 0 ──
+    {
+        Packet* pkt = make_packet(PKT_REQ, /*handle=*/7, registered, true, 8);
+        tlm_unit::TxnBlock b{};
+        bool ok = false;
+        try {
+            b = decode_req(pkt);
+            ok = true;
+        } catch (const TlmUnitBoundaryError& e) {
+            check(false, std::string("正例：已注册 type_id 应通过 codec 边界校验，实际抛=") +
+                             e.what());
+        }
+        check(ok, "正例：decode_external_request 应通过");
+        check(b.handle == 7 && b.type_id == registered && b.len == 8,
+              "正例：TxnBlock 字段经解码保持");
+        tracker.remove(7);
+        PacketPool::get().release(pkt);
+    }
+    {
+        Packet* pkt = make_packet(PKT_RESP, /*handle=*/8, registered);
         tlm_unit::TxnBlock tb{};
-        tb.handle = 0;     // ⛔ 未携带身份
-        tb.type_id = hole; // ⛔ 未注册
-        tlm_unit::replace_txn_block(*pkt->payload, tb);
-        expect_throw([&] { send_single(pkt); }, "缺失 TxnBlock", "payload_type",
-                     "AC-5b: handle==0 且 type_id 未注册 ⇒ 必须报缺失 TxnBlock");
+        tb.handle = 8;
+        tb.sibling_total = 1;
+        tb.type_id = registered;
+        tracker.upsert(tb);
+        bool ok = false;
+        try {
+            decode_resp(pkt);
+            ok = true;
+        } catch (const TlmUnitBoundaryError& e) {
+            check(false, std::string("正例：响应已注册 type_id 应通过，实际抛=") + e.what());
+        }
+        check(ok, "正例：decode_external_response 应通过");
+        tracker.remove(8);
+        PacketPool::get().release(pkt);
     }
 
-    // ── ⑤ AC-12：出向拒绝路径不泄漏（send 消费原包 ⇒ 池回到基线） ──
+    // ── ⑥ AC-2/AC-3：ingress 自动分配 handle 且保留 type_id/len ──
     {
-        const std::size_t before = PacketPool::get().current_usage();
-        expect_throw([&] { send_single(make_outbound(hole)); }, "payload_type", nullptr,
-                     "AC-12: 未注册被拒");
-        check(PacketPool::get().current_usage() == before,
-              "AC-12: 出向拒绝后池计数回到基线（send 消费原包）");
+        Packet* pkt = make_packet(PKT_REQ, /*handle=*/0, registered, true, 16);
+        const tlm_unit::TxnBlock b = decode_req(pkt, tlm_unit::InboundMode::ingress);
+        check(b.handle != 0, "ingress: 自动分配 handle");
+        check(b.type_id == registered, "ingress: 保留 type_id");
+        check(b.len == 16, "ingress: 保留 len");
+        check(tracker.contains(b.handle), "ingress: 登记账本");
+        check(tlm_unit::get_txn_block(*pkt->payload).handle == b.handle,
+              "ingress: handle 写回 extension");
+        tracker.remove(b.handle);
+        PacketPool::get().release(pkt);
     }
 
-    // ── ⑥ 正例（守卫「contains_id 恒 false」类实现错误）：已注册类型 + 两端绑定 ⇒ 不抛 ──
+    // ── ⑦ AC-3：端口只投递 + 所有权（不做任何校验） ──
     {
         EventQueue eq;
         TlmUnitPacketPortInitiator out("probe_pair_out", &eq, nullptr, "probe",
@@ -189,28 +223,49 @@ int main() {
         TlmUnitPacketPortTarget in("probe_pair_in", &eq, nullptr, "probe");
         PortPair pair(&out, &in);
         const std::size_t before = PacketPool::get().current_usage();
-        Packet* pkt = make_outbound(registered);
-        bool ok = false;
+
+        expect_throw([&] { out.send(nullptr); }, "send(nullptr)", nullptr,
+                     "AC-3: send(nullptr) 仍抛");
+
+        // 缺 TxnBlock 的包也能经端口投递（校验在接收方 codec 入口）
+        Packet* pkt = make_packet(PKT_REQ, 0, 0, /*with_txn_block=*/false);
+        bool sent = false;
         try {
-            ok = out.send(pkt);
+            sent = out.send(pkt);
         } catch (const TlmUnitBoundaryError& e) {
-            check(false, std::string("正例：已注册类型应通过边界校验，实际抛=") + e.what());
+            check(false, std::string("AC-3: 端口不应做边界校验，实际抛=") + e.what());
         }
-        check(ok, "正例：已注册 type_id 的 send 应成功");
+        check(sent, "AC-3: 端口 send 应投递（不做校验）");
         Packet* got = in.drainRequest();
-        check(got != nullptr, "正例：对端应收到请求");
+        check(got != nullptr, "AC-3: 对端 drain 收到包");
         if (got != nullptr) {
-            check(tlm_unit::get_txn_block(*got->payload).type_id == registered,
-                  "正例：type_id 跨边界保持");
+            expect_throw([&] { decode_req(got); }, "缺失 TxnBlock", "payload_type",
+                         "AC-3: 投递后由 codec 解码入口拒绝缺 TxnBlock");
             PacketPool::get().release(got);
         }
-        check(PacketPool::get().current_usage() == before, "正例：往返后池计数回到基线");
+        check(PacketPool::get().current_usage() == before,
+              "AC-3: 往返后池计数回到基线");
+
+        check(!in.recvReq(nullptr), "AC-3: recvReq(nullptr) 返回 false");
+        check(!out.recvResp(nullptr), "AC-3: recvResp(nullptr) 返回 false");
+    }
+    {
+        // 未绑定端口 ⇒ 投递失败 fail-loud（check_send_result 生产调用点）且无泄漏
+        EventQueue eq;
+        TlmUnitPacketPortInitiator lonely("probe_lonely", &eq, nullptr, "probe",
+                                          PacketDirection::Request);
+        const std::size_t before = PacketPool::get().current_usage();
+        Packet* pkt = make_packet(PKT_REQ, 1, registered);
+        expect_throw([&] { lonely.send(pkt); }, "send 失败", "缺失 TxnBlock",
+                     "AC-3: 未绑定端口 send 失败 fail-loud");
+        check(PacketPool::get().current_usage() == before,
+              "AC-3: 失败路径池计数回到基线（send 消费原包 + 释放副本）");
     }
 
     if (g_fail != 0) {
-        std::printf("probe FAILED: %d assertion(s)\n", g_fail);
+        std::printf("FAILED: %d check(s)\n", g_fail);
         return 1;
     }
-    std::printf("probe OK\n");
+    std::printf("All payload_type/codec probe checks passed\n");
     return 0;
 }

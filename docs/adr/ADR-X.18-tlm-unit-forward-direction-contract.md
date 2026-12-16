@@ -244,3 +244,5 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
 - **2026-12-15 · 覆盖补全回填（实施事实；无决策变更）**：回填 `V-4` / `V-12` 两条 ——
   - **V-4**：`test/test_tlm_unit_poc_topology.cc` 的 P-4.3 现断言方向违例消息含单元装配路径 + 实际 type 名（`tlm_unit.poc_path` + `PKT_REQ`）。
   - **V-12**：新增 `test/test_tlm_unit_kernel.cc` 用例 `X18-V12`（`[tlm_unit][guard][x18-v12]`：4 冻结头零 diff + 注册表无 `poc` 类型）；P1 `[tlm_unit]` 全量绿（实跑 166 cases / 1427 assertions，计数以实跑为准）。仍不承诺多入向汇聚（B-5 不变）。
+
+- **2026-12-16 · D2 校验顺序句澄清（M4 边界校验单一入口；无决策变更）**：D2 正文「校验顺序 SHALL 为：payload 存在性 → 方向类别（四值分派）→ 身份」的现行有效读法以 M4 的 codec 单一入口为准：**空包 → 事务类型（`is_transaction_type`）→ payload 存在性 → 方向（`require_direction`）→ `TxnBlock` 身份（handle != 0）→ `payload_type` 已注册 → `validate_block`**（类型优先于 payload ⇒ credit 包无 payload 仍报「非事务类型包」而非「缺失 payload」；方向先于身份 ⇒ 方向错的包不推进水位；身份先于 `payload_type`）。依据 = `core-consolidation` M4（T4.1 端口只投递 + codec 单一入口）与 `ADR-X.21` 2026-12-16 SU；main spec `tlm-unit-packet-plane` 已以 `## MODIFIED` delta 对齐。⛔ 不改变 D1~D8 决策内容、Verification 判据集合（V-18 仍以「非事务类型包」措辞为判据）与 Proposed 定位。

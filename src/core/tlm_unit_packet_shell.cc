@@ -121,7 +121,7 @@ void TlmUnitPacketShell::tick() {
             //    与**异常展开**两条路径（decode / encode 可能抛 `TlmUnitBoundaryError`）。
             tlm_unit::PacketReleaseGuard guard(pkt);
             const tlm_unit::TxnBlock block = tlm_unit::decode_external_request(
-                pkt, tlm_unit::InboundMode::strict, unitName(), TransactionTracker::instance());
+                pkt, inboundMode(), unitName(), TransactionTracker::instance());
             // 壳↔叶 配对通道：请求腿 arm（回声驱动选腿 · ADR-X.18 D4）
             outstanding_.begin(block, unitName());
 

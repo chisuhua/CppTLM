@@ -49,6 +49,13 @@ using tlm_unit::TxnBlock;
 
 namespace {
 
+    /// M4：边界校验 payload_type 需已注册 —— 静态初始化早于 A-7 填满注册表
+    struct KernelPayloadTypeRegistrar {
+        std::uint8_t id =
+            payload_type_registry::instance().register_type("tlm_unit.kernel.payload");
+    };
+    const KernelPayloadTypeRegistrar g_kernel_payload_type;
+
     // ────────────────────────────────────────────────────────────────────────────
     // 文件/命令助手
     // ────────────────────────────────────────────────────────────────────────────
@@ -398,7 +405,7 @@ static void run_external_boundary_semantics(TlmUnit& unit, const char* unit_name
     block.sibling_index = 0;
     block.sibling_total = 1;
     block.completion = static_cast<uint8_t>(Completion::NONE);
-    block.type_id = 42;
+    block.type_id = g_kernel_payload_type.id;
     block.len = 8;
     tlm_unit::replace_txn_block(*req->payload, block);
     tracker.upsert(block);
@@ -524,6 +531,7 @@ TEST_CASE("A-3: strict 缺 TxnBlock ⇒ fail-loud（含单元名）", "[tlm_unit
         p->type = PKT_RESP;
         const uint64_t h = tracker.allocate_handle();
         TxnBlock b = root_block(h);
+        b.type_id = g_kernel_payload_type.id;
         tracker.upsert(b);
         tlm_unit::replace_txn_block(*p->payload, b);
         REQUIRE_NOTHROW(tlm_unit::decode_external_response(p, unit.unitName(), tracker));
@@ -967,6 +975,7 @@ TEST_CASE("A-20: 合法迟到响应不 fail-loud；凭空大 handle ⇒ 孤儿 f
     // ① 已完成/过期（不在账本但 handle < next_issued）⇒ 合法迟到
     const uint64_t h = tracker.allocate_handle();
     TxnBlock b = root_block(h);
+    b.type_id = g_kernel_payload_type.id;
     tracker.upsert(b);
     REQUIRE(tlm_unit::classify_handle(tracker, h) == tlm_unit::HandleState::InLedger);
     tracker.remove(h);
@@ -981,6 +990,7 @@ TEST_CASE("A-20: 合法迟到响应不 fail-loud；凭空大 handle ⇒ 孤儿 f
     // ② 未知（handle >= next_issued 且不在账本）⇒ 孤儿
     const uint64_t unknown = tracker.next_issued() + 1000;
     TxnBlock orphan = root_block(unknown);
+    orphan.type_id = g_kernel_payload_type.id;
     REQUIRE(tlm_unit::classify_handle(tracker, unknown) == tlm_unit::HandleState::Unknown);
 
     Packet* bad = PacketPool::get().acquire();
@@ -993,6 +1003,7 @@ TEST_CASE("A-20: 合法迟到响应不 fail-loud；凭空大 handle ⇒ 孤儿 f
     // ③ 在账本内且未完成 ⇒ 正常处理
     const uint64_t h2 = tracker.allocate_handle();
     TxnBlock b2 = root_block(h2);
+    b2.type_id = g_kernel_payload_type.id;
     tracker.upsert(b2);
     REQUIRE(tlm_unit::classify_handle(tracker, h2) == tlm_unit::HandleState::InLedger);
     tracker.remove(h2);
@@ -1493,7 +1504,8 @@ TEST_CASE("A-31③: 子事务 handle 可被账本识别（非孤儿）",
     const uint64_t child_handle = kids[0];
     const auto child_rec = tracker.record(child_handle);
     REQUIRE(child_rec.has_value());
-    const tlm_unit::TxnBlock child_block = child_rec->id;
+    tlm_unit::TxnBlock child_block = child_rec->id;
+    child_block.type_id = g_kernel_payload_type.id;   // M4: 边界解码需已注册 payload_type
     tlm_unit::replace_txn_block(*child->payload, child_block);
 
     // ① 子事务 handle ≠ 0，且**在账本内** ⇒ `classify_handle` 判 InLedger 而非 Unknown
@@ -2011,13 +2023,21 @@ TEST_CASE("M4-T4.3/T4.4: codec 类型优先 + ingress 正反例", "[tlm_unit][co
         tlm_unit::decode_external_request(strict_pkt, InboundMode::strict, unit.unitName(), tracker),
         TlmUnitBoundaryError);
 
-    // T4.4 ingress：缺 TxnBlock ⇒ 自动分配 handle + 登记 + 写回 extension
+    // T4.4 ingress：缺 handle ⇒ 自动分配 + 登记 + 写回 extension（保留 type_id/len）
     Packet* in_pkt = PacketPool::get().acquire();
     in_pkt->type = PKT_REQ;
+    TxnBlock ingress_in{};
+    ingress_in.handle = 0;                       // 缺身份（ingress 自动分配）
+    ingress_in.sibling_total = 1;
+    ingress_in.type_id = g_kernel_payload_type.id;
+    ingress_in.len = 7;
+    tlm_unit::replace_txn_block(*in_pkt->payload, ingress_in);
     const TxnBlock in_block =
         tlm_unit::decode_external_request(in_pkt, InboundMode::ingress, unit.unitName(), tracker);
     REQUIRE(in_block.handle != 0);
     REQUIRE(in_block.sibling_total == 1);
+    REQUIRE(in_block.type_id == g_kernel_payload_type.id);
+    REQUIRE(in_block.len == 7);
     REQUIRE(tracker.contains(in_block.handle));
     REQUIRE(tlm_unit::get_txn_block(*in_pkt->payload).handle == in_block.handle);
     tracker.remove(in_block.handle);

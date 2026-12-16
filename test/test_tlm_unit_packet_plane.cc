@@ -201,8 +201,8 @@ TEST_CASE("PPR-02/PPR-03: TlmUnitPacketPort 是 Master/Slave 薄子类", "[tlm_u
     REQUIRE(true);
 }
 
-TEST_CASE("PPR-03: 边界 fail-loud —— 空包 / 缺 payload / strict 缺 TxnBlock",
-          "[tlm_unit][packet-plane]") {
+TEST_CASE("PPR-03: 端口只投递 + 所有权 —— 不做边界校验（M4 T4.1）",
+          "[tlm_unit][packet-plane][m4]") {
     EventQueue eq;
     TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u0", PacketDirection::Request);
 
@@ -212,12 +212,14 @@ TEST_CASE("PPR-03: 边界 fail-loud —— 空包 / 缺 payload / strict 缺 Txn
     //    ⇒ 调用方**不得**再释放 ⇒ 此处只断言池计数归零。
     const size_t before = PacketPool::get().current_usage();
 
+    // M4 T4.1：端口不再校验 payload / TxnBlock / 方向 / payload_type
+    // ⇒ 缺 TxnBlock 的包直接进入投递路径（未绑定 ⇒ 报 send 失败，而非「缺失 TxnBlock」）
     Packet* pkt = PacketPool::get().acquire();
     pkt->type = PKT_REQ;
-    REQUIRE_THROWS_WITH(out.send(pkt), Catch::Matchers::ContainsSubstring("缺失 TxnBlock"));
+    REQUIRE_THROWS_WITH(out.send(pkt), Catch::Matchers::ContainsSubstring("send 失败"));
     REQUIRE(PacketPool::get().current_usage() == before);
 
-    // 补齐事务身份后不再因 TxnBlock 抛（改为「未绑定 ⇒ send 失败」）
+    // 补齐事务身份后同样走投递路径（未绑定 ⇒ send 失败）
     Packet* pkt2 = PacketPool::get().acquire();
     pkt2->type = PKT_REQ;
     tlm_unit::TxnBlock tb{};
@@ -228,7 +230,7 @@ TEST_CASE("PPR-03: 边界 fail-loud —— 空包 / 缺 payload / strict 缺 Txn
     REQUIRE(PacketPool::get().current_usage() == before);
 }
 
-TEST_CASE("PPR-02: target 出向同样 fail-loud", "[tlm_unit][packet-plane]") {
+TEST_CASE("PPR-02: target 出向同样只投递（M4 T4.1）", "[tlm_unit][packet-plane][m4]") {
     EventQueue eq;
     TlmUnitPacketPortTarget in("pkt_in", &eq, nullptr, "u0");
 
@@ -238,7 +240,7 @@ TEST_CASE("PPR-02: target 出向同样 fail-loud", "[tlm_unit][packet-plane]") {
 
     Packet* pkt = PacketPool::get().acquire();
     pkt->type = PKT_RESP;
-    REQUIRE_THROWS_WITH(in.send(pkt), Catch::Matchers::ContainsSubstring("缺失 TxnBlock"));
+    REQUIRE_THROWS_WITH(in.send(pkt), Catch::Matchers::ContainsSubstring("send 失败"));
     REQUIRE(PacketPool::get().current_usage() == before);
 
     Packet* pkt2 = PacketPool::get().acquire();
@@ -251,15 +253,23 @@ TEST_CASE("PPR-02: target 出向同样 fail-loud", "[tlm_unit][packet-plane]") {
     REQUIRE(PacketPool::get().current_usage() == before);
 }
 
-TEST_CASE("PPR-02: 入向响应同样要求 TxnBlock（边界校验对收发对称）",
-          "[tlm_unit][packet-plane]") {
+TEST_CASE("PPR-02: 入向响应端口只入队 —— 缺 TxnBlock 的包由 codec 解码入口拒绝",
+          "[tlm_unit][packet-plane][m4]") {
     EventQueue eq;
     TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u0", PacketDirection::Request);
 
     Packet* pkt = PacketPool::get().acquire();
     pkt->type = PKT_RESP;
-    REQUIRE_THROWS_WITH(out.recvResp(pkt), Catch::Matchers::ContainsSubstring("缺失 TxnBlock"));
-    PacketPool::get().release(pkt);
+    // M4 T4.1：端口只投递 ⇒ 缺 TxnBlock 的包也入队（校验在 codec）
+    REQUIRE(out.recvResp(pkt));
+    REQUIRE(out.hasResponse());
+    Packet* got = out.drainResponse();
+    REQUIRE(got == pkt);
+    // codec 单一入口拒绝（响应缺 TxnBlock）
+    REQUIRE_THROWS_WITH(
+        tlm_unit::decode_external_response(got, "u0", TransactionTracker::instance()),
+        Catch::Matchers::ContainsSubstring("缺失 TxnBlock"));
+    PacketPool::get().release(got);
 }
 
 TEST_CASE("PPR-02: 入向入队与所有权移交", "[tlm_unit][packet-plane]") {

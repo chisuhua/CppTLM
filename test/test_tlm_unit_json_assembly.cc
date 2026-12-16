@@ -145,6 +145,14 @@ private:
     std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
 };
 
+/// M4 AC-3：生产壳子类（覆写 inboundMode = ingress）
+class IngressShell : public TlmUnitPacketShell {
+public:
+    using TlmUnitPacketShell::TlmUnitPacketShell;
+    tlm_unit::InboundMode inboundMode() const override { return tlm_unit::InboundMode::ingress; }
+    std::string get_module_type() const override { return "IngressShell"; }
+};
+
 /// 壳单元：一个入向 Packet 端口 + `on_assembled()` 内接叶的出向端口
 class PktShellUnit : public TlmUnit {
 public:
@@ -270,6 +278,7 @@ void ensure_registered() {
     ModuleFactory::registerModule<CycleShellUnit>("CycleShellUnit");
     ModuleFactory::registerModule<ParamLeafUnit>("ParamLeafUnit");
     ModuleFactory::registerModule<ExposeShellUnit>("ExposeShellUnit");
+    ModuleFactory::registerModule<IngressShell>("IngressShell");
     once = true;
 }
 
@@ -1728,4 +1737,61 @@ TEST_CASE("B7 T11: 声明顺序反转 / 同拓扑重跑 ⇒ 报出的歧义名�
     REQUIRE(n1 == std::set<std::string>{"m", "dup"});
     REQUIRE(n1 == n2);   // 同一拓扑跑两次 ⇒ 一致
     REQUIRE(n1 == n3);   // 声明顺序反转 ⇒ 一致
+}
+
+
+TEST_CASE("M4-AC3: 生产壳 inboundMode 消费点 —— ingress 自动分配 handle 并保留 type_id/len",
+          "[tlm_unit][json-assembly][m4]") {
+    ensure_registered();
+    std::ifstream f(std::string(CPPTLM_SOURCE_DIR) + "/configs/tlm_unit_packet_shell.json");
+    REQUIRE(f.good());
+    json cfg = json::parse(f);
+    cfg["modules"][0]["type"] = "IngressShell";
+
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(cfg));
+    auto* shell = dynamic_cast<IngressShell*>(factory.getInstance("shell"));
+    REQUIRE(shell != nullptr);
+    REQUIRE(shell->inboundMode() == tlm_unit::InboundMode::ingress);
+
+    // 外部响应出口接一个对端用于观测/消费（避免未绑定 send 失败）
+    cpptlm::TlmUnitPacketPortInitiator peer_rsp_in("peer.rsp_in", &eq, nullptr, "peer",
+                                                   cpptlm::PacketDirection::Response);
+    auto pair2 = std::make_unique<PortPair>(shell->externalResponseOut(), &peer_rsp_in);
+
+    const uint8_t ptype = TlmUnitPacketShell::payload_type_id();
+    tlm_unit::TxnBlock block{};
+    block.handle = 0;            // 缺身份 ⇒ ingress 自动分配
+    block.sibling_total = 1;
+    block.type_id = ptype;
+    block.len = 8;
+    Packet* req = PacketPool::get().acquire();
+    req->type = PKT_REQ;
+    req->payload->set_data_length(8);
+    tlm_unit::replace_txn_block(*req->payload, block);
+    REQUIRE(shell->submitExternalRequest(req));
+
+    bool threw = false;
+    for (int i = 0; i < 600 && !peer_rsp_in.hasResponse(); ++i) {
+        try {
+            shell->tick();
+        } catch (const TlmUnitBoundaryError& e) {
+            threw = true;
+            INFO("tick threw: " << e.what());
+            break;
+        }
+    }
+    REQUIRE_FALSE(threw);
+    REQUIRE(shell->issuedRequests() == 1);
+    REQUIRE(peer_rsp_in.hasResponse());
+    Packet* rsp = peer_rsp_in.drainResponse();
+    REQUIRE(rsp != nullptr);
+    const tlm_unit::TxnBlock got = tlm_unit::get_txn_block(*rsp->payload);
+    REQUIRE(got.handle != 0);
+    REQUIRE(got.type_id == ptype);
+    REQUIRE(got.len == 8);
+    REQUIRE(TransactionTracker::instance().contains(got.handle));
+    TransactionTracker::instance().remove(got.handle);
+    PacketPool::get().release(rsp);
 }

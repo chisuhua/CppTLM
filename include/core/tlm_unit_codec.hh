@@ -28,6 +28,7 @@
 
 #include "bundles/cache_bundles_tlm.hh"
 #include "core/packet.hh"
+#include "core/payload_type_registry.hh"
 #include "core/tlm_unit_error.hh"
 #include "core/txn_block.hh"
 #include "ext/txn_block_ext.hh"
@@ -50,6 +51,15 @@ inline HandleState classify_handle(const TransactionTracker& tracker, uint64_t h
     if (tracker.contains(handle)) return HandleState::InLedger;
     if (handle < tracker.next_issued()) return HandleState::Late;
     return HandleState::Unknown;
+}
+
+/// M4 T4.1：边界校验唯一入口（codec）—— `payload_type` 必须已注册
+inline void require_registered_payload_type(const TxnBlock& block, const std::string& unit_name) {
+    if (!payload_type_registry::instance().contains_id(block.type_id)) {
+        throw TlmUnitBoundaryError(
+            unit_name, "payload_type 未注册（type_id=" +
+                           std::to_string(static_cast<unsigned>(block.type_id)) + "）");
+    }
 }
 
 /// 发送结果检查（A-26：`OutputStreamAdapter::send()` 返回 false ⇒ fail-loud）
@@ -121,11 +131,12 @@ inline TxnBlock decode_external_request(Packet* pkt, InboundMode mode,
         if (mode == InboundMode::strict) {
             throw TlmUnitBoundaryError(unit_name, "strict 模式请求缺失 TxnBlock（handle == 0）");
         }
-        block = TxnBlock{};
+        // ingress：只补 handle（+ 必要 sibling_total），保留既有 type_id/len 等字段
+        if (block.sibling_total == 0) block.sibling_total = 1;
         block.handle = tracker.allocate_handle();
-        block.sibling_total = 1;   // ingress 默认单笔（flags 保持 0，见 design.md §8）
         replace_txn_block(*pkt->payload, block);
     }
+    require_registered_payload_type(block, unit_name);
     validate_block(block, unit_name);
     tracker.upsert(block);
     return block;
@@ -157,6 +168,7 @@ inline TxnBlock decode_external_response(Packet* pkt, const std::string& unit_na
     if (block.handle == kInvalidHandle) {
         throw TlmUnitBoundaryError(unit_name, "响应缺失 TxnBlock（handle == 0）");
     }
+    require_registered_payload_type(block, unit_name);
     validate_block(block, unit_name);
     if (classify_handle(tracker, block.handle) == HandleState::Unknown) {
         throw TlmUnitBoundaryError(

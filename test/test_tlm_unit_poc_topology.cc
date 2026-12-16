@@ -668,18 +668,17 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
     {
         Packet* raw = PacketPool::get().acquire();   // 无 TxnBlock（handle == 0）
         raw->type = PKT_REQ;
+        // M4 T4.1：端口只投递（入队即转移所有权）⇒ 校验在单元 tick 的 drain 点（codec 入口）
+        REQUIRE_NOTHROW(topo.passthrough()->ext_req_in()->recvReq(raw));
         bool threw = false;
         try {
-            // ⚠️ **M1 判据迁移**：端口 `recvReq` 校验抛 ⇒ **未入队** ⇒ 所有权仍属调用方
-            //    （core 端口契约：所有权在**入队成功时**转移）
-            topo.passthrough()->ext_req_in()->recvReq(raw);
+            topo.passthrough()->tick();
         } catch (const TlmUnitBoundaryError& e) {
             threw = true;
             REQUIRE(std::string(e.what()).find("poc.m") != std::string::npos);
-            // 未入队 ⇒ 调用方仍拥有 ⇒ **显式**释放（否则池泄漏）
-            PacketPool::get().release(raw);
         }
         REQUIRE(threw);
+        // 已入队 ⇒ 所有权归单元 ⇒ PacketReleaseGuard 在异常展开时释放（调用方不得再 release）
     }
 
     // ── P-1.10：未发出的响应（handle >= next_issued）⇒ 收包点当场抛 ──

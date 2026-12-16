@@ -3,8 +3,8 @@
 //
 // 设计意图:
 //   - 外部只暴露 Packet 端口；⛔ 不继承 ChStreamModuleBase、⛔ 不走 StreamAdapter
-//   - 边界 fail-loud：空包 / 非事务类型 / 缺 payload / strict 缺 TxnBlock / payload_type 未注册 / send 失败
-//     ⇒ TlmUnitBoundaryError；顺序固定为 **事务类型 → payload → TxnBlock 身份 → payload_type**
+//   - 端口层只负责投递 + 所有权（M4 T4.1：不做 payload/TxnBlock/方向/payload_type 校验）
+//   - 边界校验唯一入口 = codec `decode_external_request` / `decode_external_response`
 //   - 与既有 MasterPort / SlavePort 语义一致（静态平移，不新增第三端口族）
 //
 // 作者: CppTLM Team
@@ -15,8 +15,8 @@
 #include "core/event_queue.hh"
 #include "core/master_port.hh"
 #include "core/packet_pool.hh"
-#include "core/payload_type_registry.hh"
 #include "core/slave_port.hh"
+#include "core/tlm_unit_codec.hh"
 #include "core/tlm_unit_error.hh"
 #include "ext/txn_block_ext.hh"
 #include "packet.hh"
@@ -31,43 +31,6 @@ namespace cpptlm {
 /// Packet 方向（仅装配期结构标注 —— ⛔ 不用于推导/覆盖 `Packet::type`，见 ADR-X.18 D1 豁免）
 enum class PacketDirection { Request, Response };
 
-namespace detail {
-
-/// 边界校验的唯一实现点（四个调用点共用：`send` / `recvResp` / `recvReq` / target `send`）
-///
-/// ⛔ **顺序即契约，不可调换**（`ADR-X.18` V-18 + PPR-03）:
-///   1. 空包 → 2. **事务类型** → 3. payload 存在性 → 4. `TxnBlock` 身份（handle != 0）→ 5. `payload_type` 已注册
-/// - 序 2 必须先：非事务类型包（`PKT_CREDIT_RETURN` / `PKT_STREAM_DATA`）⛔ 不得被「缺失 payload」类消息截胡
-/// - 序 4 必须先于序 5：既有「缺失 TxnBlock」诊断（PPR-03）不得被 payload_type 截胡
-///
-/// @param what 调用点名（"send" / "recvResp" / "recvReq"）—— **仅**用于 `nullptr` 消息，保持既有措辞
-inline void validate_outbound_packet(const Packet* pkt, const char* what, bool is_response,
-                                     const std::string& unit_name) {
-    if (!pkt) {
-        throw TlmUnitBoundaryError(unit_name, std::string(what) + "(nullptr)");
-    }
-    if (!is_transaction_type(pkt->type)) {
-        throw TlmUnitBoundaryError(
-            unit_name, std::string("非事务类型包（type=") + type_name(pkt->type) + "）");
-    }
-    if (!pkt->payload) {
-        throw TlmUnitBoundaryError(unit_name,
-                                   is_response ? "响应缺失 payload" : "请求缺失 payload");
-    }
-    const tlm_unit::TxnBlock tb = tlm_unit::get_txn_block(*pkt->payload);
-    if (tb.handle == 0) {
-        throw TlmUnitBoundaryError(
-            unit_name, is_response ? "strict 模式响应缺失 TxnBlock（handle == 0）"
-                                   : "strict 模式请求缺失 TxnBlock（handle == 0）");
-    }
-    if (!payload_type_registry::instance().contains_id(tb.type_id)) {
-        throw TlmUnitBoundaryError(
-            unit_name, "payload_type 未注册（type_id=" +
-                           std::to_string(static_cast<unsigned>(tb.type_id)) + "）");
-    }
-}
-
-}  // namespace detail
 
 
 /// 出向 Packet 端口（TlmUnit 侧发起请求 / 回响应）
@@ -94,12 +57,6 @@ public:
     /// ② 成功 ⇒ 副本所有权转移给对端；失败 ⇒ 副本由**发送方释放**
     bool send(Packet* pkt) override {
         if (!pkt) throw TlmUnitBoundaryError(unit_name_, "send(nullptr)");   // 无对象可消费
-        try {
-            detail::validate_outbound_packet(pkt, "send", /*is_response=*/false, unit_name_);
-        } catch (...) {
-            PacketPool::get().release(pkt);   // 消费契约：校验失败同样消费原包
-            throw;
-        }
         Packet* copy = pkt->clone_for_split();
         PacketPool::get().release(pkt);       // 原包消费完毕（发送方释放）
         bool ok = false;
@@ -111,14 +68,14 @@ public:
         }
         if (!ok) {
             PacketPool::get().release(copy);
-            throw TlmUnitBoundaryError(unit_name_, "send 失败（事务不得在链路上静默消失）");
         }
+        tlm_unit::check_send_result(ok, unit_name_);   // V-20 生产调用点（失败 fail-loud）
         return true;
     }
 
     bool recvResp(Packet* pkt) override {
-        // 入向与出向同口径：五序校验（⛔ 不另立入向序列；契约见 detail::validate_outbound_packet）
-        detail::validate_outbound_packet(pkt, "recvResp", /*is_response=*/true, unit_name_);
+        // 端口只投递 + 所有权（M4 T4.1）：校验在接收方 codec 解码入口
+        if (!pkt) return false;
         inbound_.push(pkt);
         return true;
     }
@@ -164,8 +121,8 @@ public:
         : SlavePort(std::move(name)), eq_(eq), owner_(owner), unit_name_(std::move(unit_name)) {}
 
     bool recvReq(Packet* pkt) override {
-        // 入向与出向同口径：五序校验（⛔ 不另立入向序列；契约见 detail::validate_outbound_packet）
-        detail::validate_outbound_packet(pkt, "recvReq", /*is_response=*/false, unit_name_);
+        // 端口只投递 + 所有权（M4 T4.1）：校验在接收方 codec 解码入口
+        if (!pkt) return false;
         inbound_.push(pkt);
         return true;
     }
@@ -174,12 +131,6 @@ public:
     /// （消费契约见 `TlmUnitPacketPortInitiator::send`）
     bool send(Packet* pkt) override {
         if (!pkt) throw TlmUnitBoundaryError(unit_name_, "send(nullptr)");
-        try {
-            detail::validate_outbound_packet(pkt, "send", /*is_response=*/true, unit_name_);
-        } catch (...) {
-            PacketPool::get().release(pkt);   // 消费契约：校验失败同样消费原包
-            throw;
-        }
         Packet* copy = pkt->clone_for_split();
         PacketPool::get().release(pkt);       // 原包消费完毕（发送方释放）
         bool ok = false;
@@ -191,8 +142,8 @@ public:
         }
         if (!ok) {
             PacketPool::get().release(copy);
-            throw TlmUnitBoundaryError(unit_name_, "send 失败（事务不得在链路上静默消失）");
         }
+        tlm_unit::check_send_result(ok, unit_name_);   // V-20 生产调用点（失败 fail-loud）
         return true;
     }
 

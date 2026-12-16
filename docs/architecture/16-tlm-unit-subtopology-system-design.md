@@ -90,7 +90,7 @@
    - **G1 失败路径**：解析为/声明为 `TlmUnit` 的端点未解析（含裸名、拼错）⇒ **硬错误**，不落入 Step 6 wildcard；非 TlmUnit 端点保持 `WARN+continue`（零回归）。
    - **G1b 成功路径**：任一端为 `TlmUnitPacketPort`、另一端为 `ChStream*Port`（含 Step 7a mirror 端口）⇒ **硬错误**（跨平面直连一律拒）。
    - **G1c Step 7c 分流**：宿主 exposed 端点解析到子 `TlmUnit` 的 Packet 端口时，⛔ 不走「四后缀 + 顶层 ChStream 对端」，路由到 Packet 接线；判定复用 `classify_endpoint`（禁双实现）。
-   - **G3**：`TlmUnitPacketPort::send/recv` 执行 `TxnBlock` fail-loud 与 `payload_type` 校验；越界即抛 `TlmUnitBoundaryError`。
+   - **G3**：`TlmUnitPacketPort::send/recv` 执行 `TxnBlock` fail-loud 与 `payload_type` 校验；越界即抛 `TlmUnitBoundaryError`（⚠️ **M4 2026-12-16 实施同步**：边界校验落入 codec 单一入口 `decode_external_*`，端口只保留投递 + 所有权；见 `ADR-X.21` 2026-12-16 SU）。
    - **注册 API**：端口用 `mirrorExisting{Downstream,Upstream}Port` 注册既有成员（⛔ 禁用 `add*`，否则成员端口与注册端口成两个对象）；端点名禁纯数字。
    - **G2/G4**：时序与所有权契约见 §3.5，D2 前钉死。
 

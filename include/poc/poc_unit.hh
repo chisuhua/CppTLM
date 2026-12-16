@@ -449,7 +449,7 @@ private:
     void on_external_request_packet(Packet* pkt) {
         tlm_unit::PacketReleaseGuard guard(pkt);
         const tlm_unit::TxnBlock block =
-            tlm_unit::decode_external_request(pkt, tlm_unit::InboundMode::strict,
+            tlm_unit::decode_external_request(pkt, inboundMode(),
                                                unitName(), tracker());
         const CmdType cmd = pkt->cmd;
         const PocWire wire = read_wire(pkt);
