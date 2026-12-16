@@ -76,8 +76,6 @@ git worktree remove /tmp/base-wt
 
 | 提案 | 优先级 | 批准时间 | 备注 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | user 批准（三处落盘）· 7 AC · 零依赖可开工 |
-| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | user 批准 · 8 AC · ⚠️ **实施前**须核 AC-6（两份文档 amendment） |
 
 ### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
 
@@ -131,4 +129,6 @@ git worktree remove /tmp/base-wt
 | **执行方** | **builder**（`scripts/test/**` 与 git index 均不在 planner 写集） |
 | **完成判据** | 干净 worktree（`git worktree add /tmp/opencode/fresh HEAD`）上 `archive_verify_check` + `cep_registry_baseline_check` **双 rc=0**，且 `archive_verify_check` 输出**无**「扫面 > 基线」告警 |
 | **⛔ handoff 原「禁止基线升到 64」条已失效** | 其前提是「11 个目录未入库 ⇒ CI 看不到 64」；本裁决以 force-add 消除该前提 ⇒ 基线 64 才是 CI 可见数。⛔ 仍禁止基线取 **199**（全量磁盘数）或任何 CI 不可见值 |
+| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-16 | 已实施 |
 | [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
+| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |

@@ -166,7 +166,7 @@ JSON 装配 SHALL 建立 parent 链（宿主 `SimModule` 经其 `internal_factor
 
 ### Requirement: tlm-unit-frozen-surface
 
-装配面实施 SHALL 保持两组冻结头**零 diff** —— `ADR-DGPU-08` §2.4 组 + `INV-CEP-07-IC5` 组；真实路径 SHALL 为 `include/abi/cpptlm_emulator.h`、`include/tlm/gpu/pcie_endpoint_tlm.h`、`include/bundles/pcie_bundles_tlm.hh`、`include/tlm/gpu/pcie_display_device.hh`、`include/tlm/pcie/pcie_endpoint_ip.hh`。
+装配面实施 SHALL 保持 `ADR-DGPU-08` §2.4 的 **4 个冻结头**零 diff；真实路径 SHALL 为 `include/abi/cpptlm_emulator.h`、`include/tlm/gpu/pcie_endpoint_tlm.h`、`include/bundles/pcie_bundles_tlm.hh`、`include/tlm/gpu/pcie_display_device.hh`（`ADR-X.22` 2026-12-15 SU：`include/tlm/pcie/pcie_endpoint_ip.hh` 已移出冻结集，`INV-CEP-07-IC5` 无独立真实冻结路径）。
 
 - `simulate_instantiate` 签名 SHALL NOT 变更（`void(const json&)`）。
 - IC5 载体中磁盘不存在的路径 SHALL NOT 被引用为证据（恒真 / 假绿）。

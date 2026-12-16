@@ -239,7 +239,7 @@ PoC SHALL 位于**独立 target**、**零注册**、**零冻结面改动**、**�
 - **WHEN** 检查本 change 的改动面
 - **THEN** 基线 SHALL **钉死**为常量 commit（照仓内既有「钉死基线」范式；环境变量**仅作调试覆盖**）
 - **AND** ⛔ 基线**不得**用「与主干分支的合并基点」作缺省（change 合入主干后**必假红**），⛔ **不得**用「与当前 HEAD 的差异」（提交后恒绿 = 没有守门）
-- **AND** 零 diff 路径集 SHALL **恰好 8 项**：4 个冻结头 + 事务身份投影头 + Bundle 族头 + 唯一身份 extension 头 + 唯一真源头
+- **AND** 零 diff 路径集 SHALL **恰好 7 项**：4 个冻结头 + 事务身份投影头 + Bundle 族头 + 唯一身份 extension 头（2026-12-15：`include/framework/transaction_tracker.hh` 因 V-4/V-5 新增拆分/聚合 API 移出冻结集，替代判据 = V-4/V-5/V-8/V-19 用例；4 个冻结头路径 SHALL 为真实位置 `include/abi/cpptlm_emulator.h` / `include/tlm/gpu/pcie_endpoint_tlm.h` / `include/tlm/gpu/pcie_display_device.hh` / `include/bundles/pcie_bundles_tlm.hh`）
 - **AND** PoC 源 SHALL **不进**生产库的核心源清单（判据 = 该清单里无 PoC 路径命中 —— 比符号表取证更直接，能覆盖「加了源但符号未被引用」的形态）
 
 #### Scenario: 可丢弃性 SHALL 成立
