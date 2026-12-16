@@ -40,3 +40,12 @@
 **风险**：同拍 tick 顺序从插入/堆序改为稳定字典序（语义变更）⇒ 以 `[tlm_unit]` / `[pcie]` / `[e2e]` 回归兜底。
 
 **回滚**：Event 字段 + 比较器 + 析构 + 测试单 change 可 revert。
+
+
+## Acceptance
+
+- [ ] **AC-1（R2 排序键）**：`EventQueue` 比较器为 `(fire_time, phase_rank, stable_id, intra_id, seq)`；`EventPhase::DELIVERY(0) < TICK(1)`；`stable_id` 相同按 `intra_id` 排序，插入序不影响结果；`V6-R2` 用例绿。
+- [ ] **AC-2（fail-loud）**：同一完整 key `(fire_time, phase_rank, stable_id, intra_id)` 两事件 ⇒ 调度期抛异常；空 `stable_id` 匿名事件与同 `(fire_time, phase_rank)` 事件竞争 ⇒ 调度期抛异常（R5）；失败事件内存被释放；`V6-R2` 用例绿。
+- [ ] **AC-3（Event 不泄漏）**：`run()` 后 `pending_count() == 0` 且事件析构；`EventQueue` 析构释放未处理事件；`V6-R3` + `V6-R3b` 用例绿。
+- [ ] **AC-4（JSON modules 顺序无关 + hash）**：同一配置两次运行 / 打乱 `modules` 顺序 ⇒ tick 事件序列逐项相等且 hash 相同（`V6-AC` 用例绿）；`SimObject::initiate_tick` 的 `TickEvent.stable_id = getStableId()`、`phase_rank = TICK`。
+- [ ] **AC-5（契约与零回归）**：`openspec validate cpptlm-tlm-unit-v6-event-determinism --strict` valid；`[tlm_unit]` / `[pcie]` / `[e2e]` 全绿；`docs_sync_check --strict` + `agents_md_lint --all --strict` 通过；`ADR-X.20` V-6 `[x]` + SU；`docs/architecture/15` P4 状态同步。

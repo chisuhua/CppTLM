@@ -9,7 +9,7 @@ type: feature
   - ADR-X.20
 来源: "`ADR-X.20` `## Verification` V-6（P4 时间层：Event 不泄漏 + 同配置事件序列 hash 稳定 + 打乱 JSON modules 顺序结果不变 + 同一完整 key 两事件 fail-loud）；D5 R2/R3/R5"
 生成时间: 2026-12-16
-状态: "🟢 已批准（2026-12-16 用户指令：V-6 独立 change 推进）"
+状态: "✅ **已实施并归档**（2026-12-16 · change `cpptlm-tlm-unit-v6-event-determinism` 归档；验收报告 `.rddf/reviews/cpptlm-tlm-unit-v6-event-determinism-verify.md` 5/5 AC PASS）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
@@ -53,8 +53,8 @@ roadmap_ref:
 
 ## Acceptance
 
-- [ ] **AC-1（R2 排序键）**：`EventQueue` 比较器为 `(fire_time, phase_rank, stable_id, intra_id, seq)`；`EventPhase::DELIVERY(0) < TICK(1)`；`stable_id` 相同按 `intra_id` 排序，插入序不影响结果；`V6-R2` 用例绿。
-- [ ] **AC-2（fail-loud）**：同一完整 key `(fire_time, phase_rank, stable_id, intra_id)` 两事件 ⇒ 调度期抛异常；空 `stable_id` 匿名事件与同 `(fire_time, phase_rank)` 事件竞争 ⇒ 调度期抛异常（R5）；失败事件内存被释放；`V6-R2` 用例绿。
-- [ ] **AC-3（Event 不泄漏）**：`run()` 后 `pending_count() == 0` 且事件析构；`EventQueue` 析构释放未处理事件；`V6-R3` + `V6-R3b` 用例绿。
-- [ ] **AC-4（JSON modules 顺序无关 + hash）**：同一配置两次运行 / 打乱 `modules` 顺序 ⇒ tick 事件序列逐项相等且 hash 相同（`V6-AC` 用例绿）；`SimObject::initiate_tick` 的 `TickEvent.stable_id = getStableId()`、`phase_rank = TICK`。
-- [ ] **AC-5（契约与零回归）**：`openspec validate cpptlm-tlm-unit-v6-event-determinism --strict` valid；`[tlm_unit]` / `[pcie]` / `[e2e]` 全绿；`docs_sync_check --strict` + `agents_md_lint --all --strict` 通过；`ADR-X.20` V-6 `[x]` + SU；`docs/architecture/15` P4 状态同步。
+- [x] **AC-1（R2 排序键）**：`EventQueue` 比较器为 `(fire_time, phase_rank, stable_id, intra_id, seq)`；`EventPhase::DELIVERY(0) < TICK(1)`；`stable_id` 相同按 `intra_id` 排序，插入序不影响结果；`V6-R2` 用例绿。
+- [x] **AC-2（fail-loud）**：同一完整 key `(fire_time, phase_rank, stable_id, intra_id)` 两事件 ⇒ 调度期抛异常；空 `stable_id` 匿名事件与同 `(fire_time, phase_rank)` 事件竞争 ⇒ 调度期抛异常（R5）；失败事件内存被释放；`V6-R2` 用例绿。
+- [x] **AC-3（Event 不泄漏）**：`run()` 后 `pending_count() == 0` 且事件析构；`EventQueue` 析构释放未处理事件；`V6-R3` + `V6-R3b` 用例绿。
+- [x] **AC-4（JSON modules 顺序无关 + hash）**：同一配置两次运行 / 打乱 `modules` 顺序 ⇒ tick 事件序列逐项相等且 hash 相同（`V6-AC` 用例绿）；`SimObject::initiate_tick` 的 `TickEvent.stable_id = getStableId()`、`phase_rank = TICK`。
+- [x] **AC-5（契约与零回归）**：`openspec validate cpptlm-tlm-unit-v6-event-determinism --strict` valid；`[tlm_unit]` / `[pcie]` / `[e2e]` 全绿；`docs_sync_check --strict` + `agents_md_lint --all --strict` 通过；`ADR-X.20` V-6 `[x]` + SU；`docs/architecture/15` P4 状态同步。
