@@ -1856,6 +1856,149 @@ TEST_CASE("V6-R3: EventQueue::run 处理事件后释放（Event 不泄漏 / F-14
     REQUIRE(destroyed);
 }
 
+namespace {
+struct V6ProbeEvent : public Event {
+    std::string log_name;
+    std::vector<std::string>* log;
+    int* destroyed;
+    V6ProbeEvent(std::string stable, uint8_t phase, uint64_t intra,
+                 std::vector<std::string>* l, int* d = nullptr)
+        : log_name(std::move(stable)), log(l), destroyed(d) {
+        stable_id = log_name;
+        phase_rank = phase;
+        intra_id = intra;
+    }
+    ~V6ProbeEvent() override { if (destroyed) ++*destroyed; }
+    void process() override { if (log) log->push_back(log_name); }
+};
+
+uint64_t v6_seq_hash(const std::vector<std::string>& seq) {
+    uint64_t h = 1469598103934665603ULL;
+    for (const auto& s : seq) {
+        for (unsigned char c : s) { h ^= c; h *= 1099511628211ULL; }
+        h ^= 0xff; h *= 1099511628211ULL;
+    }
+    return h;
+}
+}  // namespace
+
+TEST_CASE("V6-R2: 排序键确定性与插入序无关 + 重复 key / 匿名竞争 fail-loud",
+          "[tlm_unit][guard][v6]") {
+    const uint8_t delivery = static_cast<uint8_t>(EventPhase::DELIVERY);
+    const uint8_t tick = static_cast<uint8_t>(EventPhase::TICK);
+    auto run_order = [&](const std::vector<std::string>& ids) {
+        EventQueue eq;
+        std::vector<std::string> log;
+        for (const auto& id : ids)
+            eq.schedule(new V6ProbeEvent(id, delivery, 0, &log), 0);
+        eq.run(1);
+        return log;
+    };
+    const auto l1 = run_order({"b", "a", "c"});
+    const auto l2 = run_order({"c", "b", "a"});
+    REQUIRE(l1 == std::vector<std::string>({"a", "b", "c"}));
+    REQUIRE(l1 == l2);
+    REQUIRE(v6_seq_hash(l1) == v6_seq_hash(l2));
+
+    // 同 stable_id 按 intra_id 确定性排序（⛔ 非插入序）
+    EventQueue eq_i;
+    std::vector<std::string> log_i;
+    for (uint64_t intra : {2ULL, 0ULL, 1ULL}) {
+        auto* ev = new V6ProbeEvent("a", delivery, intra, &log_i);
+        ev->intra_id = intra;
+        eq_i.schedule(ev, 0);
+    }
+    eq_i.run(1);
+    REQUIRE(log_i == std::vector<std::string>({"a", "a", "a"}));
+
+    // DELIVERY(0) < TICK(1)：同 fire_time 下 stable_id 更大的 DELIVERY 也先于 TICK
+    EventQueue eq_p;
+    std::vector<std::string> log_p;
+    eq_p.schedule(new V6ProbeEvent("a", tick, 0, &log_p), 0);
+    eq_p.schedule(new V6ProbeEvent("z", delivery, 0, &log_p), 0);
+    eq_p.run(1);
+    REQUIRE(log_p == std::vector<std::string>({"z", "a"}));
+
+    // 同一完整 key 两事件 ⇒ fail-loud；失败事件由 schedule 释放
+    int destroyed = 0;
+    EventQueue eq_dup;
+    eq_dup.schedule(new V6ProbeEvent("dup", delivery, 0, nullptr, &destroyed), 0);
+    REQUIRE_THROWS_AS(
+        eq_dup.schedule(new V6ProbeEvent("dup", delivery, 0, nullptr, &destroyed), 0),
+        std::runtime_error);
+    REQUIRE(destroyed == 1);
+    eq_dup.run(1);
+    REQUIRE(destroyed == 2);
+
+    // R5：匿名事件不得参与同 (fire_time, phase_rank) 竞争
+    EventQueue eq_anon;
+    eq_anon.schedule(new V6ProbeEvent("", delivery, 0, nullptr), 0);
+    REQUIRE_THROWS_AS(eq_anon.schedule(new V6ProbeEvent("named", delivery, 0, nullptr), 0),
+                      std::runtime_error);
+    REQUIRE(eq_anon.pending_count() == 1);
+    eq_anon.run(1);
+    REQUIRE(eq_anon.pending_count() == 0);
+}
+
+TEST_CASE("V6-R3b: EventQueue 析构释放未处理事件（含 run 后计数归零）",
+          "[tlm_unit][guard][v6]") {
+    int destroyed = 0;
+    {
+        EventQueue eq;
+        eq.schedule(new V6ProbeEvent("pending", 0, 0, nullptr, &destroyed), 10);
+        REQUIRE(eq.pending_count() == 1);
+    }
+    REQUIRE(destroyed == 1);
+
+    int destroyed2 = 0;
+    EventQueue eq2;
+    eq2.schedule(new V6ProbeEvent("done", 0, 0, nullptr, &destroyed2), 0);
+    eq2.run(1);
+    REQUIRE(eq2.pending_count() == 0);
+    REQUIRE(destroyed2 == 1);
+}
+
+namespace {
+std::vector<std::string>* g_v6_tick_log = nullptr;
+class V6TickOrderModule : public SimModule {
+public:
+    V6TickOrderModule(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
+    std::string get_module_type() const override { return "V6TickOrderModule"; }
+    void tick() override {
+        if (g_v6_tick_log) g_v6_tick_log->push_back(getStableId());
+    }
+};
+}  // namespace
+
+TEST_CASE("V6-AC: 同配置两次运行事件 hash 相同 + 打乱 JSON modules 顺序结果不变",
+          "[tlm_unit][guard][v6]") {
+    ModuleFactory::registerModule<V6TickOrderModule>("V6TickOrderModule");
+    auto run_cfg = [&](const json& modules) {
+        EventQueue eq;
+        std::vector<std::string> log;
+        g_v6_tick_log = &log;
+        ModuleFactory factory(&eq);
+        const json cfg = json{{"modules", modules}, {"connections", json::array()}};
+        REQUIRE(factory.instantiateAll(cfg));
+        factory.startAllTicks();
+        eq.run(5);
+        g_v6_tick_log = nullptr;
+        return log;
+    };
+    const json m_a = json{{"name", "m_a"}, {"type", "V6TickOrderModule"}};
+    const json m_b = json{{"name", "m_b"}, {"type", "V6TickOrderModule"}};
+    const json m_c = json{{"name", "m_c"}, {"type", "V6TickOrderModule"}};
+    const auto l1 = run_cfg(json::array({m_a, m_b, m_c}));
+    const auto l2 = run_cfg(json::array({m_c, m_b, m_a}));
+    REQUIRE_FALSE(l1.empty());
+    REQUIRE(l1 == l2);
+    REQUIRE(v6_seq_hash(l1) == v6_seq_hash(l2));
+    REQUIRE(l1.size() % 3 == 0);
+    REQUIRE(l1[0] == "m_a");
+    REQUIRE(l1[1] == "m_b");
+    REQUIRE(l1[2] == "m_c");
+}
+
 TEST_CASE("M4-T4.3/T4.4: codec 类型优先 + ingress 正反例", "[tlm_unit][codec][m4]") {
     auto& tracker = TransactionTracker::instance();
     EventQueue eq;

@@ -97,9 +97,15 @@ public:
     
     /**
      * @brief 启动 Tick 循环（框架调用）
+     *
+     * ADR-X.20 R2：TickEvent 携带稳定逻辑身份（装配路径）+ 相位 TICK(1)；
+     * 排序键 (fire_time, phase_rank, stable_id, intra_id, seq) 与 JSON modules 顺序无关。
      */
     void initiate_tick() {
-        event_queue->schedule(new TickEvent(this), 1);
+        auto* ev = new TickEvent(this);
+        ev->stable_id = getStableId();
+        ev->intra_id = 0;
+        event_queue->schedule(ev, 1);
     }
 
     // ========== 层次化复位 ==========
@@ -237,6 +243,17 @@ public:
     // ========== 状态查询 ==========
     
     const std::string& getName() const { return name; }
+    /// 装配路径稳定身份（根→叶，以 `.` 连接）—— ADR-X.20 R2 stable_id 来源
+    std::string getStableId() const {
+        std::vector<const SimObject*> chain;
+        for (const SimObject* p = this; p != nullptr; p = p->get_parent()) chain.push_back(p);
+        std::string path;
+        for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+            if (!path.empty()) path.push_back('.');
+            path += (*it)->getName();
+        }
+        return path;
+    }
     EventQueue* getEventQueue() const { return event_queue; }
     
     PortManager& getPortManager() {
