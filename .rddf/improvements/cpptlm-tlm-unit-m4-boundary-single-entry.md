@@ -11,7 +11,7 @@ type: refactor
   - cpptlm-tlm-unit-payload-type-validation
 来源: "`core-consolidation` 移出项 M4（`tasks.md:51-58` T4.1~T4.4）+ `ADR-X.21` D2 + main spec `tlm-unit-packet-plane` 边界校验条款"
 生成时间: 2026-12-16
-状态: "🟢 已批准（2026-12-16 用户指令：M4 T4.1/T4.2 顺序推进）"
+状态: "✅ **已实施并归档**（2026-12-16 · change `cpptlm-tlm-unit-m4-boundary-single-entry` 归档；验收报告 `.rddf/reviews/cpptlm-tlm-unit-m4-boundary-single-entry-verify.md` 5/5 AC PASS）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
@@ -53,8 +53,8 @@ M5 把 `payload_type` 校验落在 `TlmUnitPacketPort`（过渡落点），与�
 
 ## Acceptance
 
-- [ ] **AC-1（T4.1 端口只投递+所有权）**：`tlm_unit_packet_port.hh` 无 `validate_outbound_packet` / `get_txn_block` / `payload_type_registry` 校验逻辑；`send` 仅 clone/释放原包/投递/失败 `check_send_result` fail-loud；`recvReq/recvResp` 只入队；`send(nullptr)` 仍抛；`[tlm_unit][packet-plane]` 绿。
-- [ ] **AC-2（codec 单一入口 + 固定序）**：`decode_external_request` / `decode_external_response` 为唯一校验入口，顺序 = 空包 → 事务类型 → payload → 方向 → TxnBlock 身份 → payload_type 注册 → `validate_block`；未注册 `payload_type` 消息含「payload_type」与 type_id；credit/非事务包消息含「非事务类型包」且不被 payload 截胡；`handle==0` 先于 payload_type；ingress 自动分配且保留 type_id/len；独立 probe + kernel M4 用例绿。
-- [ ] **AC-3（T4.2 inboundMode 生产消费点）**：`TlmUnitPacketShell::tick()` 使用 `inboundMode()`（grep 无硬编码 `InboundMode::strict`）；Poc 消费点用 `inboundMode()`；新增生产壳 ingress 使用用例绿（缺 TxnBlock 自动分配并登记）。
-- [ ] **AC-4（契约与 ADR）**：`openspec validate cpptlm-tlm-unit-m4-boundary-single-entry --strict` valid；delta 含 `tlm-unit-packet-port` 与 `tlm-unit-packet-ownership` 的 MODIFIED；`ADR-X.21` SU（D2 边界校验落点 = codec）与 `ADR-X.18` SU（D2 顺序句）已落盘；`ADR-X.20` V-20 生产调用点已补。
-- [ ] **AC-5（零回归）**：`[tlm_unit]` / `[pcie]` / `[e2e]` 全绿；`ctest -R tlm_unit_payload_type_probe` 绿；`docs_sync_check.sh --strict` + `agents_md_lint.py --all --strict` 通过；验收报告落 `.rddf/reviews/cpptlm-tlm-unit-m4-boundary-single-entry-verify.md`；归档 change 并回填 KPI。
+- [x] **AC-1（T4.1 端口只投递+所有权）**：`tlm_unit_packet_port.hh` 无 `validate_outbound_packet` / `get_txn_block` / `payload_type_registry` 校验逻辑；`send` 仅 clone/释放原包/投递/失败 `check_send_result` fail-loud；`recvReq/recvResp` 只入队；`send(nullptr)` 仍抛；`[tlm_unit][packet-plane]` 绿。
+- [x] **AC-2（codec 单一入口 + 固定序）**：`decode_external_request` / `decode_external_response` 为唯一校验入口，顺序 = 空包 → 事务类型 → payload → 方向 → TxnBlock 身份 → payload_type 注册 → `validate_block`；未注册 `payload_type` 消息含「payload_type」与 type_id；credit/非事务包消息含「非事务类型包」且不被 payload 截胡；`handle==0` 先于 payload_type；ingress 自动分配且保留 type_id/len；独立 probe + kernel M4 用例绿。
+- [x] **AC-3（T4.2 inboundMode 生产消费点）**：`TlmUnitPacketShell::tick()` 使用 `inboundMode()`（grep 无硬编码 `InboundMode::strict`）；Poc 消费点用 `inboundMode()`；新增生产壳 ingress 使用用例绿（缺 TxnBlock 自动分配并登记）。
+- [x] **AC-4（契约与 ADR）**：`openspec validate cpptlm-tlm-unit-m4-boundary-single-entry --strict` valid；delta 含 `tlm-unit-packet-port` 与 `tlm-unit-packet-ownership` 的 MODIFIED；`ADR-X.21` SU（D2 边界校验落点 = codec）与 `ADR-X.18` SU（D2 顺序句）已落盘；`ADR-X.20` V-20 生产调用点已补。
+- [x] **AC-5（零回归）**：`[tlm_unit]` / `[pcie]` / `[e2e]` 全绿；`ctest -R tlm_unit_payload_type_probe` 绿；`docs_sync_check.sh --strict` + `agents_md_lint.py --all --strict` 通过；验收报告落 `.rddf/reviews/cpptlm-tlm-unit-m4-boundary-single-entry-verify.md`；归档 change 并回填 KPI。
