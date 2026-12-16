@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic APPROVE_WITH_CONDITIONS，0 BLOCKER；审稿报告见 `.rddf/reviews/ADR-X.19.md`）
+Accepted — 2026-12-16（2026-12-01 oracle 1 轮 REJECT → findings 逐条修订；critic APPROVE_WITH_CONDITIONS，0 BLOCKER；A2 收窄后由 change `cpptlm-tlm-module-legacy-cleanup` 归档；Verification 回填见 2026-12-16 SU）
 
 ## Metadata
 
@@ -148,17 +148,18 @@ Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic
 
 ## Verification（可勾选验收判据）
 
-- [ ] **V-1**：`include/core/tlm_module.hh` 文件不存在；`grep -rn "tlm_module\.hh" include/ src/ test/ examples/` = 0。
-- [ ] **V-2**：`grep -rn "\bTLMModule\b" include/ src/ test/ examples/` = 0 —— 其中 `test/test_phase6_regression.cc:298` 的注释改写与 D4 列出的标题/GIVEN/文件头注释改写**列为交付项**（不是豁免）；grep 面**不含** `docs-archived/` / `docs/archive/`（已归档件不改）。
-- [ ] **V-3**：`create_sub_transaction(Packet*, Packet*)` 存在于 `include/core/packet.hh` 且为 **`inline`**；`g_sub_tid` 为**全局命名空间**的 `inline std::atomic<uint64_t>`（**非 `static`**）。
-- [ ] **V-4**：`include/core/packet.hh` **零新增 include**（`ext/transaction_context_ext.hh` + `<atomic>` 本已存在）；自由函数体保留 D2 的五条行为，其中**守卫形态必须为 `if (!parent_pkt || !child_pkt) return tid;`**（源码级断言，防 `parent == nullptr` 解引用）。
-- [ ] **V-5**：Fix1 的 4 条断言仍绿（含 `child_tids[0] >= 20000` 与两两不等）；Fix3 的 5 条断言仍绿（含 `child->get_transaction_id() == child_tid` 与 `ext->parent_id == parent_tid`）。
-- [ ] **V-6**：`P3.2-T12.7`（`TransactionAction` 枚举）仍绿。
-- [ ] **V-7**（假覆盖清偿，**按具名用例判定**）：`P3.2-T12.5` / `P3.2-T12.6` 已不存在；`Fix1` / `Fix2` / `Fix3` 各含 ≥1 条 `REQUIRE`；`P3.2-T12.3` 标题不再含 `TLMModule`。⚠️ `T10.3`（`test_phase8_performance_stress.cc:121-157`，零 `REQUIRE`）是**既有测试债，不在本 change 判定范围**（另立 change），不得据此判本项失败。
-- [ ] **V-8**：`struct FragmentBuffer` 已从 `include/core/sim_object.hh` 移除；`TransactionInfo` + `TransactionAction` 仍保留；`Packet::is_fragmented` / `get_group_key` 按 D3 登记为孤儿（保留）；5 份 ADR + `ADR-X-SUMMARY.md` 均已追加 `## Status Update`（ADR 正文零 diff）；真源 `docs/architecture/02-transaction-architecture.md` 的类层次图、代码示例、§6.3 / §8 的分片能力描述均不再含 `TLMModule` 或「TLM 侧自动重组」；`docs/ONBOARDING.md:53` / `:134` 与 `include/core/AGENTS.md:36` 已改写（后者含 `ANNOTATIONS` 标记或已删除该行）。
-- [ ] **V-9**（回归 + 闸）：`./build.sh && ./test.sh` 全绿；`bash scripts/test/docs_sync_check.sh --strict` + `python3 scripts/test/agents_md_lint.py --all --strict` 通过。
-- [ ] **V-10**（人工评审项，不可机判）：确认 `create_sub_transaction` 为**非虚**自由函数，且该变化已在本 ADR 登记（D2b）—— 无派生类可丢 override。
+- [x] **V-1**：`include/core/tlm_module.hh` 文件不存在；`grep -rn "tlm_module\.hh" include/ src/ test/ examples/` = 0。
+- [x] **V-2**：`grep -rn "\bTLMModule\b" include/ src/ test/ examples/` = 0 —— 其中 `test/test_phase6_regression.cc:298` 的注释改写与 D4 列出的标题/GIVEN/文件头注释改写**列为交付项**（不是豁免）；grep 面**不含** `docs-archived/` / `docs/archive/`（已归档件不改）。
+- ⛔ ~~**V-3（A2 撤回，不再适用）**~~：`create_sub_transaction(Packet*, Packet*)` 存在于 `include/core/packet.hh` 且为 **`inline`**；`g_sub_tid` 为**全局命名空间**的 `inline std::atomic<uint64_t>`（**非 `static`**）。
+- ⛔ ~~**V-4（A2 撤回，不再适用）**~~：`include/core/packet.hh` **零新增 include**（`ext/transaction_context_ext.hh` + `<atomic>` 本已存在）；自由函数体保留 D2 的五条行为，其中**守卫形态必须为 `if (!parent_pkt || !child_pkt) return tid;`**（源码级断言，防 `parent == nullptr` 解引用）。
+- ⛔ ~~**V-5（A2 撤回，不再适用）**~~：Fix1 的 4 条断言仍绿（含 `child_tids[0] >= 20000` 与两两不等）；Fix3 的 5 条断言仍绿（含 `child->get_transaction_id() == child_tid` 与 `ext->parent_id == parent_tid`）。
+- [x] **V-6**：`P3.2-T12.7`（`TransactionAction` 枚举）仍绿。
+- [x] **V-7**（假覆盖清偿，**按具名用例判定**）：`P3.2-T12.5` / `P3.2-T12.6` 已不存在；`Fix1` / `Fix2` / `Fix3` 各含 ≥1 条 `REQUIRE`；`P3.2-T12.3` 标题不再含 `TLMModule`。⚠️ `T10.3`（`test_phase8_performance_stress.cc:121-157`，零 `REQUIRE`）是**既有测试债，不在本 change 判定范围**（另立 change），不得据此判本项失败。
+- [x] **V-8**：`struct FragmentBuffer` 已从 `include/core/sim_object.hh` 移除；`TransactionInfo` + `TransactionAction` 仍保留；`Packet::is_fragmented` / `get_group_key` 按 D3 登记为孤儿（保留）；5 份 ADR + `ADR-X-SUMMARY.md` 均已追加 `## Status Update`（ADR 正文零 diff）；真源 `docs/architecture/02-transaction-architecture.md` 的类层次图、代码示例、§6.3 / §8 的分片能力描述均不再含 `TLMModule` 或「TLM 侧自动重组」；`docs/ONBOARDING.md:53` / `:134` 与 `include/core/AGENTS.md:36` 已改写（后者含 `ANNOTATIONS` 标记或已删除该行）。
+- [x] **V-9**（回归 + 闸）：`./build.sh && ./test.sh` 全绿；`bash scripts/test/docs_sync_check.sh --strict` + `python3 scripts/test/agents_md_lint.py --all --strict` 通过。
+- ⛔ ~~**V-10（A2 撤回，不再适用）**~~（人工评审项，不可机判）：确认 `create_sub_transaction` 为**非虚**自由函数，且该变化已在本 ADR 登记（D2b）—— 无派生类可丢 override。
 
+- [x] **V-5'（A2 替代判据）**：`Fix1` 的 4 条真断言与 `Fix3` 真断言仍绿（child != 0 / child != parent / `child->get_transaction_id() == child_tid` / `child_block.parent == parent_tid` / `tracker.contains(child_tid)`）；测试迁移到 `TransactionTracker::allocate_handle()` / `split_transaction()` + `TxnBlock` 投影（`replace_txn_block` / `set_transaction_id`）。
 ---
 
 ## 关联
@@ -189,3 +190,8 @@ Proposed — 2026-12-01（oracle 1 轮 REJECT → findings 逐条修订；critic
   - **V-5'（A2 替代判据，前瞻）**：`Fix1` 的 4 条真断言与 `Fix3` 的真断言（child != 0 / child != parent / `child->get_transaction_id() == child_tid` / `child_block.parent == parent_tid` / `tracker.contains(child_tid)`）仍绿（`TransactionContextExt` 身份字段已退役，现断言在 `TxnBlock` 上）；测试迁移必须同时写 `TxnBlock` 投影（`replace_txn_block` / `set_transaction_id`），否则 `child->get_transaction_id() == child_tid` 不成立。
   - **未来**：若 P5/P6 迁移出现真实 `Packet` 路径子事务调用者，再按需以 `TransactionTracker` 原语组合并另立契约，本 ADR 不预置无调用者 API。
   - **关闭联动**：`ADR-X.7` 2026-12-16 SU 已落盘（`g_sub_tid{20000}` B 空间已正式退役）；本 ADR 删除面落地并归档后，由 architect 在 `ADR-X.20` 追加 SU 记 V-14 仓级② 闭环（并记 B 空间退役取代 `ADR-X.20` 正文「并存登记」行）。
+
+- **2026-12-16 · A2 实施收口回填（Verification 逐条取证；无决策变更）**：change `cpptlm-tlm-module-legacy-cleanup` 已实施并归档（`openspec/changes/archive/2026-12-16-cpptlm-tlm-module-legacy-cleanup/`，验收报告 `.rddf/reviews/cpptlm-tlm-module-legacy-cleanup-verify.md`，15/15 AC PASS）。本 ADR Status 转 **Accepted**；Verification 章按 2026-12-16 A2 SU「判据重写」回填：
+  - **已勾（有效判据）**：V-1（`include/core/tlm_module.hh` 不存在；`grep -rn "tlm_module\.hh\|TLMModule" include src test examples` = 0）· V-2（同前 grep TLMModule = 0）· V-6（`P3.2-T12.7` 仍绿，`*T12*` 3 cases / 13 assertions）· V-7（`T12.5`/`T12.6` 已不存在；`Fix1`/`Fix2`/`Fix3` 各含 ≥1 `REQUIRE`；`Fix*` 3 cases / 13 assertions；`T12.3` 标题无 `TLMModule`）· V-8（`FragmentBuffer` 已从 `include/core/sim_object.hh` 移除；`TransactionInfo` / `TransactionAction` / `Packet::is_fragmented` / `Packet::get_group_key` 保留为孤儿；5 份 ADR SU + `ADR-X-SUMMARY` 摘要行已同步；`docs/architecture/02` 无 `TLMModule`/`create_sub_transaction`/`g_sub_tid`；`docs/ONBOARDING.md` / `include/core/AGENTS.md` 已改写）· V-9（构建/测试绿 + `docs_sync_check.sh --strict` / `agents_md_lint.py --all --strict` 通过）· **V-5'**（`Fix*` 3/13 + `[tlm_unit]` 166 cases / 1436 assertions 绿；测试迁到 `TransactionTracker::allocate_handle()` / `split_transaction()` + `TxnBlock`）。
+  - **撤回（不再适用）**：V-3 / V-4 / V-5 / V-10（A2 撤回 D2/D2b 的直接后果，见 2026-12-16 A2 SU）。
+  - **证据**：实现 commit `f76e1852`；测试迁移 commit 同批；`grep -rn "TLMModule\|FragmentBuffer\|g_sub_tid\|create_sub_transaction" include src test examples` = 0；`allocate_handle()` 定义点唯一（1 处）。

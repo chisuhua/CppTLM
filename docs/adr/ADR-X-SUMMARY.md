@@ -500,7 +500,7 @@ config.save("configs/mesh_2x2.json")
 | **决策** | `ADR-X.22` | **装配面**契约：端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 通用路径 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准（去掉「唯一 `PortPair`」全称依赖） | 🟢 Proposed · 未实施（core-consolidation 已落地邻近面 M1~M3；D2/D3b/D5 归 json-assembly） |
 | **决策** | `ADR-X.23` | **端口所有权与生命周期**：`PortManager` 自持**自建端口**（属主 `unique_ptr` + 只读视图双 vector）+ `mirrorExisting*` 外部拥有 + 寿命边界 / teardown 不变量（6 条） | 🟢 Proposed · **未实施** |
 | **决策** | `ADR-X.18` | **转发与方向**契约：方向由 `Packet::type` 承载（⛔ 不给 `TxnBlock` 加字段）+ D2 边界双向校验方向 + D3 出向请求路径 + **D3b 出向响应打标** + D4 按配对通道分槽（**回声驱动选腿**）+ D5 收敛 V-25 判据形式 + D6 转发者身份禁令 + D8 `send` false 语义收窄 | 🟢 Proposed · **D2/D3/D3b/D5 已由 PoC 实施**；判据回填中（V-5~V-10/V-8b/V-18/V-19 有直接用例） |
-| **决策** | `ADR-X.19` | 移除 Legacy 基类 `TLMModule`（A2 收窄：删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施）；目标由 TlmUnit 体系承接 | 🟢 Proposed |
+| **决策** | `ADR-X.19` | 移除 Legacy 基类 `TLMModule`（A2 收窄：删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施并归档）；目标由 TlmUnit 体系承接 | ✅ Accepted |
 | **真源 1** | `docs/architecture/15-tlm-unit-architecture.md` | 事务层架构（四层 / §3.2 三形态叶子 A·B·C / §4.3 关联流程**已扩为七步** / §7 阶段 P0~P6 / §8 开放项） | 🟡 P1 契约层已实施 / 生产未接线 |
 | **真源 1** | `docs/architecture/16-tlm-unit-subtopology-system-design.md` | 业务系统拓扑构建（双端口平面 / 蓝图契约 / 实例级端口数 / Packet 装配） | 🟡 **部分实施**：TlmUnit 端口/装配契约已由 subtopology 落地；⚠️ G3 `payload_type` 未实施；业务拓扑 / JSON 装配面 / 时序未实施 |
 | **验证方案** | `docs/architecture/17-tlm-unit-poc-verification.md` | **PoC 验证方案**：3 单元 tick 驱动拓扑（发起→透传→接收）判据集 P-0~P-6（45 条）+ `src/poc/` 落点裁决 + gem5 范式提取 + 业务测试「四维分层 / 打标 / 入库清单 / 对账闸」退役流水线（⛔ 不删除） | 🟢 **PoC 已归档**（2026-12-05；P-3 部分交 CI） |
