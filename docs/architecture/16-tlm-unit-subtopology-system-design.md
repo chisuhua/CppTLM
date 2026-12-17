@@ -247,7 +247,7 @@
 - [x] **V16-4**：蓝图契约违例（空 `modules` / 含 `outputs`/`inputs`）⇒ 装配失败且错误含蓝图路径。⚠️ **判据回填（2026-12-16 · architect）**：按 change `cpptlm-tlm-unit-blueprint-contract-gate` 验收 —— 共享校验 `include/utils/blueprint_contract.hh` 接入 `ComputeCluster` / `CepMeshInterconnect` / `ApuSoC`；负例 + 正控 `test/test_tlm_unit_blueprint_contract.cc`（`[tlm_unit][blueprint]`）；契约闸 `scripts/test/tlm_unit_blueprint_contract_check.sh` 注册 ctest `blueprint_contract_check`；证据见 `.rddf/reviews/cpptlm-tlm-unit-blueprint-contract-gate-verify.md`。
 - [x] **V16-5**：`TxnBlock` 经 Packet → Bundle → Packet 往返逐字段相等（8 字段），无静默改写。⚠️ **载体 = Bundle 扁平字段，非 extension 存活**（ChStream 边界重建 Packet ⇒ extension 必丢，见 `ADR-X.20` D2 / doc17 P-2.2）⇒ 本条与 **V17-4（肯定面：8 字段逐等）/ V17-5（否定面：extension 跨 ChStream 跳必死）** 是同一不变量的两层表述（本条 = D2/D6 的设计目标验收，V17-4/V17-5 = PoC 先行取证），**有意分层，非重复**。
 - [ ] **V16-6**：同一蓝图实例化 ≥2 次，两实例内部状态互不串扰、端口各连各的。
-- [ ] **V16-7**：`port_count` 收缩生效（只绑前 K 组）；越界 ⇒ 硬错误；未给 ⇒ 与现状行为等价。
+- [x] **V16-7**：`port_count` 收缩生效（只绑前 K 组）；越界 ⇒ 硬错误；未给 ⇒ 与现状行为等价。⚠️ **判据回填（2026-12-17 · architect）**：按 change `cpptlm-tlm-unit-instance-port-count` 验收（4/4 AC PASS，`.rddf/reviews/cpptlm-tlm-unit-instance-port-count-verify.md`）—— `ChStreamModuleBase::active_port_count()` + adapter active 计数；`ModuleFactory` Step 7 只建前 K 组端口；首期 5 类型（`CrossbarTLM` / `CoherentXBarTLM` / `ArbiterTLM2` / `ArbiterTLM4` / `RouterTLM`）；`[port_count]` 判据 `test/test_instance_port_count.cc`；归档 `openspec/changes/archive/2026-12-17-cpptlm-tlm-unit-instance-port-count/`。
 - [x] **V16-8**：不含新增语义的既有配置**零回归**（`[pcie]`/`[cep]`/`[dgpu_soc_timing]` 全绿）；Step 6 对非 TlmUnit 端点仍 WARN+continue。⚠️ **未勾理由（2026-12-07）**：AC-6 在 worktree 内 `[cep]` 6 条因 `.gitignore:64` 使 `openspec/changes/archive/**` 不可见而红（`test_cep_ordering_point_checker.cc:303` 等；双树对照定性**零归因本 change**）⇒ 字面「全绿」**待主仓工作树复跑** `./test.sh --mode both` 后勾。⛔ 环境例外 ≠ 判据通过；且主仓工作树**可见**归档目录 ⇒ 这是**可复跑**，不是「结构性不可达」。
 
 ---
@@ -256,6 +256,8 @@
 证据与回填清单见 `.rddf/reviews/tlm-unit-decision-alignment-audit.md`（§4）。⛔ 本段不代裁。
 
 **判据回填（2026-12-16 · architect）**：**V16-4 已勾** —— change `cpptlm-tlm-unit-blueprint-contract-gate` 已实施：共享蓝图契约校验接入三个加载入口（`ComputeCluster` / `CepMeshInterconnect` / `ApuSoC`），违例抛错且错误消息含蓝图路径；负例 + 合法正控 `test/test_tlm_unit_blueprint_contract.cc`（`[tlm_unit][blueprint]`）；蓝图契约闸 `scripts/test/tlm_unit_blueprint_contract_check.sh`（ctest `blueprint_contract_check`，含反向自测）。**现行未勾 2 条**：V16-6 · V16-7。证据见 `.rddf/reviews/cpptlm-tlm-unit-blueprint-contract-gate-verify.md`。
+
+**判据回填（2026-12-17 · architect）**：**V16-7 已勾** —— change `cpptlm-tlm-unit-instance-port-count` 已实施并归档（4/4 AC PASS）：`ChStreamModuleBase::active_port_count()` / `set_active_port_count` + adapter active 计数；`ModuleFactory` 校验 `params.port_count ∈ [1, MAX_N]` 且只创建/绑定前 K 组端口（缺省 = MAX_N 等价现状，K=1 保 `[0]` 命名）；首期 5 类型叶子循环消费 `active_port_count()`；越界/非法/不支持类型/未激活连接/运行期未激活投递 fail-loud，`K<MAX_N` 装配期 WARN；判据 `test/test_instance_port_count.cc`（`[port_count]`），全量回归 `887944 assertions / 2764 cases` 全绿。**现行未勾 1 条**：V16-6。证据见 `.rddf/reviews/cpptlm-tlm-unit-instance-port-count-verify.md`。
 
 ## 8. 相关文档
 
