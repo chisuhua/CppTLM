@@ -1295,3 +1295,9 @@ add_test(NAME tlm_unit_migration_ledger_check
 set_tests_properties(tlm_unit_migration_ledger_check PROPERTIES
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         LABELS "family:poc;build:off;strength:exact")
+
+# ── D4 / V16-7：实例级端口数（params.port_count）──
+add_test(NAME instance_port_count COMMAND cpptlm_tests "[port_count]" -r compact)
+set_tests_properties(instance_port_count PROPERTIES
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        LABELS "build:off;strength:exact")

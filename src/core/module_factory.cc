@@ -49,6 +49,7 @@
 #include <set>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include "bundles/cache_bundles_tlm.hh"
 #include "bundles/noc_bundles_tlm.hh"
@@ -546,6 +547,16 @@ bool ModuleFactory::instantiateAll(const json& config) {
         if (!cfg_src && type == "NICTLM" && mod.contains("node_id")) {
             cfg_src = &mod;
             flat_param_scope = true;
+        }
+        // D4 / V16-7：不支持实例级 port_count 的类型写了该键 ⇒ 装配期硬错误
+        // （在 set_config 之前拦截，避免已准入类型的 unknown-key 检查先吞掉诊断）
+        if (cfg_src && cfg_src->is_object() && cfg_src->contains("port_count") &&
+            !ChStreamAdapterFactory::get().supportsInstancePortCount(type)) {
+            std::fprintf(stderr,
+                         "[ModuleFactory] module '%s' (type '%s'): params.port_count is not "
+                         "supported for this type\n",
+                         name.c_str(), type.c_str());
+            return false;
         }
         {
             auto it = object_instances.find(name);
@@ -1355,6 +1366,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
     using ChStreamInitiatorPtr = cpptlm::ChStreamInitiatorPort*;
     using ChStreamTargetPtr = cpptlm::ChStreamTargetPort*;
     std::unordered_map<std::string, cpptlm::StreamAdapterBase*> ch_adapters;
+    std::unordered_set<std::string> instance_port_count_modules;
     std::unordered_map<std::string, std::vector<ChStreamInitiatorPtr>> ch_req_out;
     std::unordered_map<std::string, std::vector<ChStreamTargetPtr>> ch_resp_in;
     std::unordered_map<std::string, std::vector<ChStreamTargetPtr>> ch_req_in;
@@ -1377,7 +1389,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
         const std::string& type = module_types[name];
         bool is_multi = factory.isMultiPort(type);
         bool is_dual = factory.isDualPort(type);
-        unsigned n_ports = is_multi || is_dual ? factory.getPortCount(type) : 1;
+        const unsigned max_ports = is_multi || is_dual ? factory.getPortCount(type) : 1;
+        unsigned n_ports = max_ports;
 
         if (!factory.knows(type)) {
             // B-3（ADR-X.22 V22-18）：leaf 类型未注册 `ChStreamAdapterFactory` ⇒ **硬错误**。
@@ -1397,6 +1410,49 @@ bool ModuleFactory::instantiateAll(const json& config) {
             continue;
         }
 
+        // ── D4 / V16-7 实例级 port_count：读取 + 校验 + 只建前 K 组 ──
+        bool has_instance_port_count = false;
+        const auto& mod_cfg = ch_mod->get_config();
+        if (mod_cfg.is_object() && mod_cfg.contains("port_count")) {
+            has_instance_port_count = true;
+            if (!factory.supportsInstancePortCount(type)) {
+                fail_hard("module '" + name + "' (type '" + type +
+                          "'): params.port_count is not supported for this type");
+                return false;
+            }
+            const auto& pc = mod_cfg["port_count"];
+            long long requested = -1;
+            bool bad_type = false;
+            if (pc.is_number_unsigned()) {
+                const auto u = pc.get<unsigned long long>();
+                if (u > max_ports) {
+                    fail_hard("module '" + name + "' (type '" + type +
+                              "'): params.port_count=" + std::to_string(u) +
+                              " out of range [1, " + std::to_string(max_ports) + "]");
+                    return false;
+                }
+                requested = static_cast<long long>(u);
+            } else if (pc.is_number_integer()) {
+                requested = pc.get<long long>();
+            } else {
+                bad_type = true;
+            }
+            if (bad_type || requested < 1 ||
+                requested > static_cast<long long>(max_ports)) {
+                fail_hard("module '" + name + "' (type '" + type +
+                          "'): invalid params.port_count (must be integer in [1, " +
+                          std::to_string(max_ports) + "])");
+                return false;
+            }
+            n_ports = static_cast<unsigned>(requested);
+            if (n_ports < max_ports) {
+                std::fprintf(stderr,
+                             "[ModuleFactory] [WARN] module '%s' (type '%s'): params.port_count=%u "
+                             "< MAX_N=%u (only first %u port groups active)\n",
+                             name.c_str(), type.c_str(), n_ports, max_ports, n_ports);
+            }
+        }
+
         auto adapter = factory.create(type, obj_ptr.get());
         if (!adapter) {
             // B-3：同款硬错误（作用域同上）。
@@ -1411,7 +1467,13 @@ bool ModuleFactory::instantiateAll(const json& config) {
             continue;
         }
 
-        // 创建 N 组端口
+        if (has_instance_port_count) {
+            adapter->set_active_port_count(n_ports);
+            ch_mod->set_active_port_count(n_ports);
+            instance_port_count_modules.insert(name);
+        }
+
+        // 创建 N 组端口（n_ports = 实例级 active；命名后缀按类型级 MAX_N 决定）
         auto& req_out_vec = ch_req_out[name];
         auto& resp_in_vec = ch_resp_in[name];
         auto& req_in_vec = ch_req_in[name];
@@ -1425,13 +1487,13 @@ bool ModuleFactory::instantiateAll(const json& config) {
             std::string suffix = std::format("[{}]", i);
 
             req_out_vec[i] = new cpptlm::ChStreamInitiatorPort(
-                name + ".req_out" + (n_ports > 1 ? suffix : ""), event_queue);
+                name + ".req_out" + (max_ports > 1 ? suffix : ""), event_queue);
             resp_in_vec[i] = new cpptlm::ChStreamTargetPort(
-                name + ".resp_in" + (n_ports > 1 ? suffix : ""), adapter, event_queue, i);
+                name + ".resp_in" + (max_ports > 1 ? suffix : ""), adapter, event_queue, i);
             req_in_vec[i] = new cpptlm::ChStreamTargetPort(
-                name + ".req_in" + (n_ports > 1 ? suffix : ""), adapter, event_queue, i);
+                name + ".req_in" + (max_ports > 1 ? suffix : ""), adapter, event_queue, i);
             resp_out_vec[i] = new cpptlm::ChStreamInitiatorPort(
-                name + ".resp_out" + (n_ports > 1 ? suffix : ""), event_queue);
+                name + ".resp_out" + (max_ports > 1 ? suffix : ""), event_queue);
 
             ch_initiator_ports_.emplace_back(req_out_vec[i]);
             ch_target_ports_.emplace_back(resp_in_vec[i]);
@@ -1445,12 +1507,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 // 注意: 单端口模块的 port_manager 尚未创建, 直接调用 getPortManager()
                 // 触发 lazy-create; 多端口模块首次 mirror 后已存在, 后续调用复用同一实例.
                 auto& pm = ch_obj->getPortManager();
-                std::string suffix =
-                    (n_ports > 1) ? (std::string("[") + std::to_string(i) + "]") : std::string("");
-                pm.mirrorExistingDownstreamPort("req_out" + suffix, req_out_vec[i]);
-                pm.mirrorExistingUpstreamPort("resp_in" + suffix, resp_in_vec[i]);
-                pm.mirrorExistingUpstreamPort("req_in" + suffix, req_in_vec[i]);
-                pm.mirrorExistingDownstreamPort("resp_out" + suffix, resp_out_vec[i]);
+                std::string mirror_suffix =
+                    (max_ports > 1) ? (std::string("[") + std::to_string(i) + "]") : std::string("");
+                pm.mirrorExistingDownstreamPort("req_out" + mirror_suffix, req_out_vec[i]);
+                pm.mirrorExistingUpstreamPort("resp_in" + mirror_suffix, resp_in_vec[i]);
+                pm.mirrorExistingUpstreamPort("req_in" + mirror_suffix, req_in_vec[i]);
+                pm.mirrorExistingDownstreamPort("resp_out" + mirror_suffix, resp_out_vec[i]);
             }
         }
 
@@ -1908,6 +1970,33 @@ bool ModuleFactory::instantiateAll(const json& config) {
                        ch_req_out[src_name].size() > src_idx);
         bool dst_ch = (ch_adapters.count(dst_name) > 0 && ch_req_in.count(dst_name) &&
                        ch_req_in[dst_name].size() > dst_idx);
+
+        // D4 / V16-7：配置了实例级 port_count 的模块，连接引用未激活端口索引
+        // （idx >= K）⇒ 装配期硬错误；未配置 port_count 的模块维持既有端口解析语义。
+        {
+            const bool src_idx_oob = instance_port_count_modules.count(src_name) &&
+                                     ch_adapters.count(src_name) &&
+                                     ch_req_out.count(src_name) &&
+                                     ch_req_out[src_name].size() <= src_idx;
+            const bool dst_idx_oob = instance_port_count_modules.count(dst_name) &&
+                                     ch_adapters.count(dst_name) &&
+                                     ch_req_in.count(dst_name) &&
+                                     ch_req_in[dst_name].size() <= dst_idx;
+            if (src_idx_oob) {
+                const std::size_t active = ch_req_out[src_name].size();
+                fail_hard("连接引用未激活的端口索引: " + src_full + " -> " + dst_full +
+                          "（模块 '" + src_name + "' req_out 仅 " + std::to_string(active) +
+                          " 个激活端口，索引 " + std::to_string(src_idx) + " 越界）");
+                continue;
+            }
+            if (dst_idx_oob) {
+                const std::size_t active = ch_req_in[dst_name].size();
+                fail_hard("连接引用未激活的端口索引: " + src_full + " -> " + dst_full +
+                          "（模块 '" + dst_name + "' req_in 仅 " + std::to_string(active) +
+                          " 个激活端口，索引 " + std::to_string(dst_idx) + " 越界）");
+                continue;
+            }
+        }
 
         if (!src_ch || !dst_ch)
             continue;

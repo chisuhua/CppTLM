@@ -51,8 +51,24 @@ public:
 
     /**
      * @brief 返回模块端口数量（默认 1，多端口模块重写）
+     *
+     * ⚠️ 语义 = **类型级 MAX_N**（编译期规格）；实例级活跃端口数见
+     * `active_port_count()`（D4 / V16-7）。
      */
     virtual unsigned num_ports() const { return 1; }
+
+    /**
+     * @brief 返回实例级活跃端口数（D4 / V16-7）
+     *
+     * 未由 ModuleFactory 设置时返回 `num_ports()`（= MAX_N，缺省等价现状）。
+     * 叶子 tick/驱动循环 SHALL 使用本函数而非 `num_ports()`（避免驱动未绑定端口）。
+     */
+    virtual unsigned active_port_count() const {
+        return active_port_count_ == 0 ? num_ports() : active_port_count_;
+    }
+
+    /// 设置实例级活跃端口数（由 ModuleFactory Step 7 在 `1 <= k <= num_ports()` 校验后调用）
+    void set_active_port_count(unsigned k) { active_port_count_ = k; }
 
     /**
      * @brief 返回模块的 StatGroup 指针（供 ModuleFactory 自动注册用）
@@ -88,6 +104,10 @@ public:
      *    则引入菱形继承 ⇒ 更糟。详见 `include/framework/protocol_bridge.hh` 末段说明。
      */
     virtual bool attach_protocol_bridge(cpptlm::ProtocolBridgeEr* /*bridge*/) { return false; }
+
+private:
+    /// 实例级活跃端口数（0 = 未设置 ⇒ active_port_count() 回落 num_ports()）
+    unsigned active_port_count_ = 0;
 };
 
 #endif // CORE_CHSTREAM_MODULE_HH

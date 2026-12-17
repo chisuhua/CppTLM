@@ -31,6 +31,17 @@ public:
     virtual void tick() = 0;
 
     /**
+     * @brief 设置实例级活跃端口数（D4 / V16-7）
+     *
+     * 默认 no-op（单端口 / DualPort 不支持实例级收缩；仅 MultiPort /
+     * Bidirectional 适配器 override）。k 合法性由 ModuleFactory 先校验。
+     */
+    virtual void set_active_port_count(unsigned /*k*/) {}
+
+    /// 返回实例级活跃端口数；基类默认 0（表示不适用 / 未设置）
+    virtual unsigned active_port_count() const { return 0; }
+
+    /**
      * @brief 绑定框架侧端口（由 ModuleFactory 调用）
      * @param req_out_port 请求输出 MasterPort
      * @param resp_in_port 响应输入 SlavePort

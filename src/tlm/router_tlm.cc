@@ -55,7 +55,7 @@ namespace tlm {
               "credit_stall_cycles", "Cycles flits waited for downstream credit", "cycles")) {
         routing_algo_ = std::make_unique<XYRouting>();
 
-        for (unsigned p = 0; p < NUM_PORTS; ++p) {
+        for (unsigned p = 0; p < active_port_count(); ++p) {
             for (unsigned v = 0; v < NUM_VCS; ++v) {
                 downstream_credits_[p][v] = buffer_depth_;
                 last_credit_return_cycle_[p][v] = 0;
@@ -78,6 +78,9 @@ namespace tlm {
         load_param("buffer_size", buffer_depth_, 1u, 64u, BUFFER_DEPTH);
         // credit_timeout：无符号，无范围（既有可接受值集合不收窄），默认 0 = 关闭
         load_param("credit_timeout", credit_timeout_, uint64_t{0});
+        // port_count：D4 / V16-7 实例级活跃端口数（仅登记已消费；类型/范围校验在
+        // ModuleFactory Step 7 统一执行 ⇒ 这里不做解析，避免先于统一诊断抛异常）。
+        ignore_param("port_count");
 
         // ── 已知但当前不消费的键（基线表 B：配置里有键、实现零效果）──
         // `routing`：由 `GpuNoC::simulate_instantiate` 的内部配置生成（src/tlm/cluster/
@@ -110,7 +113,7 @@ namespace tlm {
         // ⚠️ 仅在深度**实际变化**时重算：流量已发生后的二次加载不得刷新已消耗额度
         //    （「此刻尚无任何 flit 流动 ⇒ 重置安全」这一前提只在**首次加载**成立）。
         if (buffer_depth_ != prev_depth) {
-            for (unsigned p = 0; p < NUM_PORTS; ++p) {
+            for (unsigned p = 0; p < active_port_count(); ++p) {
                 for (unsigned v = 0; v < NUM_VCS; ++v) {
                     downstream_credits_[p][v] = static_cast<uint8_t>(buffer_depth_);
                     last_credit_return_cycle_[p][v] = 0;
@@ -180,7 +183,7 @@ namespace tlm {
     // ============================================================================
 
     void RouterTLM::stage_buffer_write() {
-        for (unsigned port = 0; port < NUM_PORTS; ++port) {
+        for (unsigned port = 0; port < active_port_count(); ++port) {
             auto& req_adapter = req_in_[port];
             if (req_adapter.valid()) {
                 // 从 bundle 读取 VC ID
@@ -205,7 +208,7 @@ namespace tlm {
     // ============================================================================
 
     void RouterTLM::stage_route_computation() {
-        for (unsigned port = 0; port < NUM_PORTS; ++port) {
+        for (unsigned port = 0; port < active_port_count(); ++port) {
             for (unsigned vc = 0; vc < NUM_VCS; ++vc) {
                 auto& buf = input_buffer_[port][vc];
                 if (buf.empty())
@@ -251,7 +254,7 @@ namespace tlm {
     // ============================================================================
 
     void RouterTLM::stage_vc_allocation() {
-        for (unsigned port = 0; port < NUM_PORTS; ++port) {
+        for (unsigned port = 0; port < active_port_count(); ++port) {
             for (unsigned vc = 0; vc < NUM_VCS; ++vc) {
                 auto& buf = input_buffer_[port][vc];
                 if (buf.empty())
@@ -288,9 +291,9 @@ namespace tlm {
         sa_winners_.clear();
 
         // 遍历所有输出端口，每个端口最多选中一个 flit
-        for (unsigned out_port = 0; out_port < NUM_PORTS; ++out_port) {
+        for (unsigned out_port = 0; out_port < active_port_count(); ++out_port) {
             // 遍历所有输入端口，寻找目标为 out_port 且 VA 已完成的 flit
-            for (unsigned in_port = 0; in_port < NUM_PORTS; ++in_port) {
+            for (unsigned in_port = 0; in_port < active_port_count(); ++in_port) {
                 for (unsigned in_vc = 0; in_vc < NUM_VCS; ++in_vc) {
                     auto& buf = input_buffer_[in_port][in_vc];
                     if (buf.empty())
@@ -337,7 +340,7 @@ namespace tlm {
 
     void RouterTLM::stage_switch_traversal() {
         // P0.1: 首先处理等待 credit 的 flit (从上一周期遗留)
-        for (unsigned out_port = 0; out_port < NUM_PORTS; ++out_port) {
+        for (unsigned out_port = 0; out_port < active_port_count(); ++out_port) {
             for (unsigned out_vc = 0; out_vc < NUM_VCS; ++out_vc) {
                 RouterFlit& waiting_flit = pipe_reg_[out_port][out_vc];
                 if (!waiting_flit.stage.waiting_for_credit)
@@ -568,7 +571,7 @@ namespace tlm {
         if (credit_timeout_ == 0)
             return;
 
-        for (unsigned p = 0; p < NUM_PORTS; ++p) {
+        for (unsigned p = 0; p < active_port_count(); ++p) {
             for (unsigned v = 0; v < NUM_VCS; ++v) {
                 if (downstream_credits_[p][v] < buffer_depth_) {
                     uint64_t elapsed = current_cycle_ - last_credit_return_cycle_[p][v];

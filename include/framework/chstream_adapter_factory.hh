@@ -69,6 +69,14 @@ public:
         return it != port_count_.end() ? it->second : 1;
     }
 
+    /// D4 / V16-7：该类型是否支持实例级 `params.port_count` 收缩。
+    /// 首期仅纳入已审计的同构 multi-port + 双向端口 5 类型（未审计类型显式拒绝）。
+    bool supportsInstancePortCount(const std::string& type) const {
+        static const std::unordered_set<std::string> supported = {
+            "CrossbarTLM", "CoherentXBarTLM", "ArbiterTLM2", "ArbiterTLM4", "RouterTLM"};
+        return supported.count(type) > 0;
+    }
+
     /**
      * @brief 注册双端口非对称适配器
      *

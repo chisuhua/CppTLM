@@ -757,7 +757,8 @@ TEST_CASE("AC-04: CacheTLM 的几何键缺 size ⇒ 显式失败（不得静默�
 // AC-04 —— B2 批次（零读取面家族）：态② 显式拒绝的逐键判据
 //
 // 这些键的共性是「**该类不可能产生该语义**」：
-//   · 端口数是**编译期常量**（`CrossbarTLM::NUM_PORTS` / `ArbiterTLM<N_PORTS>`）
+//   · 端口数类键中 `port_count` 已由 D4 / V16-7 接管（实例级收缩，校验在 ModuleFactory Step 7）；
+//     本用例的 `ports` / `n_ports` 仍是**编译期常量**（`CrossbarTLM::NUM_PORTS` / `ArbiterTLM<N_PORTS>`）
 //   · `SocInternalNoc` 已 archived（NoC 语义由 `GpuInternalFabric` 承担）
 //   · `MemoryCluster` / `VramControllerTLM` 无对应模型（内存类型 / 运行期频率）
 // ⇒ 按 ADR-X.17 D-2 落**态②**：配置写了即装配失败并报出键名（⛔ 不静默丢弃）。
@@ -765,9 +766,9 @@ TEST_CASE("AC-04: CacheTLM 的几何键缺 size ⇒ 显式失败（不得静默�
 TEST_CASE("AC-04: 端口数类键 ⇒ 显式失败（端口数是编译期常量）", "[param][effect][port-count]") {
     EventQueue eq;
 
-    SECTION("CrossbarTLM.port_count") {
+    SECTION("CrossbarTLM.port_count（D4 接管 ⇒ set_config 不再拒绝）") {
         CrossbarTLM c("c1", &eq);
-        expect_param_error([&] { c.set_config(json{{"port_count", 4}}); }, "port_count");
+        CHECK_NOTHROW(c.set_config(json{{"port_count", 4}}));
     }
     SECTION("CrossbarTLM.ports") {
         CrossbarTLM c("c2", &eq);

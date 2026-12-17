@@ -119,7 +119,8 @@ public:
     }
 
     void tick() override {
-        for (unsigned i = 0; i < N_PORTS; i++) {
+        const unsigned active_ports = active_port_count();
+        for (unsigned i = 0; i < active_ports; i++) {
             if (req_in[i].valid() && req_in[i].ready()) {
                 QueuedReq qr;
                 qr.bundle = req_in[i].data();
@@ -134,7 +135,7 @@ public:
             auto& req = req_queue_.front().bundle;
             req_out_.write(req);
             req_queue_.pop();
-            last_served_ = (last_served_ + 1) % N_PORTS;
+            last_served_ = (last_served_ + 1) % active_ports;
         }
 
         if (resp_in_.valid() && resp_in_.ready()) {
@@ -148,7 +149,7 @@ public:
             resp_in_.consume();
         }
 
-        for (unsigned i = 0; i < N_PORTS; i++) {
+        for (unsigned i = 0; i < active_ports; i++) {
             if (adapters_[i]) adapters_[i]->tick();
         }
         if (single_adapter_) single_adapter_->tick();

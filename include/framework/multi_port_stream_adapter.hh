@@ -11,6 +11,9 @@
 #include "stream_adapter.hh"
 #include <array>
 #include <cstddef>
+#include <cstdio>
+#include <stdexcept>
+#include <string>
 
 namespace cpptlm {
 
@@ -22,9 +25,23 @@ namespace cpptlm {
         SlavePort* resp_in_port_[N] = {nullptr};   // ← 上游响应
         MasterPort* resp_out_port_[N] = {nullptr}; // → 上游响应
         SlavePort* req_in_port_[N] = {nullptr};    // ← 下游请求
+        std::size_t active_port_count_ = N;        // D4 / V16-7 实例级活跃端口数
 
     public:
         explicit MultiPortStreamAdapter(ModuleT* mod) : module_(mod) {
+        }
+
+        void set_active_port_count(unsigned k) override {
+            if (k == 0 || k > N) {
+                throw std::runtime_error(
+                    "MultiPortStreamAdapter: invalid active port_count " + std::to_string(k) +
+                    " (MAX_N=" + std::to_string(N) + ")");
+            }
+            active_port_count_ = k;
+        }
+
+        unsigned active_port_count() const override {
+            return static_cast<unsigned>(active_port_count_);
         }
 
         void bind_ports(MasterPort*, SlavePort*, MasterPort* = nullptr,
@@ -35,7 +52,7 @@ namespace cpptlm {
         void bind_ports_array(std::array<MasterPort*, N> req_out, std::array<SlavePort*, N> resp_in,
                               std::array<MasterPort*, N> resp_out = {},
                               std::array<SlavePort*, N> req_in = {}) {
-            for (std::size_t i = 0; i < N; i++) {
+            for (std::size_t i = 0; i < active_port_count_; i++) {
                 req_out_port_[i] = req_out[i];
                 resp_in_port_[i] = resp_in[i];
                 resp_out_port_[i] = (i < resp_out.size()) ? resp_out[i] : nullptr;
@@ -45,16 +62,21 @@ namespace cpptlm {
 
         void bind_port_pair(unsigned port_idx, MasterPort* req_out, SlavePort* resp_in,
                             MasterPort* resp_out = nullptr, SlavePort* req_in = nullptr) override {
-            if (port_idx < N) {
-                req_out_port_[port_idx] = req_out;
-                resp_in_port_[port_idx] = resp_in;
-                resp_out_port_[port_idx] = resp_out;
-                req_in_port_[port_idx] = req_in;
+            if (port_idx >= active_port_count_) {
+                std::fprintf(stderr,
+                             "[WARN][MultiPortStreamAdapter] bind ignored on inactive port_idx=%u "
+                             "(active=%zu, MAX_N=%zu)\n",
+                             port_idx, active_port_count_, N);
+                return;
             }
+            req_out_port_[port_idx] = req_out;
+            resp_in_port_[port_idx] = resp_in;
+            resp_out_port_[port_idx] = resp_out;
+            req_in_port_[port_idx] = req_in;
         }
 
         void tick() override {
-            for (std::size_t i = 0; i < N; i++) {
+            for (std::size_t i = 0; i < active_port_count_; i++) {
                 if (module_->resp_out[i].valid()) {
                     MasterPort* out = resp_out_port_[i] ? resp_out_port_[i] : req_out_port_[i];
                     if (out) {
@@ -71,8 +93,26 @@ namespace cpptlm {
         }
 
         void process_request_input(Packet* pkt, unsigned port_idx) override {
-            if (!pkt || !pkt->payload || port_idx >= N)
+            if (!pkt || !pkt->payload)
                 return;
+            // 未启用实例级收缩时保留既有 `port_idx >= N ⇒ no-op` 边界语义；
+            // 一旦收缩（active < N），任何 >= active 的运行业务流量都 fail-loud。
+            if (port_idx >= N) {
+                if (active_port_count_ < N) {
+                    throw std::runtime_error(
+                        "MultiPortStreamAdapter: runtime traffic on inactive port_idx=" +
+                        std::to_string(port_idx) + " (active=" +
+                        std::to_string(active_port_count_) + ", MAX_N=" + std::to_string(N) +
+                        ")");
+                }
+                return;
+            }
+            if (port_idx >= active_port_count_) {
+                throw std::runtime_error(
+                    "MultiPortStreamAdapter: runtime traffic on inactive port_idx=" +
+                    std::to_string(port_idx) + " (active=" +
+                    std::to_string(active_port_count_) + ", MAX_N=" + std::to_string(N) + ")");
+            }
             auto& req_adapter = module_->req_in[port_idx];
             if (!req_adapter.valid()) {
                 req_adapter.process(pkt);

@@ -103,7 +103,8 @@ public:
             port_busy_[i] = false;
         }
 
-        for (unsigned i = 0; i < NUM_PORTS; i++) {
+        const unsigned active_ports = active_port_count();
+        for (unsigned i = 0; i < active_ports; i++) {
             if (req_in[i].valid() && req_in[i].ready()) {
                 const bundles::CacheReqBundle& req = req_in[i].data();
                 unsigned dst = route_address(req.address.read());
@@ -137,7 +138,7 @@ public:
             multi_adapter_->tick();
         } else {
             // 回退：每个端口独立 adapter（legacy 数组接口）
-            for (unsigned i = 0; i < NUM_PORTS; i++) {
+            for (unsigned i = 0; i < active_ports; i++) {
                 if (adapter[i])
                     adapter[i]->tick();
             }
@@ -166,14 +167,10 @@ public:
 
     /// 配置加载（`ADR-X.17` D-1「读取即声明」）
     ///
-    /// ⚠️ 端口数是**编译期常量 `NUM_PORTS`** ⇒ `port_count` / `ports` 两个键
-    ///    **不可能产生任何效果**（`ports` 此前只被 `module_factory_validate.cc` 读去做
-    ///    **越界告警** —— 值从不生效）⇒ 态②：**显式拒绝**（配置写了即装配失败并报出键名）。
-    ///    ⛔ 不静默忽略 —— 静默丢弃比失败更坏（`ADR-X.17` D-2）。
+    /// `port_count`：D4 / V16-7 实例级活跃端口数（消费点 = ModuleFactory Step 7；
+    /// 本类不再拒绝该键，由工厂按 `1 <= K <= NUM_PORTS` 统一校验）。
+    /// `ports`：仍无消费面 ⇒ 态②显式拒绝。
     void on_config_loaded() override {
-        reject_unsupported_param("port_count",
-                                 "the port count is a compile-time constant (NUM_PORTS); this key "
-                                 "has no effect");
         reject_unsupported_param("ports",
                                  "the port count is a compile-time constant (NUM_PORTS); this key "
                                  "has no effect");
