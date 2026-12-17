@@ -199,3 +199,12 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cpptlm-tlm-unit-instance-port-count](improvements/cpptlm-tlm-unit-instance-port-count.md) | P1 · ✅ 已实施并归档（2026-12-17 · `2026-12-17-cpptlm-tlm-unit-instance-port-count` · 4/4 AC PASS · doc16 V16-7 已勾） | doc16 §3.4 D4 / V16-7 · architect design handoff | 2026-12-17 |
+
+## 2026-12-17 · D5 类型级蓝图注册表（1 份）
+
+> **来源**：doc16 §3.6（D5 / V16-6）+ `docs/architecture/18-tlm-unit-blueprint-registry-design.md`（v0.3）+ `.rddf/reviews/18-tlm-unit-blueprint-registry-design.md`（architect 设计交办）。
+> **性质**：🟢 已立项（`openspec/changes/cpptlm-tlm-unit-d5-blueprint-registry/proposal.md` 已起草；`.openspec.yaml` + spec delta / design / tasks 待 builder P0 补齐，待 P0 批准 / builder 实施）；范围 = `ModuleFactory` 类型级蓝图注册表 + `CepMeshInterconnect` 解析接入 + 真实容器多实例隔离取证；⛔ 不含 R2 容器接入 / 官方默认蓝图 / D3-β / P5/P6/D6。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-d5-blueprint-registry](improvements/cpptlm-tlm-unit-d5-blueprint-registry.md) | P1 · 🟢 已立项（proposal 已起草；change 资产待 builder P0 补齐） | doc16 §3.6 D5 / V16-6 · doc18 v0.3 · architect design handoff · metis 1 轮 | 2026-12-17 |
