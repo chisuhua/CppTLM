@@ -190,3 +190,12 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cpptlm-tlm-unit-blueprint-base-container-migration](improvements/cpptlm-tlm-unit-blueprint-base-container-migration.md) | P1 · ✅ 已实施并归档（2026-12-16 · `2026-12-16-cpptlm-tlm-unit-blueprint-base-container-migration`） | D3-α 其余切片 · architect design handoff | 2026-12-16 |
+
+## 2026-12-17 · D4 实例级端口数（1 份）
+
+> **来源**：doc16 §3.4（D4 / V16-7）+ `.rddf/reviews/d4-instance-port-count-design-2026-12-17.md`（architect 设计交办）。
+> **性质**：🟢 已立项（`openspec/changes/cpptlm-tlm-unit-instance-port-count/proposal.md` 已起草，待 P0 批准 / builder 实施）；范围 = `params.port_count` 实例级收缩 + 首期 5 类型 + 越界/不支持类型 fail-loud；⛔ 不含 TlmUnit 外部 Packet 端口 / D5 / D3-β / P5/P6。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-instance-port-count](improvements/cpptlm-tlm-unit-instance-port-count.md) | P1 · 🟢 已立项（待批准/实施） | doc16 §3.4 D4 / V16-7 · architect design handoff | 2026-12-17 |
