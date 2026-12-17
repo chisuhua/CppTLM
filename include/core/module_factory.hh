@@ -23,7 +23,9 @@
 #include <print>
 #include <vector>
 #include <memory>
+#include <optional>
 #include <fstream>
+#include <stdexcept>
 
 using json = nlohmann::json;
 
@@ -93,6 +95,12 @@ private:
 
     static std::unordered_map<std::string, CreateSimModuleFunc>& getModuleRegistry() {
         static std::unordered_map<std::string, CreateSimModuleFunc> registry;
+        return registry;
+    }
+
+    // D5 类型级蓝图默认路径注册表（键 = JSON type 短名；每链接镜像进程级）。
+    static std::unordered_map<std::string, std::string>& getBlueprintRegistry() {
+        static std::unordered_map<std::string, std::string> registry;
         return registry;
     }
 
@@ -200,6 +208,52 @@ public:
         }
         DPRINTF(MODULE, "[ModuleFactory] Attempted to unregister unknown module type: %s\n", name.c_str());
         return false;
+    }
+
+    // ── D5 类型级蓝图默认路径注册表 ──────────────────────────────────────
+    // 键 = JSON type 短名；同 (type,path) 幂等；同 type 异 path 先检后插 fail-loud；
+    // 空 type/path 抛 std::invalid_argument；注册期不检查文件存在性。
+    static void registerBlueprint(const std::string& type, const std::string& path) {
+        if (type.empty() || path.empty()) {
+            throw std::invalid_argument(
+                "ModuleFactory::registerBlueprint: type and path must be non-empty");
+        }
+        auto& registry = getBlueprintRegistry();
+        auto it = registry.find(type);
+        if (it != registry.end()) {
+            if (it->second == path) {
+                return; // 同 (type, path) 幂等
+            }
+            throw std::runtime_error(
+                "ModuleFactory::registerBlueprint: conflicting path for type '" + type +
+                "': existing='" + it->second + "' new='" + path + "'");
+        }
+        registry[type] = path;
+    }
+
+    static std::optional<std::string> getBlueprint(const std::string& type) {
+        if (type.empty()) {
+            return std::nullopt;
+        }
+        const auto& registry = getBlueprintRegistry();
+        auto it = registry.find(type);
+        if (it == registry.end()) {
+            return std::nullopt;
+        }
+        return it->second;
+    }
+
+    static bool unregisterBlueprint(const std::string& type) {
+        if (type.empty()) {
+            return false;
+        }
+        auto& registry = getBlueprintRegistry();
+        auto it = registry.find(type);
+        if (it == registry.end()) {
+            return false;
+        }
+        registry.erase(it);
+        return true;
     }
 
     static void clearAllObjects() {

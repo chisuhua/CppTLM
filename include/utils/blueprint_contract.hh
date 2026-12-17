@@ -12,11 +12,14 @@
 
 #include <nlohmann/json.hpp>
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
 
 namespace cpptlm::blueprint {
+
+    // §1 蓝图契约校验 / §2 路径解析
 
     /// 校验蓝图契约；`path` 为蓝图路径，必须原样出现在错误消息中。
     inline void validate_blueprint(const nlohmann::json& bp, const std::string& path) {
@@ -43,6 +46,22 @@ namespace cpptlm::blueprint {
         nlohmann::json bp = JsonIncluder::loadAndInclude(path);
         validate_blueprint(bp, path);
         return bp;
+    }
+
+    // §2 路径解析：解析优先级为 显式非空 > registered_default；显式空抑制默认。
+    inline std::optional<std::string> resolve_blueprint_path(
+        bool explicit_present, const std::string& explicit_value,
+        const std::optional<std::string>& registered_default) {
+        if (explicit_present) {
+            if (explicit_value.empty()) {
+                return std::nullopt; // 显式空串：抑制默认
+            }
+            return explicit_value;
+        }
+        if (registered_default.has_value() && !registered_default->empty()) {
+            return registered_default;
+        }
+        return std::nullopt;
     }
 
     /// 把蓝图 `modules` 复制为 `count` 份容器实例条目（名称 `<prefix><i>`；每份 `connections` 为空数组）。

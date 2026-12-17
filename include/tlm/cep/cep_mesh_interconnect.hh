@@ -34,6 +34,7 @@
 #ifndef TLM_CEP_CEP_MESH_INTERCONNECT_HH
 #define TLM_CEP_CEP_MESH_INTERCONNECT_HH
 
+#include "core/module_factory.hh"
 #include "core/sim_module.hh"
 #include "utils/blueprint_contract.hh"
 #include "utils/json_includer.hh"
@@ -58,6 +59,10 @@ public:
     /// ⛔ 旧写法先调 `SimModule::set_config()`（含 enforce）**再**自读 ⇒ 准入后
     ///    `template` 会被误判为未知键（design D-2.3）。
     void set_config(const nlohmann::json& params) override {
+        // 每次 set_config 重置显式性/生效路径（避免旧值残留；D5 多次 set_config 语义）
+        explicit_template_present_ = false;
+        explicit_template_value_.clear();
+        effective_template_path_.clear();
         if (!params.is_object()) {
             SimObject::set_config(params);
             return;
@@ -65,9 +70,13 @@ public:
         set_config_with(params, [this]() {
             // `template` 是**蓝图路径字符串**（design 记为「嵌套块」，实测配置一律为路径）
             // ⇒ D-2 态①：`load_param` 取值，文件加载归模块内（`simulate_instantiate`）。
-            std::string path = template_path_;
-            if (load_param_opt("template", path) && !path.empty()) {
-                template_path_ = path;
+            std::string path;
+            if (load_param_opt("template", path)) {
+                explicit_template_present_ = true;
+                explicit_template_value_ = path;
+                if (!path.empty()) {
+                    effective_template_path_ = path;
+                }
             }
         });
     }
@@ -87,21 +96,29 @@ public:
             return;
         }
 
-        if (template_path_.empty()) {
+        // ② 解析生效路径：显式非空 > 类型级默认；显式空抑制默认（一次装配只读一次）
+        auto resolved = cpptlm::blueprint::resolve_blueprint_path(
+            explicit_template_present_, explicit_template_value_,
+            ModuleFactory::getBlueprint(get_module_type()));
+        effective_template_path_ = resolved.value_or(std::string{});
+        if (effective_template_path_.empty()) {
             return;
         }
-        // ② 加载蓝图（相对路径以 CWD 为准 ⇒ 配置须给仓库根相对路径）
-        nlohmann::json blueprint = cpptlm::blueprint::load_blueprint(template_path_);
-        // ③ 装配蓝图内部件
+        // ③ 加载蓝图（相对路径以 CWD 为准 ⇒ 配置须给仓库根相对路径）
+        nlohmann::json blueprint = cpptlm::blueprint::load_blueprint(effective_template_path_);
+        // ④ 装配蓝图内部件
         if (!internal_factory->instantiateAll(blueprint)) {
-            throw std::runtime_error("CepMeshInterconnect: 蓝图装配失败: " + template_path_);
+            throw std::runtime_error("CepMeshInterconnect: 蓝图装配失败: " +
+                                     effective_template_path_);
         }
     }
 
-    const std::string& template_path() const { return template_path_; }
+    const std::string& template_path() const { return effective_template_path_; }
 
 private:
-    std::string template_path_;
+    bool explicit_template_present_ = false;
+    std::string explicit_template_value_;
+    std::string effective_template_path_;
 };
 
 }  // namespace tlm::cep
