@@ -10,7 +10,7 @@ type: feature
   - doc16 §3.3/§3.8
 来源: "doc16 §5 2026-12-16 裁决 D3-α 前置（`V16-4` 蓝图契约违例）；doc16 §3.3 蓝图 JSON 契约 + §3.8 蓝图契约闸"
 生成时间: 2026-12-16
-状态: "🟢 已立项（proposal 已起草：`openspec/changes/cpptlm-tlm-unit-blueprint-contract-gate/`，待 P0 批准 / builder 实施）"
+状态: "✅ **已实施并归档**（2026-12-16 · change `cpptlm-tlm-unit-blueprint-contract-gate` 归档；验收报告 `.rddf/reviews/cpptlm-tlm-unit-blueprint-contract-gate-verify.md` 4/4 AC PASS；V16-4 已勾）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

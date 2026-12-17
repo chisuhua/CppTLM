@@ -179,7 +179,7 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-blueprint-contract-gate](improvements/cpptlm-tlm-unit-blueprint-contract-gate.md) | P1 · 🟢 已立项（待批准/实施） | doc16 §5 2026-12-16 D3-α 前置 · V16-4 | 2026-12-16 |
+| [cpptlm-tlm-unit-blueprint-contract-gate](improvements/cpptlm-tlm-unit-blueprint-contract-gate.md) | P1 · ✅ 已实施并归档（2026-12-16 · `2026-12-16-cpptlm-tlm-unit-blueprint-contract-gate`） | doc16 §5 2026-12-16 D3-α 前置 · V16-4 | 2026-12-16 |
 
 ## 2026-12-16 · D3-α 其余切片（1 份）
 
@@ -189,4 +189,4 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-blueprint-base-container-migration](improvements/cpptlm-tlm-unit-blueprint-base-container-migration.md) | P1 · 🟢 已立项（待批准/实施） | D3-α 其余切片 · architect design handoff | 2026-12-16 |
+| [cpptlm-tlm-unit-blueprint-base-container-migration](improvements/cpptlm-tlm-unit-blueprint-base-container-migration.md) | P1 · ✅ 已实施并归档（2026-12-16 · `2026-12-16-cpptlm-tlm-unit-blueprint-base-container-migration`） | D3-α 其余切片 · architect design handoff | 2026-12-16 |

@@ -10,7 +10,7 @@ type: refactor
   - ADR-X.21
 来源: "doc16 §5 2026-12-16 D3-α 裁决 + `.rddf/reviews/d3-alpha-container-blueprintization-design-2026-12-16.md`（architect 设计交办）"
 生成时间: 2026-12-16
-状态: "🟢 已立项（proposal 已起草：`openspec/changes/cpptlm-tlm-unit-blueprint-base-container-migration/`，待 P0 批准 / builder 实施）"
+状态: "✅ **已实施并归档**（2026-12-16 · change `cpptlm-tlm-unit-blueprint-base-container-migration` 归档；验收报告 `.rddf/reviews/cpptlm-tlm-unit-blueprint-base-container-migration-verify.md` 4/4 AC PASS）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
