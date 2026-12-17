@@ -10,7 +10,7 @@ type: feature
   - cpptlm-tlm-unit-blueprint-contract-gate
 来源: "doc16 §3.4（D4 实例级端口数 / V16-7）+ `.rddf/reviews/d4-instance-port-count-design-2026-12-17.md`（architect 设计交办）"
 生成时间: 2026-12-17
-状态: "🟢 已立项（proposal 已起草：`openspec/changes/cpptlm-tlm-unit-instance-port-count/`，待 P0 批准 / builder 实施）"
+状态: "✅ **已实施并归档**（2026-12-17 · change 归档为 `openspec/changes/archive/2026-12-17-cpptlm-tlm-unit-instance-port-count/`；验收报告 `.rddf/reviews/cpptlm-tlm-unit-instance-port-count-verify.md` 4/4 AC PASS；doc16 V16-7 回填待 architect）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
