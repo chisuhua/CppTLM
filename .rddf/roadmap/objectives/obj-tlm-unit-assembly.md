@@ -50,7 +50,7 @@ phase_refs:
 - [ ] **DoD-1b（objective 级 · 判定者 = planner，时点 = DoD-6 完成后）**：`ctest --test-dir <asan-build>` 的**全部已注册条目** ASan 错误 = 0（泄漏按 AC-17 普查表分域：F-3 类归零，D7 类②③④ 逐条登记并显式接受）。
       ⚠️ 本条依赖 F-14 / F-17 / F-18 的处置 ⇒ **允许在 DoD-6 完成前保持未满足**，且不受 C1 的 verifier 判定。
 - [x] **DoD-2（判定者 = C2 的 verifier）**：C2 归档 ⇒ 方向子图判定机制落地 ∧ V22-19b + `tlm-unit-packet-plane` 的 delta spec MODIFIED 合并进 main specs。✅ 达成（2026-12-08 归档，15/15 AC PASS；main spec 的 `tlm-unit-assembly-cycle-detection` requirement 经 `## MODIFIED` 合并，新增 PPR-16/17/18，PPR-13 的 WHEN 收窄为「同一方向子图内」；ADR 侧 V22-19b 载体已补 + 已回填，commit `db590915`）。
-- [ ] **DoD-3（判定者 = planner）**：B-9 归档 **或** B-9 被 D3b（binder tag）覆盖而关闭 —— ⛔ 二者不等价，只有「D3b 先落地」才关闭 B-9（见 §4 约束 4）。关闭动作 = §11 追加 `scope-change` 行。
+- [x] **DoD-3（判定者 = planner）**：B-9 归档 **或** B-9 被 D3b（binder tag）覆盖而关闭 —— ⛔ 二者不等价，只有「D3b 先落地」才关闭 B-9（见 §4 约束 4）。关闭动作 = §11 追加 `scope-change` 行。✅ 达成：B-9 已归档（`2026-12-09-cpptlm-step6-portpair-double-bind-guard`，11/11 AC PASS；见 §11 该行）。
 - [x] **DoD-4（判定者 = json-assembly 的 verifier）**：json-assembly 归档 ⇒ ADR-X.22 的 D1（`param_admission` 部分）/D2/D3b/D4/D5/D6/B-3/B-7 落地。✅ 达成（2026-12-10 归档，14/14 AC PASS；D1 = 类型级端口声明 + `param_admission` 白名单含生产壳 · D2 = `on_assembled()` 装配后钩子（每层一次 + 幂等 + 失败通道）· D3b = binder tag 来源可判定 + 反向冲突守卫 · D4 = 端点四层判定顺序 · D5 = parent 链 + 层次 reset 覆盖 leaf · D6 = 生产壳 `TlmUnitPacketShell` · B-3 = TlmUnit leaf adapter 硬错误 · B-7 = `group:` 跨壳错连硬错误；main spec `tlm-unit-assembly-surface` 12 requirement 并入）。⚠️ **残留**：`ADR-X.22` V22-21/V22-18 的**字面口径**与实现收敛不一致（见 §11 本次行）⇒ 须 architect 追加 Status Update 澄清。
 - [ ] **DoD-5（外部条件 · owner = architect · 判定者 = architect）**：X.18 的 5 条 pending（V-1/V-2/V-3/V-4/V-12）+ X.21 的 V-3f 回填 ∧ **M5（`payload_type` 校验）落地** ∧ architect 判定转 Accepted。
       触发 = C2 归档后由 planner 在 §11 追加 `adr-amendment` 行并发起 review 请求。若 architect 判定不转 ⇒ 本条转 §11 `deferral-rationale`，**不阻塞**其余 DoD 收口。
@@ -63,16 +63,17 @@ phase_refs:
 
 ## 3. 架构依据
 
-### 3.1 ADR 决策状态（2026-12-07 核实）
+### 3.1 ADR 决策状态（2026-12-17 核实）
 
 | ADR | 状态 | 实施进度 | 进度取数 |
 |---|---|---|---|
-| `ADR-X.18` | 🟢 Proposed | V 判据 15/20（V-1/V-2/V-3/V-4/V-12 pending；V-9 的嵌套壳 handle 子句未取证） | `grep -c '^- \[x\]' docs/adr/ADR-X.18-*.md` |
-| `ADR-X.19` | 🟢 Proposed | 未实施 | — |
-| `ADR-X.20` | ✅ Accepted | P1 已实施（kernel 归档）；P2+ 未立项 | — |
-| `ADR-X.21` | 🟢 Proposed | 10/11（V-3f 待补）；D2 `payload_type` 未强制 | `grep -c '^- \[x\]' docs/adr/ADR-X.21-*.md` |
-| `ADR-X.22` | 🟢 Proposed | D7 per-layer 归 subtopology（**V22-19 已回填**）；方向维度归 C2（**V22-19b 载体已补 + 已回填**，commit `db590915`）；D1 部分 / D2 / D3b / D4 / D5 / D6 / B-3 / B-7 归 json-assembly | `grep -c '^- \[x\]' docs/adr/ADR-X.22-*.md` |
+| `ADR-X.18` | 🟢 Proposed | V 判据 20 行已勾；转 Accepted 待 architect 评估（V-9 嵌套壳 handle 子句按 2026-12-07 登记未取证） | `grep -c '^- \[x\]' docs/adr/ADR-X.18-*.md` |
+| `ADR-X.19` | ✅ Accepted | A2 实施并归档（`2026-12-16-cpptlm-tlm-module-legacy-cleanup`，15 AC PASS） | `docs/adr/ADR-X.19-tlm-module-legacy-removal.md` |
+| `ADR-X.20` | ✅ Accepted | P1 已实施（kernel 归档）；P2+ 未立项（部分已由后续 change 落地） | — |
+| `ADR-X.21` | ✅ Accepted | 11/11 判据已勾；D2 `payload_type` 由 M5+M4 落地；V-3f / PPR-18 闭环；2026-12-16 user Accept | `grep -c '^- \[x\]' docs/adr/ADR-X.21-*.md` |
+| `ADR-X.22` | ✅ Accepted | D7 per-layer 归 subtopology；方向维度归 C2；json-assembly / V22 判据全勾；2026-12-14 user Accept | `grep -c '^- \[x\]' docs/adr/ADR-X.22-*.md` |
 | `ADR-X.23` | ✅ Accepted | **C1 已归档（2026-12-07，18/18 AC PASS）**；V23-1~V23-9 **9/9 全勾**（architect 回填，commit `38f907f0`） | `grep -c '^- \[x\]' docs/adr/ADR-X.23-*.md` |
+| `ADR-X.24` | ✅ Accepted | F-14 全量修复载体已归档（D1/D2/D4/D5 + D3）；2026-12-14 user Accept；V24-8⑤ 板级边界仍有残留登记 | `grep -c '^- \[x\]' docs/adr/ADR-X.24-*.md` |
 
 **状态取数命令**（§3.1 的「状态」列唯一真源）：
 
@@ -162,6 +163,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | 12 | `cpptlm-tlm-unit-assembly-v22-closeout` | P1 | ✅ **已归档**（2026-12-10 · 7/7 task · verifier 6 pass + AC-2 partial ⇒ `verification_state=passed` · critic 轮 1 `APPROVE_WITH_CONDITIONS` / 0 BLOCKER） | json-assembly 已归档 | `ADR-X.22` 2026-12-10 SU + `.rddf/reviews/ADR-X.22-V22-evidence-audit.md`（main spec 正文 MODIFIED ×2 + V22-7/V22-14 正向 补测 + AC-11 澄清块） | 有（**7 条 AC**，含 AC-7 交接包） | `.rddf/improvements/cpptlm-tlm-unit-assembly-v22-closeout.md` |
 | 13 | `cpptlm-tlm-unit-blueprint-contract-gate`（D1 · V16-4） | P1 | ✅ 已归档（2026-12-16 · 4/4 AC PASS · V16-4 已勾） | — | doc16 §3.3/§3.8 · `V16-4` · main spec `tlm-unit-assembly-surface` ADDED `tlm-unit-blueprint-contract` | 有（**4 条 AC**） | `openspec/changes/archive/2026-12-16-cpptlm-tlm-unit-blueprint-contract-gate/`（实现 `b8687670`）· `.rddf/reviews/cpptlm-tlm-unit-blueprint-contract-gate-verify.md` **4/4 PASS** |
 | 14 | `cpptlm-tlm-unit-blueprint-base-container-migration`（D3-α 其余切片） | P1 | ✅ 已归档（2026-12-16 · 4/4 AC PASS） | 13 已归档 | doc16 §5 D3-α 裁决 · `.rddf/reviews/d3-alpha-container-blueprintization-design-2026-12-16.md` | 有（**4 条 AC**） | `openspec/changes/archive/2026-12-16-cpptlm-tlm-unit-blueprint-base-container-migration/`（实现 `86c1fd5f`）· `.rddf/reviews/cpptlm-tlm-unit-blueprint-base-container-migration-verify.md` **4/4 PASS** |
+| 15 | `cpptlm-tlm-unit-instance-port-count`（D4 · V16-7） | P1 | ✅ 已归档（2026-12-17 · 4/4 AC PASS · V16-7 已勾） | — | doc16 §3.4 / V16-7 · `.rddf/reviews/d4-instance-port-count-design-2026-12-17.md` | 有（**4 条 AC**） | `openspec/changes/archive/2026-12-17-cpptlm-tlm-unit-instance-port-count/`（实现 `2cf6a781`）· `.rddf/reviews/cpptlm-tlm-unit-instance-port-count-verify.md` **4/4 PASS** |
 | — | `cpptlm-tlm-unit-kernel` | — | ✅ 已归档（2026-12-03） | — | ADR-X.20 · A-1~A-31 31/31 PASS | — | `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel` |
 | — | `cpptlm-tlm-unit-poc` | — | ✅ 已归档（2026-12-05） | — | doc17 §6 · P0/P0b/P1/P2/P4/P5/P6 + AC-POC + V17-1/2/12/18 PASS；**P3 = 部分**（P-3.1/3.2/3.4 的 ASan 断言交 CI，verify 报告明示「不判 pass」） | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-poc` |
 | — | `cpptlm-tlm-unit-subtopology` | — | ✅ 已归档（2026-12-05） | — | ADR-X.21 · AC-1~AC-14 PASS（AC-6 附 worktree 环境例外） | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-subtopology` |
@@ -273,6 +275,7 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | sprint-2026-12 | sprint-review | **状态同步**：row 7 Step 7b 已实施（覆盖补全 commit `f943915f`；Step 7b 两腿 `isBound()` 守卫 + `[step7b]` 2 例）⇒ 关闭；§5.1 `ADR-X.21` 门槛行 → ✅ 已达成（2026-12-16 user Accept → Accepted）；登记 D3-β 前置的「多入向 / 单元自发事务后续 ADR」backlog | — | 见 `.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`；follow-up 登记进 `.rddf/improvement-suggestions.md` |
 | sprint-2026-12 | sprint-review | **D1 `cpptlm-tlm-unit-blueprint-contract-gate` 归档**（2026-12-16 · `openspec/changes/archive/2026-12-16-cpptlm-tlm-unit-blueprint-contract-gate/`）⇒ 共享 `validate_blueprint` 接入 `ComputeCluster`/`CepMeshInterconnect`/`ApuSoC` + 契约闸 ctest；`doc16` V16-4 已勾；spec delta 合并进 `openspec/specs/tlm-unit-assembly-surface/spec.md`（ADDED `tlm-unit-blueprint-contract`） | — | 实现 `b8687670` · 验收 `.rddf/reviews/cpptlm-tlm-unit-blueprint-contract-gate-verify.md` 4/4 AC PASS · row 13 |
 | sprint-2026-12 | sprint-review | **D3-α 其余切片 `cpptlm-tlm-unit-blueprint-base-container-migration` 归档**（2026-12-16）⇒ 蓝图基座 helper（`load_blueprint` + `copy_blueprint_instances`）+ `ComputeCluster`/`CepMeshInterconnect`/`ApuSoC` 三入口迁移（行为保持、对外 ChStream 平面不变） | — | 实现 `86c1fd5f` · 验收 `.rddf/reviews/cpptlm-tlm-unit-blueprint-base-container-migration-verify.md` 4/4 AC PASS · row 14 · 现行 doc16 V16 未勾仅剩 V16-6/V16-7 |
+| sprint-2026-12 | sprint-review | **D4 `cpptlm-tlm-unit-instance-port-count` 归档**（2026-12-17）⇒ 首期 5 类多端口 ChStream 实例级 `port_count` 收缩；`doc16` V16-7 已勾；`[port_count]` 6 cases / 89 assertions 绿 | — | 实现 `2cf6a781` · 验收 `.rddf/reviews/cpptlm-tlm-unit-instance-port-count-verify.md` 4/4 AC PASS · row 15 · 现行 doc16 V16 未勾仅剩 V16-6（D5） |
 
 ---
 

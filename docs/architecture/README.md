@@ -54,6 +54,7 @@
 | [15-tlm-unit-architecture.md](./15-tlm-unit-architecture.md) | 🟡 v0.4（P1 契约层已实施 / 生产未接线） | TlmUnit 事务层内核（Packet 边界 + 单元内事务账本 + 分层时序；决策源 `ADR-X.20`，Accepted） |
 | [16-tlm-unit-subtopology-system-design.md](./16-tlm-unit-subtopology-system-design.md) | 🟡 v0.2 设计目标（未实施） | 基于 TlmUnit 的业务系统拓扑构建：双端口平面 + 可复用子拓扑蓝图契约 + 实例级端口数 + Packet 装配；承接已作废的 BlueModule 计划 |
 | [17-tlm-unit-poc-verification.md](./17-tlm-unit-poc-verification.md) | ✅ v0.2 已实施（2026-12-05） | TlmUnit PoC 验证方案：3 单元 tick 驱动拓扑（发起→透传→接收）的判据集 P-0~P-6（45 条） + `src/poc/` 落点裁决 + gem5 范式提取 + 业务测试「四维分层/打标/入库清单/对账闸」退役流水线（⛔ 不删除）；真源同步：§11 已登记 `ADR-X.15/16/18/19/20/21` 关系；决策源 `ADR-X.20`/`ADR-X.21`，其中转发与方向契约**已升格为 [`ADR-X.18`](../adr/ADR-X.18-tlm-unit-forward-direction-contract.md)**（起草中 · oracle 一审 2 BLOCKER 已闭合 + 复审 APPROVE_WITH_CONDITIONS · 待 critic） |
+| [18-tlm-unit-blueprint-registry-design.md](./18-tlm-unit-blueprint-registry-design.md) | 🟡 v0.3 草案（critic APPROVE_WITH_CONDITIONS · 0 BLOCKER；待 planner 立项） | TlmUnit 类型级蓝图注册表与多实例隔离设计（D5 / V16-6）：`ModuleFactory` 静态蓝图注册表 + R3 单槽容器解析 + 同蓝图 ≥2 实例状态/端口隔离判据 |
 | ~~14-sm-operand-supply-design-target.md~~ | ➡️ **已迁 ArchForge** | **SM 操作数供给下一代架构设计目标（OSF：MCOS / ERW / WABR / SOP）** — 2026-10-27 迁至【ArchForge 仓】`docs/architecture/33-sm-operand-supply-design-target.md`（🟡 设计目标声明，非现状真相，**未经 Oracle/ADR 评审**）；配套证据【ArchForge 仓】`docs/research/SM/CudaCore/`（SYNTHESIS + 8 篇解析）。**本仓不再保留副本**（silicon 侧真源在 ArchForge；真源 1 只描述 CppTLM 现状） |
 
 ### 编号说明（`02` / `06` 双占）

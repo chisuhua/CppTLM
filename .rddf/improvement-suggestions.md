@@ -198,4 +198,4 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-instance-port-count](improvements/cpptlm-tlm-unit-instance-port-count.md) | P1 · 🟢 已立项（待批准/实施） | doc16 §3.4 D4 / V16-7 · architect design handoff | 2026-12-17 |
+| [cpptlm-tlm-unit-instance-port-count](improvements/cpptlm-tlm-unit-instance-port-count.md) | P1 · ✅ 已实施并归档（2026-12-17 · `2026-12-17-cpptlm-tlm-unit-instance-port-count` · 4/4 AC PASS · doc16 V16-7 已勾） | doc16 §3.4 D4 / V16-7 · architect design handoff | 2026-12-17 |
