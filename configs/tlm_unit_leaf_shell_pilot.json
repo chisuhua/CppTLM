@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "description": "TlmUnitPacketShell 叶子壳化试点：生产壳 + 单 CacheTLM 叶（无 outputs；connections 空）",
+  "modules": [
+    {
+      "name": "shell",
+      "type": "TlmUnitPacketShell",
+      "modules": [
+        { "name": "cache", "type": "CacheTLM" }
+      ]
+    }
+  ],
+  "connections": []
+}

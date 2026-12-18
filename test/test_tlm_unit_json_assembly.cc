@@ -885,6 +885,7 @@ namespace {
 Packet* make_external_request(const tlm_unit::TxnBlock& block) {
     Packet* pkt = PacketPool::get().acquire();
     pkt->type = PKT_REQ;
+    pkt->cmd = CMD_WRITE;
     pkt->payload->set_data_length(8);
     tlm_unit::replace_txn_block(*pkt->payload, block);
     return pkt;
@@ -1768,6 +1769,7 @@ TEST_CASE("M4-AC3: 生产壳 inboundMode 消费点 —— ingress 自动分配 h
     block.len = 8;
     Packet* req = PacketPool::get().acquire();
     req->type = PKT_REQ;
+    req->cmd = CMD_WRITE;
     req->payload->set_data_length(8);
     tlm_unit::replace_txn_block(*req->payload, block);
     REQUIRE(shell->submitExternalRequest(req));

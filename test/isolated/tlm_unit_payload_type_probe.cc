@@ -21,6 +21,7 @@
 #include "core/tlm_unit_codec.hh"
 #include "core/tlm_unit_error.hh"
 #include "core/tlm_unit_packet_port.hh"
+#include "core/tlm_unit_packet_shell.hh"
 #include "framework/transaction_tracker.hh"
 #include "ext/txn_block_ext.hh"
 
@@ -260,6 +261,48 @@ int main() {
                      "AC-3: 未绑定端口 send 失败 fail-loud");
         check(PacketPool::get().current_usage() == before,
               "AC-3: 失败路径池计数回到基线（send 消费原包 + 释放副本）");
+    }
+
+    // ── ⑧ P5 AC-2：经生产壳发未注册 payload_type 请求 ⇒ 既有 decode 专属消息 ──
+    //    （隔离进程避开主二进制 A-7 填满 0..255 的顺序依赖）
+    {
+        EventQueue eq;
+        TlmUnitPacketShell shell("shell", &eq);
+
+        std::uint8_t unreg = 0;
+        bool found = false;
+        for (int i = 255; i >= 0; --i) {
+            const auto cand = static_cast<std::uint8_t>(i);
+            if (!reg.contains_id(cand)) {
+                unreg = cand;
+                found = true;
+                break;
+            }
+        }
+        check(found, "P5 AC-2: 需存在未注册 type_id 空位");
+
+        const std::size_t before_usage = PacketPool::get().current_usage();
+        Packet* pkt = make_packet(PKT_REQ, /*handle=*/1, unreg, true, 8);
+        pkt->cmd = CMD_WRITE;
+        check(shell.submitExternalRequest(pkt), "P5 AC-2: 壳提交未注册 payload_type 请求");
+        bool threw = false;
+        try {
+            shell.tick();
+            check(false, "P5 AC-2: 壳路径未注册 payload_type 应抛 TlmUnitBoundaryError");
+        } catch (const TlmUnitBoundaryError& e) {
+            threw = true;
+            const std::string msg = e.what();
+            check(has(msg, "payload_type"),
+                  "P5 AC-2: 壳路径报既有 payload_type 专属消息，实际=" + msg);
+            check(!has(msg, "cmd") && !has(msg, "len") && !has(msg, "capacity"),
+                  "P5 AC-2: 不得被壳侧 cmd/len/capacity 抢报，实际=" + msg);
+        } catch (...) {
+            check(false, "P5 AC-2: 抛了非 TlmUnitBoundaryError");
+        }
+        check(threw, "P5 AC-2: 未注册 payload_type 应被拒");
+        check(!tracker.contains(1), "P5 AC-2: 拒绝后账本无幽灵项");
+        check(PacketPool::get().current_usage() == before_usage,
+              "P5 AC-2: 拒绝后池计数回基线");
     }
 
     if (g_fail != 0) {

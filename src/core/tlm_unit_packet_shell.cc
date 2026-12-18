@@ -17,6 +17,60 @@ namespace {
 /// payload 类型名（进程内唯一；注册表按名幂等 ⇒ 同名同 id）
 constexpr const char* kPayloadTypeName = "tlm_unit.packet_shell.payload";
 
+/// 小端序读写（试点宽度 1..8 字节；显式移位避免主机字节序假设）
+uint64_t read_le_bytes(const uint8_t* p, uint16_t n) {
+    uint64_t v = 0;
+    for (uint16_t i = 0; i < n; ++i) {
+        v |= static_cast<uint64_t>(p[i]) << (8u * i);
+    }
+    return v;
+}
+
+void write_le_bytes(uint8_t* p, uint16_t n, uint64_t v) {
+    for (uint16_t i = 0; i < n; ++i) {
+        p[i] = static_cast<uint8_t>((v >> (8u * i)) & 0xFFu);
+    }
+}
+
+/// 壳侧业务校验（顺序固定：cmd → 1≤L≤8 → L≤capacity）
+///
+/// 仅在结构守卫成立后调用（见 tick()）；失败 ⇒ TlmUnitBoundaryError，
+/// 不调 decode ⇒ 不 upsert、不推进水位、不 arm REQ 槽。
+void validate_shell_business(const Packet& pkt, const tlm_unit::TxnBlock& block,
+                             const std::string& unit_name) {
+    const CmdType cmd = pkt.cmd;
+    if (cmd != CMD_READ && cmd != CMD_WRITE) {
+        throw TlmUnitBoundaryError(unit_name, "请求解码：cmd 非法（仅支持 CMD_READ/CMD_WRITE）");
+    }
+    const uint16_t len = block.len;
+    if (len == 0 || len > 8) {
+        throw TlmUnitBoundaryError(unit_name, "请求解码：len 越界（要求 1 <= len <= 8）");
+    }
+    if (len > pkt.payload->get_data_length()) {
+        throw TlmUnitBoundaryError(unit_name, "请求解码：len 超过 payload capacity");
+    }
+}
+
+/// 请求业务字段映射（Packet payload → CacheReqBundle；身份 8 字段由 codec 填）
+void fill_cache_req_bundle(const Packet& pkt, const tlm_unit::TxnBlock& block,
+                           bundles::CacheReqBundle& bundle) {
+    bundle.address.write(pkt.payload->get_address());
+    bundle.size.write(block.len);   // 试点口径 size == len
+    bundle.is_write.write(pkt.cmd == CMD_WRITE);
+    bundle.data.write(read_le_bytes(pkt.payload->get_data_ptr(), block.len));
+}
+
+/// 响应业务字段映射（CacheRespBundle → Packet payload）
+///
+/// 先 set_data_length(L) 再写低 L 字节（L=4 时只写低 4 字节，不越界）。
+void fill_cache_resp_packet(Packet& rsp, const bundles::CacheRespBundle& bundle, uint16_t len) {
+    rsp.payload->set_data_length(len);
+    write_le_bytes(rsp.payload->get_data_ptr(), len, bundle.data.read());
+    rsp.payload->set_response_status(bundle.error_code.read() == 0
+                                         ? tlm::TLM_OK_RESPONSE
+                                         : tlm::TLM_GENERIC_ERROR_RESPONSE);
+}
+
 }  // namespace
 
 uint8_t TlmUnitPacketShell::payload_type_id() {
@@ -120,13 +174,47 @@ void TlmUnitPacketShell::tick() {
             // ⚠️ `drainRequest` 把所有权交给了壳 ⇒ 壳负责释放。RAII 守卫覆盖**正常返回**
             //    与**异常展开**两条路径（decode / encode 可能抛 `TlmUnitBoundaryError`）。
             tlm_unit::PacketReleaseGuard guard(pkt);
+
+            // ── 结构守卫（只读、无副作用）★ 不成立 ⇒ 直接落入既有 decode 抛专属错误 ──
+            //    ⛔ 不在结构不成立时提前解引用 payload / 用 cmd·len 抢报（§3.3 方案 A）。
+            bool structured = false;
+            tlm_unit::TxnBlock raw{};
+            if (is_transaction_type(pkt->type) && pkt->isRequest() && pkt->payload != nullptr) {
+                raw = tlm_unit::get_txn_block(*pkt->payload);
+                const bool handle_ok =
+                    raw.handle != tlm_unit::kInvalidHandle ||
+                    inboundMode() == tlm_unit::InboundMode::ingress;
+                if (handle_ok && payload_type_registry::instance().contains_id(raw.type_id)) {
+                    structured = true;
+                }
+            }
+            if (!structured) {
+                // 既有 decode 按既有优先级抛：空包 / 非事务类型 / 缺 payload / 方向违例 /
+                // strict 缺 TxnBlock / payload_type 未注册（⛔ 不 upsert、不推进水位）。
+                (void)tlm_unit::decode_external_request(
+                    pkt, inboundMode(), unitName(), TransactionTracker::instance());
+                // 结构守卫不成立而 decode 返回 ⇒ 不应发生（两者谓词应一致）；fail-loud
+                throw TlmUnitBoundaryError(unitName(), "请求解码：结构守卫与 decode 结果不一致");
+            }
+
+            // ── 单在途预检（decode 之前 ⇒ 第二笔在途被拒时 tracker 零幽灵项）──
+            if (outstanding_.request_awaiting()) {
+                throw TlmUnitBoundaryError(
+                    unitName(),
+                    "单 outstanding 违例：同一配对通道（REQ）上多笔在途（ADR-X.18 D5）");
+            }
+
+            // ── 壳侧业务校验（cmd → 1≤L≤8 → L≤capacity；失败不调 decode）──
+            validate_shell_business(*pkt, raw, unitName());
+
             const tlm_unit::TxnBlock block = tlm_unit::decode_external_request(
                 pkt, inboundMode(), unitName(), TransactionTracker::instance());
-            // 壳↔叶 配对通道：请求腿 arm（回声驱动选腿 · ADR-X.18 D4）
-            outstanding_.begin(block, unitName());
 
             bundles::CacheReqBundle bundle{};
             tlm_unit::encode_shell_request(block, bundle, unitName());
+            fill_cache_req_bundle(*pkt, block, bundle);
+            // 壳↔叶 配对通道：请求腿 arm（3 参记 cmd · 回声驱动选腿 · ADR-X.18 D4）
+            outstanding_.begin(block, pkt->cmd, unitName());
             req_out_ad_.write(bundle);
             const bool sent = req_out_ad_.send(req_out_port_.get(), PKT_REQ);
 
@@ -146,11 +234,18 @@ void TlmUnitPacketShell::tick() {
     if (resp_in_ad_.valid()) {
         bundles::CacheRespBundle& bundle = resp_in_ad_.data();
         const tlm_unit::TxnBlock block = outstanding_.complete_from_leaf(unitName(), bundle);
+        // ⚠️ 必须**立即**取（complete_from_leaf 刚写入；2 参 encode 会丢 cmd · P-0.5）
+        const CmdType cmd = outstanding_.last_completed_cmd();
+        const uint16_t len = block.len;
         resp_in_ad_.consume();
 
         Packet* rsp = PacketPool::get().acquire();
-        tlm_unit::encode_external_response(*rsp, block);
-        // ⚠️ `TlmUnitPacketPortInitiator::send` **恒消费**原包 ⇒ 此处 ⛔ 不得再 release
+        tlm_unit::PacketReleaseGuard rsp_guard(rsp);
+        fill_cache_resp_packet(*rsp, bundle, len);
+        tlm_unit::encode_external_response(*rsp, block, cmd);
+        // ⚠️ `TlmUnitPacketPortInitiator::send` **恒消费**原包 ⇒ 发送前置空守卫指针
+        //    （保留 RAII 覆盖映射/编码异常路径；⛔ 不得双释放）。
+        rsp_guard.p = nullptr;
         rsp_out_->send(rsp);
     }
 }

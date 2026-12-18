@@ -549,3 +549,12 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
 - **2026-12-16 · PPR-18 实现闭环回填（supersede 2026-12-11 SU 的「PPR-18 当前未满足」条）**：提交 `684feea6` 已按 `ADR-X.22` 2026-12-09 SU 的裁定改实现 —— `src/core/module_factory.cc` 两方向子图（固定 Request → Response）各取至多一个 witness，两桶都检查后统一失败；`test/test_tlm_unit_directional_cycle.cc` 增/改 `DC-B9`（两不相交环分别报出）+ `DC-B9b/c/d`（同桶只报一个 witness / 仅单方向有环）并经决定性变异 M1/M3 验证。⇒ `openspec/specs/tlm-unit-packet-plane/spec.md` 的 PPR-18 场景现已满足；`ADR-X.21` 的「PPR-18 阻塞 Accepted」解除。`ADR-X.21` 的 Status 仍为 Proposed，转 Accepted 待 user 显式 Accept 裁决（见其 2026-12-16 SU）。本条不改变本 ADR 的 D1~D8、V22 判据与既有残留登记。
 
   > **2026-12-16 续**：user 已显式 Accept，`ADR-X.21` Status 已转 Accepted（见其同日收尾 SU）；前段「仍为 Proposed / 待 Accept」为上一时点记录，以本续条为准。
+
+- **2026-12-18 · P5 叶子壳化试点（`cpptlm-tlm-unit-p5-leaf-shell-pilot`）· exposed 面收紧（append-only）**：
+  - **触发**：change `cpptlm-tlm-unit-p5-leaf-shell-pilot`（设计真源 `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` v0.2.1）落地 `TlmUnitPacketShell` 业务映射 + 「Bundle 不越壳」装配守卫。
+  - **SU 条款**：
+    1. `TlmUnit` 条目的 `outputs`/`inputs` 解析面**收紧为仅 `TlmUnitPacketPort*`** —— 解析为 ChStream 端口**或 `nullptr`（未引用声明也拒）**⇒ 装配硬错误；两落点：声明期（本层 Step 4.5 后、Step 5/6 前，**角色无关解析** = 同时尝试 `getInternalOutputPort` / `getInternalInputPort`）+ 连接期 Step 7c 兜底（按 `exposed_owner_is_tlm`，端口非 `TlmUnitPacketPort*` ⇒ 硬错误，非 `isBound` 文案）。非 `TlmUnit` 容器的 exposed ChStream 语义不变（零误伤）。
+    2. 壳侧业务映射试点口径：`L := TxnBlock.len`（`1 ≤ L ≤ 8`）、`size == len`（独立协议 size 字段归后续设计 O-3）；`Packet::cmd` 白名单 `{CMD_READ, CMD_WRITE}` 且响应还原（3 参 `encode_external_response`）；`type_id` **只查已注册、不校验载荷布局**（O-7c 登记不改）。
+    3. 试点壳能力边界 = 「Cache 族 · 单入向 · 单出口」生产壳（⛔ 非通用壳）；映射 helper 在壳侧，`include/core/tlm_unit_codec.hh` 零 diff；4 冻结头 / 23 ABI 零改动。
+  - **不改**：D1~D8 正文 / V22 判据文本 / Status。
+  - **关联**：`openspec/changes/cpptlm-tlm-unit-p5-leaf-shell-pilot/` · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` · 实现 `src/core/tlm_unit_packet_shell.cc` / `src/core/module_factory.cc` · 用例 `test/test_tlm_unit_leaf_shell_pilot.cc`。

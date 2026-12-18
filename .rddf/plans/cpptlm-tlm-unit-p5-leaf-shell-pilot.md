@@ -51,7 +51,7 @@
 - Modify: `test/test_tlm_unit_json_assembly.cc:883-892`（`make_external_request`）、`:1769-1774`（M4-AC3 手造请求）
 - Test: `test/test_tlm_unit_leaf_shell_pilot.cc`（新建，配置加载的最小用例）
 
-- [ ] **Step 1: Write the failing test（试点配置存在 + 可被生产加载器解析）**
+- [x] **Step 1: Write the failing test（试点配置存在 + 可被生产加载器解析）**
 
 在 `test/test_tlm_unit_leaf_shell_pilot.cc` 建文件头部与首个用例：
 
@@ -94,12 +94,12 @@ TEST_CASE("P5 AC-6: 试点配置结构与示例配置去 outputs", "[tlm_unit][l
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build.sh --jobs 4 && ./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac6]" -r compact`
 Expected: FAIL — 试点配置不存在（`REQUIRE(f.good())` 失败）。
 
-- [ ] **Step 3: Write minimal implementation（配置变更 + 夹具补 cmd）**
+- [x] **Step 3: Write minimal implementation（配置变更 + 夹具补 cmd）**
 
 `configs/tlm_unit_leaf_shell_pilot.json`：
 
@@ -127,12 +127,12 @@ Expected: FAIL — 试点配置不存在（`REQUIRE(f.good())` 失败）。
 - `make_external_request` 内（`set_data_length(8)` 之后）加 `pkt->cmd = tlm_unit::CMD_WRITE;`
 - M4-AC3 手动构造请求处（`req->payload->set_data_length(8);` 之后）加 `req->cmd = tlm_unit::CMD_WRITE;`
 
-- [ ] **Step 4: Run tests to verify pass（新增配置用例 + 既有 json-assembly 仍绿）**
+- [x] **Step 4: Run tests to verify pass（新增配置用例 + 既有 json-assembly 仍绿）**
 
 Run: `./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac6]" -r compact && ./build/bin/cpptlm_tests "[tlm_unit][json-assembly]" -r compact`
 Expected: PASS（此时壳还不校验 cmd，补 cmd 不破坏既有；配置校验先过）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。如需在 execute 阶段逐任务 commit（不推荐），可设置 `COMMIT_IN_EXECUTE=yes`。
 
@@ -145,7 +145,7 @@ Expected: PASS（此时壳还不校验 cmd，补 cmd 不破坏既有；配置校
 - Modify: `include/core/tlm_unit_packet_shell.hh`（仅注释；如 helper 需声明放私有）
 - Test: `test/test_tlm_unit_leaf_shell_pilot.cc`
 
-- [ ] **Step 1: Write the failing test（真实 CacheTLM 往返 + spy 逐字段 / 256B 正控 + 边界负例 + 报错叶）**
+- [x] **Step 1: Write the failing test（真实 CacheTLM 往返 + spy 逐字段 / 256B 正控 + 边界负例 + 报错叶）**
 
 在 `test/test_tlm_unit_leaf_shell_pilot.cc` 增加夹具与用例（夹具仅测试内注册）：
 
@@ -206,12 +206,12 @@ public:
 3. `P5 AC-2: 业务校验负例`：用 `submitExternalRequest` 发 `cmd` invalid / `static_cast<CmdType>(99)` / `len=0` / `len=9` / `len=6, cap=4`（`pkt->payload->set_data_length(4)`）；`REQUIRE_THROWS_AS(shell->tick(), TlmUnitBoundaryError)`；`catch (const TlmUnitBoundaryError& e)` 断言 `e.what()` 含 `cmd`/`len`/`capacity` 对应 needle 与 `shell->unitName()`；记录 `TransactionTracker::instance().next_issued()` 前后相等；随后投一笔合法请求仍能收到响应。
 4. `P5 AC-2: 既有结构错误优先级`：用 `TlmUnitPacketShell` 发 `pkt->type = PKT_CREDIT_RETURN`、错误方向（`PKT_RESP`）、strict `handle==0`、`flags != 0` 等（若构造需要）断言异常消息为既有文案且不含 `cmd`/`len`/`capacity`；响应状态：`SpyCacheLeaf` 设 `error_code_to_return = 1` 断言响应 `get_response_status() == TLM_GENERIC_ERROR_RESPONSE`，`CacheTLM` 断言 `TLM_OK_RESPONSE`。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build.sh --jobs 4` → `./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac1]" -r compact` 与 `... "[ac2]" -r compact`
 Expected: FAIL — 壳未映射 payload（地址/数据为 0）；`cmd` 未还原；`len=0` 不抛。
 
-- [ ] **Step 3: Write minimal implementation（壳侧 helper + `tick()` 改动）**
+- [x] **Step 3: Write minimal implementation（壳侧 helper + `tick()` 改动）**
 
 在 `src/core/tlm_unit_packet_shell.cc` 匿名命名空间加（小端读写显式移位）：
 
@@ -255,12 +255,12 @@ void fill_cache_req_bundle(const Packet& pkt, const tlm_unit::TxnBlock& block,
 
 `tick()` 第①段按 design §2.2 顺序改写：结构守卫（`is_transaction_type(pkt->type) && pkt->isRequest() && pkt->payload != nullptr` + `get_txn_block` 的 `handle`/`type_id` 条件）→ 结构不成立直接 `decode_external_request` → `outstanding_.request_awaiting()` 预检（放在 decode 前）→ `validate_shell_business` → `decode_external_request` → `encode_shell_request` + `fill_cache_req_bundle` → `outstanding_.begin(block, pkt->cmd, unitName())` → `req_out_ad_.write(bundle)` + `send`（失败 `abort_request()` + throw）。响应第③段按 design §2.4：局部 `PacketReleaseGuard`，`complete_from_leaf` 后取 `cmd = outstanding_.last_completed_cmd()`，`fill_cache_resp_packet`，`encode_external_response(*rsp, block, cmd)`，`rsp_guard.p = nullptr` 后 `rsp_out_->send(rsp)`。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build.sh --jobs 4 && ./build/bin/cpptlm_tests "[tlm_unit][leaf-shell]" -r compact`
 Expected: PASS（AC-1 / AC-2 业务面通过；后续 AC 任务用例可继续加）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 同 Task 1 Step 5。
 
@@ -272,27 +272,27 @@ Expected: PASS（AC-1 / AC-2 业务面通过；后续 AC 任务用例可继续�
 - Modify: `src/core/tlm_unit_packet_shell.cc`（预检顺序已在 Task 2 写死；本任务确保不残留账本）
 - Test: `test/test_tlm_unit_leaf_shell_pilot.cc`（延迟响应叶 + `DelayedRespLeaf` 用例）
 
-- [ ] **Step 1: Write the failing test（同拍 `ticks == 1` + 跨拍第二笔在途被拒）**
+- [x] **Step 1: Write the failing test（同拍 `ticks == 1` + 跨拍第二笔在途被拒）**
 
 加 `DelayedRespLeaf` 夹具（首拍只记录请求不写 `resp_out_`；第二拍才写响应；同上 `ChStreamModuleBase` + `req_in`/`resp_out` + 注册 adapter）。用例：
 - 同拍：真实 `CacheTLM` 经壳，`submitExternalRequest` 后循环 `shell->tick()` 直到 `peer_rsp_in.hasResponse()` 或上限，统计 `ticks`，断言 `REQUIRE(ticks == 1)`。
 - 跨拍：延迟叶装配壳；发第一笔 `pkt1`，`shell->tick()` 一次（进入 REQ awaiting）；记录 `const uint64_t wm = TransactionTracker::instance().next_issued();` 与池 `usage_before = PacketPool::get().current_usage()`；发第二笔 `pkt2`，`REQUIRE_THROWS_AS(shell->tick(), TlmUnitBoundaryError)` 且 `what()` 含 `"单 outstanding"`；断言 `TransactionTracker::instance().next_issued() == wm`、池 `current_usage()` 未增加（`pkt2` 已释放）；再 `shell->tick()` 让延迟叶回响应，断言 `peer_rsp_in.hasResponse()` 为 true（第一笔未丢）。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac5]" -r compact`
 Expected: FAIL（若 Task 2 已放预检在 decode 前，可能仅延迟叶夹具/拍数断言未过；若预检尚未前移则 `next_issued()` 推进导致红）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 若 Task 2 尚未按 design §2.2 第 3 步前移，则移动 `outstanding_.request_awaiting()` 预检至 `decode_external_request` 前（`what()` 保持「单 outstanding 违例：同一配对通道（REQ）上多笔在途（ADR-X.18 D5）」）；确认 `pkt` 由 `PacketReleaseGuard` 释放。无需改 header 公共 API。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac5]" -r compact`
 Expected: PASS。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 同 Task 1 Step 5。
 
@@ -304,19 +304,19 @@ Expected: PASS。
 - Modify: `src/core/module_factory.cc`（Step 4.5 后、Step 5/6 前：扫描本层 `TlmUnit` 的 `outputs`/`inputs`，角色无关解析）
 - Test: `test/test_tlm_unit_leaf_shell_pilot.cc`（负例：`mem.req_out` + 未引用 `connections: []`；`nullptr` 未解析路径；正控：`ExposeShellUnit` 等既有用例回归）
 
-- [ ] **Step 1: Write the failing test（声明期负例 + 空 `connections` 也拒 + 正控）**
+- [x] **Step 1: Write the failing test（声明期负例 + 空 `connections` 也拒 + 正控）**
 
 用例：
 - 内联 JSON：`{shell:{type:"TlmUnitPacketShell", modules:[{name:"mem", type:"MemoryTLM", params:{capacity_gb:1}}], outputs:[{internal:"mem.req_out", external:"req_out"}]}}`，`connections: []`；`run_factory(cfg)` 断言 `!ok`，stderr 含 `TlmUnit`、`ChStream`、`mem.req_out`。
 - `nullptr` 路径：`TlmUnit` 夹具（可用 `ExposeShellUnit` 或新夹具）`outputs: [{internal:"ghost.req_out", external:"X"}]`，`connections: []`；断言 `!ok` 且 stderr 含 `TlmUnit`、`ChStream`、`ghost.req_out`。
 - 正控：既有 AC-6 `ExposeShellUnit` `outputs`→`leaf2.pkt_in`（Target）装配成功；`PktShellUnit` / `v22_14` 形态成功（回归直接跑既有 `[tlm_unit][json-assembly]` 标签）。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac3]" -r compact`
 Expected: FAIL — 当前装配对 `outputs: mem.req_out` 不拒绝（`ok == true`）或错误消息不含新 needle。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 `src/core/module_factory.cc` 的 `instantiateAll` 中 `is_tlm_pkt_port` / `fail_hard` 定义之后、Step 5 之前（约 `:820`–`:1008` 之间，具体锚文以源码为准），**先在函数作用域**定义 `resolve_exposed_any_role` lambda（供声明期与 Step 7c 复用，避免 lambda 局部作用域过期），随后插入声明期扫描：
 
@@ -349,12 +349,12 @@ if (connection_failed) return false;
 
 （注：`is_tlm_pkt_port` 目前定义在 `fail_hard` 之前，可直接复用；若作用域顺序调整，保持两者位于本段之前。`unit->getInternalOutputPort` 走 `unit` 自身 `internal_factory` 子实例；`ExposeShellUnit` 的 `leaf2.pkt_in` 经 `getInternalInputPort` 命中 `TlmUnitPacketPortTarget` 放行。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build.sh --jobs 4 && ./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac3]" -r compact && ./build/bin/cpptlm_tests "[tlm_unit][json-assembly]" -r compact`
 Expected: PASS（新负例硬错误、消息含 needle；既有 AC-6 / V22-10 / AC-14 正控全绿）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 同 Task 1 Step 5。
 
@@ -366,7 +366,7 @@ Expected: PASS（新负例硬错误、消息含 needle；既有 AC-6 / V22-10 / 
 - Modify: `src/core/module_factory.cc`（Step 7c：`exposed_owner_is_tlm` 判定后，对 owner 为 TlmUnit 且解析端口非 `TlmUnitPacketPort*` 的 exposed 端点 `fail_hard`）
 - Test: `test/test_tlm_unit_leaf_shell_pilot.cc`（新夹具：TlmUnit 自身 mirror ChStream + 非 TlmUnit 外层容器 `outputs` + `connections[]`；零误伤正控）
 
-- [ ] **Step 1: Write the failing test（非 TlmUnit 外层暴露子 TlmUnit PortManager 的 ChStream 端口）**
+- [x] **Step 1: Write the failing test（非 TlmUnit 外层暴露子 TlmUnit PortManager 的 ChStream 端口）**
 
 夹具（测试内注册）：
 - `ChOwnPortTlmUnit : public TlmUnit`：构造时建 `std::make_unique<cpptlm::ChStreamInitiatorPort>(n + ".req_out", eq)` 并 `getPortManager().mirrorExistingDownstreamPort("req_out", ch_out_.get())`；`get_module_type() { return "ChOwnPortTlmUnit"; }`。
@@ -374,12 +374,12 @@ Expected: PASS（新负例硬错误、消息含 needle；既有 AC-6 / V22-10 / 
 
 用例断言 `run_factory(cfg).ok == false`，stderr 含 `TlmUnit` + `CO` / `sub.req_out`（新专属消息），且 **不含** `端口已被绑定`；另加非 TlmUnit 容器 exposed ChStream 正控（既有 `CepMeshInterconnect` 或 V22-10 通用平面用例）仍成功。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac4]" -r compact`
 Expected: FAIL（当前无新守卫 ⇒ 可能装配成功/走既有通用分支，非新专属消息）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 在 Step 7c 连接循环中，`exposed_owner_is_tlm` 定义与 `depth_of` 检查之后、`tlm_pkt_port` / 通用 exposed 分流之前，对 `src_kind`/`dst_kind` 任一 exposed 且 `exposed_owner_is_tlm(...)` 的端点执行：
 
@@ -405,12 +405,12 @@ if (!check_exposed_owner_ch(dst_kind, dst_container, dst_internal, dst_full)) co
 
 （复用 Task 4 的 `resolve_exposed_any_role`（若定义在函数更早处）或内联同一角色无关解析；⛔ 不支持 `nullptr` 时让既有硬错误 ② 保持原样，仅当 `port != nullptr && !is_tlm_pkt_port(port)` 触发新守卫；`exposed_owner_is_tlm` 不判 container 类型。）
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `./build.sh --jobs 4 && ./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac4]" -r compact && ./build/bin/cpptlm_tests "[tlm_unit][json-assembly]" -r compact`
 Expected: PASS。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 同 Task 1 Step 5。
 
@@ -423,21 +423,21 @@ Expected: PASS。
 - Modify: `test/isolated/tlm_unit_payload_type_probe.cc`（扩展现有隔离探针，已注册 ctest `tlm_unit_payload_type_probe`，无需改 `test/CMakeLists.txt`）
 - Verify: 既有夹具 AC-14 / M4-AC3 全绿
 
-- [ ] **Step 1: Write the failing test（试点配置 E2E + 隔离未注册 payload_type 负例）**
+- [x] **Step 1: Write the failing test（试点配置 E2E + 隔离未注册 payload_type 负例）**
 
 E2E：读 `configs/tlm_unit_leaf_shell_pilot.json`，在测试内注册一个带 `pkt_out` + `pkt_in` 的 `TlmUnit` 对端夹具（可仿 `PktLeafUnit` 双端口；测试内注册），在内存中向 `cfg["modules"]` 追加 `{"name":"peer","type":"<fixture>"}`，并加 `connections: [{"src":"peer.pkt_out","dst":"shell.req_in"}, {"src":"shell.rsp_out","dst":"peer.pkt_in"}]`；`instantiateAll(cfg)` 成功，经 `peer` 发包 → `shell.tick()` → 响应回到 `peer.pkt_in`（或等价可观测端口；用 `externalRequestIn/Out` 同型端口观测）。
 隔离探针：在现有 `test/isolated/tlm_unit_payload_type_probe.cc` 追加一个 shell 路径用例（该探针已只 link `cpptlm_core` 且 ctest 已注册）：构造 `TlmUnitPacketShell shell("shell", &eq)`（构造期注册的 type id 之外取一个未注册 id，如 `0xFF`；断言 `!payload_type_registry::instance().contains_id(0xFF)`），造请求 `PKT_REQ` + `TxnBlock{handle=1, sibling_total=1, type_id=0xFF, len=8}` + `pkt->cmd = tlm_unit::CMD_WRITE`（strict 模式；若用 ingress 子类则 `handle=0` 并接受既有「水位先动」行为），`submitExternalRequest` 后 `shell.tick()` 断言抛 `TlmUnitBoundaryError` 且消息为既有 `payload_type 未注册`（含 `payload_type`）专属消息、不含 `cmd`/`len`/`capacity` 抢报文案；`check(g_fail==0)` 沿用探针既有汇总。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `./build.sh --jobs 4 && ./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][e2e]" -r compact && ./build/bin/cpptlm_tests "[tlm_unit][leaf-shell][ac6]" -r compact`
 Expected: FAIL（若 E2E 尚未接入/隔离探针缺失；已有 Task 2-5 实现则 E2E 拼装配可能已通过——此时确认断言不恒真）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 补 E2E 用例与隔离探针（扩展既有 `test/isolated/tlm_unit_payload_type_probe.cc`，不改 `test/CMakeLists.txt`）；测试夹具类型不得写进磁盘配置，不污染 `cpptlm_sim --list-types` 取证。
 
-- [ ] **Step 4: Run full targeted+regression verification**
+- [x] **Step 4: Run full targeted+regression verification**
 
 Run（逐条）：
 ```bash
@@ -457,7 +457,7 @@ git diff --name-only -- configs/ | sort
 ```
 Expected: 全部 PASS；`list-types` 差集为空（改前先取基线 `.../list-types.before.json`，比较 types 集合）；冻结面与 codec 零 diff；`configs/` 仅两处变更。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 同 Task 1 Step 5。
 
@@ -472,7 +472,7 @@ Expected: 全部 PASS；`list-types` 差集为空（改前先取基线 `.../list
 - Modify: `docs/adr/ADR-X.22*.md`（仅追加 `## Status Update` 段，不改既有决策正文）
 - Verify: `openspec/changes/.../specs/tlm-unit-assembly-surface/spec.md`（P1 已落）与 `.openspec.yaml` 在位
 
-- [ ] **Step 1: Write the failing check（文档同步断言）**
+- [x] **Step 1: Write the failing check（文档同步断言）**
 
 先用命令确认缺口：
 ```bash
@@ -482,11 +482,11 @@ openspec validate cpptlm-tlm-unit-p5-leaf-shell-pilot --strict
 ```
 Expected: 现状 `openspec validate` valid（P1 已落 delta）；`grep` 显示文档头/ADR-X.22 尚未含本次同步（失败可用人工断言脚本，或在测试中以轻量文档检查断言 needle）。
 
-- [ ] **Step 2: Run check to verify it fails（文档缺失项可见）**
+- [x] **Step 2: Run check to verify it fails（文档缺失项可见）**
 
 人工核对上一步输出（`include/core/AGENTS.md` 未见壳能力边界段；`ADR-X.22` 无 2026-12-18 SU；doc19 头无关联 change；README 19 行仍为「待 planner 立项」）。可以在 `test/test_tlm_unit_leaf_shell_pilot.cc` 添加一个轻量 `TEST_CASE("[tlm_unit][leaf-shell][docs]")` 读 ABS 路径断言字符串在位（可选但推荐）。
 
-- [ ] **Step 3: Write minimal implementation（同步文档）**
+- [x] **Step 3: Write minimal implementation（同步文档）**
 
 按 design §5 写入：
 - `include/core/AGENTS.md`：能力边界段（Cache 族 · 单入向 · 单出口 · 非通用壳；pilot 约束；`tlm_unit_codec.hh` 零 diff 事实）。
@@ -494,7 +494,7 @@ Expected: 现状 `openspec validate` valid（P1 已落 delta）；`grep` 显示�
 - `docs/architecture/README.md` 19 行：状态同步（已立项 / 待实施）。
 - `docs/adr/ADR-X.22*.md`：仅追加 `## Status Update`（日期 2026-12-18；exposed 收窄仅 `TlmUnitPacketPort*`（含未引用声明）+ 两落点；`size == len` 试点口径；`type_id` 仅查注册不辨布局；引用 change / doc19 / review 记录）。**不改既有决策正文**。
 
-- [ ] **Step 4: Run verification**
+- [x] **Step 4: Run verification**
 
 ```bash
 openspec validate cpptlm-tlm-unit-p5-leaf-shell-pilot --strict
@@ -504,7 +504,7 @@ python3 scripts/test/agents_md_lint.py
 ```
 Expected: 全部通过（若 `format.sh --check` 仅因我方文件导致失败则格式化对应文件后复跑）。
 
-- [ ] **Step 5: Defer commit**
+- [x] **Step 5: Defer commit**
 
 按仓库约定，execute 阶段不逐任务 commit；所有变更将在 archive 阶段统一提交。如需在 execute 阶段逐任务 commit（不推荐），可设置 `COMMIT_IN_EXECUTE=yes`。
 

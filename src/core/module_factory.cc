@@ -826,6 +826,44 @@ bool ModuleFactory::instantiateAll(const json& config) {
         connection_failed = true;
     };
 
+    // ── 暴露内部端口解析（**角色无关**：outputs/inputs 均同时尝试上下游）──
+    //    ⚠️ ⛔ 不得 outputs 只查 downstream、inputs 只查 upstream ——
+    //    `ExposeShellUnit` 的 `outputs`→`leaf2.pkt_in`（Target/upstream）会误红。
+    auto resolve_exposed_any_role = [](SimModule* container,
+                                       const std::string& internal_path) -> SimplePort* {
+        if (!container) return nullptr;
+        if (auto* mp = container->getInternalOutputPort(internal_path)) {
+            return static_cast<SimplePort*>(mp);
+        }
+        if (auto* sp = container->getInternalInputPort(internal_path)) {
+            return static_cast<SimplePort*>(sp);
+        }
+        return nullptr;
+    };
+
+    // ── 声明期「Bundle 不越壳」守卫（Step 4.5 后、Step 5/6 前）──
+    //    TlmUnit 条目的 outputs/inputs 解析为 ChStream 端口或 nullptr（未引用也拒）⇒ 硬错误。
+    //    ⚠️ 每层 factory 各查本层 module_instances ⇒ 嵌套逐层覆盖。
+    for (const auto& kv : module_instances) {
+        auto* unit = dynamic_cast<TlmUnit*>(kv.second);
+        if (!unit) continue;
+        auto check_exposed = [&](const std::vector<ExposedPortConfig>& cfgs, const char* dir) {
+            for (const auto& cfg : cfgs) {
+                SimplePort* port = resolve_exposed_any_role(unit, cfg.internal_path);
+                if (!port || !is_tlm_pkt_port(port)) {
+                    fail_hard(std::string("TlmUnit '") + unit->unitName() + "' 的 " + dir +
+                              " 不得暴露内部 ChStream 端口（Bundle 不越壳）: internal='" +
+                              cfg.internal_path + "' external='" + cfg.external_label + "'");
+                }
+            }
+        };
+        check_exposed(unit->getOutputConfigs(), "outputs");
+        check_exposed(unit->getInputConfigs(), "inputs");
+    }
+    if (connection_failed) {
+        return false;
+    }
+
     // V-7：同一 ModuleFactory 装配树内 event_queue 不一致 ⇒ 装配期 fail-loud。
     // （DGpuBoard 每卡独立 EQ 由各自 factory 持有 ⇒ 不受影响。）
     for (const auto& kv : object_instances) {
@@ -2159,6 +2197,33 @@ bool ModuleFactory::instantiateAll(const json& config) {
                      depth_of(dst_internal) > 1)) {
                     fail_hard("TlmUnit exposed 引用超过层数上限（单层）: " + src_full + " -> " +
                               dst_full);
+                    continue;
+                }
+
+                // ── 连接期兜底（Step 7c）：「Bundle 不越壳」──
+                //    owner 为 TlmUnit 且解析端口非 TlmUnitPacketPort* ⇒ 硬错误。
+                //    ⚠️ 置于通用 ChStream exposed 分支之前（现 is_tlm_pkt_port 只认 Packet
+                //    端口，ChStream 两端均 false ⇒ 否则会漏进通用 exposed ChStream 路径）。
+                //    ⚠️ 消息固定含 label + 内部路径，⛔ 不得是 isBound 文案。
+                auto check_exposed_owner_ch = [&](int kind, SimModule* container,
+                                                  const std::string& internal_path,
+                                                  const std::string& exposed_full) -> bool {
+                    if (kind != 1 || !container ||
+                        !exposed_owner_is_tlm(kind, container, internal_path)) {
+                        return true;
+                    }
+                    SimplePort* port = resolve_exposed_any_role(container, internal_path);
+                    if (port && !is_tlm_pkt_port(port)) {
+                        fail_hard("TlmUnit 暴露点不得越壳为 ChStream（Bundle 不越壳）: " +
+                                  exposed_full + " -> " + internal_path);
+                        return false;
+                    }
+                    return true;
+                };
+                if (!check_exposed_owner_ch(src_kind, src_container, src_internal, src_full)) {
+                    continue;
+                }
+                if (!check_exposed_owner_ch(dst_kind, dst_container, dst_internal, dst_full)) {
                     continue;
                 }
 

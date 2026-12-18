@@ -54,6 +54,13 @@ SimObject (基类 — 所有仿真模块)
 | 入向 Packet 释放守卫 | `tlm_unit_packet_guard.hh`（`tlm_unit::PacketReleaseGuard`） | ⛔ **不得**再定义同义类 |
 | 壳↔叶 ChStream 入向端口 | `tlm_unit_shell_port.hh`（`tlm_unit::ShellInletPort<BundleT>`） | `poc::ShellInPort<B>` = **别名**（保 `ADR-X.22:72` 引用解析） |
 | 生产壳样板 | `tlm_unit_packet_shell.hh`（`TlmUnitPacketShell`） | ⛔ 不得以测试 fixture 冒充生产壳（AC-14）；后续壳照此实现 |
+
+### `TlmUnitPacketShell` 能力边界（P5 试点）
+
+- **Cache 族 · 单入向 · 单出口**生产壳（⛔ 非通用壳：不模板化 / 不新增壳类型 / 不加 `params` / 不补 `do_reset`）。
+- 对外仅 Packet；壳内 ChStream 不越壳（`outputs`/`inputs` 解析非 `TlmUnitPacketPort*` 或 `nullptr` ⇒ 装配硬错误，声明期 + Step 7c）。
+- 试点口径：`L := TxnBlock.len`（`1≤L≤8`）、`size == len`；`Packet::cmd` 白名单 `{CMD_READ, CMD_WRITE}` 且响应 3 参还原；`type_id` 只查注册不辨布局；`is_hit`/`first`/`last` 不映射。
+- helper 在壳侧（`include/core/tlm_unit_codec.hh` 零 diff）；试点配置 `configs/tlm_unit_leaf_shell_pilot.json`。
 | 壳→叶 ChStream 出向端口 | —（生产 `cpptlm::ChStreamInitiatorPort` 即可） | `poc::ShellOutletPort`（覆写 `recvResp` 释放+计数 / `getCurrentCycle` null 守卫） |
 
 ⚠️ **平面不可混**：外部 Packet 平面（`TlmUnitPacketPort*`）与壳↔叶 ChStream 平面（`ChStream*Port`）是**两个平面**
