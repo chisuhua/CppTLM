@@ -180,7 +180,7 @@
 | D3 | 可复用子拓扑基座（蓝图加载/校验/复制）+ 迁移 `ComputeCluster`/`CepMeshInterconnect` | D2 **+ `ADR-X.18` 签发（且其后续 ADR 覆盖多入向 / 自发事务，见 §6）** | ⛔ 非单容器：= **整棵父链子树同批**，或登记**显式过渡态豁免**（理由见 §5 连带阻塞②） |
 | D4 | 实例级端口数（类型级 MAX + 实例 ACTIVE，additive） | D2 | 不改既有类型时零影响 |
 | D5 | 类型级蓝图注册表 + 示例（同一蓝图实例化 ≥2 次、状态不串扰） | D3 | 注册表 API + `CepMeshInterconnect` 解析分支（单 change 可 revert；未注册默认时行为等价；V16-6 闭合 ≠ 生产类型级默认使用） |
-| D6 | 叶子壳化试点（Bundle 经 `TlmUnit` 对外）+ `TLMModule` 等 Legacy 清退 | D2/D3 | 分批 change |
+| D6 | 叶子壳化试点（壳内保留 Bundle、**对外只暴露 Packet**）+ `TLMModule` 等 Legacy 清退 | D2/D3 | 分批 change（P5 试点设计：`docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md`） |
 
 **D3 先于 D6 的理由（2026-12-04 重写 —— 原前提经读码证伪）**
 
@@ -266,6 +266,7 @@
 | 文档 | 关系 |
 |---|---|
 | `15-tlm-unit-architecture.md` | 事务层真源（§3.2 叶子形态 / §7 迁移 / §8 开放项） |
+| `19-tlm-unit-leaf-shell-pilot-design.md` | P5 叶子壳化试点设计（D6 首切片）：`CacheTLM` 经 `TlmUnitPacketShell` 壳化 + payload↔Cache Bundle 映射 + Bundle 不越壳守卫 |
 | `ADR-X.20` | `TlmUnit` 决策源（Accepted）；D7/D8 冻结面与迁移目标 |
 | `02-complex-topology-architecture.md` | 复杂拓扑现状与既有 JSON 格式（Step 5/6 连接语义） |
 | `06-inter-module-network.md` | Bundle 与互联基线（L4 StreamAdapter / L3 ChStream） |
