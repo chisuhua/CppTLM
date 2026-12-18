@@ -76,6 +76,7 @@ git worktree remove /tmp/base-wt
 
 | 提案 | 优先级 | 批准时间 | 备注 |
 |---|---|---|---|
+| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | user 批准（三处落盘）· 4 AC · 仅测试增量（`skip_specs: true`）· metis 1 轮已处置 |
 
 ### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
 
@@ -116,6 +117,22 @@ git worktree remove /tmp/base-wt
 | **spec delta** | **有**：`cep-ssp-runtime` added · `cep-core-contracts` modified · `cep-ssp-e2e-demo` modified（落点 = `openspec/changes/cep-ssp-l3-judgeability/specs/**`） |
 | **⚠️ 实施约束** | 7 件冻结面（`experimental/metrics.schema.json` + `tools/{render_report,run_sweep,ab_compare}.py` + 3 个 `openspec/specs/cep-*`）⇒ 若 T5.3/T5.4 触面，须 `cep_freeze_check.sh --update --authorized-by "Entry #N"` **两次、各自 commit**；⛔ 不能只做 T5.6（依赖 T5.1–T5.4）；`ssp_l3_run.sh --run` 撞 `SSPL3-04` 覆盖保护 ⇒ 先 `--out /tmp/...` 再替换 |
 | **批准日期** | 2026-12-15（user：「批准（推荐）」· 理由 = G-E 的唯一正解入口） |
+
+### 批准详情（2026-12-18 · planner 会话）
+
+> **授权人**：`user` · **批准形式**：会话内明确答复（「批准，请进入下一步」）· ⛔ 非代签
+> **落点三处**（缺一不算批准）：本节 + 各 improvement 的 `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+
+#### `cpptlm-tlm-unit-d5-blueprint-registry-test-gaps`（P1 · feature · D5 测试缺口补齐）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | doc16 §3.6 / §7 **V16-6**（前置 D5 `cpptlm-tlm-unit-d5-blueprint-registry` 已归档 2026-12-18 · 7/7 AC PASS）· main spec `tlm-unit-blueprint-registry` BLUEPRINT-REGISTRY-02/06 |
+| **起草 / 审查** | 2026-12-18 planner 起草 · metis 1 轮已处置（P0×4 采纳入 AC-1~AC-4；design/tasks 落点转交 builder P0/P1，见 improvement `## metis 结论`） |
+| **AC** | 4 条（AC-1 ApuSoC 显式 topology 正控 · AC-2 非法 `template` null/object · AC-3 `BlueprintGuard` 非空旧值恢复 · AC-4 测试与交付卫生） |
+| **范围边界** | 仅 `test/test_tlm_unit_blueprint_registry.cc` 测试增量；⛔ 不改 `include/**` / `src/**` / main spec（`skip_specs: true`）/ 已归档 D5 产物 |
+| **前置** | D5 已归档（2026-12-18）；无其它前置 |
+| **批准日期** | 2026-12-18 |
 
 ## 裁决记录（非 improvement 批准）
 

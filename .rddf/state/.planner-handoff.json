@@ -2,50 +2,30 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-16T04:50:00+08:00",
+  "planner_complete_at": "2026-12-18T11:43:50+08:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
     {
-      "name": "cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip",
-      "priority": "P2",
-      "category": "core-impl",
-      "blocking": "AC-6 \u2460 ADR-X.22 SU 5\u21924\uff082026-12-15 \u5df2\u843d\u76d8\uff09\u2461 json-assembly AC-12 5\u21924\uff082026-12-15 \u5df2\u843d\u76d8\uff09\u2462 main spec `tlm-unit-frozen-surface` 5\u21924 \u7684 `## MODIFIED` delta\uff08\u968f d7 change \u7acb\u9879/\u5b9e\u65bd\u540c\u6279\u843d\u76d8\uff1bdelta \u843d\u76d8\u524d \u26d4 \u4e0d\u5f97\u6539 `pcie_endpoint_ip.hh`\uff09",
-      "metis_rounds": 1,
-      "ac_count": 8,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md",
-      "approved": true,
-      "approved_by": "user",
-      "approved_at": "2026-12-15"
-    },
-    {
-      "name": "cpptlm-tlm-module-legacy-cleanup",
-      "priority": "P1",
-      "category": "refactor",
-      "blocking": "ADR-X.19 2026-12-16 A2 SU\uff08\u5df2\u843d\u76d8\uff0coracle\u2192critic \u5ba1\u7a3f\u4e2d\uff09\u00b7 ADR-X.7 2026-12-16 SU \u6b63\u5f0f\u9000\u5f79 g_sub_tid\uff08\u5df2\u843d\u76d8\uff09",
-      "metis_rounds": 1,
-      "ac_count": 15,
-      "path": ".rddf/improvements/cpptlm-tlm-module-legacy-cleanup.md",
-      "approved": true,
-      "approved_by": "user",
-      "approved_at": "2026-12-16"
-    },
-    {
-      "name": "cpptlm-tlm-unit-d5-blueprint-registry",
+      "name": "cpptlm-tlm-unit-d5-blueprint-registry-test-gaps",
       "priority": "P1",
       "category": "core-impl",
-      "blocking": "\u65e0\uff08\u524d\u7f6e D1/V16-4\u3001D3-alpha \u5df2\u5f52\u6863\uff1bbuilder P0 \u9700\u8865 .openspec.yaml + specs/tlm-unit-assembly-surface/spec.md delta\uff09",
+      "blocking": "无（2026-12-18 user 已批准；仅测试增量，`skip_specs: true`；待 builder P0）",
       "metis_rounds": 1,
-      "ac_count": 7,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-d5-blueprint-registry.md",
-      "approved": false
+      "ac_count": 4,
+      "path": ".rddf/improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md",
+      "approved": true,
+      "approved_by": "user",
+      "approved_at": "2026-12-18"
     }
   ],
-  "proposals_approved_count": 4,
+  "proposals_approved_count": 5,
   "features_active": [],
-  "awaiting_builder": [],
+  "awaiting_builder": [
+    "cpptlm-tlm-unit-d5-blueprint-registry-test-gaps"
+  ],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-assembly"
   ],
-  "notes": "2026-12-16 \u5237\u65b0\uff08planner\uff09\uff1a\u2460 \u7528\u6237\u786e\u8ba4 ADR-X.19 legacy \u6e05\u9000\u65b9\u6848 A2\uff08\u53ea\u5220 TLMModule + FragmentBuffer\uff1b\u4e0d\u62bd create_sub_transaction\u3001\u4e0d\u4fdd\u7559 g_sub_tid\uff1b\u5b50\u4e8b\u52a1\u8eab\u4efd\u7edf\u4e00\u8d70 ADR-X.20 \u5168\u5c40 handle\uff09\u21d2 change cpptlm-tlm-module-legacy-cleanup \u5df2\u5b9e\u65bd\u5e76\u5f52\u6863\uff0815 AC PASS\uff0c\u9a8c\u6536\u62a5\u544a .rddf/reviews/cpptlm-tlm-module-legacy-cleanup-verify.md\uff1bADR-X.20 V-14 \u95ed\u73af SU \u5df2\u8ffd\u52a0\uff09\uff1b\u2461 ADR-X.19/ADR-X.7/X.1/X.3/X.6/X.8 \u7684 2026-12-16 SU + SUMMARY \u6458\u8981\u884c + docs/architecture/02 \u6539\u5199\u5df2\u843d\u76d8\uff08oracle\u2192critic \u95ed\u5408\uff09\uff1b\u2462 d7 \u4ecd\u5f85\u5f52\u6863\uff08tasks 8/8 complete\uff09\uff1b\u2463 metis \u9884\u7b97\u5df2\u7528\u5b8c\uff082026-12-01 1 \u8f6e\uff09\uff0cA2 \u4e0d\u65b0\u589e\u8f6e\u6b21\u3002"
+  "notes": "2026-12-18 刷新（planner）：① D5 `cpptlm-tlm-unit-d5-blueprint-registry` 已归档（verifier 7/7 AC PASS，实现 `17fc0f71`；doc16 V16-6 回填待 architect）⇒ objective row 16 / §11 / `.rddf/improvement-suggestions.md` / improvement 状态已同步；② 新立项 `cpptlm-tlm-unit-d5-blueprint-registry-test-gaps`（objective row 17）—— D5 测试覆盖审计 3 处中级别 AC 边界缺口（ApuSoC 显式 topology 正控 / 非法 template null+object / BlueprintGuard 非空旧值恢复）；improvement 4 AC（metis 1 轮已回填）+ proposal/design/tasks/`.openspec.yaml` 已落盘；仅测试增量、`skip_specs: true`；待 user 批准 / builder P0；③ 已归档条目（d7 / legacy-cleanup / d5）从 proposals_ready 清理（归档清理因条目为结构化对象未被自动剪除）。 ④ 2026-12-18 user 批准 `cpptlm-tlm-unit-d5-blueprint-registry-test-gaps`（三处落盘：`.rddf/improvement-approved.md` + improvement `状态:` 行 + 本文件 `proposals_ready` approved=true）⇒ 入 awaiting_builder，待 builder P0 实施。"
 }

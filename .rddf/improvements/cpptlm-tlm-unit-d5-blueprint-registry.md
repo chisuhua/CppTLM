@@ -11,7 +11,7 @@ type: feature
   - cpptlm-tlm-unit-blueprint-contract-gate
 来源: "doc16 §3.6（D5 类型级蓝图注册表 / V16-6）+ `docs/architecture/18-tlm-unit-blueprint-registry-design.md`（v0.3）+ `.rddf/reviews/18-tlm-unit-blueprint-registry-design.md`（architect 设计交办）"
 生成时间: 2026-12-17
-状态: "🟢 已立项（proposal 已起草：`openspec/changes/cpptlm-tlm-unit-d5-blueprint-registry/`；`.openspec.yaml` + spec delta / design / tasks 待 builder P0 补齐）"
+状态: "✅ **已实施并归档**（2026-12-18 · change 归档为 `openspec/changes/archive/2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry/`；验收报告 `.rddf/reviews/cpptlm-tlm-unit-d5-blueprint-registry-verify.md` 7/7 AC PASS；实现 `17fc0f71`；doc16 V16-6 回填待 architect）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

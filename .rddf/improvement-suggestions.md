@@ -207,4 +207,13 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-d5-blueprint-registry](improvements/cpptlm-tlm-unit-d5-blueprint-registry.md) | P1 · 🟢 已立项（proposal 已起草；change 资产待 builder P0 补齐） | doc16 §3.6 D5 / V16-6 · doc18 v0.3 · architect design handoff · metis 1 轮 | 2026-12-17 |
+| [cpptlm-tlm-unit-d5-blueprint-registry](improvements/cpptlm-tlm-unit-d5-blueprint-registry.md) | P1 · ✅ 已实施并归档（2026-12-18 · `2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry` · 7/7 AC PASS · 实现 `17fc0f71` · doc16 V16-6 待 architect 回填） | doc16 §3.6 D5 / V16-6 · doc18 v0.3 · architect design handoff · metis 1 轮 | 2026-12-17 |
+
+## 2026-12-18 · D5 测试缺口补齐（1 份）
+
+> **来源**：D5（`cpptlm-tlm-unit-d5-blueprint-registry`，V16-6）已归档且 verifier **7/7 AC PASS** 后的测试覆盖审计 —— 3 处 AC 原文已声明、测试未直接断言的中级别边界缺口。
+> **性质**：🟢 已立项（`openspec/changes/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps/` 已建立 + proposal/design/tasks/`.openspec.yaml` 已落盘；待 P0 批准 / builder 实施）；范围 = 仅 `test/test_tlm_unit_blueprint_registry.cc` 测试增量（ApuSoC 显式 topology 正控 / 非法 `template` null+object / `BlueprintGuard` 非空旧值恢复）；⛔ 不含生产代码 / main spec（`skip_specs: true`）/ D5 已归档产物。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 · ✅ **已批准（2026-12-18 user）** · 🟢 已立项（proposal/design/tasks 已落盘；待 builder P0 实施） | D5 测试覆盖审计（3 处 AC 边界缺口）· metis 1 轮 | 2026-12-18 |
