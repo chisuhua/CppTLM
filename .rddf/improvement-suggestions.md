@@ -216,3 +216,12 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
+
+## 2026-12-18 · P5 叶子壳化试点（1 份）
+
+> **来源**：doc15 §7 P5 / doc16 §5 D6 + `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md`（v0.2.1，oracle + critic APPROVE）+ `.rddf/reviews/19-tlm-unit-leaf-shell-pilot-design.md`（architect 设计交办）。
+> **性质**：🟢 已立项（`openspec/changes/cpptlm-tlm-unit-p5-leaf-shell-pilot/proposal.md` 已起草；design/tasks/`.openspec.yaml`/spec delta 待 builder P0/P1 补齐，待 builder 实施）；范围 = `CacheTLM` 经 `TlmUnitPacketShell` 壳化 + payload↔Cache Bundle 映射 + `Packet::cmd` 还原 + 装配期「Bundle 不越壳」守卫 + 试点/示例配置；⛔ 不含 P6 / D3-β / NICTLM / 多入向 / 自发事务 / 新 extension。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 · 🟢 已立项（2026-12-18 user 批准 · metis 1 轮已处置 · 待 builder P0 实施） | doc15 §7 P5 / doc16 §5 D6 · doc19 v0.2.1 · architect design handoff | 2026-12-18 |

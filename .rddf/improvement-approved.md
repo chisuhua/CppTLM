@@ -76,6 +76,7 @@ git worktree remove /tmp/base-wt
 
 | 提案 | 优先级 | 批准时间 | 备注 |
 |---|---|---|---|
+| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | user 批准（三处落盘）· 8 AC（= doc19 V-P5-1~8）· 设计 doc19 v0.2.1 oracle+critic APPROVE · metis 1 轮已处置 |
 
 ### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
 
@@ -131,6 +132,22 @@ git worktree remove /tmp/base-wt
 | **AC** | 4 条（AC-1 ApuSoC 显式 topology 正控 · AC-2 非法 `template` null/object · AC-3 `BlueprintGuard` 非空旧值恢复 · AC-4 测试与交付卫生） |
 | **范围边界** | 仅 `test/test_tlm_unit_blueprint_registry.cc` 测试增量；⛔ 不改 `include/**` / `src/**` / main spec（`skip_specs: true`）/ 已归档 D5 产物 |
 | **前置** | D5 已归档（2026-12-18）；无其它前置 |
+| **批准日期** | 2026-12-18 |
+
+### 批准详情（2026-12-18 · planner 会话 · P5 叶子壳化试点）
+
+> **授权人**：`user` · **批准形式**：会话内 question 明确答复（「批准立项」）· ⛔ 非代签
+> **落点三处**（缺一不算批准）：本节 + improvement 的 `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+
+#### `cpptlm-tlm-unit-p5-leaf-shell-pilot`（P1 · feature · P5 叶子壳化试点 / D6 首切片）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | doc15 §7 P5 + doc16 §3.1 / §5 D6 · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md`（v0.2.1 Draft，已审：oracle 复审 APPROVE + critic arch APPROVE，0 BLOCKER）· `.rddf/reviews/19-tlm-unit-leaf-shell-pilot-design.md` |
+| **起草 / 审查** | 2026-12-18 planner 起草 · metis 1 轮已处置（P0×8 全部采纳入 AC-1~AC-8；P1×4 / P2×3 逐条处置，见 improvement `## metis 结论`） |
+| **AC** | 8 条（AC-1 真实 `CacheTLM` 往返 + spy 逐字段变异 / AC-2 payload 边界 fail-loud + 账本零残留 / AC-3 Bundle 不越壳声明期 / AC-4 连接期 Step 7c 兜底独立变异 / AC-5 单在途边界 / AC-6 装配形态与示例配置 / AC-7 零回归 + 约束可机判 / AC-8 契约与文档同步） |
+| **范围边界** | 壳侧 payload 映射 + `Packet::cmd` 还原（helper 全在壳侧，`tlm_unit_codec.hh` 方案 A 零 diff）· 装配期 Bundle 不越壳守卫两落点 · `configs/tlm_unit_packet_shell.json` 删 `outputs`（不换叶）+ 新增 `configs/tlm_unit_leaf_shell_pilot.json` · spec delta 落 `tlm-unit-leaf-shell` + `ADR-X.22` SU；⛔ 不含 P6 / D3-β / NICTLM / 多入向 / 自发事务 / 新 extension / 改叶业务行为 / 改 guard API |
+| **前置** | D2 Packet 边界硬化已落地；`ADR-X.18/20/21/22` Accepted；无未闭前置 |
 | **批准日期** | 2026-12-18 |
 
 ## 裁决记录（非 improvement 批准）
