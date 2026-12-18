@@ -2,7 +2,7 @@
 
 > **版本**: 0.3（设计目标 / Draft；0.2 → 0.3 = critic 轮 0 BLOCKER + 1 SHOULD_FIX(通用要求口径) + 3 NIT 已闭，并补 R11 无环义务 / P-4.5 归属缺口 / H-1 流程图归属更正；0.1 → 0.2 = 依第二克隆 `/workspace/main/gem5` 复核，修正 `SimpleMemobj` 形态误标 + 端口基类误引，并补 6 处覆盖缺口：P-1.0 冒烟层 / P-4.5 二次绑定 / P-5.9 终止原因 / P-6 形态与汇聚组 / T1' 强度与构建维 / R10 自发事务）
 > **日期**: 2026-12-04
-> **状态**: ✅ **已实施（2026-12-05）**。本文定义「如何用一组 `TlmUnit` 拓扑例证，证明 P1 事务边界契约在真实数据流上成立」；`include/poc/` + `src/poc/` 落点、22 个 `poc_sNN` 用例 + 6 个对账用例已落地（change `cpptlm-tlm-unit-poc`，`[tlm_unit][poc]` + `[poc_ledger]` = **28 cases / 291 assertions**（22 `poc_sNN` + 6 对账用例；2026-12-05 复测口径，⛔ 不固化计数，以实跑为准）绿，2026-12-05）。§5 的裁决 3/4 两项**已升格为 `ADR-X.18`**（**Proposed**，见 §9 R1）。
+> **状态**: ✅ **已实施（2026-12-05）**。本文定义「如何用一组 `TlmUnit` 拓扑例证，证明 P1 事务边界契约在真实数据流上成立」；`include/poc/` + `src/poc/` 落点、22 个 `poc_sNN` 用例 + 6 个对账用例已落地（change `cpptlm-tlm-unit-poc`，`[tlm_unit][poc]` + `[poc_ledger]` = **28 cases / 291 assertions**（22 `poc_sNN` + 6 对账用例；2026-12-05 复测口径，⛔ 不固化计数，以实跑为准）绿，2026-12-05）。§5 的裁决 3/4 两项**已升格为 `ADR-X.18`**（**Accepted**（2026-12-18），见 §9 R1）。
 > **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md`（事务层）与 `16-tlm-unit-subtopology-system-design.md`（系统拓扑），把二者的「契约」转成**可执行证据**。
 > **决策源**: `ADR-X.20`（Accepted，事务层内核）· `ADR-X.21`（Accepted，外部 Packet 平面契约）
 > **审稿**: `oracle` 1 轮 · **APPROVE_WITH_CONDITIONS**（0 BLOCKER，S1~S6 已逐条处置）· 报告 = `.rddf/reviews/17-tlm-unit-poc-verification.md`；0.2 的复核（外部证据二次核查 + 覆盖缺口）同记于该报告 §六
@@ -557,7 +557,7 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 | `16-tlm-unit-subtopology-system-design.md` | 系统拓扑设计目标（§3.1 双端口平面 / §3.2 装配复用 / 其 D3 先于 D6 的顺序） |
 | `ADR-X.20` | 事务层决策（Accepted）；§4.3 流程图**无外部出向请求** ⇒ 本文 R1 的升格对象 |
 | `ADR-X.21` | 外部 Packet 平面契约（Accepted）；D4 同步投递 / D5 所有权 / D6 发送失败 —— 本文 D5/D6 与 P3 全建立在其上 |
-| [ADR-X.18](../adr/ADR-X.18-tlm-unit-forward-direction-contract.md) | **🟢 Proposed**（2026-12-04 双审闭环：oracle 一审 2 BLOCKER→复审判均闭合、critic 0 BLOCKER；其 V-11/V-13/V-14/V-15/V-16/V-17 六处收口**已执行**）⇒ ⚠️ 本文 §6 **P0 节的 gate 已解除**，但 X.18 自身的 V-1~V-10/V-18/V-19 实施判据**仍未勾选**（那是 PoC change 的活）：TlmUnit 转发与方向契约（⚠️ 复用 X.18 编号，2026-12-04 用户裁决）（承载本文裁决 3/4 + §6 P0 节）；其 D7 **显式排除**单元自发事务 → 见 §9 R10 |
+| [ADR-X.18](../adr/ADR-X.18-tlm-unit-forward-direction-contract.md) | **✅ Accepted**（2026-12-18；判据 20/20 已勾；残余限制见其 2026-12-18 SU）⇒ 本文 §6 **P0 节已实施并归档**（PoC change 2026-12-05；V-1~V-10/V-18/V-19 已回填）：TlmUnit 转发与方向契约（⚠️ 复用 X.18 编号，2026-12-04 用户裁决）（承载本文裁决 3/4 + §6 P0 节）；其 D7 **显式排除**单元自发事务 → 见 §9 R10 |
 | `docs/implementation/2026-10-22-cep-poc-spike-spec.md` | 仓内 PoC 先例（硬边界 §1.2 / 红绿分离 修订② / 反向断言有效期 修订④ / 自相矛盾 修订⑤） |
 | `ADR-X.19` | `TLMModule` 清退 —— 本文 T5 逐族迁移的同口径参照 |
 | 外部 | `github.com/powerjg/learning_gem5`（讲解层）· `github.com/gem5/gem5`（代码事实真源） |

@@ -227,3 +227,16 @@ critic（`arch` 档，判与 X.20/X.21/X.15 及真源 15/16/17 的冲突与一�
 ### 闸门（最终文本）
 
 `bash scripts/test/docs_sync_check.sh --strict` rc=0 · `python3 scripts/test/agents_md_lint.py --all --strict` rc=0 · `python3 scripts/docs/gen_adr_index.py --check` rc=0 · `./build/bin/cpptlm_tests "[tlm_unit]" -r compact` ⇒ **All tests passed (721 assertions in 45 test cases)**。代码改动 **0**。
+---
+
+## 九 · 2026-12-18 P0 收尾状态同步审查（oracle，其他审查）
+
+- **对象**：P0 收尾文档 diff（`ADR-X.18` Status → Accepted + 2026-12-18 SU；`doc16` V16-6 回填 + 状态同步；`doc18` 状态同步；`ADR-X-SUMMARY` / `docs/adr/README.md` / `docs/architecture/{15,17,README}` 状态引用同步）
+- **意图**：D5 已归档（V16-6 待回填）与 X.18 判据 20/20 已勾但 Status 仍 Proposed ⇒ 状态回填与引用同步；范围 = 仅文档/状态，不改决策内容、不改 Verification 判据集合、不改代码/测试
+- **判定**：`APPROVE` · 0 BLOCKER · 3 SHOULD_FIX + 5 NIT（oracle 原始结论）
+- **SHOULD_FIX 处置（全部已修）**：
+  1. `docs/architecture/README.md` 三行状态（doc16/doc17/doc18）未同步 ⇒ 已同步（doc16 v0.5 / doc17 v0.3 / doc18 v0.4 已实施并归档；X.18 Accepted）。
+  2. doc16 `:236` 行内「D3~D6 未实施」及「G3 `payload_type` 未落地」与更新后括号注矛盾 ⇒ 已改为「D3~D6 中 D3-β / D6 未实施」+「G3 已落地（M5，2026-12-08）」。
+  3. X.18 2026-12-18 SU 证据清单误列 `json-assembly` 且「各判据行内锚点」不精确 ⇒ 已改为 kernel / subtopology（V-14 由 subtopology AC-10 + PPR-18 `684feea6` 承载），并改为「各条 SU 内锚点」。
+- **NIT 处置（已修）**：V-9 子句「现有直接证据」→「现有邻近/间接证据」；「D1~D13」→「D1~D8（含 D3b）」+ backlog 指针；doc18 文档回填判据恢复原文 + 追加回填注；doc18 §1「当前唯一未勾判据」加「设计时点」限定；`ADR-X-SUMMARY` 505/514/517 行 stale 表述同步。
+- **闸门（回退修正后重跑）**：`gen_adr_index.py --check` rc=0 · `docs_sync_check.sh --strict` rc=0 · `agents_md_lint.py --all --strict` rc=0。

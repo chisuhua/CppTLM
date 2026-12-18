@@ -2,7 +2,7 @@
 
 ## Status
 
-oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一轮（0 BLOCKER）；跨文件收口 V-11 / V-14 / V-15（`ADR-X.20` SU ×2、`ADR-X.21` SU）与 V-17（`ADR-X.19` SU）已于 2026-12-04 执行，V-16 已落盘，V-13（真源 15 §4.3 补步）已随本条同批执行 —— Proposed
+oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一轮（0 BLOCKER）；跨文件收口 V-11 / V-14 / V-15（`ADR-X.20` SU ×2、`ADR-X.21` SU）与 V-17（`ADR-X.19` SU）已于 2026-12-04 执行，V-16 已落盘，V-13（真源 15 §4.3 补步）已随本条同批执行；判据 20/20 已勾，2026-12-18 评估转已决（残余限制见 `## Status Update` 2026-12-18 条） — Accepted
 
 > ⚠️ **状态行书写约束**（机械闸 `scripts/docs/gen_adr_index.py`）：状态源 = `## Status` 之后首个非空行，判定取该行词表命中的**最后一个** ⇒ 状态词必须放行尾；后续说明不得再出现 `Accepted`/`Proposed`/`已签发`/`已实施`/`起草中` 等词。
 
@@ -246,3 +246,13 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
   - **V-12**：新增 `test/test_tlm_unit_kernel.cc` 用例 `X18-V12`（`[tlm_unit][guard][x18-v12]`：4 冻结头零 diff + 注册表无 `poc` 类型）；P1 `[tlm_unit]` 全量绿（实跑 166 cases / 1427 assertions，计数以实跑为准）。仍不承诺多入向汇聚（B-5 不变）。
 
 - **2026-12-16 · D2 校验顺序句澄清（M4 边界校验单一入口；无决策变更）**：D2 正文「校验顺序 SHALL 为：payload 存在性 → 方向类别（四值分派）→ 身份」的现行有效读法以 M4 的 codec 单一入口为准：**空包 → 事务类型（`is_transaction_type`）→ payload 存在性 → 方向（`require_direction`）→ `TxnBlock` 身份（handle != 0）→ `payload_type` 已注册 → `validate_block`**（类型优先于 payload ⇒ credit 包无 payload 仍报「非事务类型包」而非「缺失 payload」；方向先于身份 ⇒ 方向错的包不推进水位；身份先于 `payload_type`）。依据 = `core-consolidation` M4（T4.1 端口只投递 + codec 单一入口）与 `ADR-X.21` 2026-12-16 SU；main spec `tlm-unit-packet-plane` 已以 `## MODIFIED` delta 对齐。⛔ 不改变 D1~D8 决策内容、Verification 判据集合（V-18 仍以「非事务类型包」措辞为判据）与 Proposed 定位。
+
+- **2026-12-18 · 转 Accepted（无决策变更；user 指令执行 P0 收尾）**：
+  - **前置评估**：Verification **20/20 已勾**（V-1~V-19 + V-8b）。实施证据：PoC change `cpptlm-tlm-unit-poc`（已归档 2026-12-05；D2 / D3 / D3b / D5 落地）+ 后续 kernel / subtopology 等 change 的判据载体（V-14 环检测义务由 subtopology AC-10 + PPR-18 `684feea6` 承载，见 `ADR-X.21` SU）；判据回填见 2026-12-07 / 2026-12-09 / 2026-12-15 三条 SU 内锚点。
+  - **残余限制承接（⛔ Accepted ≠ 全验证；按 `ADR-X.21` 2026-12-16 先例明示）**：
+    1. **V-9「嵌套壳下 handle 仍逐位不变」子句无直接嵌套壳 packet-flow 证据**（2026-12-07 SU 已登记；现有邻近/间接证据 = PoC form A 三单元链 `poc_s04` 的 handle 逐位不变 + 上游 `ADR-X.20` V-5/V-17⑤）。机制上由 `ADR-X.20` D2「全局唯一 handle + 跨单元不翻译」保证，但**不宣称该子句已取证**；由后续 change 补嵌套壳 handle 回归（backlog 登记见 `.rddf/improvement-suggestions.md`）。
+    2. **B-5 多入向汇聚** 不承诺（单入向是全部通道/回程论证前提；扩多入向须先扩本 ADR / 后续 ADR）。
+    3. **D7 / E-2 单元自发事务** 不裁（需后续独立 ADR；见 doc16 §5 D3-β 前置）。
+    4. **E-4** 不为 `PKT_CREDIT_RETURN` / `PKT_STREAM_DATA` 定义边界语义（只裁非事务类型包 fail-loud 的正确根因消息）。
+    5. **D4 单通道单在途**（同一配对通道多笔 ⇒ fail-loud）；多笔在途需独立关联 token（`ADR-X.20` V-25 backlog）。
+  - **Status 处置**：`## Status` 行末词由 `Proposed` 改为 `Accepted`；同步 `docs/adr/ADR-X-SUMMARY.md` X.18 行、`docs/adr/README.md`（`gen_adr_index.py --write`）、真源 `docs/architecture/{15,16,17}-tlm-unit-*.md` 状态引用。⛔ 不改 D1~D8（含 D3b）决策内容、不改 Verification 判据集合。

@@ -1,18 +1,18 @@
 # 18 — TlmUnit 类型级蓝图注册表与多实例隔离设计（D5 / V16-6）
 
-> **版本**: 0.3（2026-12-17 修订：已按 critic SHOULD_FIX 收尾；状态 Draft）
-> **状态**: 🟡 Draft · 目标设计（尚未实施）
+> **版本**: 0.4（2026-12-18 状态更新：D5 已实施并归档）
+> **状态**: ✅ 已实施（2026-12-18 归档；7/7 AC PASS；测试缺口补齐 4/4 AC PASS）
 > **作者**: architect
 > **关联**: `docs/architecture/16-tlm-unit-subtopology-system-design.md` §3.3 / §3.6 / §5 D5 / §7 V16-6 · `.rddf/reviews/d3-alpha-container-blueprintization-design-2026-12-16.md` · `.rddf/reviews/d4-instance-port-count-design-2026-12-17.md`
 > **Parent**: `docs/architecture/16-tlm-unit-subtopology-system-design.md` §3.6（D5）/ §7（V16-6）
-> **关联 change**: `backlog: cpptlm-tlm-unit-d5-blueprint-registry`（待 planner 立项；本文件为设计前置）
-> **AC 映射**: §4.2 V16-6a~f ↔ doc16 Verification **V16-6**；实现验收后由 architect 回填
+> **关联 change**: `openspec/changes/archive/2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry/`（已归档）· 测试缺口补齐 `openspec/changes/archive/2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry-test-gaps/`（已归档）
+> **AC 映射**: §4.2 V16-6a~f ↔ doc16 Verification **V16-6**；2026-12-18 已由 architect 回填（V16 8/8）
 > **审稿记录**: `.rddf/reviews/18-tlm-unit-blueprint-registry-design.md`
 > **前置**: D1 蓝图契约闸（V16-4）、D3-α 蓝图基座与容器迁移（2026-12-16 已归档）
 
 ## 1. 背景与问题
 
-`doc16` Verification 当前唯一未勾判据为 **V16-6**：
+`doc16` Verification 在设计时点的唯一未勾判据为 **V16-6**：
 
 > 同一蓝图实例化 ≥2 次，两实例内部状态互不串扰、端口各连各的。
 
@@ -188,13 +188,15 @@ inline std::optional<std::string> resolve_blueprint_path(
 
 ### 4.2 Verification（可勾选验收判据）
 
-- [ ] **V16-6a（注册表 API 与冲突）**：`registerBlueprint` 同 `(type,path)` 幂等；同 type 不同 path fail-loud（消息含 type 与两个 path，抛错不改表）；空 type/path 拒绝；`getBlueprint` 未注册返回 `nullopt`、已注册返回原串；`unregisterBlueprint` 对未注册返回 `false`、已注册移除返回 `true`；键 = JSON `type` 短名（`CepMeshInterconnect` 先例）；注册不存在的路径仅装配期报错且消息含路径（注册期不报错）；冲突用例走运行期调用（不得在静态初始化期触发）。
-- [ ] **V16-6b（生产消费与解析优先级）**：`CepMeshInterconnect` 注册类型默认 → 实例不传 `template` 装配成功且 `template_path()` 返回生效路径 / `internal_factory` 内部实例来自该蓝图；显式非空 `template` 覆盖默认；显式空 `template` 抑制默认（不装配蓝图，保持早退）；`unregisterBlueprint` 后恢复既有「无 template 不装配」行为；`ComputeCluster`/`ApuSoC` 写 `template` 仍 unknown-parameter 拒绝；`ApuSoC` 注册不被消费、仍按 `cpu_topology`/`gpu_topology` 显式装配。
-- [ ] **V16-6c（状态隔离，真实容器 + 双向断言）**：`CepMeshInterconnect` 两实例共享同一蓝图（含 stateful 生产/测试叶），断言 `&getInternalFactory()` 不同、内部对象地址/`getStableId()` 不同；A 改状态 → A 已变且 B 不变；B 改状态 → B 已变且 A 保持；修改 A 的内部实例参数/状态不影响 B；`ComputeCluster cu_count=2` 同样断内部对象隔离；全部经生产 `load_blueprint` + `internal_factory->instantiateAll` 路径（禁止手工 `new` 子叶）。
-- [ ] **V16-6d（端口对偶隔离 + 正控）**：两实例 external label 互异（同名 ⇒ 装配期硬错误，作为前置子项）；两实例各自绑定独立对端（`PortPair`/端口地址互异）；向 A 注入 N 笔 ⇒ 先断言 A 对端计数 == N（正控，非静默失败），再断言 B 对端 == 0；反向向 B 注入 N 笔 ⇒ B == N、A 保持 N；使用显式/层级端口路径（禁裸名通配/`group:`）；事务排空后 `PacketPool::current_usage()` 回基线。
-- [ ] **V16-6e（零回归与既有行为保持）**：逐条验证既有行为：`ComputeCluster` 无 `cu_template` silent no-op（`test/test_tlm_unit_blueprint_contract.cc:165-176`；`test_simmodule_gpu_hierarchy.cc:22-36` 覆盖带模板正控）；`TpcCluster` 无 `cu_template` 抛错；`GpcCluster`/`GpuCluster` 透传；`CepMeshInterconnect` 无 template/未注册不装配；`ApuSoC` 无 topology 空装配；`[tlm_unit][blueprint]`、`[simmodule][gpu]`、`[cep][e2e][mesh]`、`[e2e][config][new-configs]`、`blueprint_contract_check` 全绿。
-- [ ] **V16-6f（卫生与可机判边界）**：测试用 RAII snapshot/restore，测试结束 `getBlueprint` 回到原值；单跑/全量/乱序一致；测试类型名不含 `poc` 子串；测试临时蓝图不在 `configs/templates|interconnect`；路径用 `CPPTLM_SOURCE_DIR`/绝对路径（`ctest` cwd 无关）；`--list-types --json` 变更前后差集为空且生产注册头（`include/modules_cluster.hh` / `REGISTER_MODULE` / `REGISTER_CHSTREAM`）无新增类型；无新 `TlmUnit` 继承 / 无外部 Packet 平面改动 / 无 `BlueModule` 命名。
-- [ ] **文档回填**：验收报告将 V16-6c/d 明确映射到**真实容器**测试用例（夹具仅作辅助证据），由 architect 勾选 `doc16` **V16-6**（唯一剩余 V16 判据）并同步 §3.6 / §5 D5 / §7 状态；**能力宣称边界**：V16-6 闭合 = 蓝图多实例隔离已证，**类型级默认蓝图的生产使用（官方默认 / 第二消费点）不在 V16-6 内（O-2 / O-3）**；同时把 doc16 §5 D5 回滚列同步为「注册表 API + `CepMeshInterconnect` 解析分支（单 change 可 revert；未注册默认时行为等价）」。
+> **判据回填（2026-12-18 · architect）**：六条判据均已由 change `cpptlm-tlm-unit-d5-blueprint-registry`（7/7 AC PASS）与测试缺口补齐 change `cpptlm-tlm-unit-d5-blueprint-registry-test-gaps`（4/4 AC PASS）验收；证据见 `.rddf/reviews/cpptlm-tlm-unit-d5-blueprint-registry-verify.md` 与 `.rddf/reviews/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps-verify.md`。
+
+- [x] **V16-6a（注册表 API 与冲突）**：`registerBlueprint` 同 `(type,path)` 幂等；同 type 不同 path fail-loud（消息含 type 与两个 path，抛错不改表）；空 type/path 拒绝；`getBlueprint` 未注册返回 `nullopt`、已注册返回原串；`unregisterBlueprint` 对未注册返回 `false`、已注册移除返回 `true`；键 = JSON `type` 短名（`CepMeshInterconnect` 先例）；注册不存在的路径仅装配期报错且消息含路径（注册期不报错）；冲突用例走运行期调用（不得在静态初始化期触发）。
+- [x] **V16-6b（生产消费与解析优先级）**：`CepMeshInterconnect` 注册类型默认 → 实例不传 `template` 装配成功且 `template_path()` 返回生效路径 / `internal_factory` 内部实例来自该蓝图；显式非空 `template` 覆盖默认；显式空 `template` 抑制默认（不装配蓝图，保持早退）；`unregisterBlueprint` 后恢复既有「无 template 不装配」行为；`ComputeCluster`/`ApuSoC` 写 `template` 仍 unknown-parameter 拒绝；`ApuSoC` 注册不被消费、仍按 `cpu_topology`/`gpu_topology` 显式装配。
+- [x] **V16-6c（状态隔离，真实容器 + 双向断言）**：`CepMeshInterconnect` 两实例共享同一蓝图（含 stateful 生产/测试叶），断言 `&getInternalFactory()` 不同、内部对象地址/`getStableId()` 不同；A 改状态 → A 已变且 B 不变；B 改状态 → B 已变且 A 保持；修改 A 的内部实例参数/状态不影响 B；`ComputeCluster cu_count=2` 同样断内部对象隔离；全部经生产 `load_blueprint` + `internal_factory->instantiateAll` 路径（禁止手工 `new` 子叶）。
+- [x] **V16-6d（端口对偶隔离 + 正控）**：两实例 external label 互异（同名 ⇒ 装配期硬错误，作为前置子项）；两实例各自绑定独立对端（`PortPair`/端口地址互异）；向 A 注入 N 笔 ⇒ 先断言 A 对端计数 == N（正控，非静默失败），再断言 B 对端 == 0；反向向 B 注入 N 笔 ⇒ B == N、A 保持 N；使用显式/层级端口路径（禁裸名通配/`group:`）；事务排空后 `PacketPool::current_usage()` 回基线。
+- [x] **V16-6e（零回归与既有行为保持）**：逐条验证既有行为：`ComputeCluster` 无 `cu_template` silent no-op（`test/test_tlm_unit_blueprint_contract.cc:165-176`；`test_simmodule_gpu_hierarchy.cc:22-36` 覆盖带模板正控）；`TpcCluster` 无 `cu_template` 抛错；`GpcCluster`/`GpuCluster` 透传；`CepMeshInterconnect` 无 template/未注册不装配；`ApuSoC` 无 topology 空装配；`[tlm_unit][blueprint]`、`[simmodule][gpu]`、`[cep][e2e][mesh]`、`[e2e][config][new-configs]`、`blueprint_contract_check` 全绿。
+- [x] **V16-6f（卫生与可机判边界）**：测试用 RAII snapshot/restore，测试结束 `getBlueprint` 回到原值；单跑/全量/乱序一致；测试类型名不含 `poc` 子串；测试临时蓝图不在 `configs/templates|interconnect`；路径用 `CPPTLM_SOURCE_DIR`/绝对路径（`ctest` cwd 无关）；`--list-types --json` 变更前后差集为空且生产注册头（`include/modules_cluster.hh` / `REGISTER_MODULE` / `REGISTER_CHSTREAM`）无新增类型；无新 `TlmUnit` 继承 / 无外部 Packet 平面改动 / 无 `BlueModule` 命名。
+- [x] **文档回填**：验收报告将 V16-6c/d 明确映射到**真实容器**测试用例（夹具仅作辅助证据），由 architect 勾选 `doc16` **V16-6**（唯一剩余 V16 判据）并同步 §3.6 / §5 D5 / §7 状态；**能力宣称边界**：V16-6 闭合 = 蓝图多实例隔离已证，**类型级默认蓝图的生产使用（官方默认 / 第二消费点）不在 V16-6 内（O-2 / O-3）**；同时把 doc16 §5 D5 回滚列同步为「注册表 API + `CepMeshInterconnect` 解析分支（单 change 可 revert；未注册默认时行为等价）」。⚠️ **回填（2026-12-18 · architect）**：V16-6 已勾（见 doc16 §7）；§5 D5 回滚列已在 `d11ae7ee` 同步。
 
 ### 4.3 变异/负控说明（验收报告须记录）
 
@@ -228,7 +230,7 @@ inline std::optional<std::string> resolve_blueprint_path(
 
 ## 6. 审查状态
 
-- 当前 **Draft**（设计已审，待 planner 立项/实施）；独立审查结论、逐条处置与审稿记录见 `.rddf/reviews/18-tlm-unit-blueprint-registry-design.md`。
+- **已实施并归档**（2026-12-18）：change `cpptlm-tlm-unit-d5-blueprint-registry`（7/7 AC PASS）与测试缺口补齐 change `cpptlm-tlm-unit-d5-blueprint-registry-test-gaps`（4/4 AC PASS）。独立审查结论、逐条处置与审稿记录见 `.rddf/reviews/18-tlm-unit-blueprint-registry-design.md`；验收报告见 `.rddf/reviews/cpptlm-tlm-unit-d5-blueprint-registry-verify.md`。
 
 ## 7. 相关文档
 
@@ -236,4 +238,4 @@ inline std::optional<std::string> resolve_blueprint_path(
 - `docs/architecture/15-tlm-unit-architecture.md` §7 迁移阶段
 - `.rddf/reviews/d3-alpha-container-blueprintization-design-2026-12-16.md`
 - `include/utils/blueprint_contract.hh` · `include/core/module_factory.hh` · `include/core/param_admission.hh`
-- 实现载体（待立项）：`openspec/changes/<d5-change>/`（planner 立项后回填）
+- 实现载体（已归档）：`openspec/changes/archive/2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry/` · `openspec/changes/archive/2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry-test-gaps/`

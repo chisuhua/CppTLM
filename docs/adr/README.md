@@ -16,7 +16,7 @@
 |------|------|---------|
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
 | **DGPU 系列**（dGPU 应用架构） | 15 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 · 📋 提案 10 |
-| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 25 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 9 · 🟢 Proposed 2 · 🟡 部分实施 1 · 📋 提案 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
+| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 25 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 10 · 🟢 Proposed 1 · 🟡 部分实施 1 · 📋 提案 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
 | **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 6 | ✅ 已实施 3 · ✅ 已确认 3 |
 | **合计** | **73** | — |
 
@@ -102,7 +102,7 @@
 | [ADR-X.15-simmodule-exposed-port-data-path.md](./ADR-X.15-simmodule-exposed-port-data-path.md) | SimModule 暴露端口的真实数据通路径接入 | ✅ Accepted |
 | [ADR-X.16-router-local-port-terminal-credit.md](./ADR-X.16-router-local-port-terminal-credit.md) | Router LOCAL 端口不参与 downstream credit 流控 | ✅ Accepted |
 | [ADR-X.17-module-param-read-declares.md](./ADR-X.17-module-param-read-declares.md) | 模块参数的「读取即声明」机制（内联加载 + 消费即登记，不使用宏） | 🟢 Proposed |
-| [ADR-X.18-tlm-unit-forward-direction-contract.md](./ADR-X.18-tlm-unit-forward-direction-contract.md) | TlmUnit 转发与方向契约 | 🟢 Proposed |
+| [ADR-X.18-tlm-unit-forward-direction-contract.md](./ADR-X.18-tlm-unit-forward-direction-contract.md) | TlmUnit 转发与方向契约 | ✅ Accepted |
 | [ADR-X.19-tlm-module-legacy-removal.md](./ADR-X.19-tlm-module-legacy-removal.md) | 移除 Legacy V2 遗留基类 `TLMModule`，子事务 TID 契约抽为框架层自由函数 | ✅ Accepted |
 | [ADR-X.2-error-handling.md](./ADR-X.2-error-handling.md) | 错误处理策略（最终确认版） | ✅ 已确认 |
 | [ADR-X.20-tlm-unit-transaction-kernel.md](./ADR-X.20-tlm-unit-transaction-kernel.md) | TlmUnit 事务层内核（Packet 边界 + 单元内事务账本 + 分层时序） | ✅ Accepted |
