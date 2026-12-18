@@ -8,7 +8,7 @@ type: chore
 依赖: [ADR-X.22, cpptlm-tlm-unit-assembly-v22-closeout, cpptlm-tlm-unit-b7-ambiguity-candidate-set, cpptlm-tlm-unit-v22-evidence-backfill]
 来源: ADR-X.22 2026-12-11 SU（无活载体风险 + AC-2 判据形式）+ critic 轮 1/2 的 SF-1/SF-2/SF-5/NIT-3 + metis 1 轮（21 findings）
 生成时间: 2026-12-11
-状态: "✅ 已闭合（planner 起草 · 治理面 · AC-1~AC-9 全闭合：AC-2/7/9 由 2026-12-13 交接包交付 · **AC-5 由 2026-12-18 change `cpptlm-tlm-unit-assembly-surface-purpose-fix` 闭合** —— `## Purpose` 占位改实质 Purpose（93 字符单行）⇒ `openspec validate tlm-unit-assembly-surface --type spec --strict --json` = `valid: true`（0 issue），`:181` 482 字符 < 500）"
+状态: "✅ 已完成 · 已闭合（planner 起草 · 治理面 · AC-1~AC-9 全闭合：AC-2/7/9 由 2026-12-13 交接包交付 · **AC-5 由 2026-12-18 change `cpptlm-tlm-unit-assembly-surface-purpose-fix` 闭合** —— `## Purpose` 占位改实质 Purpose（93 字符单行）⇒ `openspec validate tlm-unit-assembly-surface --type spec --strict --json` = `valid: true`（0 issue），`:181` 482 字符 < 500）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---

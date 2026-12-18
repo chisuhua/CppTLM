@@ -8,7 +8,7 @@ type: chore
 依赖: [ADR-X.22, ADR-X.21, ADR-X.23, cpptlm-tlm-unit-assembly-v22-closeout, cpptlm-tlm-unit-v22-evidence-backfill, cpptlm-tlm-unit-v22-residual-governance]
 来源: ADR-X.22 2026-12-11 SU（B-7 候选集 + main spec 假契约 + F-14 指针）+ metis 1 轮（21 findings）
 生成时间: 2026-12-11
-状态: "✅ 已闭合（决策包形态 · AC-1~AC-9 全闭合：AC-1 SU 裁定 K1+T1 · AC-2 三方映射表（附 A）· AC-3 变异+差集+配置面补测 · AC-4 SU 覆盖 · AC-5 交接片段 352 字符 · AC-6 `ADR-X.22:35` · AC-7 落序+闸判据 · AC-8 登记行+分工 · AC-9 交接包已落；⚠️ 非实施 change、不占 Proposed slot；G1~G3 常驻闸已落测（2026-12-18 · `scripts/test/spec_su_anchor_check.sh` + ctest `spec_su_anchor_check` · G1 锚点已入 `:181`））"
+状态: "✅ 已完成 · 已闭合（决策包形态 · AC-1~AC-9 全闭合：AC-1 SU 裁定 K1+T1 · AC-2 三方映射表（附 A）· AC-3 变异+差集+配置面补测 · AC-4 SU 覆盖 · AC-5 交接片段 352 字符 · AC-6 `ADR-X.22:35` · AC-7 落序+闸判据 · AC-8 登记行+分工 · AC-9 交接包已落；⚠️ 非实施 change、不占 Proposed slot；G1~G3 常驻闸已落测（2026-12-18 · `scripts/test/spec_su_anchor_check.sh` + ctest `spec_su_anchor_check` · G1 锚点已入 `:181`））"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 ---
