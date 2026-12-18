@@ -216,4 +216,3 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 · ✅ **已批准（2026-12-18 user）** · 🟢 已立项（proposal/design/tasks 已落盘；待 builder P0 实施） | D5 测试覆盖审计（3 处 AC 边界缺口）· metis 1 轮 | 2026-12-18 |

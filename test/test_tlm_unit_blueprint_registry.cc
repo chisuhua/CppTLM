@@ -692,3 +692,105 @@ TEST_CASE("D5 AC-6: module type guard cleanup and clean baseline",
     REQUIRE(std::find(types.begin(), types.end(), "D5CleanupProbe") == types.end());
     REQUIRE_FALSE(ModuleFactory::getBlueprint("CepMeshInterconnect").has_value());
 }
+
+// ---------------------------------------------------------------------------
+// D5-GAP AC-1: ApuSoC explicit topologies win over registered default
+// ---------------------------------------------------------------------------
+TEST_CASE("D5-GAP AC-1: ApuSoC explicit topologies win over registered default",
+          "[tlm_unit][blueprint][blueprint_registry]") {
+    ensure_prod_registered();
+    const std::string default_bp = source_path("configs/interconnect/cep_mesh_1x2.json");
+
+    BlueprintGuard guard("ApuSoC");
+    ModuleFactory::unregisterBlueprint("ApuSoC");
+    ModuleFactory::registerBlueprint("ApuSoC", default_bp);
+
+    json cpu_bp{{"modules", json::array({{{"name", "cpu"},
+                                          {"type", "CpuCluster"},
+                                          {"params", {{"num_cpus", 1}}}}})},
+                {"connections", json::array()}};
+    json gpu_bp{
+        {"modules",
+         json::array(
+             {{{"name", "gpu"},
+               {"type", "GpuCluster"},
+               {"params",
+                {{"gpc_count", 1},
+                 {"tpc_per_gpc", 1},
+                 {"cu_per_tpc", 1},
+                 {"cu_template", source_path("configs/templates/compute_unit_v1.json")}}}}})},
+        {"connections", json::array()}};
+    TempJson cpu("gap_apu_cpu", cpu_bp);
+    TempJson gpu("gap_apu_gpu", gpu_bp);
+
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(
+        one_module("apu", "ApuSoC",
+                   json{{"cpu_topology", cpu.str()}, {"gpu_topology", gpu.str()}})));
+    auto* apu = dynamic_cast<cpptlm::tlm::ApuSoC*>(factory.getInstance("apu"));
+    REQUIRE(apu != nullptr);
+
+    auto* cpu_inst = dynamic_cast<CpuCluster*>(apu->getInternalInstance("cpu"));
+    REQUIRE(cpu_inst != nullptr);
+    REQUIRE(cpu_inst->num_cpus() == 1);
+
+    auto* gpu_inst = dynamic_cast<cpptlm::tlm::GpuCluster*>(apu->getInternalInstance("gpu"));
+    REQUIRE(gpu_inst != nullptr);
+    REQUIRE(gpu_inst->gpc_count() == 1);
+
+    REQUIRE(apu->cpu_topology() == cpu.str());
+    REQUIRE(apu->gpu_topology() == gpu.str());
+    REQUIRE(ModuleFactory::getBlueprint("ApuSoC") == std::optional<std::string>(default_bp));
+}
+
+// ---------------------------------------------------------------------------
+// D5-GAP AC-2: non-string template values throw even with registered default
+// ---------------------------------------------------------------------------
+TEST_CASE("D5-GAP AC-2: non-string template values throw even with registered default",
+          "[tlm_unit][blueprint][blueprint_registry]") {
+    ensure_prod_registered();
+    const std::string bp1 = source_path("configs/interconnect/cep_mesh_1x2.json");
+    BlueprintGuard guard("CepMeshInterconnect");
+    ModuleFactory::unregisterBlueprint("CepMeshInterconnect");
+    ModuleFactory::registerBlueprint("CepMeshInterconnect", bp1);
+
+    EventQueue eq;
+    ::tlm::cep::CepMeshInterconnect mesh_null("mesh_null", &eq);
+    REQUIRE_THROWS_AS(mesh_null.set_config(json{{"template", json(nullptr)}}),
+                      cpptlm::ParamValidationError);
+    REQUIRE(mesh_null.template_path().empty());
+    REQUIRE(ModuleFactory::getBlueprint("CepMeshInterconnect") ==
+            std::optional<std::string>(bp1));
+
+    ::tlm::cep::CepMeshInterconnect mesh_obj("mesh_obj", &eq);
+    REQUIRE_THROWS_AS(mesh_obj.set_config(json{{"template", json::object()}}),
+                      cpptlm::ParamValidationError);
+    REQUIRE(mesh_obj.template_path().empty());
+    REQUIRE(ModuleFactory::getBlueprint("CepMeshInterconnect") ==
+            std::optional<std::string>(bp1));
+}
+
+// ---------------------------------------------------------------------------
+// D5-GAP AC-3: blueprint guard restores non-empty previous value
+// ---------------------------------------------------------------------------
+TEST_CASE("D5-GAP AC-3: blueprint guard restores non-empty previous value",
+          "[tlm_unit][blueprint][blueprint_registry]") {
+    const std::string type = "D5GapGuardRestoreType";
+    ModuleFactory::unregisterBlueprint(type);
+    // 外层失败安全清理：无论断言成败，测试结束都保证该 type 回到 nullopt。
+    BlueprintGuard cleanup(type);
+
+    ModuleFactory::registerBlueprint(type, "old.json");
+    REQUIRE(ModuleFactory::getBlueprint(type) == std::optional<std::string>("old.json"));
+    {
+        BlueprintGuard guard(type);
+        ModuleFactory::unregisterBlueprint(type);
+        ModuleFactory::registerBlueprint(type, "new.json");
+        REQUIRE(ModuleFactory::getBlueprint(type) == std::optional<std::string>("new.json"));
+    }
+    REQUIRE(ModuleFactory::getBlueprint(type) == std::optional<std::string>("old.json"));
+
+    ModuleFactory::unregisterBlueprint(type);
+    REQUIRE_FALSE(ModuleFactory::getBlueprint(type).has_value());
+}
