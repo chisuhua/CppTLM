@@ -68,7 +68,15 @@
 
 | # | 事项 | 承接方 | 落点 |
 |---|---|---|---|
-| 1 | AC-5 的 `<500` 口径（草案片段 vs 最终正文）**仍待裁定** | architect / planner（复审时） | ① 的 AC-5 |
-| 2 | AC-7 的 G1~G3 常驻闸**尚未落测** | builder（可与 B 同批） | `scripts/test/` |
+| 1 | AC-5 的 `<500` 口径（草案片段 vs 最终正文）**仍待裁定** | ✅ **已钉死（2026-12-18 · 见 §7）** | ① 的 AC-5 |
+| 2 | AC-7 的 G1~G3 常驻闸**尚未落测** | ✅ **已落测（2026-12-18 builder · 见 §7）** | `scripts/test/spec_su_anchor_check.sh` + ctest `spec_su_anchor_check` |
 | 3 | ③ 的交接包（AC-2 / AC-7 / AC-9） | builder | `.rddf/reviews/cpptlm-tlm-unit-v22-residual-governance-handoff.md` |
 | 4 | B 的立项（ADR-X.24 = Proposed，决策已定稿） | planner / builder（P0） | `openspec/changes/` |
+
+## 7. 2026-12-18 收口（§6 #1 / #2 · builder）
+
+- **#1 AC-5 `<500` 口径已钉死**：以 improvement `cpptlm-tlm-unit-b7-ambiguity-candidate-set` AC-5 注记为真源 —— 约束对象 = **交接包草案片段**（§3，352 字符 < 500）⇒ 不构成与基线矛盾。补充实测：main spec `:181` 现 **482 字符**（`len()` 字符数；896 为字节数）⇒ 两种读法均 < 500。
+- **#2 G1~G3 常驻闸已落测**：
+  - 新增 `scripts/test/spec_su_anchor_check.sh`（G1/G2/G3；spec 缺失 ⇒ exit 2，判据红 ⇒ exit 1，全绿 ⇒ exit 0），并在 `test/CMakeLists.txt` 注册 `add_test(NAME spec_su_anchor_check ...)`。
+  - G1 锚点已补：spec `:181` 末尾追加 `（口径见 ADR-X.22 2026-12-13 SU）`（与 Purpose 修复同批 change `cpptlm-tlm-unit-assembly-surface-purpose-fix`）。
+  - 实测：`bash scripts/test/spec_su_anchor_check.sh` ⇒ G1/G2/G3 3/3 通过（`2026-12-13 ×1 · ADR-X.22 ×3` · `ADR-X.23.*F-14` 0 命中 · 旧全称句 0 命中）· `ctest --test-dir build -R spec_su_anchor_check` ⇒ Passed。

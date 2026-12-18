@@ -1,7 +1,7 @@
 # tlm-unit-assembly-surface Specification
 
 ## Purpose
-TBD - created by archiving change cpptlm-tlm-unit-json-assembly. Update Purpose after archive.
+本能力定义在用户自写拓扑中装配 TlmUnit 容器时的对外契约：声明与装配的时机和顺序、层间连接与父子链接的形态约束、同名实例在组连接中的处理，以及蓝图和实例级多端口复用的可观测语义。
 
 ## Requirements
 
@@ -178,7 +178,7 @@ JSON 装配 SHALL 建立 parent 链（宿主 `SimModule` 经其 `internal_factor
 
 ### Requirement: tlm-unit-cross-layer-name-uniqueness
 
-跨层同名实例本身 SHALL NOT 触发硬错误。当任一 `group:` 连接的 src/dst 解析结果命中**本次装配**收集的歧义名（同一名字对应 ≥2 个不同来源）时，装配 SHALL 硬错误。候选集 = 本次装配子树（当前 factory 本层 + 其后代 internal factory）内任一工厂条目的**实例名**，**不区分动态类型**；来源 = `LOCAL(F)` 或 `ROOT(r)`（`r` 的后代实例，不含 `r` 自身）；同名实例**不阻断**其子树遍历。`group:` 命中判定 SHALL 在 `exclude` 过滤**前**进行（resolve 结果未过滤即判；dotted 成员按**实例名部分**命中；wildcard 展开名同样检查）。未被 `group:` 引用的兄弟子树同名 SHALL NOT 仅因同名而报错（既有配置零新增报错）。本条**不**建立实例名全局唯一性，亦**不**保证跨 factory / 跨装配的 `group:` 解析正确。
+跨层同名实例本身 SHALL NOT 触发硬错误。当任一 `group:` 连接的 src/dst 解析结果命中**本次装配**收集的歧义名（同一名字对应 ≥2 个不同来源）时，装配 SHALL 硬错误。候选集 = 本次装配子树（当前 factory 本层 + 其后代 internal factory）内任一工厂条目的**实例名**，**不区分动态类型**；来源 = `LOCAL(F)` 或 `ROOT(r)`（`r` 的后代实例，不含 `r` 自身）；同名实例**不阻断**其子树遍历。`group:` 命中判定 SHALL 在 `exclude` 过滤**前**进行（resolve 结果未过滤即判；dotted 成员按**实例名部分**命中；wildcard 展开名同样检查）。未被 `group:` 引用的兄弟子树同名 SHALL NOT 仅因同名而报错（既有配置零新增报错）。本条**不**建立实例名全局唯一性，亦**不**保证跨 factory / 跨装配的 `group:` 解析正确。（口径见 `ADR-X.22` 2026-12-13 SU）
 
 #### Scenario: 跨壳同名实例硬错误
 

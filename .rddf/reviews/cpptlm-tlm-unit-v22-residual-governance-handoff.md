@@ -58,7 +58,7 @@ git worktree remove /tmp/base-wt
 | **AC-2** | 基线快照 + recipe + 逐项相等 **入交接包** | 本文件 §0（118/118 · 1/1 · recipe · 快照） | ✅ | **builder（本包）** | ✅ **闭合（2026-12-13）** |
 | **AC-3** | waiver 与已判 passed 的 verdict 对账 | `.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-assembly-v22-closeout.json`（`verification_state: passed` / `failed_acs: []`） | ✅ | planner | ✅ 闭合（2026-12-12） |
 | **AC-4** | 具名载体已立项登记 + 范围已定 | `.rddf/improvements/cpptlm-module-group-instance-registry-fix.md`（7 AC）+ `.rddf/improvement-suggestions.md` 登记行 | ✅ | planner | ✅ 闭合（2026-12-12） |
-| **AC-5** | 本 spec 自身 strict-valid | `openspec validate tlm-unit-assembly-surface --strict`（当前 rc=1，唯一 issue = Purpose 占位） | ❌ | planner / builder（`cpptlm-spec-purpose-*` 轨） | ❌ **未闭合**（不在本 waiver 覆盖范围） |
+| **AC-5** | 本 spec 自身 strict-valid | `openspec validate tlm-unit-assembly-surface --type spec --strict --json`（2026-12-18 复测 `valid: true` / 0 issue） | ✅ | builder（change `cpptlm-tlm-unit-assembly-surface-purpose-fix`） | ✅ **闭合（2026-12-18）** |
 | **AC-6** | 既有 failed spec 不作为本 ADR 前置 | 全仓 58 条 failed 归既有轨；本 ADR 只对账本 spec + 全仓集合相等 | ✅ | planner | ✅ 闭合 |
 | **AC-7** | 表述更正块（improvement + handoff 两处） | improvement 末尾（planner 2026-12-12）+ 本文件 §1（builder 2026-12-13） | ✅ | planner + **builder（本包）** | ✅ **闭合（2026-12-13）** |
 | **AC-8** | #16 / NIT-2 记录的载体 | `.rddf/reviews/ADR-X.22.md:206` §5 第 16 项（带「仅记录」标注） | ✅ | planner | ✅ 闭合（2026-12-12） |
@@ -69,7 +69,7 @@ git worktree remove /tmp/base-wt
 | 事项 | 责任人 | 状态 |
 |---|---|---|
 | AC-2 基线快照 + 逐项相等 | planner（recipe/快照）+ **builder（入交接包）** | ✅ |
-| AC-5 本 spec Purpose 归零 | planner / builder（`cpptlm-spec-purpose-*` 轨） | ❌ 未开工 |
+| AC-5 本 spec Purpose 归零 | builder（change `cpptlm-tlm-unit-assembly-surface-purpose-fix`） | ✅ 已闭合（2026-12-18） |
 | AC-7 表述更正块 | planner（improvement）+ **builder（handoff）** | ✅ |
 | AC-9 交接包 | **builder（本文件）** | ✅ |
 
@@ -77,6 +77,17 @@ git worktree remove /tmp/base-wt
 
 | # | 事项 | 承接方 | 落点 |
 |---|---|---|---|
-| 1 | AC-5：本 spec 的 Purpose 占位归零（⇒ `--specs --strict` 本 spec rc=0） | planner / builder | `cpptlm-spec-purpose-*` 轨 |
+| 1 | AC-5：本 spec 的 Purpose 占位归零（⇒ `--specs --strict` 本 spec rc=0） | ✅ **已闭合（2026-12-18 builder）** | change `cpptlm-tlm-unit-assembly-surface-purpose-fix`（见本文件 §5） |
 | 2 | `ADR-X.22` 转 Accepted 的 user 裁决 + 门槛口径（「具名载体立项 vs 实现」） | user / planner | `.rddf/improvement-approved.md` / `ADR-X.22` SU |
 | 3 | 具名载体 B 的立项与实施 | planner / builder | `openspec/changes/` + `ADR-X.24`（Proposed） |
+
+## 5. 2026-12-18 收口（AC-5 闭合 · builder）
+
+- **change**：`cpptlm-tlm-unit-assembly-surface-purpose-fix`（主 spec 直改 · `.openspec.yaml` `skip_specs: true`；无 delta）
+- **改动**：`openspec/specs/tlm-unit-assembly-surface/spec.md:4` 的 `## Purpose` 占位 → 实质 Purpose（93 字符单行）；`:181` 末尾追加 SU 日期锚 `（口径见 ADR-X.22 2026-12-13 SU）`（452 → 482 字符，< 500）。
+- **复测证据**：
+  - `openspec validate tlm-unit-assembly-surface --type spec --strict --json` ⇒ `valid: true` / `issues: []`
+  - `openspec validate --specs --strict --json` ⇒ `95 passed / 57 failed`（原 `94 passed / 58 failed`）· issue `117`（原 `118`）· `tlm-unit-assembly-surface` `valid: true`
+  - `bash scripts/test/spec_su_anchor_check.sh` ⇒ 3/3 pass · exit 0
+  - `ctest --test-dir build -R spec_su_anchor_check` ⇒ `1/1 Passed`
+- **⇒ ③ 的唯一未闭项 AC-5 闭合**：`cpptlm-tlm-unit-v22-residual-governance` 状态转 `✅ 已闭合`（AC-1~AC-9 全闭）。

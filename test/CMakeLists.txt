@@ -447,6 +447,17 @@ add_test(NAME cep_spec_strict_check
 set_tests_properties(cep_spec_strict_check
                      PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# `tlm-unit-assembly-surface` 契约正文与 SU 的常驻锚点闸（G1~G3，per change
+# `cpptlm-tlm-unit-assembly-surface-purpose-fix` / handoff §4）：
+#   G1 spec 可 grep 到 `2026-12-13` 与 `ADR-X.22`（SU 日期锚在册）
+#   G2 旧死指针 `ADR-X.23.*F-14` 0 命中
+#   G3 旧全称句「同一装配内跨层同名实例 SHALL 为硬错误」0 命中
+#   退出码：0 全绿 / 1 判据失败 / 2 spec 缺失（取证不可用）
+add_test(NAME spec_su_anchor_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/spec_su_anchor_check.sh)
+set_tests_properties(spec_su_anchor_check
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # ProtocolEngine 端口面契约的**反向验证**(per change `cpptlm-cep-cohif-carrier`
 # task 2.6 / 2.7)—— 2 类毒化副本(10 流覆盖矩阵缺 1 流 / 某流语义退化为 no-op)
 #    分别必须让「覆盖完整性」「逐流行为」两条编译期锁报红。
