@@ -31,22 +31,39 @@ namespace cpptlm {
 /// Packet 方向（仅装配期结构标注 —— ⛔ 不用于推导/覆盖 `Packet::type`，见 ADR-X.18 D1 豁免）
 enum class PacketDirection { Request, Response };
 
+/// Initiator 连接模式显式声明（ADR-X.25 D25-2；仅挂 Initiator 单端）
+///   Unset      = 未声明（装配期硬错误，不得缺省升级为 canonical）
+///   Legacy     = 显式 legacy 单向声明（5 参构造传 PacketDirection）
+///   Canonical  = 显式 canonical 双向声明（CanonicalTag 构造；不使用 PacketDirection）
+///   Both       = 双标（仅测试夹具可构造 ⇒ 装配期硬错误）
+enum class PortDeclMode { Unset, Legacy, Canonical, Both };
+
 
 
 /// 出向 Packet 端口（TlmUnit 侧发起请求 / 回响应）
 class TlmUnitPacketPortInitiator : public MasterPort {
 public:
-    /// 唯一公开构造：方向**必填**（ADR-X.22 D7 方向维度；AC-6 编译期护栏）
+    /// 唯一公开方向构造：方向**必填** = 显式 legacy 单向声明（ADR-X.22 D7 / ADR-X.25 D25-2）
     TlmUnitPacketPortInitiator(std::string name, EventQueue* eq, SimObject* owner,
                                std::string unit_name, PacketDirection dir)
         : MasterPort(std::move(name)), eq_(eq), owner_(owner),
-          unit_name_(std::move(unit_name)), direction_(dir) {}
+          unit_name_(std::move(unit_name)), direction_(dir), mode_(PortDeclMode::Legacy) {}
 
-    /// ⛔ 无方向参数的构造被删除 ⇒ 漏标方向 = 编译错误（AC-6）
+    /// 显式 canonical 双向声明通道（ADR-X.25 D25-2；不使用 PacketDirection 属性）
+    struct CanonicalTag {};
+    TlmUnitPacketPortInitiator(std::string name, EventQueue* eq, SimObject* owner,
+                               std::string unit_name, CanonicalTag)
+        : MasterPort(std::move(name)), eq_(eq), owner_(owner),
+          unit_name_(std::move(unit_name)), direction_(std::nullopt),
+          mode_(PortDeclMode::Canonical) {}
+
+    /// ⛔ 无方向参数的构造被删除 ⇒ 漏标方向/模式 = 编译错误（AC-6 编译期护栏；不得恢复）
     TlmUnitPacketPortInitiator(std::string, EventQueue*, SimObject*, std::string) = delete;
 
-    /// 方向属性（正常路径恒有值；空值仅作 AC-7 的防御性判据入口）
+    /// 方向属性（legacy 声明时有值；canonical/未声明为空）
     std::optional<PacketDirection> direction() const { return direction_; }
+    /// 显式连接模式查询（供装配/环检测消费）
+    PortDeclMode mode() const { return mode_; }
     /// 出向请求 —— **消费** `pkt`（所有权语义见 spec `tlm-unit-packet-ownership`）
     ///
     /// ⚠️ **消费契约（调用方须知）**：`send()` 一经调用即**消费**传入的 `pkt`
@@ -98,18 +115,28 @@ public:
     }
 
 protected:
-    /// 仅供测试构造「方向缺失」形态（AC-7 fixture）—— 生产代码不得使用
+    /// 仅供测试构造「方向/模式缺失」形态（AC-7 fixture）—— 生产代码不得使用
     struct MissingDirectionTag {};
     TlmUnitPacketPortInitiator(std::string name, EventQueue* eq, SimObject* owner,
                                std::string unit_name, MissingDirectionTag)
         : MasterPort(std::move(name)), eq_(eq), owner_(owner),
-          unit_name_(std::move(unit_name)), direction_(std::nullopt) {}
+          unit_name_(std::move(unit_name)), direction_(std::nullopt),
+          mode_(PortDeclMode::Unset) {}
+
+    /// 仅供测试构造「双标」形态（ADR-X.25 D25-2 负例 fixture）—— 生产代码不得使用
+    struct BothModesTag {};
+    TlmUnitPacketPortInitiator(std::string name, EventQueue* eq, SimObject* owner,
+                               std::string unit_name, BothModesTag)
+        : MasterPort(std::move(name)), eq_(eq), owner_(owner),
+          unit_name_(std::move(unit_name)), direction_(PacketDirection::Request),
+          mode_(PortDeclMode::Both) {}
 
 private:
     EventQueue* eq_;
     SimObject* owner_;
     std::string unit_name_;
     std::optional<PacketDirection> direction_;
+    PortDeclMode mode_ = PortDeclMode::Unset;
     std::queue<Packet*> inbound_;
 };
 

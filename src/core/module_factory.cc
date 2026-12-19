@@ -817,6 +817,134 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(p) != nullptr);
     };
 
+    // ── 唯一递归端点解析器（ADR-X.25 D25-4；TlmUnit Packet 平面）──
+    //    作用域：仅当路径首段解析为本层 TlmUnit 实例时启用；非 TlmUnit 端点走既有
+    //    分支（`WARN+continue`/数字索引零回归）。
+    //    路径：`a.b.c.label`，逐段经 SimModule::getInternalInstance 下钻，末段为端口
+    //    标签；`outputs`/`inputs` 别名经 `findInternalPath` 递归解析（深度上限）。
+    struct DeepTlmResolved {
+        bool applicable = false;   // 首段是本层 TlmUnit ⇒ 归 TlmUnit 平面处理
+        bool ok = false;
+        bool used_alias = false;   // 经 outputs/inputs 别名解析（Step 6 留给 Step 7c 以保 layer_source）
+        std::string error;
+        cpptlm::TlmUnitPacketPortInitiator* initiator = nullptr;
+        cpptlm::TlmUnitPacketPortTarget* target = nullptr;
+        SimplePort* any_port = nullptr;
+        SimObject* owner = nullptr;
+        std::string label;
+    };
+    static constexpr int kMaxTlmResolveDepth = 32;
+
+    auto tlm_split_dots = [](const std::string& s) {
+        std::vector<std::string> out;
+        size_t start = 0;
+        while (true) {
+            size_t pos = s.find('.', start);
+            if (pos == std::string::npos) {
+                out.push_back(s.substr(start));
+                break;
+            }
+            out.push_back(s.substr(start, pos - start));
+            start = pos + 1;
+        }
+        return out;
+    };
+    auto tlm_lookup_child = [&](SimObject* parent, const std::string& name) -> SimObject* {
+        if (name.empty()) return nullptr;
+        if (parent == nullptr) {
+            auto it = object_instances.find(name);
+            return it != object_instances.end() ? it->second.get() : nullptr;
+        }
+        auto* sm = dynamic_cast<SimModule*>(parent);
+        if (!sm) return nullptr;
+        return sm->getInternalInstance(name);
+    };
+    struct TlmResolveCtx {
+        SimplePort* port = nullptr;
+        SimObject* owner = nullptr;
+    };
+    std::function<TlmResolveCtx(SimObject*, const std::string&, int, std::string&, bool&)> tlm_resolve_rel;
+    tlm_resolve_rel = [&](SimObject* base, const std::string& rel, int depth,
+                          std::string& err, bool& used_alias) -> TlmResolveCtx {
+        TlmResolveCtx out;
+        if (depth > kMaxTlmResolveDepth) {
+            err = "TlmUnit 端点解析超过深度上限（别名循环？）: " + rel;
+            return out;
+        }
+        auto segs = tlm_split_dots(rel);
+        if (segs.empty() || segs.back().empty() || segs.front().empty()) {
+            err = "TlmUnit 端点未解析（端口标签缺失/空段）: " + rel;
+            return out;
+        }
+        SimObject* cur = base;
+        for (size_t i = 0; i + 1 < segs.size(); ++i) {
+            cur = tlm_lookup_child(cur, segs[i]);
+            if (!cur) {
+                err = "TlmUnit 端点未解析（嵌套实例不存在）: " + rel;
+                return out;
+            }
+        }
+        const std::string& label = segs.back();
+        auto* sm = dynamic_cast<SimModule*>(cur);
+        if (!sm) {
+            err = "TlmUnit 端点未解析（owner 非容器）: " + rel;
+            return out;
+        }
+        const bool cur_is_tlm = dynamic_cast<TlmUnit*>(cur) != nullptr;
+        if (cur_is_tlm && is_all_digits(label)) {
+            err = "TlmUnit 端口标签不得为纯数字（⛔ 不作 ChStream 端口索引）: " + rel;
+            return out;
+        }
+        SimplePort* found = nullptr;
+        if (auto* dp = sm->getPortManager().getDownstreamPort(label)) found = dp;
+        else if (auto* up = sm->getPortManager().getUpstreamPort(label)) found = up;
+        if (found) {
+            out.port = found;
+            out.owner = cur;
+            return out;
+        }
+        // outputs/inputs 别名（角色无关递归；最终须落到端口）
+        std::string internal = sm->findInternalPath(label);
+        if (!internal.empty()) {
+            used_alias = true;
+            return tlm_resolve_rel(cur, internal, depth + 1, err, used_alias);
+        }
+        err = cur_is_tlm ? ("TlmUnit 端点未解析（端口标签不存在）: " + rel)
+                         : ("TlmUnit 端点别名目标未解析: " + rel);
+        return out;
+    };
+    auto deep_resolve_tlm = [&](const std::string& full) -> DeepTlmResolved {
+        DeepTlmResolved out;
+        auto segs = tlm_split_dots(full);
+        if (segs.size() < 2) return out;
+        SimObject* first = tlm_lookup_child(nullptr, segs[0]);
+        if (!first || dynamic_cast<TlmUnit*>(first) == nullptr) return out;
+        out.applicable = true;
+        const std::string rel = full.substr(segs[0].size() + 1);
+        std::string err;
+        bool used_alias = false;
+        TlmResolveCtx rc = tlm_resolve_rel(first, rel, 0, err, used_alias);
+        out.used_alias = used_alias;
+        if (!rc.port) {
+            out.error = err.empty() ? ("TlmUnit 端点未解析: " + full)
+                                    : (err + " (" + full + ")");
+            return out;
+        }
+        out.any_port = rc.port;
+        out.owner = rc.owner;
+        out.label = segs.back();
+        if (auto* ini = dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(rc.port)) {
+            out.initiator = ini;
+            out.ok = true;
+        } else if (auto* tgt = dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(rc.port)) {
+            out.target = tgt;
+            out.ok = true;
+        } else {
+            out.error = "TlmUnit 端点解析为非 TlmUnitPacketPort（Bundle 不越壳 / 裸端口）: " + full;
+        }
+        return out;
+    };
+
     // 装配期失败标志（Step 5 的 TlmUnit 检查即可能置位 ⇒ 声明前移）
     bool connection_failed = false;
 
@@ -960,6 +1088,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
     // ── 端点是否属于 TlmUnit Packet 平面（Step 5 只做类型探测；失败语义按调用点门控）──
     auto endpoint_is_tlm_packet = [&](const std::string& full) -> bool {
+        // TlmUnit 根路径（含任意深度/别名）：统一交唯一递归解析器判定
+        DeepTlmResolved deep = deep_resolve_tlm(full);
+        if (deep.applicable) return deep.ok;
         SimModule* container = nullptr;
         std::string internal_path, peer_module, peer_port;
         // ⚠️ `report=false` ⇒ 纯类型探测（⛔ 不打印 ⇒ 既有报错存在性不变，AC-6b）
@@ -1240,7 +1371,18 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
             MasterPort* src_port = nullptr;
             bool src_hard_fail = false;
-            if (auto mod_it = module_instances.find(src_module_name);
+            const DeepTlmResolved src_deep = deep_resolve_tlm(src_full);
+            if (src_deep.applicable && !src_deep.used_alias) {
+                if (!src_deep.ok) {
+                    fail_hard(src_deep.error);
+                    src_hard_fail = true;
+                } else if (!src_deep.initiator) {
+                    fail_hard("TlmUnit 角色错配（src 须为 Initiator）: " + src_full);
+                    src_hard_fail = true;
+                } else {
+                    src_port = src_deep.initiator;
+                }
+            } else if (auto mod_it = module_instances.find(src_module_name);
                 mod_it != module_instances.end() && !src_port_name.empty()) {
                 std::string internal_path = mod_it->second->findInternalPath(src_port_name);
                 if (!internal_path.empty()) {
@@ -1305,7 +1447,18 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
                 SlavePort* dst_port = nullptr;
                 bool dst_hard_fail = false;
-                if (auto mod_it = module_instances.find(dst_module_name);
+                const DeepTlmResolved dst_deep = deep_resolve_tlm(dst_full);
+                if (dst_deep.applicable && !dst_deep.used_alias) {
+                    if (!dst_deep.ok) {
+                        fail_hard(dst_deep.error);
+                        dst_hard_fail = true;
+                    } else if (!dst_deep.target) {
+                        fail_hard("TlmUnit 角色错配（dst 须为 Target）: " + dst_full);
+                        dst_hard_fail = true;
+                    } else {
+                        dst_port = dst_deep.target;
+                    }
+                } else if (auto mod_it = module_instances.find(dst_module_name);
                     mod_it != module_instances.end() && !dst_port_name.empty()) {
                     std::string internal_path = mod_it->second->findInternalPath(dst_port_name);
                     if (!internal_path.empty()) {
@@ -2552,14 +2705,28 @@ bool ModuleFactory::instantiateAll(const json& config) {
             auto* initiator = dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(pp->side_a);
             if (!initiator) continue;     // 边方向由发起端承载；非 initiator 不入图
 
-            if (!initiator->direction().has_value()) {
+            if (initiator->mode() == cpptlm::PortDeclMode::Unset) {
                 fail_hard("TlmUnit Packet 端口缺方向属性（装配期硬错误）");
                 return false;
             }
-            auto& bucket = (*initiator->direction() == cpptlm::PacketDirection::Request)
-                               ? req_edges
-                               : resp_edges;
-            bucket.push_back({id_of(from), id_of(to)});
+            if (initiator->mode() == cpptlm::PortDeclMode::Both) {
+                fail_hard("TlmUnit Packet 端口连接模式声明冲突（双标）");
+                return false;
+            }
+            if (initiator->mode() == cpptlm::PortDeclMode::Canonical) {
+                // canonical 双向 pair：Request 边 Initiator→Target + Response 边 Target→Initiator
+                req_edges.push_back({id_of(from), id_of(to)});
+                resp_edges.push_back({id_of(to), id_of(from)});
+            } else {
+                if (!initiator->direction().has_value()) {
+                    fail_hard("TlmUnit Packet 端口缺方向属性（装配期硬错误）");
+                    return false;
+                }
+                auto& bucket = (*initiator->direction() == cpptlm::PacketDirection::Request)
+                                   ? req_edges
+                                   : resp_edges;
+                bucket.push_back({id_of(from), id_of(to)});
+            }
         }
 
         // 两个方向子图各自判环（⛔ 不合并）；**两桶都检查后统一失败**（PPR-18：

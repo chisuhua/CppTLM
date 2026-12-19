@@ -12,6 +12,7 @@
 #include <vector>
 #include <unordered_map>
 #include <string>
+#include <stdexcept>
 
 // ========================
 // 模板化端口定义
@@ -234,11 +235,27 @@ public:
     // 不入 vector 的理由: ChStream 端口由 StreamAdapter 驱动, 不需 PortManager 的
     // tick/stats 迭代; 避免 ChStreamInitiatorPort::tick 调用空 output_vcs 崩.
     void mirrorExistingDownstreamPort(const std::string& label, MasterPort* port) {
-        if (!label.empty()) downstream_map[label] = port;  // 不动 downstream_ports vector
+        if (!label.empty()) {
+            if (label.find('.') != std::string::npos) {
+                throw std::runtime_error("port label must not contain '.': " + label);
+            }
+            if (downstream_map.count(label) != 0) {
+                throw std::runtime_error("duplicate mirror downstream port label: " + label);
+            }
+            downstream_map[label] = port;  // 不动 downstream_ports vector
+        }
     }
 
     void mirrorExistingUpstreamPort(const std::string& label, SlavePort* port) {
-        if (!label.empty()) upstream_map[label] = port;
+        if (!label.empty()) {
+            if (label.find('.') != std::string::npos) {
+                throw std::runtime_error("port label must not contain '.': " + label);
+            }
+            if (upstream_map.count(label) != 0) {
+                throw std::runtime_error("duplicate mirror upstream port label: " + label);
+            }
+            upstream_map[label] = port;
+        }
     }
 
     // 按索引访问

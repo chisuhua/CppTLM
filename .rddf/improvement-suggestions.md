@@ -225,3 +225,17 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 · 🟢 已立项（2026-12-18 user 批准 · metis 1 轮已处置 · 待 builder P0 实施） | doc15 §7 P5 / doc16 §5 D6 · doc19 v0.2.1 · architect design handoff | 2026-12-18 |
+
+## 2026-12-19 · TlmUnit 通用基础设施拆 change（6 份）
+
+> **来源**：`docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md`（v0.5）+ `docs/architecture/20-tlm-unit-design-container-infrastructure.md`（v0.5）· 拆分规格见 `.rddf/roadmap/tlm-unit-general-infrastructure-change-split.md`。
+> **性质**：🟢 已立项待审（6 份 improvement + proposal 已落盘；待 metis → critic 审查；线性依赖序见规格表）；范围 = TlmUnit 通用基础设施（解析器/环检测/事务运行时/蓝图基座/典型模块/端到端场景）；⛔ 非零 latency/背压/timing/生产 watchdog 不在 v1。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-general-resolver](improvements/cpptlm-tlm-unit-general-resolver.md) | P1 | ADR-X.25 D25-2/D25-4（V25-2/V25-3/V25-7） | 2026-12-19 |
+| [cpptlm-tlm-unit-root-cycle-detection](improvements/cpptlm-tlm-unit-root-cycle-detection.md) | P1 | ADR-X.25 D25-4（V25-7）· 依赖 general-resolver | 2026-12-19 |
+| [cpptlm-tlm-unit-txn-runtime](improvements/cpptlm-tlm-unit-txn-runtime.md) | P1 | ADR-X.25 D25-3/D25-6（V25-4/5/6/10）· 依赖 general-resolver | 2026-12-19 |
+| [cpptlm-tlm-unit-blueprint-base](improvements/cpptlm-tlm-unit-blueprint-base.md) | P1 | ADR-X.25 D25-5（V25-8）· 依赖 general-resolver/root-cycle/txn-runtime | 2026-12-19 |
+| [cpptlm-tlm-unit-typical-modules](improvements/cpptlm-tlm-unit-typical-modules.md) | P1 | ADR-X.25 V25-1/V25-11~15 · 依赖前四个 change | 2026-12-19 |
+| [cpptlm-tlm-unit-e2e-scenarios](improvements/cpptlm-tlm-unit-e2e-scenarios.md) | P1 | ADR-X.25 V25-16~18/V25-9~10 · 依赖前五个 change | 2026-12-19 |

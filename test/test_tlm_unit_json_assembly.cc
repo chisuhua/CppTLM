@@ -1797,3 +1797,166 @@ TEST_CASE("M4-AC3: 生产壳 inboundMode 消费点 —— ingress 自动分配 h
     TransactionTracker::instance().remove(got.handle);
     PacketPool::get().release(rsp);
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// ADR-X.25 general-resolver（V25-2/V25-3/V25-7-part）：模式声明 / 递归解析 / 别名
+// ════════════════════════════════════════════════════════════════════════════
+namespace {
+
+/// 显式 canonical 双向声明的 Initiator 探针
+class CanonOutUnit : public TlmUnit {
+public:
+    explicit CanonOutUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+            n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
+        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+    }
+    std::string get_module_type() const override { return "CanonOutUnit"; }
+
+private:
+    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+};
+
+/// 缺模式（Unset）Initiator 探针（合法测试夹具路径；生产不可达）
+class NoModePort : public cpptlm::TlmUnitPacketPortInitiator {
+public:
+    NoModePort(const std::string& n, EventQueue* eq, SimObject* owner, const std::string& unit)
+        : cpptlm::TlmUnitPacketPortInitiator(n, eq, owner, unit, MissingDirectionTag{}) {}
+};
+
+class NoModeProbe : public TlmUnit {
+public:
+    explicit NoModeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        out_ = new NoModePort(n + ".pkt_out", eq, this, n);
+        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_);
+    }
+    ~NoModeProbe() override { delete out_; }
+    std::string get_module_type() const override { return "NoModeProbe"; }
+
+private:
+    NoModePort* out_ = nullptr;
+};
+
+/// 双标（Both）Initiator 探针
+class BothModePort : public cpptlm::TlmUnitPacketPortInitiator {
+public:
+    BothModePort(const std::string& n, EventQueue* eq, SimObject* owner, const std::string& unit)
+        : cpptlm::TlmUnitPacketPortInitiator(n, eq, owner, unit, BothModesTag{}) {}
+};
+
+class BothModeProbe : public TlmUnit {
+public:
+    explicit BothModeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        out_ = new BothModePort(n + ".pkt_out", eq, this, n);
+        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_);
+    }
+    ~BothModeProbe() override { delete out_; }
+    std::string get_module_type() const override { return "BothModeProbe"; }
+
+private:
+    BothModePort* out_ = nullptr;
+};
+
+void ensure_resolver_types() {
+    static bool once = false;
+    if (once) return;
+    ModuleFactory::registerModule<CanonOutUnit>("CanonOutUnit");
+    ModuleFactory::registerModule<NoModeProbe>("NoModeProbe");
+    ModuleFactory::registerModule<BothModeProbe>("BothModeProbe");
+    once = true;
+}
+
+}  // namespace
+
+TEST_CASE("ADR25-V25-2: canonical 显式声明双向 pair 可装配",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r = run_factory(json{
+        {"modules", json::array({json{{"name", "a"}, {"type", "CanonOutUnit"}},
+                                 json{{"name", "b"}, {"type", "PktPeerUnit"}}})},
+        {"connections", json::array({json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}}})},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+}
+
+TEST_CASE("ADR25-V25-2: 未声明模式 / 双标声明装配硬错误",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r1 = run_factory(json{
+        {"modules", json::array({json{{"name", "a"}, {"type", "NoModeProbe"}},
+                                 json{{"name", "b"}, {"type", "PktPeerUnit"}}})},
+        {"connections", json::array({json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}}})},
+    });
+    INFO("stderr: " << r1.stderr_text);
+    REQUIRE_FALSE(r1.ok);
+    REQUIRE(r1.stderr_text.find("缺方向属性") != std::string::npos);
+
+    auto r2 = run_factory(json{
+        {"modules", json::array({json{{"name", "a"}, {"type", "BothModeProbe"}},
+                                 json{{"name", "b"}, {"type", "PktPeerUnit"}}})},
+        {"connections", json::array({json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}}})},
+    });
+    INFO("stderr: " << r2.stderr_text);
+    REQUIRE_FALSE(r2.ok);
+    REQUIRE(r2.stderr_text.find("模式声明冲突") != std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-7: 任意深度嵌套 TlmUnit 路径 + 递归别名解析",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+            json{{"name", "outer2"}, {"type", "PktLeafUnit"}},
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}},
+                                          json{{"name", "inner2"}, {"type", "PktPeerUnit"}}})},
+                 {"outputs", json::array({json{{"internal", "inner2.pkt_in"},
+                                              {"external", "AIN"}}})}},
+        })},
+        {"connections", json::array({
+            json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}},
+            json{{"src", "outer2.pkt_out"}, {"dst", "box.AIN"}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+}
+
+TEST_CASE("ADR25-V25-7: 嵌套实例不存在 ⇒ 硬错误；重复 mirror 标签 ⇒ 硬错误",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+        })},
+        {"connections", json::array({json{{"src", "outer.pkt_out"},
+                                          {"dst", "box.nope.pkt_in"}}})},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("TlmUnit 端点未解析") != std::string::npos);
+
+    EventQueue eq;
+    auto make_dup = [&]() {
+        struct DupUnit : TlmUnit {
+            explicit DupUnit(const std::string& n, EventQueue* e) : TlmUnit(n, e) {
+                out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                    n + ".pkt_out", e, this, n, cpptlm::PacketDirection::Request);
+                getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+                getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+            }
+            std::string get_module_type() const override { return "DupUnit"; }
+            std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+        };
+        DupUnit u("d", &eq);
+    };
+    REQUIRE_THROWS_AS(make_dup(), std::runtime_error);
+}

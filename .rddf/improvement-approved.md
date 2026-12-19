@@ -166,3 +166,20 @@ git worktree remove /tmp/base-wt
 | [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
 | [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
 | [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
+
+## 2026-12-19 · TlmUnit 通用基础设施拆 6 change（user 条件授权 · metis→critic APPROVE）
+
+> **授权人**：`user` · **批准形式**：用户指令「切planner 拆 change, 并用metis->critic审查通过后实施」——审查通过即批准实施 · ⛔ 非代签
+> **落点三处**：本节 + 各 improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+
+| Improvement | 优先级 | 来源 | 审查 |
+|---|---|---|---|
+| cpptlm-tlm-unit-general-resolver | P1 | ADR-X.25 D25-2/D25-4（V25-2/V25-3/V25-7） | metis 1 轮 + critic 2 轮 APPROVE |
+| cpptlm-tlm-unit-root-cycle-detection | P1 | ADR-X.25 D25-4（V25-7） | 同上 |
+| cpptlm-tlm-unit-txn-runtime | P1 | ADR-X.25 D25-3/D25-6（V25-4/5/6/10） | 同上 |
+| cpptlm-tlm-unit-blueprint-base | P1 | ADR-X.25 D25-5（V25-8） | 同上 |
+| cpptlm-tlm-unit-typical-modules | P1 | ADR-X.25 V25-1/V25-11~15 | 同上 |
+| cpptlm-tlm-unit-e2e-scenarios | P1 | ADR-X.25 V25-16~18/V25-9~10 | 同上 |
+
+- 拆分规格：`.rddf/roadmap/tlm-unit-general-infrastructure-change-split.md`
+- 前置：`cpptlm-tlm-unit-p5-leaf-shell-pilot` 先实施并归档（共享文件串行清单见 split §1）
