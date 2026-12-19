@@ -26,10 +26,16 @@
 #ifndef CORE_TLM_UNIT_HH
 #define CORE_TLM_UNIT_HH
 
+#include "core/module_factory.hh"
+#include "core/param_errors.hh"
 #include "core/sim_module.hh"
 #include "core/tlm_unit_codec.hh"
+#include "utils/blueprint_contract.hh"
+#include <algorithm>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <utility>
 #include <vector>
 
 /// 事务边界单元（外部 Packet 端口 + 内部 Bundle 实现）
@@ -37,10 +43,16 @@ class TlmUnit : public SimModule {
 public:
     explicit TlmUnit(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
 
-    /// 递归子模块后调用 on_tick()。
+    /// 递归子模块后调用 on_tick()（ADR-X.25 D25-3：按完整实例路径字典序稳定顺序）。
     /// ⚠️ **非 final** —— 供 TlmUnit 自身子类覆写（逃生门）。
     void tick() override {
+        std::vector<std::pair<std::string, SimObject*>> ordered;
         for (const auto& kv : internal_factory->getAllInstances()) {
+            if (kv.second) ordered.emplace_back(kv.first, kv.second.get());
+        }
+        std::sort(ordered.begin(), ordered.end(),
+                  [](const auto& a, const auto& b) { return a.first < b.first; });
+        for (const auto& kv : ordered) {
             if (kv.second) kv.second->tick();
         }
         on_tick();
@@ -69,6 +81,159 @@ public:
     }
     const std::vector<LogicEdge>& logicEdges() const { return logic_edges_; }
     void clearLogicEdges() { logic_edges_.clear(); }
+
+    // ── ADR-X.25 D25-3：本地事务运行时表（投递/完成上下文；⛔ 非第二身份真源）──
+    struct LocalTxn {
+        tlm_unit::TxnBlock saved_block{};
+        CmdType saved_cmd = CMD_INVALID;
+        SimplePort* reply_route = nullptr;
+        uint64_t completion_ctx = 0;   // 自发事务内部完成上下文 token
+        bool active = true;            // false = completed 墓碑（至 reset）
+    };
+    LocalTxn* findLocalTxn(uint64_t handle) {
+        auto it = local_txns_.find(handle);
+        return it == local_txns_.end() ? nullptr : &it->second;
+    }
+    const LocalTxn* findLocalTxn(uint64_t handle) const {
+        auto it = local_txns_.find(handle);
+        return it == local_txns_.end() ? nullptr : &it->second;
+    }
+    bool hasActiveLocalTxn(uint64_t handle) const {
+        auto* e = findLocalTxn(handle);
+        return e != nullptr && e->active;
+    }
+    bool isLocalCompleted(uint64_t handle) const {
+        auto* e = findLocalTxn(handle);
+        return e != nullptr && !e->active;
+    }
+    /// 登记本地 active 条目；同 handle 已有 active ⇒ fail-loud；同 handle completed ⇒ 重复 fail-loud
+    void beginLocalTxn(const tlm_unit::TxnBlock& block, CmdType cmd,
+                       SimplePort* reply_route = nullptr, uint64_t completion_ctx = 0) {
+        if (block.handle == tlm_unit::kInvalidHandle)
+            throw TlmUnitBoundaryError(unitName(), "本地事务表：handle == 0 非法");
+        auto it = local_txns_.find(block.handle);
+        if (it != local_txns_.end()) {
+            if (it->second.active)
+                throw TlmUnitBoundaryError(
+                    unitName(), "同一 handle 在途冲突: " + std::to_string(block.handle));
+            throw TlmUnitBoundaryError(
+                unitName(), "重复响应/重复登记（completed 墓碑）: " + std::to_string(block.handle));
+        }
+        LocalTxn e;
+        e.saved_block = block;
+        e.saved_cmd = cmd;
+        e.reply_route = reply_route;
+        e.completion_ctx = completion_ctx;
+        e.active = true;
+        local_txns_.emplace(block.handle, e);
+    }
+    void markLocalCompleted(uint64_t handle) {
+        auto* e = findLocalTxn(handle);
+        if (e) e->active = false;   // 留 completed 墓碑直到 reset
+    }
+    void eraseLocalTxn(uint64_t handle) { local_txns_.erase(handle); }
+    void clearLocalTxns() { local_txns_.clear(); }
+    std::size_t localTxnCount() const { return local_txns_.size(); }
+
+    // ── ADR-X.25 D25-3：请求入口守卫（仅角色 3/4；只读；角色 1 ingress 白名单放行）──
+    enum class RequestGuard { Accept, DrainLate };
+    RequestGuard guardIncomingRequest(const tlm_unit::TxnBlock& block,
+                                      tlm_unit::InboundMode mode) const {
+        if (block.handle == tlm_unit::kInvalidHandle) {
+            if (mode == tlm_unit::InboundMode::ingress) return RequestGuard::Accept;
+            throw TlmUnitBoundaryError(unitName(), "strict 模式请求缺失 TxnBlock（handle == 0）");
+        }
+        if (mode == tlm_unit::InboundMode::ingress) return RequestGuard::Accept;
+        const auto st =
+            tlm_unit::classify_handle(TransactionTracker::instance(), block.handle);
+        if (st == tlm_unit::HandleState::Late) return RequestGuard::DrainLate;
+        if (st == tlm_unit::HandleState::Unknown)
+            throw TlmUnitBoundaryError(
+                unitName(), "未知 handle（孤儿请求）: " + std::to_string(block.handle));
+        return RequestGuard::Accept;
+    }
+
+    // ── ADR-X.25 D25-3：单元自发事务（默认根身份；root owner 负责收口）──
+    uint64_t beginSelfTxn(uint16_t type_id, uint16_t len, SimplePort* reply_route = nullptr,
+                          uint64_t completion_ctx = 0) {
+        auto& tracker = TransactionTracker::instance();
+        tlm_unit::TxnBlock block{};
+        block.handle = tracker.allocate_handle();
+        block.parent = 0;
+        block.sibling_index = 0;
+        block.sibling_total = 1;
+        block.completion = static_cast<uint8_t>(tlm_unit::Completion::NONE);
+        block.type_id = static_cast<uint8_t>(type_id);
+        block.len = len;
+        block.flags = 0;
+        tlm_unit::validate_block(block, unitName());
+        tracker.upsert(block);
+        beginLocalTxn(block, CMD_INVALID, reply_route, completion_ctx);
+        return block.handle;
+    }
+    /// 根所有者收口：complete_transaction + remove + completed 墓碑
+    void completeRootTxn(uint64_t handle) {
+        auto& tracker = TransactionTracker::instance();
+        tracker.complete_transaction(handle);
+        tracker.remove(handle);
+        markLocalCompleted(handle);
+    }
+    /// 复位/错误收口：清理本单元派发的在途子条目（get_children 子树枚举）+ 本地表
+    void cleanupRootSubtree(uint64_t root_handle) {
+        auto& tracker = TransactionTracker::instance();
+        auto kids = tracker.get_children(root_handle);
+        for (uint64_t k : kids) {
+            for (uint64_t gk : tracker.get_children(k)) tracker.remove(gk);
+            tracker.remove(k);
+        }
+        tracker.remove(root_handle);
+    }
+
+    void do_reset(const ResetConfig& config) override {
+        (void)config;
+        clearLocalTxns();   // 复位排空本地表/墓碑（ADR-X.25 D25-3）
+    }
+
+    // ── ADR-X.25 D25-5：通用 TlmUnit 蓝图基座（单次 instantiateAll 前决定 inline vs 蓝图）──
+    void simulate_instantiate(const json& cfg) override {
+        if (already_instantiated()) return;
+
+        bool explicit_present = false;
+        std::string explicit_value;
+        if (cfg.contains("params") && cfg["params"].is_object() &&
+            cfg["params"].contains("template")) {
+            const auto& tv = cfg["params"]["template"];
+            if (!tv.is_string()) {
+                throw cpptlm::ParamValidationError(
+                    get_module_type(), "template",
+                    "TlmUnit params.template 必须为字符串");
+            }
+            explicit_present = true;
+            explicit_value = tv.get<std::string>();
+        }
+        auto resolved = cpptlm::blueprint::resolve_blueprint_path(
+            explicit_present, explicit_value, ModuleFactory::getBlueprint(get_module_type()));
+        const bool has_inline = cfg.contains("modules") && cfg["modules"].is_array() &&
+                                !cfg["modules"].empty();
+        const bool has_bp = resolved.has_value() && !resolved->empty();
+        if (has_inline && has_bp) {
+            throw std::runtime_error(
+                "TlmUnit 蓝图冲突：inline modules 与生效蓝图（params.template/默认蓝图）同时出现"
+                "（type=" + get_module_type() + "）");
+        }
+        if (!has_bp) {
+            SimModule::simulate_instantiate(cfg);
+            return;
+        }
+        // 加载蓝图（契约校验：非空 modules、禁 outputs/inputs、JsonIncluder）并保留内部 connections
+        json bp = cpptlm::blueprint::load_blueprint(*resolved);
+        json merged = cfg;
+        merged["modules"] = bp.at("modules");
+        merged["connections"] =
+            (bp.contains("connections") && bp["connections"].is_array()) ? bp["connections"]
+                                                                         : json::array();
+        SimModule::simulate_instantiate(merged);
+    }
 
     /// 装配后钩子（ADR-X.22 D2）：本层 factory 装配完成后每层各调一次。
     /// 基类默认无操作；子类负责本层接线（幂等由子类保证）。
@@ -103,6 +268,7 @@ protected:
 private:
     int on_tick_calls_ = 0;
     std::vector<LogicEdge> logic_edges_;
+    std::unordered_map<uint64_t, LocalTxn> local_txns_;
 };
 
 #ifdef CPPTLM_TESTING

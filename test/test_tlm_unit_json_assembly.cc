@@ -2037,3 +2037,288 @@ TEST_CASE("ADR25-V25-7: 跨层环（根级全树检测）⇒ 硬错误",
     REQUIRE(r.stderr_text.find("inner1") != std::string::npos);
     REQUIRE(r.stderr_text.find("inner2") != std::string::npos);
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// ADR-X.25 #3 txn-runtime 基础 helper 判据（本地表 / 入口守卫 / 自发事务 / 确定性 tick）
+// ════════════════════════════════════════════════════════════════════════════
+namespace {
+
+class TxnRuntimeProbe : public TlmUnit {
+public:
+    explicit TxnRuntimeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+    std::string get_module_type() const override { return "TxnRuntimeProbe"; }
+};
+
+std::vector<std::string> g_tick_order;
+
+class TickRecordUnit : public TlmUnit {
+public:
+    explicit TickRecordUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+    std::string get_module_type() const override { return "TickRecordUnit"; }
+
+protected:
+    void on_tick() override {
+        g_tick_order.push_back(getName());
+        TlmUnit::on_tick();
+    }
+};
+
+class TlmUnitOrderHost : public TlmUnit {
+public:
+    explicit TlmUnitOrderHost(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+    std::string get_module_type() const override { return "TlmUnitOrderHost"; }
+
+protected:
+    void on_tick() override {
+        g_tick_order.push_back(getName());
+        TlmUnit::on_tick();
+    }
+};
+
+void ensure_txn_types() {
+    static bool once = false;
+    if (once) return;
+    ModuleFactory::registerModule<TxnRuntimeProbe>("TxnRuntimeProbe");
+    ModuleFactory::registerModule<TickRecordUnit>("TickRecordUnit");
+    ModuleFactory::registerModule<TlmUnitOrderHost>("TlmUnitOrderHost");
+    once = true;
+}
+
+}  // namespace
+
+TEST_CASE("ADR25-V25-5: 自发事务默认根身份 + root 收口账本回基线",
+          "[tlm_unit][json-assembly][x25-txn]") {
+    ensure_registered();
+    ensure_txn_types();
+    EventQueue eq;
+    TxnRuntimeProbe u("u", &eq);
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t base = tracker.ledger_size();
+
+    const uint64_t h = u.beginSelfTxn(/*type_id=*/7, /*len=*/8, nullptr, /*ctx=*/0xCAFE);
+    REQUIRE(h != 0);
+    auto rec = tracker.record(h);
+    REQUIRE(rec.has_value());
+    REQUIRE(rec->id.parent == 0);
+    REQUIRE(rec->id.sibling_total == 1);
+    REQUIRE(rec->id.completion ==
+            static_cast<uint8_t>(tlm_unit::Completion::NONE));
+    REQUIRE(u.hasActiveLocalTxn(h));
+    REQUIRE(u.findLocalTxn(h)->completion_ctx == 0xCAFE);
+
+    u.completeRootTxn(h);
+    REQUIRE_FALSE(tracker.contains(h));
+    REQUIRE(u.isLocalCompleted(h));
+    REQUIRE(tracker.ledger_size() == base);
+
+    ResetConfig rc;
+    u.do_reset(rc);
+    REQUIRE(u.localTxnCount() == 0);
+}
+
+TEST_CASE("ADR25-V25-4: 请求入口守卫（只读；Late/Unknown/ingress/handle==0）",
+          "[tlm_unit][json-assembly][x25-txn]") {
+    ensure_registered();
+    ensure_txn_types();
+    EventQueue eq;
+    TxnRuntimeProbe u("u", &eq);
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t base = tracker.ledger_size();
+
+    tlm_unit::TxnBlock b{};
+    b.handle = tracker.allocate_handle();
+    b.sibling_total = 1;
+    tracker.upsert(b);
+    REQUIRE(u.guardIncomingRequest(b, tlm_unit::InboundMode::strict) ==
+            TlmUnit::RequestGuard::Accept);
+
+    // Late：已收口（remove 后 handle < next_issued）
+    tracker.remove(b.handle);
+    REQUIRE(u.guardIncomingRequest(b, tlm_unit::InboundMode::strict) ==
+            TlmUnit::RequestGuard::DrainLate);
+
+    // Unknown：handle >= next_issued 且不在账本
+    tlm_unit::TxnBlock unk{};
+    unk.handle = tracker.next_issued() + 100;
+    unk.sibling_total = 1;
+    REQUIRE_THROWS_AS(u.guardIncomingRequest(unk, tlm_unit::InboundMode::strict),
+                      TlmUnitBoundaryError);
+
+    // strict handle==0 ⇒ fail-loud；ingress handle==0 ⇒ Accept（角色 1 白名单）
+    tlm_unit::TxnBlock zero{};
+    zero.sibling_total = 1;
+    REQUIRE_THROWS_AS(u.guardIncomingRequest(zero, tlm_unit::InboundMode::strict),
+                      TlmUnitBoundaryError);
+    REQUIRE(u.guardIncomingRequest(zero, tlm_unit::InboundMode::ingress) ==
+            TlmUnit::RequestGuard::Accept);
+    REQUIRE(tracker.ledger_size() == base);
+}
+
+TEST_CASE("ADR25-V25-4: 本地表冲突/墓碑 fail-loud + cleanupRootSubtree 清理子条目",
+          "[tlm_unit][json-assembly][x25-txn]") {
+    ensure_registered();
+    ensure_txn_types();
+    EventQueue eq;
+    TxnRuntimeProbe u("u", &eq);
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t base = tracker.ledger_size();
+
+    tlm_unit::TxnBlock b{};
+    b.handle = tracker.allocate_handle();
+    b.sibling_total = 1;
+    tracker.upsert(b);
+    u.beginLocalTxn(b, CMD_READ);
+    REQUIRE_THROWS_AS(u.beginLocalTxn(b, CMD_READ), TlmUnitBoundaryError);   // active 冲突
+    u.markLocalCompleted(b.handle);
+    REQUIRE_THROWS_AS(u.beginLocalTxn(b, CMD_READ), TlmUnitBoundaryError);   // 墓碑重复
+    u.eraseLocalTxn(b.handle);
+
+    // 拆分 + cleanupRootSubtree：根所有者清理全部在途子条目
+    const auto kids = tracker.split_transaction(b.handle, 2);
+    REQUIRE(kids.size() == 2);
+    REQUIRE(tracker.ledger_size() == base + 3);
+    u.cleanupRootSubtree(b.handle);
+    REQUIRE_FALSE(tracker.contains(b.handle));
+    for (uint64_t k : kids) REQUIRE_FALSE(tracker.contains(k));
+    REQUIRE(tracker.ledger_size() == base);
+}
+
+TEST_CASE("ADR25-V25-10: TlmUnit::tick() 子模块按名称稳定顺序",
+          "[tlm_unit][json-assembly][x25-txn]") {
+    ensure_registered();
+    ensure_txn_types();
+    g_tick_order.clear();
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "host"}, {"type", "TlmUnitOrderHost"},
+                 {"modules", json::array({json{{"name", "b"}, {"type", "TickRecordUnit"}},
+                                          json{{"name", "a"}, {"type", "TickRecordUnit"}}})}},
+        })},
+        {"connections", json::array()},
+    });
+    REQUIRE(r.ok);
+    // run_factory 已析构 factory；另建一次以取实例（顺序断言在存活期内）
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "host"}, {"type", "TlmUnitOrderHost"},
+                 {"modules", json::array({json{{"name", "b"}, {"type", "TickRecordUnit"}},
+                                          json{{"name", "a"}, {"type", "TickRecordUnit"}}})}},
+        })},
+        {"connections", json::array()},
+    }));
+    g_tick_order.clear();
+    auto* host = dynamic_cast<TlmUnitOrderHost*>(factory.getInstance("host"));
+    REQUIRE(host != nullptr);
+    host->tick();
+    REQUIRE(g_tick_order.size() == 3);
+    REQUIRE(g_tick_order[0] == "a");
+    REQUIRE(g_tick_order[1] == "b");
+    REQUIRE(g_tick_order[2] == "host");
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ADR-X.25 #4 blueprint-base：蓝图加载/冲突/空抑制/默认蓝图/多 bank
+// ════════════════════════════════════════════════════════════════════════════
+TEST_CASE("ADR25-V25-8: TlmUnit 蓝图基座（params.template）+ 多 bank 独立实例",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+    const std::string bp_path = "/tmp/opencode/x25_bp_multi_bank.json";
+    {
+        std::ofstream f(bp_path);
+        f << json{{"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})},
+                  {"connections", json::array()}}
+                 .dump();
+    }
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "outer1"}, {"type", "PktLeafUnit"}},
+            json{{"name", "outer2"}, {"type", "PktLeafUnit"}},
+            json{{"name", "box1"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", bp_path}}}},
+            json{{"name", "box2"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", bp_path}}}},
+        })},
+        {"connections", json::array({
+            json{{"src", "outer1.pkt_out"}, {"dst", "box1.inner.pkt_in"}},
+            json{{"src", "outer2.pkt_out"}, {"dst", "box2.inner.pkt_in"}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+}
+
+TEST_CASE("ADR25-V25-8: 蓝图冲突（inline modules + 生效蓝图）硬错误；空串抑制合法",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+    const std::string bp_path = "/tmp/opencode/x25_bp_conflict.json";
+    {
+        std::ofstream f(bp_path);
+        f << json{{"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})},
+                  {"connections", json::array()}}
+                 .dump();
+    }
+    auto conflict = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", bp_path}}},
+                 {"modules", json::array({json{{"name", "inline_inner"}, {"type", "PktPeerUnit"}}})}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("conflict stderr: " << conflict.stderr_text);
+    REQUIRE_FALSE(conflict.ok);
+    REQUIRE(conflict.stderr_text.find("蓝图冲突") != std::string::npos);
+
+    // 显式空串抑制默认蓝图 + inline modules ⇒ 合法
+    auto suppressed = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", ""}}},
+                 {"modules", json::array({json{{"name", "inline_inner"}, {"type", "PktPeerUnit"}}})}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("suppressed stderr: " << suppressed.stderr_text);
+    REQUIRE(suppressed.ok);
+}
+
+TEST_CASE("ADR25-V25-8: 类型级默认蓝图 + 非法 template 类型",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+    const std::string bp_path = "/tmp/opencode/x25_bp_default.json";
+    {
+        std::ofstream f(bp_path);
+        f << json{{"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})},
+                  {"connections", json::array()}}
+                 .dump();
+    }
+    ModuleFactory::registerBlueprint("ExposeShellUnit", bp_path);
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+            json{{"name", "box"}, {"type", "ExposeShellUnit"}},
+        })},
+        {"connections", json::array({json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}}})},
+    });
+    ModuleFactory::unregisterBlueprint("ExposeShellUnit");
+    INFO("default blueprint stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+
+    // 非法 template 类型（数字）⇒ ParamValidationError ⇒ 装配失败
+    ModuleFactory::registerBlueprint("ExposeShellUnit", bp_path);
+    auto bad = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", 123}}}},
+        })},
+        {"connections", json::array()},
+    });
+    ModuleFactory::unregisterBlueprint("ExposeShellUnit");
+    INFO("bad template stderr: " << bad.stderr_text);
+    REQUIRE_FALSE(bad.ok);
+}
