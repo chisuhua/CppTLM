@@ -57,7 +57,7 @@ SimObject (基类 — 所有仿真模块)
 
 ### `TlmUnitPacketShell` 能力边界（P5 试点）
 
-- **Cache 族 · 单入向 · 单出口**生产壳（⛔ 非通用壳：不模板化 / 不新增壳类型 / 不加 `params` / 不补 `do_reset`）。
+- **Cache 族 · 单入向 · 单出口**生产壳（⛔ 非通用壳：不模板化 / 不新增壳类型 / 不加 `params` / 不单独自写 `do_reset` —— 继承 `TlmUnit` 基类默认 `do_reset`（清本地表/墓碑，ADR-X.25 D25-3））。
 - 对外仅 Packet；壳内 ChStream 不越壳（`outputs`/`inputs` 解析非 `TlmUnitPacketPort*` 或 `nullptr` ⇒ 装配硬错误，声明期 + Step 7c）。
 - 试点口径：`L := TxnBlock.len`（`1≤L≤8`）、`size == len`；`Packet::cmd` 白名单 `{CMD_READ, CMD_WRITE}` 且响应 3 参还原；`type_id` 只查注册不辨布局；`is_hit`/`first`/`last` 不映射。
 - helper 在壳侧（`include/core/tlm_unit_codec.hh` 零 diff）；试点配置 `configs/tlm_unit_leaf_shell_pilot.json`。
