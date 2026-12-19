@@ -1,11 +1,11 @@
 # 20 — TlmUnit 通用逻辑/IP 模块基础设施契约（设计容器 + Packet 拓扑 + 事务运行时）
 
 > **版本**: 0.5（2026-12-19 · 契约修订稿）
-> **状态**: Draft（v0.5：oracle 3 BLOCKER + critic 2 BLOCKER 已修；critic 闭合复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER；待立项）
+> **状态**: Draft（v0.5：oracle 3 BLOCKER + critic 2 BLOCKER 已修；critic 闭合复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER；已立项并实施 — 6 change 覆盖 V25-1~V25-18）
 > **作者**: architect
 > **Parent**: `docs/architecture/15-tlm-unit-architecture.md` · `docs/architecture/16-tlm-unit-subtopology-system-design.md` · `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md` · `docs/adr/ADR-X.21-tlm-unit-packet-plane-contract.md` · `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md` · `docs/adr/ADR-X.24-module-group-assembly-scope.md` · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md`
-> **关联 change**: 未立项（`backlog: cpptlm-tlm-unit-general-infrastructure`；planner 立项后回填）
-> **AC 映射**: §8 的 `V25-1`~`V25-18` → 立项后回填 change AC 编号
+> **关联 change**: `cpptlm-tlm-unit-general-resolver` / `cpptlm-tlm-unit-root-cycle-detection` / `cpptlm-tlm-unit-txn-runtime` / `cpptlm-tlm-unit-blueprint-base` / `cpptlm-tlm-unit-typical-modules` / `cpptlm-tlm-unit-e2e-scenarios`（拆分规格 `.rddf/roadmap/tlm-unit-general-infrastructure-change-split.md`）
+> **AC 映射**: §8 `V25-1`~`V25-18` 逐条映射见 `ADR-X.25` 的 `### AC 映射` 表与 `.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md`
 > **审稿记录**: `.rddf/reviews/ADR-X.25.md`
 > **前置**: `ADR-X.20` / `ADR-X.21` / `ADR-X.22` / `ADR-X.23`（Accepted）· `ADR-X.24`（装配域 `AssemblyContext`，复用）· `ADR-X.18`（Accepted；B-5/D7 等由本契约扩展，见 ADR-X.25「与既有决策关系」）
 

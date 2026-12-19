@@ -292,3 +292,9 @@
   - **裁决 2（代理口径 = ◐ 机制级，⛔ 不得写成「DGpuBoard 多卡并存已完全取证」）**：`V24-8b`（`test/test_module_group_assembly_scope.cc:452-480`，两个 `DGpuSoc`）**仅**覆盖「独立 standalone `DGpuSoc` 未注入 ⇒ 各自自建根域、域互不可见」这一机制面。明确**未覆盖**的 `DGpuBoard` 板级面：每卡独立 `eq_`、`board_cfg["modules"][0]` 解包与失败传播、`destroy()` 析构后重载生成新域、板级乱序销毁（V24-8④ 板级形态）、ABI 多卡入口，以及未来 `DGpuBoard` 改为外层工厂装配的回归。⇒ **V24-8⑤ 尚未完全闭合**；本 ADR 的 D1~D5 决策与既有 V24 判据文字不变（仅追加本口径）。
   - **闭环条件（交 builder，零 API 变更）**：在 `test/test_module_group_assembly_scope.cc` 补 `DGpuBoard` 直测 —— 两个 `DGpuBoard` 仅调 `load_soc_config`（不起 `init()` / 线程），断言两板 `pcie_ep()->getInternalFactory().assembly_context()` 非空且互异；同板 `pcie_ep()` 与另一可查 `SimModule` 子模块的 `assembly_context()` 相等。本条不授权/不要求本 ADR 改 Verification 文本；直测落地后由 architect 在本段追加闭合记录。
   - **关联**：`ADR-X.24` 2026-12-14 SU（V24-8⑤ 登记「登记为待决」）；`.rddf/reviews/tlm-unit-coverage-actions-2026-12-16.md`（oracle 复核处置）。
+
+- **2026-12-20 · `ADR-X.25` 实施同步（装配域复用不变；append-only · 不改决策文本）**：
+  - **触发**：`ADR-X.25` 6 change 实施落地（根级全树环检测复用 `AssemblyContext`）。
+  - **SU 条款**：① 端口粒度环检测边按 `(owner, generation)` 写入共享 `AssemblyContext`，`instantiateAll` 入口/失败时按代整批撤销（对齐本 ADR D2 清理点 1/2，不新造第二套域或根判定）；② 根 factory 判定由 `assembly_context()` 归属决定（⛔ 不以 `host_ == nullptr` 猜根）。
+  - **不改**：本 ADR D1~D5 决策文本、V24 判据文本、Status（Accepted）。
+  - **关联**：`ADR-X.25` · `cpptlm-tlm-unit-root-cycle-detection`。

@@ -8,7 +8,7 @@
 | 文件 | 行数 | 作用 |
 |------|------|------|
 | `config_utils.hh` | 50+ | JSON 配置解析辅助 |
-| `json_includer.hh` | 100+ | JSON include 机制（$ref 支持） |
+| `json_includer.hh` | 150+ | JSON include 机制（循环 include / 深度上限 32 硬错误） |
 | `module_group.hh` | 100+ | 模块分组和层级管理 |
 | `wildcard.hh` | 50+ | 通配符匹配（* 和 ?） |
 | `regex_matcher.hh` | 100+ | 正则表达式匹配 |
@@ -24,7 +24,7 @@
 
 ### JsonIncluder
 - `$ref` 支持 — 引用其他 JSON 文件（如 `"$ref": "base.json"`）
-- 递归解析 include
+- 递归解析 include；循环 include / 深度超过 32 层 ⇒ 硬错误（`std::runtime_error`）
 
 ### Wildcard/RegexMatcher
 - `matchWildcard(pattern, name)` — glob 风格匹配

@@ -256,3 +256,9 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
     4. **E-4** 不为 `PKT_CREDIT_RETURN` / `PKT_STREAM_DATA` 定义边界语义（只裁非事务类型包 fail-loud 的正确根因消息）。
     5. **D4 单通道单在途**（同一配对通道多笔 ⇒ fail-loud）；多笔在途需独立关联 token（`ADR-X.20` V-25 backlog）。
   - **Status 处置**：`## Status` 行末词由 `Proposed` 改为 `Accepted`；同步 `docs/adr/ADR-X-SUMMARY.md` X.18 行、`docs/adr/README.md`（`gen_adr_index.py --write`）、真源 `docs/architecture/{15,16,17}-tlm-unit-*.md` 状态引用。⛔ 不改 D1~D8（含 D3b）决策内容、不改 Verification 判据集合。
+
+- **2026-12-20 · `ADR-X.25` 实施同步（多入 / 自发事务扩展；append-only · 不改决策文本）**：
+  - **触发**：`ADR-X.25`（TlmUnit 通用基础设施）6 change 实施落地。
+  - **SU 条款**：① `ADR-X.18` B-5 / E-3「只承诺单入向」由 `ADR-X.25` D25-7 扩展为**允许任意多 Target 端口**，回程/冲突按 `ADR-X.25` D25-3；② D7 / E-2「自发事务排除」由 `ADR-X.25` D25-7 扩展为**支持自发事务与完成归属/账本协议**；③ 2026-12-07 SU 方向属性口径修订为：`PacketDirection` 仅 legacy 单向模式，canonical pair 用显式进出口模式声明（`Packet::type` 仍唯一运行时真源）；④ D4 单通道单在途语义不变（仅壳内 ChStream 配对通道；Packet 链路 N outstanding 见 `ADR-X.25`）。
+  - **不改**：本 ADR D1~D8 其余条款、Status（Accepted）；`include/core/tlm_unit_codec.hh` / `TxnBlock` 8 字段零变更。
+  - **关联**：`ADR-X.25` · `cpptlm-tlm-unit-txn-runtime` / `cpptlm-tlm-unit-general-resolver`。

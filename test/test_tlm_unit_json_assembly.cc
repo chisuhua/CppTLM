@@ -14,6 +14,7 @@
 #include "core/packet_pool.hh"
 #include "ext/txn_block_ext.hh"
 #include "utils/module_group.hh"
+#include "tlm/router_tlm.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -2639,5 +2640,447 @@ TEST_CASE("ADR25-V25-8: 多 bank 独立 do_reset（单 bank 复位不影响邻 b
     REQUIRE(u2->hasActiveLocalTxn(h2));
     tracker.remove(h1);
     u2->completeRootTxn(h2);
+    REQUIRE(tracker.ledger_size() == base);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// ADR-X.25 第二轮收口补测：旧路径零回归 / ChStream 不入图 / 边属主快照 /
+//   ingress 壳与跨 bank 迟到隔离 / 蓝图非法输入·原子性·单次装配计数
+// ════════════════════════════════════════════════════════════════════════════
+namespace {
+
+void ensure_chstream_types() {
+    static bool once = false;
+    if (once) return;
+    ModuleFactory::registerObject<::tlm::RouterTLM>("RouterTLM");
+    ModuleFactory::registerModule<ProbeChContainer>("ProbeChContainer");
+    once = true;
+}
+
+json router_cfg(const char* name, int x, int y) {
+    return json{{"name", name},
+                {"type", "RouterTLM"},
+                {"params", {{"node_x", x}, {"node_y", y}, {"mesh_x", 2}, {"mesh_y", 2}}}};
+}
+
+}  // namespace
+
+TEST_CASE("ADR25-V25-9: 非 TlmUnit 旧路径零回归正控（数字索引 / 显式 exposed 别名 / wildcard）",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_chstream_types();
+    // ① 显式 exposed 别名 + 数字索引：outer.BO → peer.1（RouterTLM 上游端口索引 1）
+    {
+        EventQueue eq;
+        ModuleFactory factory(&eq);
+        json outer = json{{"name", "outer"},
+                          {"type", "ProbeChContainer"},
+                          {"modules", json::array({router_cfg("r0", 1, 0)})},
+                          {"outputs", json::array({json{{"internal", "r0.req_out[0]"},
+                                                       {"external", "BO"}}})}};
+        std::string err = capture_stderr([&] {
+            REQUIRE(factory.instantiateAll(json{
+                {"modules", json::array({outer, router_cfg("peer", 3, 0)})},
+                {"connections", json::array({
+                                    json{{"src", "outer.BO"}, {"dst", "peer.1"}},
+                                })},
+            }));
+        });
+        INFO("numeric-index stderr: " << err);
+        auto* outer_inst = dynamic_cast<ProbeChContainer*>(factory.getInstance("outer"));
+        auto* peer_inst = dynamic_cast<::tlm::RouterTLM*>(factory.getInstance("peer"));
+        REQUIRE(outer_inst != nullptr);
+        REQUIRE(peer_inst != nullptr);
+        REQUIRE(outer_inst->getInternalInstance("r0") != nullptr);
+    }
+    // ② wildcard / 裸名默认端口扩展（非 TlmUnit 零回归）
+    {
+        EventQueue eq;
+        ModuleFactory factory(&eq);
+        std::string err = capture_stderr([&] {
+            REQUIRE(factory.instantiateAll(json{
+                {"modules", json::array({router_cfg("lw_src", 0, 0),
+                                         router_cfg("lw_dst", 1, 0)})},
+                {"connections", json::array({
+                                    json{{"src", "lw_src"}, {"dst", "lw_dst"}},
+                                })},
+            }));
+        });
+        INFO("wildcard stderr: " << err);
+        auto* src = dynamic_cast<::tlm::RouterTLM*>(factory.getInstance("lw_src"));
+        auto* dst = dynamic_cast<::tlm::RouterTLM*>(factory.getInstance("lw_dst"));
+        REQUIRE(src != nullptr);
+        REQUIRE(dst != nullptr);
+        REQUIRE(src->getPortManager().getDownstreamPort("lw_src") != nullptr);
+        REQUIRE(dst->getPortManager().getUpstreamPort("lw_dst") != nullptr);
+    }
+}
+
+TEST_CASE("ADR25-V25-7: 仅 ChStream pair 不入 TlmUnit 环图（ChStream 双向互连不误报）",
+          "[tlm_unit][json-assembly][x25-root-cycle]") {
+    ensure_chstream_types();
+    auto r = run_factory(json{
+        {"modules", json::array({router_cfg("r0", 0, 0), router_cfg("r1", 1, 0)})},
+        {"connections", json::array({
+                            json{{"src", "r0.req_out[0]"}, {"dst", "r1.req_in[0]"}},
+                            json{{"src", "r1.req_out[0]"}, {"dst", "r0.req_in[0]"}},
+                        })},
+    });
+    INFO("chstream cycle stderr: " << r.stderr_text);
+    REQUIRE(r.ok);
+    REQUIRE(r.stderr_text.find("检测到环") == std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-7: 二次装配后 AssemblyContext 边属主快照无残留（按代归属）",
+          "[tlm_unit][json-assembly][x25-root-cycle]") {
+    ensure_registered();
+    ensure_resolver_types();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    std::string err1 = capture_stderr([&] {
+        REQUIRE_FALSE(factory.instantiateAll(json{
+            {"modules", json::array({
+                json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+                json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                     {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
+            })},
+            {"connections", json::array({
+                json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
+                json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
+            })},
+        }));
+    });
+    REQUIRE(err1.find("检测到环") != std::string::npos);
+
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "a"}, {"type", "CanonOutUnit"}},
+            json{{"name", "b"}, {"type", "PktPeerUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
+        })},
+    }));
+    // 第二代仅 canonical 双向 pair 的 2 条边（CanonOutUnit/PktPeerUnit 均无逻辑转发边）；
+    // 若第一代失败装配的边未按 (owner, generation) 撤销 ⇒ 计数 > 2（残留假阳性）。
+    const auto edges = factory.assembly_context()->allEdges();
+    REQUIRE(edges.size() == 2);
+    REQUIRE(edges[0].from_port == "pkt_out");
+    REQUIRE(edges[0].to_port == "pkt_in");
+    REQUIRE(edges[0].request == true);
+    REQUIRE(edges[1].from_port == "pkt_in");
+    REQUIRE(edges[1].to_port == "pkt_out");
+    REQUIRE(edges[1].request == false);
+}
+
+TEST_CASE("ADR25-V25-8: 多 bank 跨 bank 迟到响应隔离 + 单 bank reset 不重置全局水位",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "bank1"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+            json{{"name", "bank2"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+        })},
+        {"connections", json::array()},
+    }));
+    auto* b1 = dynamic_cast<ExposeShellUnit*>(factory.getInstance("bank1"));
+    auto* b2 = dynamic_cast<ExposeShellUnit*>(factory.getInstance("bank2"));
+    REQUIRE(b1 != nullptr);
+    REQUIRE(b2 != nullptr);
+    auto* u1 = dynamic_cast<TlmUnit*>(b1->getInternalInstance("inner"));
+    auto* u2 = dynamic_cast<TlmUnit*>(b2->getInternalInstance("inner"));
+    REQUIRE(u1 != nullptr);
+    REQUIRE(u2 != nullptr);
+
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t base = tracker.ledger_size();
+    const uint64_t h1 = u1->beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0x11);
+    const uint64_t h2 = u2->beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0x22);
+    const uint64_t wm_before = tracker.next_issued();
+
+    b1->reset(ResetConfig(/*hier=*/true));
+    // 单 bank reset 不重置全局 handle 水位
+    REQUIRE(tracker.next_issued() == wm_before);
+    tracker.remove(h1);   // 模拟银行 1 复位后其在途条目已收口
+
+    // bank1 的迟到请求在 bank2 入口被守卫排空（不建账/不完成 bank2 条目）
+    tlm_unit::TxnBlock late{};
+    late.handle = h1;
+    late.sibling_total = 1;
+    REQUIRE(u2->guardIncomingRequest(late, tlm_unit::InboundMode::strict) ==
+            TlmUnit::RequestGuard::DrainLate);
+    REQUIRE(u2->hasActiveLocalTxn(h2));
+    // bank2 自己的 handle 正常接受并完成
+    tlm_unit::TxnBlock own = tracker.record(h2)->id;
+    REQUIRE(u2->guardIncomingRequest(own, tlm_unit::InboundMode::strict) ==
+            TlmUnit::RequestGuard::Accept);
+    u2->completeRootTxn(h2);
+    REQUIRE_FALSE(u2->hasActiveLocalTxn(h2));
+    REQUIRE(tracker.ledger_size() == base);
+}
+
+TEST_CASE("ADR25-V25-8: 蓝图单次装配实例计数 + 非法输入 + 失败原子性",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+    const std::string bp_path = "/tmp/opencode/x25_bp_count.json";
+    {
+        std::ofstream f(bp_path);
+        f << json{
+                 {"modules", json::array({
+                     json{{"name", "inner"}, {"type", "PktLeafUnit"}},
+                     json{{"name", "peer"}, {"type", "PktPeerUnit"}},
+                 })},
+                 {"connections", json::array({
+                     json{{"src", "inner.pkt_out"}, {"dst", "peer.pkt_in"}},
+                 })},
+             }
+                 .dump();
+    }
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", bp_path}}}},
+        })},
+        {"connections", json::array()},
+    }));
+    auto* box = dynamic_cast<ExposeShellUnit*>(factory.getInstance("box"));
+    REQUIRE(box != nullptr);
+    // 单次装配：内部实例恰好 = 蓝图 modules 数（不得重复创建）
+    REQUIRE(box->getInternalFactory().getAllInstances().size() == 2);
+
+    // 非法输入：modules 非数组 ⇒ 契约违例硬错误
+    const std::string bad_mod = "/tmp/opencode/x25_bp_badmod.json";
+    {
+        std::ofstream f(bad_mod);
+        f << json{{"modules", json{{"inner", "oops"}}}}.dump();
+    }
+    auto bad = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", bad_mod}}}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("bad modules stderr: " << bad.stderr_text);
+    REQUIRE_FALSE(bad.ok);
+    REQUIRE(bad.stderr_text.find("blueprint contract violation") != std::string::npos);
+
+    // 失败原子性：失败装配后同一 factory 无半实例残留，且可重新成功装配
+    EventQueue eq2;
+    ModuleFactory fail_factory(&eq2);
+    std::string err = capture_stderr([&] {
+        REQUIRE_FALSE(fail_factory.instantiateAll(json{
+            {"modules", json::array({
+                json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                     {"params", json{{"template", bad_mod}}}},
+            })},
+            {"connections", json::array()},
+        }));
+    });
+    REQUIRE(err.find("blueprint contract violation") != std::string::npos);
+    REQUIRE(fail_factory.getInstance("box") == nullptr);
+    REQUIRE(fail_factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", bp_path}}}},
+        })},
+        {"connections", json::array()},
+    }));
+    REQUIRE(fail_factory.getInstance("box") != nullptr);
+}
+
+TEST_CASE("ADR25-V25-8: 蓝图非法输入（内部重名/未声明模块引用/循环 include）⇒ 硬错误",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+
+    // ① 内部实例名冲突
+    const std::string dup_path = "/tmp/opencode/x25_bp_dup.json";
+    {
+        std::ofstream f(dup_path);
+        f << json{{"modules", json::array({
+                      json{{"name", "inner"}, {"type", "PktLeafUnit"}},
+                      json{{"name", "inner"}, {"type", "PktLeafUnit"}},
+                  })},
+                  {"connections", json::array()}}
+                 .dump();
+    }
+    auto dup = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", dup_path}}}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("dup stderr: " << dup.stderr_text);
+    REQUIRE_FALSE(dup.ok);
+    REQUIRE(dup.stderr_text.find("duplicate internal instance name") != std::string::npos);
+
+    // ② 内部 connections 引用未声明模块
+    const std::string undecl = "/tmp/opencode/x25_bp_undecl.json";
+    {
+        std::ofstream f(undecl);
+        f << json{{"modules", json::array({json{{"name", "inner"}, {"type", "PktLeafUnit"}}})},
+                  {"connections", json::array({
+                                      json{{"src", "inner.pkt_out"},
+                                           {"dst", "ghost.pkt_in"}},
+                                  })}}
+                 .dump();
+    }
+    auto bad_conn = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", undecl}}}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("undeclared module stderr: " << bad_conn.stderr_text);
+    REQUIRE_FALSE(bad_conn.ok);
+    REQUIRE(bad_conn.stderr_text.find("undeclared module 'ghost'") != std::string::npos);
+
+    // ③ 循环 include
+    const std::string cyc_a = "/tmp/opencode/x25_bp_cyc_a.json";
+    const std::string cyc_b = "/tmp/opencode/x25_bp_cyc_b.json";
+    {
+        std::ofstream fa(cyc_a);
+        fa << json{{"include", "x25_bp_cyc_b.json"}}.dump();
+        std::ofstream fb(cyc_b);
+        fb << json{{"include", "x25_bp_cyc_a.json"}}.dump();
+    }
+    auto cyc = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", cyc_a}}}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("cyclic include stderr: " << cyc.stderr_text);
+    REQUIRE_FALSE(cyc.ok);
+    REQUIRE(cyc.stderr_text.find("cyclic include detected") != std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-8: 蓝图模块条目缺 name ⇒ 契约违例硬错误",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+    const std::string noname = "/tmp/opencode/x25_bp_noname.json";
+    {
+        std::ofstream f(noname);
+        f << json{{"modules", json::array({json{{"type", "PktLeafUnit"}}})},
+                  {"connections", json::array()}}
+                 .dump();
+    }
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", noname}}}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("missing name stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("module entry missing name") != std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-4: split_transaction + complete_child arrived_mask 聚合与迟到 fail-loud",
+          "[tlm_unit][json-assembly][x25-txn]") {
+    ensure_registered();
+    ensure_txn_types();
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t base = tracker.ledger_size();
+
+    tlm_unit::TxnBlock p{};
+    p.handle = tracker.allocate_handle();
+    p.sibling_total = 1;
+    tracker.upsert(p);
+    auto kids = tracker.split_transaction(p.handle, 2);
+    REQUIRE(kids.size() == 2);
+    REQUIRE(tracker.ledger_size() == base + 3);
+
+    // 乱序到达：先 sibling 1 ⇒ arrived_mask 置位、父未完成
+    REQUIRE_FALSE(tracker.complete_child(kids[1]));
+    auto rec = tracker.record(p.handle);
+    REQUIRE(rec.has_value());
+    REQUIRE(rec->arrived_mask == (1ULL << 1));
+    REQUIRE_FALSE(rec->is_complete);
+
+    // 同一 child 重复完成 ⇒ 幂等（不再重算 arrived_mask）
+    REQUIRE_FALSE(tracker.complete_child(kids[1]));
+    REQUIRE(tracker.record(p.handle)->arrived_mask == (1ULL << 1));
+
+    // 最后 sibling 0 到达 ⇒ 父完成恰好一次，arrived_mask 全位
+    REQUIRE(tracker.complete_child(kids[0]));
+    rec = tracker.record(p.handle);
+    REQUIRE(rec.has_value());
+    REQUIRE(rec->is_complete);
+    REQUIRE(rec->arrived_mask == 0x3ULL);
+
+    // 父已完成后再来未完成子到达 ⇒ 迟到 fail-loud
+    tlm_unit::TxnBlock p2{};
+    p2.handle = tracker.allocate_handle();
+    p2.sibling_total = 1;
+    tracker.upsert(p2);
+    auto kids2 = tracker.split_transaction(p2.handle, 2);
+    REQUIRE(tracker.complete_child(kids2[0], /*error=*/true, "boom"));
+    REQUIRE(tracker.record(p2.handle)->is_complete);
+    REQUIRE_THROWS_AS(tracker.complete_child(kids2[1]), std::runtime_error);
+
+    for (uint64_t h : kids) tracker.remove(h);
+    for (uint64_t h : kids2) tracker.remove(h);
+    tracker.remove(p.handle);
+    tracker.remove(p2.handle);
+    REQUIRE(tracker.ledger_size() == base);
+}
+
+TEST_CASE("ADR25-V25-4: 四角色账本语义（终端/转发只清本地；根所有者收口全局）",
+          "[tlm_unit][json-assembly][x25-txn]") {
+    ensure_registered();
+    ensure_txn_types();
+    EventQueue eq;
+    TxnRuntimeProbe u("u", &eq);
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t base = tracker.ledger_size();
+
+    auto make_block = [&]() {
+        tlm_unit::TxnBlock b{};
+        b.handle = tracker.allocate_handle();
+        b.sibling_total = 1;
+        tracker.upsert(b);
+        return b;
+    };
+
+    // 角色 4 下游终端：只清本地并留墓碑；全局条目仍由根所有者持有
+    auto b4 = make_block();
+    u.beginLocalTxn(b4, CMD_READ);
+    u.markLocalCompleted(b4.handle);
+    REQUIRE(u.isLocalCompleted(b4.handle));
+    REQUIRE(tracker.contains(b4.handle));
+    tracker.remove(b4.handle);
+    u.eraseLocalTxn(b4.handle);
+
+    // 角色 3 中间转发：回送上游后清本地，全局条目不动
+    auto b3 = make_block();
+    u.beginLocalTxn(b3, CMD_READ);
+    u.eraseLocalTxn(b3.handle);
+    REQUIRE_FALSE(u.hasActiveLocalTxn(b3.handle));
+    REQUIRE(tracker.contains(b3.handle));
+    tracker.remove(b3.handle);
+
+    // 角色 1/2 根所有者：completeRootTxn 同时收口全局 + 本地墓碑
+    auto b1 = make_block();
+    u.beginLocalTxn(b1, CMD_READ);
+    u.completeRootTxn(b1.handle);
+    REQUIRE_FALSE(tracker.contains(b1.handle));
+    REQUIRE(u.isLocalCompleted(b1.handle));
+
+    u.do_reset(ResetConfig{});
+    REQUIRE(u.localTxnCount() == 0);
     REQUIRE(tracker.ledger_size() == base);
 }

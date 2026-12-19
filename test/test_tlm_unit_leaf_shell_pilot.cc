@@ -208,6 +208,14 @@ public:
     std::string get_module_type() const override { return "PilotOuterProbe"; }
 };
 
+/// ingress 域入口壳（ADR-X.25 V25-4 角色 1：handle==0 自动分配登记）
+class PilotIngressShell : public TlmUnitPacketShell {
+public:
+    using TlmUnitPacketShell::TlmUnitPacketShell;
+    tlm_unit::InboundMode inboundMode() const override { return tlm_unit::InboundMode::ingress; }
+    std::string get_module_type() const override { return "PilotIngressShell"; }
+};
+
 void ensure_pilot_registered() {
     static bool once = false;
     if (once) return;
@@ -227,6 +235,7 @@ void ensure_pilot_registered() {
     ModuleFactory::registerModule<PilotExposeUnit>("PilotExposeUnit");
     ModuleFactory::registerModule<PilotChOwnPortUnit>("PilotChOwnPortUnit");
     ModuleFactory::registerModule<PilotOuterProbe>("PilotOuterProbe");
+    ModuleFactory::registerModule<PilotIngressShell>("PilotIngressShell");
     once = true;
 }
 
@@ -987,4 +996,57 @@ TEST_CASE("P5 AC-8: 契约与文档同步在位 + spec delta requirement",
         "openspec/changes/cpptlm-tlm-unit-p5-leaf-shell-pilot/specs/"
         "tlm-unit-assembly-surface/spec.md");
     REQUIRE(delta.find("tlm-unit-leaf-shell") != std::string::npos);
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// V25-4/5：ingress 壳业务拒绝后账本/池清零；后续合法请求自动分配 handle 可通
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("P5 AC-2 + ADR25-V25-4: ingress 壳业务拒绝后账本/池清零且合法请求可通",
+          "[tlm_unit][leaf-shell][x25-txn]") {
+    PilotHost host;
+    json cfg = pilot_shell_config("CacheTLM");
+    cfg["modules"][0]["type"] = "PilotIngressShell";
+    REQUIRE(host.assemble(cfg));
+    REQUIRE(host.shell->inboundMode() == tlm_unit::InboundMode::ingress);
+
+    auto& tracker = TransactionTracker::instance();
+    const size_t usage0 = PacketPool::get().current_usage();
+    const uint64_t wm0 = tracker.next_issued();
+    const int issued0 = host.shell->issuedRequests();
+
+    // handle == 0 + 非法 cmd：业务校验在 decode 之前 ⇒ 不推进水位、不建账、包回池
+    Packet* bad = make_pilot_request(0, 0x100, CMD_INVALID, 8, 1);
+    REQUIRE(PacketPool::get().current_usage() == usage0 + 1);
+    REQUIRE(host.shell->submitExternalRequest(bad));
+    bool threw = false;
+    try {
+        host.shell->tick();
+    } catch (const TlmUnitBoundaryError& e) {
+        threw = true;
+        INFO("msg=" << e.what());
+        REQUIRE(std::string(e.what()).find("cmd") != std::string::npos);
+    }
+    REQUIRE(threw);
+    REQUIRE(tracker.next_issued() == wm0);
+    REQUIRE(host.shell->issuedRequests() == issued0);
+    REQUIRE(PacketPool::get().current_usage() == usage0);
+    REQUIRE_FALSE(host.hasResponse());
+
+    // 后续合法请求 handle == 0 ⇒ ingress 自动分配并登记，正常往返
+    Packet* ok_req = make_pilot_request(0, 0x200, CMD_WRITE, 8, 0xA5A5A5A5ULL);
+    REQUIRE(host.shell->submitExternalRequest(ok_req));
+    host.shell->tick();
+    REQUIRE(host.shell->issuedRequests() == issued0 + 1);
+    REQUIRE(tracker.next_issued() > wm0);
+    REQUIRE(host.hasResponse());
+    Packet* rsp = host.drainResponse();
+    REQUIRE(rsp != nullptr);
+    REQUIRE(rsp->cmd == CMD_WRITE);
+    const tlm_unit::TxnBlock got = tlm_unit::get_txn_block(*rsp->payload);
+    REQUIRE(got.handle != 0);
+    REQUIRE(tracker.contains(got.handle));
+    tracker.remove(got.handle);
+    PacketPool::get().release(rsp);
+    REQUIRE(PacketPool::get().current_usage() == usage0);
 }

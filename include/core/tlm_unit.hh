@@ -33,6 +33,7 @@
 #include "utils/blueprint_contract.hh"
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -227,6 +228,45 @@ public:
         }
         // 加载蓝图（契约校验：非空 modules、禁 outputs/inputs、JsonIncluder）并保留内部 connections
         json bp = cpptlm::blueprint::load_blueprint(*resolved);
+        // 蓝图内部实例名唯一 + 内部 connections 引用未声明模块 ⇒ 硬错误（ADR-X.25 V25-8 契约）
+        {
+            std::set<std::string> names;
+            for (const auto& m : bp.at("modules")) {
+                if (!m.is_object() || !m.contains("name") || !m["name"].is_string()) {
+                    throw std::runtime_error(
+                        "blueprint contract violation: module entry missing name: " + *resolved);
+                }
+                const std::string nm = m["name"].get<std::string>();
+                if (!names.insert(nm).second) {
+                    throw std::runtime_error(
+                        "blueprint contract violation: duplicate internal instance name '" + nm +
+                        "': " + *resolved);
+                }
+            }
+            if (bp.contains("connections") && bp["connections"].is_array()) {
+                for (const auto& c : bp["connections"]) {
+                    if (!c.is_object()) continue;
+                    for (const char* key : {"src", "dst"}) {
+                        if (!c.contains(key) || !c[key].is_string()) continue;
+                        const std::string spec = c[key].get<std::string>();
+                        if (spec.rfind("group:", 0) == 0 || spec.rfind("regex:", 0) == 0) continue;
+                        if (spec.find('*') != std::string::npos ||
+                            spec.find('?') != std::string::npos) {
+                            continue;
+                        }
+                        const auto dot = spec.find('.');
+                        const std::string mod =
+                            (dot == std::string::npos) ? spec : spec.substr(0, dot);
+                        if (mod.empty()) continue;
+                        if (names.count(mod) == 0) {
+                            throw std::runtime_error(
+                                "blueprint contract violation: internal connection references "
+                                "undeclared module '" + mod + "': " + *resolved);
+                        }
+                    }
+                }
+            }
+        }
         json merged = cfg;
         merged["modules"] = bp.at("modules");
         merged["connections"] =

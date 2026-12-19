@@ -357,3 +357,9 @@ PoC = **Packet-only 边界 + 容器统一**；拆分/聚合/时间层为 Phase 2
   - `./build/bin/cpptlm_tests "[e2e]" -r compact` → `All tests passed (7548 assertions in 159 test cases)`
   - `./build/bin/cpptlm_sim --list-types | wc -l` → `65`（**条数对齐**，非逐字节 golden diff —— 仓内无 `--list-types` 全量 golden 闸；零 PoC 注册由 `[poc_ledger]` 6/205 与 `X18-V12` 断言提供）；`./build/bin/cpptlm_tests "[poc_ledger]" -r compact` → `All tests passed (205 assertions in 6 test cases)`
   ⇒ 勾选 **V-9**。本 ADR Verification 章判据即全勾；无决策内容变更。
+
+- **2026-12-20 · `ADR-X.25` 实施同步（事务运行时 / 账本复用；append-only · 不改决策文本）**：
+  - **触发**：`ADR-X.25` 6 change 实施落地（`cpptlm-tlm-unit-txn-runtime` 等）。
+  - **SU 条款**：① `TxnBlock` 8 字段与身份语义**保持零变更**（`V-25` / codec 冻结面零 diff 实测通过）；② `ADR-X.25` D25-3 本地运行时表/入口守卫/自发事务/四角色账本**复用**本 ADR 的 `TransactionTracker`（`complete_transaction` / `split_transaction` / `complete_child` / `remove` 不级联语义），未新造第二套身份/账本真源；③ V-25 单 outstanding 仅约束壳内 ChStream 配对通道，Packet 链路允许 N outstanding（`ADR-X.25` D25-3）；④ `ModuleFactory::detect_cycle` 公开纯函数形态不变。
+  - **不改**：本 ADR 其余决策与判据文本、Status（Accepted）。
+  - **关联**：`ADR-X.25` · `cpptlm-tlm-unit-txn-runtime`。

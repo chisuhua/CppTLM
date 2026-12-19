@@ -558,3 +558,9 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
     3. 试点壳能力边界 = 「Cache 族 · 单入向 · 单出口」生产壳（⛔ 非通用壳）；映射 helper 在壳侧，`include/core/tlm_unit_codec.hh` 零 diff；4 冻结头 / 23 ABI 零改动。
   - **不改**：D1~D8 正文 / V22 判据文本 / Status。
   - **关联**：`openspec/changes/cpptlm-tlm-unit-p5-leaf-shell-pilot/` · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` · 实现 `src/core/tlm_unit_packet_shell.cc` / `src/core/module_factory.cc` · 用例 `test/test_tlm_unit_leaf_shell_pilot.cc`。
+
+- **2026-12-20 · `ADR-X.25` 实施同步（D3/D7/V22-19 口径扩展；append-only · 不改决策文本）**：
+  - **触发**：`ADR-X.25` 6 change 实施落地（`general-resolver` / `root-cycle-detection` / `txn-runtime` / `blueprint-base`）。
+  - **SU 条款**：① D3「`parent.child.label` 不可表达 / L2 单层」在 TlmUnit Packet 平面修订为任意深度解析（v1 无 `/` 根锚点；父自身端口↔子端口静态 `PortPair` 桥接仍不做，走递归别名或父独立内部端口 `PortPair` + C++ 转发逻辑边登记）；② D7 跨层环范围外修订为**根级全树环检测**（端口粒度节点 + `AssemblyContext` 按 `(owner, generation)` 汇总 + 逻辑转发边入图）；`V22-19`/`V22-19b` 相关口径按 `ADR-X.25` 更新；③ 蓝图契约在主 spec 侧由 `tlm-unit-assembly-surface` delta 增补 `tlm-unit-blueprint-base` requirement（单次装配/冲突/多 bank/非法输入硬错误）；④ 非 TlmUnit 旧路径零回归。
+  - **不改**：本 ADR D1~D8 其余条款、V22 判据文本、Status（Accepted）。
+  - **关联**：`ADR-X.25` · main spec delta `openspec/changes/cpptlm-tlm-unit-blueprint-base/specs/`。

@@ -2,14 +2,14 @@
 
 ## Status
 
-2026-12-19 · v0.5（用户指定 oracle+metis+critic 审查：oracle 3 BLOCKER + critic 2 BLOCKER 已修，critic 闭合复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER；审稿报告 `.rddf/reviews/ADR-X.25.md`）· 关联 change 待立项 — Proposed
+2026-12-19 · v0.5（用户指定 oracle+metis+critic 审查：oracle 3 BLOCKER + critic 2 BLOCKER 已修，critic 闭合复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER；审稿报告 `.rddf/reviews/ADR-X.25.md`）· 关联 change 已立项并实施（6 change）— Proposed
 
 ## Metadata
 
 - **Author**: architect（build agent · architect mode）
 - **Parent**: `docs/architecture/15-tlm-unit-architecture.md` · `docs/architecture/16-tlm-unit-subtopology-system-design.md` · `docs/architecture/20-tlm-unit-design-container-infrastructure.md`（详细契约正文）· `ADR-X.20`（事务内核）· `ADR-X.21`（Packet 平面）· `ADR-X.22`（装配面）· `ADR-X.18`（转发/方向）· `ADR-X.24`（装配域 `AssemblyContext`）
-- **关联 change**: 未立项（`backlog: cpptlm-tlm-unit-general-infrastructure`；planner 立项后回填）
-- **AC 映射**: `V25-1`~`V25-18` → 立项后回填 change AC 编号（能力阶梯 L0~L3 + 端到端协同示例见 doc20 §8.2）
+- **关联 change**: `cpptlm-tlm-unit-general-resolver`（#1 · V25-2/V25-3/V25-7 解析器）· `cpptlm-tlm-unit-root-cycle-detection`（#2 · V25-7 环检测）· `cpptlm-tlm-unit-txn-runtime`（#3 · V25-4/V25-5/V25-6/V25-10）· `cpptlm-tlm-unit-blueprint-base`（#4 · V25-8）· `cpptlm-tlm-unit-typical-modules`（#5 · V25-1/V25-11~V25-15）· `cpptlm-tlm-unit-e2e-scenarios`（#6 · V25-16~V25-18/V25-9/V25-10 门禁）；拆分规格 `.rddf/roadmap/tlm-unit-general-infrastructure-change-split.md`
+- **AC 映射**: 见下表 `### AC 映射（V25-1~V25-18 → change AC）` 与 .rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md（逐条测试载体 + 变异证据）
 - **审稿记录**: `.rddf/reviews/ADR-X.25.md`（oracle → critic；审查者只读，由 architect 誊写）
 - **序号说明**: `ADR-X.1`~`ADR-X.24` 已占；本文取 **X.25**
 - **范围外**: 非零 latency/背压/timing 调度（v1 明确不支持，后续另立调研/ADR）；JSON 声明端口（违背 `ADR-X.22` D1 类型级单真源）；通用内部 Bundle 拓扑 DSL（内部逻辑由 TlmUnit 子类 C++ 自由组合）；生产运行期 watchdog（登记 backlog/后续）
@@ -168,3 +168,39 @@ TlmUnit Packet 连接 `latency` 必须为 0（含 dotted/递归路径；沿用 A
 - 设计契约 + 后续单一（或按序）实施 change 落地，**无持久化格式/无数据结构迁移** ⇒ 单个 change 未归档前可直接 revert 该 change。
 - **delta 归档后不可单元 revert**（遵循 `ADR-X.22` 先例）⇒ 若实施后发现需撤回/修正：另立修正 change 对 main spec 与代码做反向 MODIFIED（节点粒度/逻辑边/方向模式声明三处逐项回退到 `ADR-X.21`/`ADR-X.22` 口径）。
 - 不受影响面：4 冻结头 + 23 ABI + `TxnBlock` 8 字段 + `include/core/tlm_unit_codec.hh` 身份语义在本次契约中零变更 ⇒ 回滚不触碰这些面；`ModuleFactory::detect_cycle` 公开纯函数签名/形态保持，边表元素映射变化可在修正 change 内回退；非 TlmUnit 旧路径（`WARN+continue` / 数字端口索引 / exposed latency）不受本次改动影响，回滚不涉及其它子系统。
+
+### AC 映射（V25-1~V25-18 → change AC）
+
+> 逐条测试载体与变异证据见 `.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md`（实施期产物，不改本 ADR 判据文本）。
+
+| V25 | 主责 change（AC） | 实施测试标签 / 载体 |
+|---|---|---|
+| V25-1 | `cpptlm-tlm-unit-typical-modules` AC-1 | `[x25-typical]` V25-11/16（内部 ChStream/Bundle 往返 + 逐字段变异） |
+| V25-2 | `cpptlm-tlm-unit-general-resolver` AC-1 | `[x25-resolver]` V25-2 模式声明/标签/角色/数字索引零回归 |
+| V25-3 | `cpptlm-tlm-unit-general-resolver` AC-2 | `[x25-resolver]` V25-3 canonical 反向回程、P5 shell 纯 JSON 往返 |
+| V25-4 | `cpptlm-tlm-unit-txn-runtime` AC-1 | `[x25-txn]` 守卫/四角色/冲突预检/`cleanupRootSubtree` |
+| V25-5 | `cpptlm-tlm-unit-txn-runtime` AC-2 | `[x25-txn]` 自发事务/错误与异常清理/迟到排空 |
+| V25-6 | `cpptlm-tlm-unit-txn-runtime` AC-3 | `[x25-typical]` 多 outstanding 乱序 + 同 tick 重入 |
+| V25-7 | `cpptlm-tlm-unit-general-resolver` AC-2/AC-3 + `cpptlm-tlm-unit-root-cycle-detection` AC-1/AC-2/AC-3/AC-4 | `[x25-resolver]` `[x25-root-cycle]` 递归别名/跨层环/ChStream 不入图/二次装配无残留边 |
+| V25-8 | `cpptlm-tlm-unit-blueprint-base` AC-1~AC-4 + `cpptlm-tlm-unit-txn-runtime` AC-5 | `[x25-blueprint]` 蓝图单次装配/多 bank/独立 reset/非法输入/跨 bank 迟到隔离 |
+| V25-9 | `cpptlm-tlm-unit-e2e-scenarios` AC-4 | 横向门禁：`[tlm_unit]` / `[pcie]` / `[cep]` / `[dgpu_soc_timing]` / `[simmodule]` / `[chstream]` / `[phase6]` |
+| V25-10 | `cpptlm-tlm-unit-txn-runtime` AC-4 + `cpptlm-tlm-unit-e2e-scenarios` AC-5 | `[x25-txn]` 稳定 tick 顺序；`[x25-resolver]` dotted latency!=0 |
+| V25-11 | `cpptlm-tlm-unit-typical-modules` AC-1 | `[x25-typical]` L0 透传/变换 |
+| V25-12 | `cpptlm-tlm-unit-typical-modules` AC-2 | `[x25-typical]` L1 分流/汇合 + Merger 冲突 |
+| V25-13 | `cpptlm-tlm-unit-typical-modules` AC-3 | `[x25-typical]` L2 仲裁/交叉开关多 outstanding 乱序 |
+| V25-14 | `cpptlm-tlm-unit-typical-modules` AC-4 | `[x25-typical]` L2 有状态自发事务 |
+| V25-15 | `cpptlm-tlm-unit-typical-modules` AC-5 | `[x25-typical]` L3 层次化多 bank（蓝图 + 同类 inline） |
+| V25-16 | `cpptlm-tlm-unit-e2e-scenarios` AC-1 | `[x25-typical]` 最小读写链 + 同 tick 重入 |
+| V25-17 | `cpptlm-tlm-unit-e2e-scenarios` AC-2 | `[x25-typical]` 多入口并发读写拓扑（乱序/自发并存） |
+| V25-18 | `cpptlm-tlm-unit-e2e-scenarios` AC-3 | `[x25-typical]` 层次化多 bank 端到端（蓝图 + 递归别名 + 独立 reset） |
+
+## Status Update
+
+- **2026-12-20 · 实施落地回填（planner 6 change 已立项并实施；append-only）**：
+  - **触发**：拆分规格 `.rddf/roadmap/tlm-unit-general-infrastructure-change-split.md` 的 6 个 change（`general-resolver` → `root-cycle-detection` → `txn-runtime` → `blueprint-base` → `typical-modules` → `e2e-scenarios`）实施落地，覆盖 V25-1~V25-18 判据。
+  - **契约同步（不改 D25-1~D25-7 决策文本）**：
+    1. `tlm-unit-packet-plane` main spec delta：`general-resolver` 改写 `tlm-unit-exposed-packet-routing` 的 PPR-12（TlmUnit Packet 平面递归解析深度上限常数 32；非 TlmUnit 既有 exposed 单层上限保持不变）；`root-cycle-detection` 正文级 MODIFIED `tlm-unit-assembly-cycle-detection`（端口粒度节点 / 逻辑转发边 / canonical-legacy 模式 / `AssemblyContext` 按代归属 / 根级全树收口）与 PPR-13/14/16/17/18。
+    2. 相关 ADR SU：`ADR-X.18`（多入/自发扩展）、`ADR-X.20`（`TxnBlock` 8 字段不变、账本复用）、`ADR-X.21`（D7 单层限制在 TlmUnit Packet 平面解除，D3 零回归）、`ADR-X.22`（D3/D7 任意深度与根级环检测口径）、`ADR-X.24`（装配域复用不变）均已追加 2026-12-20 SU。
+    3. `docs/architecture/20-tlm-unit-design-container-infrastructure.md` / `docs/architecture/README.md` 状态指针已从「待立项」更新为「已立项并实施」。
+  - **不改**：D25-1~D25-7 正文 / `V25-1`~`V25-18` 判据文本 / Status 词表值（仍 Proposed，转 Accepted 待 user 显式裁决）。
+  - **关联**：`.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md`（逐条测试载体与变异证据）；6 个 change 目录 `openspec/changes/cpptlm-tlm-unit-*/`。

@@ -201,3 +201,9 @@ D1~D7b 全为**新增/硬化**（新端口子类 + 新增检查 + Step 6/7c 扩�
   - **转 Accepted 前置的既有残余限制承接（⛔ Accepted ≠ 全部限制解除；不得删除/淡化）**：① D4 禁非零 `latency` ⇒ 想配延迟的用户在 Packet 平面不可用（事件调度 backlog）；② 仅承诺**单层 exposed**（V-3f/V-3g 单层，多层无已批准路径）；③ 方向校验只在 codec `require_direction`（端口层不做方向校验，绕过 codec 的单元不被运行时抓 —— 已接受债务）；④ per-layer 环检测不覆盖**跨层环**与 `on_assembled()` 代码级转发（X.22 D7 范围外）；⑤ 生产壳无活性看门狗（PoC 夹具内机制，未被环检测覆盖的成环表现为队列增长）；⑥ 非 TlmUnit Packet 连接的 `latency` 仍为惰性（F-5，已接受债务）。
   - **Status 处置**：本 SU 当时不改 Status。按 `ADR-X.22` / `ADR-X.24` 先例，`Proposed → Accepted` 需 **user 显式 Accept 裁决**；前置已实质满足，待裁决落盘后由 architect 改 `## Status` 行末词为 `Accepted` 并同步 ADR 索引 / `ADR-X-SUMMARY.md` / 相关真源引用。⛔ 本 SU 不宣称已完成转 Accepted。
 - **2026-12-16 · user 显式 Accept → Status 转 Accepted（无决策变更）**：user 确认按建议顺序推进并批准本 ADR 收尾；本 ADR `## Status` 行末词由 `Proposed` 改为 `Accepted`。转 Accepted 前置（11/11 判据 + D2 `payload_type` 由 M5+M4 落地 + V-3f 混合形态 + PPR-18 闭环 + V-7 泄漏由 C1 归零）见上一条 2026-12-16 SU；上一条列出的 **6 条既有残余限制 / 已接受债务原样保留**（⛔ `Accepted` ≠ 限制全消，逐条承接见上一条）。同步 `docs/adr/README.md`（机械索引）、`docs/adr/ADR-X-SUMMARY.md`、`docs/architecture/{15,16,17}-tlm-unit-*.md` 的状态引用。
+
+- **2026-12-20 · `ADR-X.25` 实施同步（D7 单层限制在 TlmUnit Packet 平面解除；D3 零回归；append-only · 不改决策文本）**：
+  - **触发**：`ADR-X.25` 6 change 实施落地（`cpptlm-tlm-unit-general-resolver` / `cpptlm-tlm-unit-root-cycle-detection`）。
+  - **SU 条款**：① D7 单层 exposed 限制在 **TlmUnit Packet 平面**解除 —— 唯一递归端点解析器支持任意深度 `instance_path.port_label` + `outputs`/`inputs` 递归别名（深度上限常数 32，超限硬错误）；非 TlmUnit 既有 exposed 单层上限与 D3 `WARN+continue`/wildcard/数字索引语义**保持不变**（V25-9 零回归）；② D4 `latency == 0` 保持（仅 TlmUnit 端点装配期硬错误）；③ 环检测图节点粒度/方向来源/逻辑转发边以 `ADR-X.25` D25-4 为准（main spec `tlm-unit-packet-plane` 由 `root-cycle-detection` delta 正文级 MODIFIED）；`detect_cycle` 公开纯函数形态不变。
+  - **不改**：本 ADR D1~D7 决策文本与 Status（Accepted）；`tlm-unit-endpoint-classification` 主 spec 不动（零回归）。
+  - **关联**：`ADR-X.25` · main spec delta `openspec/changes/cpptlm-tlm-unit-general-resolver/specs/` + `cpptlm-tlm-unit-root-cycle-detection/specs/`。

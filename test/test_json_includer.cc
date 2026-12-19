@@ -63,3 +63,35 @@ TEST_CASE("JsonIncluderTest RelativePathResolution", "[json][includer]") {
     // 清理临时文件
     system("rm -rf tmp");
 }
+TEST_CASE("JsonIncluderTest CyclicIncludeRejected", "[json][includer]") {
+    system("mkdir -p /tmp/opencode/ji_test");
+    {
+        std::ofstream a("/tmp/opencode/ji_test/a.json");
+        a << R"({ "include": "b.json" })";
+    }
+    {
+        std::ofstream b("/tmp/opencode/ji_test/b.json");
+        b << R"({ "include": "a.json" })";
+    }
+    REQUIRE_THROWS_WITH(
+        JsonIncluder::loadAndInclude(std::string("/tmp/opencode/ji_test/a.json")),
+        Catch::Matchers::ContainsSubstring("cyclic include detected"));
+    system("rm -rf /tmp/opencode/ji_test");
+}
+
+TEST_CASE("JsonIncluderTest IncludeDepthLimitRejected", "[json][includer]") {
+    // 深度上限常数 32；构造 34 层 include 链（0 -> 1 -> ... -> 33）
+    system("mkdir -p /tmp/opencode/ji_depth");
+    for (int i = 0; i < 34; ++i) {
+        std::ofstream f("/tmp/opencode/ji_depth/f" + std::to_string(i) + ".json");
+        if (i + 1 < 34) {
+            f << "{ \"include\": \"f" + std::to_string(i + 1) + ".json\" }";
+        } else {
+            f << "{ \"modules\": [] }";
+        }
+    }
+    REQUIRE_THROWS_WITH(
+        JsonIncluder::loadAndInclude(std::string("/tmp/opencode/ji_depth/f0.json")),
+        Catch::Matchers::ContainsSubstring("include depth limit exceeded"));
+    system("rm -rf /tmp/opencode/ji_depth");
+}
