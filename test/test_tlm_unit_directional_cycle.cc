@@ -55,6 +55,9 @@ public:
         pm.mirrorExistingDownstreamPort("resp_out", resp_out_);
         pm.mirrorExistingUpstreamPort("req_in", req_in_);
         pm.mirrorExistingUpstreamPort("resp_in", resp_in_);
+        // ADR-X.25 端口粒度判环：模块内部转发边（req_in→req_out；resp_in→resp_out）
+        registerLogicEdge(req_in_, req_out_);
+        registerLogicEdge(resp_out_, resp_in_);
     }
     ~BidiProbe() override {
         delete req_out_;
@@ -239,10 +242,16 @@ std::vector<std::vector<std::string>> cycle_paths(const std::string& text) {
 
 bool path_uses_nodes(const std::vector<std::string>& nodes, const std::string& a,
                      const std::string& b) {
+    // ADR-X.25 D25-4：端口粒度 witness（节点可为 `owner.port`）⇒ 按 owner 前缀匹配
+    auto matches = [](const std::string& n, const std::string& owner) {
+        return n == owner ||
+               (n.size() > owner.size() && n.compare(0, owner.size(), owner) == 0 &&
+                n[owner.size()] == '.');
+    };
     bool has_a = false, has_b = false;
     for (const auto& n : nodes) {
-        has_a = has_a || (n == a);
-        has_b = has_b || (n == b);
+        has_a = has_a || matches(n, a);
+        has_b = has_b || matches(n, b);
     }
     return has_a && has_b;
 }

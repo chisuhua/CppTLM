@@ -65,6 +65,8 @@ private:
     // 域由创建者持有 `shared_ptr`、子工厂共享；根先建、子可后析构。
     // ⛔ `assembly_context()` 恒返回缓存值（不沿 `host_` 链重算）⇒ Step 4.6 挂链后域不翻转。
     std::shared_ptr<AssemblyContext> ctx_;
+    // ADR-X.25 D25-4：本工厂是否**自建装配域**（根 factory ⇒ 负责根级全树环检测）
+    bool owns_context_ = false;
     // 工厂稳定序号（构造时分配，单调递增）—— 域内登记的 owner 维度。
     AssemblyContext::OwnerId owner_id_;
     // 每次 `instantiateAll` 自增 —— 域内登记的 generation 维度（批清理的粒度）。

@@ -38,6 +38,17 @@ public:
     using InstanceTable =
         std::map<OwnerId, std::map<Generation, std::map<std::string, SimObject*>>>;
 
+    // ADR-X.25 D25-4：装配期端口粒度边（(owner, generation) 归属；根级全树环检测用）
+    struct StoredEdge {
+        SimObject* from_owner = nullptr;
+        std::string from_port;
+        SimObject* to_owner = nullptr;
+        std::string to_port;
+        bool request = true;   // true = Request 桶；false = Response 桶
+    };
+    using EdgeTable =
+        std::map<OwnerId, std::map<Generation, std::vector<StoredEdge>>>;
+
     struct GroupEntry {
         OwnerId owner = 0;
         Generation generation = 0;
@@ -49,6 +60,23 @@ public:
                           SimObject* obj) {
         instance_table_[owner][gen][name] = obj;
     }
+
+    // ── 端口粒度边（ADR-X.25 D25-4）──
+    void addEdge(OwnerId owner, Generation gen, const StoredEdge& e) {
+        edge_table_[owner][gen].push_back(e);
+    }
+    std::vector<StoredEdge> allEdges() const {
+        std::vector<StoredEdge> out;
+        for (const auto& [o, gens] : edge_table_) {
+            (void)o;
+            for (const auto& [g, edges] : gens) {
+                (void)g;
+                out.insert(out.end(), edges.begin(), edges.end());
+            }
+        }
+        return out;
+    }
+    void clearEdges() { edge_table_.clear(); }
 
     void eraseInstance(OwnerId owner, Generation gen, const std::string& name) {
         auto oit = instance_table_.find(owner);
@@ -71,6 +99,11 @@ public:
             oit->second.erase(gen);
             if (oit->second.empty()) instance_table_.erase(oit);
         }
+        auto eit = edge_table_.find(owner);
+        if (eit != edge_table_.end()) {
+            eit->second.erase(gen);
+            if (eit->second.empty()) edge_table_.erase(eit);
+        }
         for (auto it = groups_.begin(); it != groups_.end();) {
             const bool mine = it->second.owner == owner && it->second.generation == gen;
             it = mine ? groups_.erase(it) : std::next(it);
@@ -81,6 +114,7 @@ public:
     // ⛔ 不再是 `clearAllGroups()` 的全域清（嵌套工厂析构不得抹掉兄弟/父的组）。
     void eraseOwner(OwnerId owner) {
         instance_table_.erase(owner);
+        edge_table_.erase(owner);
         for (auto it = groups_.begin(); it != groups_.end();) {
             it = (it->second.owner == owner) ? groups_.erase(it) : std::next(it);
         }
@@ -88,6 +122,7 @@ public:
 
     void clearAll() {
         instance_table_.clear();
+        edge_table_.clear();
         groups_.clear();
     }
 
@@ -97,9 +132,10 @@ public:
     // 组定义（⛔ 不含「已被他人覆盖掉」的旧定义 —— 组表按名覆盖且无历史）。
     struct OwnerSnapshot {
         std::map<Generation, std::map<std::string, SimObject*>> instances;
+        std::map<Generation, std::vector<StoredEdge>> edges;
         std::vector<std::pair<std::string, GroupEntry>> groups;
 
-        bool empty() const { return instances.empty() && groups.empty(); }
+        bool empty() const { return instances.empty() && edges.empty() && groups.empty(); }
     };
 
     /// 只读访问器（值拷贝）—— 供快照与诊断复用。
@@ -108,6 +144,13 @@ public:
         std::map<Generation, std::map<std::string, SimObject*>> out;
         auto it = instance_table_.find(owner);
         if (it != instance_table_.end()) out = it->second;
+        return out;
+    }
+
+    std::map<Generation, std::vector<StoredEdge>> ownerEdges(OwnerId owner) const {
+        std::map<Generation, std::vector<StoredEdge>> out;
+        auto it = edge_table_.find(owner);
+        if (it != edge_table_.end()) out = it->second;
         return out;
     }
 
@@ -125,6 +168,7 @@ public:
     [[nodiscard]] OwnerSnapshot detachOwner(OwnerId owner) {
         OwnerSnapshot snap;
         snap.instances = ownerInstances(owner);
+        snap.edges = ownerEdges(owner);
         snap.groups = ownerGroups(owner);
         eraseOwner(owner);
         return snap;
@@ -138,6 +182,9 @@ public:
             for (auto& [n, obj] : names) {
                 instance_table_[owner][gen][n] = obj;
             }
+        }
+        for (auto& [gen, edges] : snap.edges) {
+            edge_table_[owner][gen] = edges;
         }
         for (auto& [name, entry] : snap.groups) {
             groups_[name] = entry;
@@ -224,6 +271,7 @@ public:
     }
 
 private:
+    EdgeTable edge_table_;
     InstanceTable instance_table_;
     // 组表用 `unordered_map`：语义上组名顺序无意义，且**沿用旧进程级组表的遍历序类别**
     // （旧实现即 `unordered_map`）⇒ topology dump 的 group 子图输出保持稳定、可与改动前

@@ -30,6 +30,7 @@
 #include "core/tlm_unit_codec.hh"
 #include <memory>
 #include <string>
+#include <vector>
 
 /// 事务边界单元（外部 Packet 端口 + 内部 Bundle 实现）
 class TlmUnit : public SimModule {
@@ -56,6 +57,18 @@ public:
 
     /// on_tick() 调用计数（测试探针；A-2/A-18）
     int onTickCalls() const { return on_tick_calls_; }
+
+    /// ADR-X.25 D25-4：C++ 逻辑转发边登记（in_port→out_port；Request 桶，Response 反向自动派生）
+    /// 模块在 on_assembled()/构造期调用；根级全树环检测纳入该边（不登记属契约违约）。
+    struct LogicEdge {
+        SimplePort* in_port = nullptr;
+        SimplePort* out_port = nullptr;
+    };
+    void registerLogicEdge(SimplePort* in_port, SimplePort* out_port) {
+        logic_edges_.push_back({in_port, out_port});
+    }
+    const std::vector<LogicEdge>& logicEdges() const { return logic_edges_; }
+    void clearLogicEdges() { logic_edges_.clear(); }
 
     /// 装配后钩子（ADR-X.22 D2）：本层 factory 装配完成后每层各调一次。
     /// 基类默认无操作；子类负责本层接线（幂等由子类保证）。
@@ -89,6 +102,7 @@ protected:
 
 private:
     int on_tick_calls_ = 0;
+    std::vector<LogicEdge> logic_edges_;
 };
 
 #ifdef CPPTLM_TESTING

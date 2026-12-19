@@ -135,6 +135,33 @@ ModuleFactory::~ModuleFactory() {
     instances.clear();
 }
 
+// ADR-X.25 D25-4：端口粒度顶点键辅助（路径 + 端口标签）
+static std::string tlm_sim_object_path(const SimObject* o) {
+    if (!o) return "?";
+    std::string path = o->getName();
+    for (const SimObject* p = o->get_parent(); p != nullptr; p = p->get_parent()) {
+        path = p->getName() + "." + path;
+    }
+    return path;
+}
+static std::string tlm_port_label(SimplePort* p) {
+    if (auto* mp = dynamic_cast<MasterPort*>(p)) return mp->getName();
+    if (auto* sp = dynamic_cast<SlavePort*>(p)) return sp->getName();
+    return "?";
+}
+static std::string tlm_port_label_of(SimplePort* p) {
+    std::string n = tlm_port_label(p);
+    SimObject* o = p ? p->getOwner() : nullptr;
+    if (o) {
+        const std::string& on = o->getName();
+        if (n.size() > on.size() + 1 && n.compare(0, on.size(), on) == 0 &&
+            n[on.size()] == '.') {
+            return n.substr(on.size() + 1);
+        }
+    }
+    return n;
+}
+
 std::pair<std::string, std::string> parsePortSpec(const std::string& full_name) {
     size_t dot_pos = full_name.find('.');
     if (dot_pos == std::string::npos) {
@@ -203,7 +230,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //     （`DGpuSoc` 由 `make_unique` 构造、`host_ != nullptr` 但无外层工厂可注入）。
     if (!ctx_) {
         ctx_ = std::make_shared<AssemblyContext>();
+        owns_context_ = true;
     }
+    if (owns_context_) ctx_->clearEdges();   // 根新装配：清上一轮全树边（ADR-X.25 D25-4）
     // D2 清理点 1：本 owner 的**旧代**登记 + 旧组**整批**摘除 —— 改为
     // **原子「快照 + 摘除」**（`ADR-X.24` §Status Update 2026-12-14「S1 收口」SU · 子方案 (B)）：
     // 失败早退时按快照恢复**上一代**（`gen_old`）⇒ 失败重装配对旧代**登记视图**是原子 no-op。
@@ -2679,31 +2708,44 @@ bool ModuleFactory::instantiateAll(const json& config) {
         }
     }
 
-    // ── 装配期环检测（按方向子图分别进行；ADR-X.22 D7 方向维度）──
-    //    节点 = 实例指针（⛔ 不按名字）；边 = port_pairs_ 中含 TlmUnit Packet 端口的 pair。
-    //    边方向由**发起端**（side_a）的 TlmUnitPacketPortInitiator::direction() 承载。
-    //    ⛔ 不含代码级转发边（on_assembled 内的转发不建 PortPair ⇒ 不在图内）。
+    // ── 装配期环检测（端口粒度节点 + AssemblyContext + 逻辑边；ADR-X.25 D25-4）──
+    //    判环图顶点 = (owner_path, port_label)；两个方向子图分别判环（PPR-18）。
+    //    本层 edges 写入共享 AssemblyContext（(owner, generation) 归属）；根 factory
+    //    （自建域）在所有层完成后做全树汇总判环（跨层环）。
     {
         std::vector<CycleEdge> req_edges, resp_edges;
-        std::unordered_map<SimObject*, int> node_id;
-        std::vector<SimObject*> id_node;
-        auto id_of = [&](SimObject* n) {
-            auto it = node_id.find(n);
+        std::unordered_map<std::string, int> node_id;
+        std::vector<std::string> id_node;
+        auto id_of = [&](const std::string& k) {
+            auto it = node_id.find(k);
             if (it != node_id.end()) return it->second;
             int id = static_cast<int>(id_node.size());
-            node_id[n] = id;
-            id_node.push_back(n);
+            node_id[k] = id;
+            id_node.push_back(k);
             return id;
+        };
+        auto key_of = [&](SimObject* owner, const std::string& label) {
+            return tlm_sim_object_path(owner) + "." + label;
+        };
+        auto emit_edge = [&](SimObject* fo, const std::string& fl, SimObject* to,
+                             const std::string& tl, bool is_request) {
+            if (!fo || !to) return;
+            auto& bucket = is_request ? req_edges : resp_edges;
+            bucket.push_back({id_of(key_of(fo, fl)), id_of(key_of(to, tl))});
+            ctx_->addEdge(owner_id_, gen,
+                          AssemblyContext::StoredEdge{fo, fl, to, tl, is_request});
         };
 
         for (auto& pp : port_pairs_) {
             if (!pp) continue;
-            SimObject* from = pp->side_a ? pp->side_a->getOwner() : nullptr;
-            SimObject* to = pp->side_b ? pp->side_b->getOwner() : nullptr;
-            if (!from || !to) continue;   // 盲区②：getOwner()==nullptr 的 pair 静默丢弃（AC-14 登记）
-
+            auto* fp = static_cast<SimplePort*>(pp->side_a);
+            auto* tp = static_cast<SimplePort*>(pp->side_b);
+            if (!fp || !tp) continue;
+            SimObject* fo = fp->getOwner();
+            SimObject* to = tp->getOwner();
+            if (!fo || !to) continue;
             auto* initiator = dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(pp->side_a);
-            if (!initiator) continue;     // 边方向由发起端承载；非 initiator 不入图
+            if (!initiator) continue;   // 非 TlmUnit Packet 起端不入图
 
             if (initiator->mode() == cpptlm::PortDeclMode::Unset) {
                 fail_hard("TlmUnit Packet 端口缺方向属性（装配期硬错误）");
@@ -2713,26 +2755,40 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 fail_hard("TlmUnit Packet 端口连接模式声明冲突（双标）");
                 return false;
             }
+            const std::string fl = tlm_port_label_of(fp);
+            const std::string tl = tlm_port_label_of(tp);
             if (initiator->mode() == cpptlm::PortDeclMode::Canonical) {
-                // canonical 双向 pair：Request 边 Initiator→Target + Response 边 Target→Initiator
-                req_edges.push_back({id_of(from), id_of(to)});
-                resp_edges.push_back({id_of(to), id_of(from)});
+                emit_edge(fo, fl, to, tl, true);
+                emit_edge(to, tl, fo, fl, false);
             } else {
                 if (!initiator->direction().has_value()) {
                     fail_hard("TlmUnit Packet 端口缺方向属性（装配期硬错误）");
                     return false;
                 }
-                auto& bucket = (*initiator->direction() == cpptlm::PacketDirection::Request)
-                                   ? req_edges
-                                   : resp_edges;
-                bucket.push_back({id_of(from), id_of(to)});
+                const bool is_req =
+                    (*initiator->direction() == cpptlm::PacketDirection::Request);
+                emit_edge(fo, fl, to, tl, is_req);
             }
         }
 
-        // 两个方向子图各自判环（⛔ 不合并）；**两桶都检查后统一失败**（PPR-18：
-        // 「两方向子图各含一环 ⇒ 分别报出两个环路径」—— 首环即 return 会让 resp 桶
-        // 永不被检）。顺序固定 Request → Response；每桶至多一个 witness（`detect_cycle`
-        // 只返回首环，⛔ 不枚举同向全部环、⛔ 不跨环去重）。
+        // C++ 逻辑转发边（基类 helper 登记；in→out Request 桶，out→in Response 桶）
+        for (auto& [name, obj_ptr] : object_instances) {
+            auto* unit = dynamic_cast<TlmUnit*>(obj_ptr.get());
+            if (!unit) continue;
+            for (const auto& le : unit->logicEdges()) {
+                if (!le.in_port || !le.out_port) continue;
+                SimObject* a = le.in_port->getOwner();
+                SimObject* b = le.out_port->getOwner();
+                if (!a || !b) continue;
+                const std::string al = tlm_port_label_of(le.in_port);
+                const std::string bl = tlm_port_label_of(le.out_port);
+                emit_edge(a, al, b, bl, true);
+                emit_edge(b, bl, a, al, false);
+            }
+            unit->clearLogicEdges();
+        }
+
+        // 层内提前失败（同端口粒度 + 两桶；命中即止不重复报）
         bool cycle_found = false;
         for (auto* bucket : {&req_edges, &resp_edges}) {
             auto cycle = detect_cycle(*bucket);
@@ -2740,15 +2796,48 @@ bool ModuleFactory::instantiateAll(const json& config) {
             std::string path;
             for (size_t i = 0; i < cycle->size(); ++i) {
                 if (i) path += " -> ";
-                path += id_node[(*cycle)[i]]->getName();
+                path += id_node[(*cycle)[i]];
             }
             const char* dir = (bucket == &req_edges) ? "Request" : "Response";
             fail_hard(std::string("TlmUnit 装配期检测到环（") + dir + "）: " + path);
             cycle_found = true;
         }
-        // ⛔ 失败必须在**提交点之前**返回：否则 `instances = std::move(...)` 会把
-        //    失败装配的实例表提交（AC-5④）。
         if (cycle_found) return false;
+
+        // 根 factory（自建装配域）：全树汇总判环（跨层环由根级收口）
+        if (owns_context_) {
+            std::vector<CycleEdge> r_req, r_resp;
+            std::unordered_map<std::string, int> r_id;
+            std::vector<std::string> r_names;
+            auto rid = [&](const std::string& k) {
+                auto it = r_id.find(k);
+                if (it != r_id.end()) return it->second;
+                int id = static_cast<int>(r_names.size());
+                r_id[k] = id;
+                r_names.push_back(k);
+                return id;
+            };
+            for (const auto& e : ctx_->allEdges()) {
+                if (!e.from_owner || !e.to_owner) continue;
+                const std::string kf = key_of(e.from_owner, e.from_port);
+                const std::string kt = key_of(e.to_owner, e.to_port);
+                (e.request ? r_req : r_resp).push_back({rid(kf), rid(kt)});
+            }
+            bool cross_found = false;
+            for (auto* bucket : {&r_req, &r_resp}) {
+                auto cycle = detect_cycle(*bucket);
+                if (!cycle) continue;
+                std::string path;
+                for (size_t i = 0; i < cycle->size(); ++i) {
+                    if (i) path += " -> ";
+                    path += r_names[(*cycle)[i]];
+                }
+                const char* dir = (bucket == &r_req) ? "Request" : "Response";
+                fail_hard(std::string("TlmUnit 装配期检测到环（跨层 ") + dir + "）: " + path);
+                cross_found = true;
+            }
+            if (cross_found) return false;
+        }
     }
 
     // 保存所有实例。unique_ptr 非可拷贝, 必须 std::move 触发 move-assign

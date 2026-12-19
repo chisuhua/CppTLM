@@ -124,6 +124,7 @@ public:
         pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
         getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
         getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+        registerLogicEdge(pkt_in_.get(), pkt_out_.get());   // ADR-X.25 端口粒度判环
     }
     std::string get_module_type() const override { return "PktLeafUnit"; }
 
@@ -140,6 +141,7 @@ public:
         getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
     }
     std::string get_module_type() const override { return "PktPeerUnit"; }
+    cpptlm::TlmUnitPacketPortTarget* pktIn() { return pkt_in_.get(); }
 
 private:
     std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
@@ -201,6 +203,7 @@ public:
         pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
         getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
         getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+        registerLogicEdge(pkt_in_.get(), pkt_out_.get());   // ADR-X.25 端口粒度判环
     }
 
     void on_assembled() override {
@@ -1812,6 +1815,7 @@ public:
         getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
     }
     std::string get_module_type() const override { return "CanonOutUnit"; }
+    cpptlm::TlmUnitPacketPortInitiator* pktOut() { return out_.get(); }
 
 private:
     std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
@@ -1959,4 +1963,77 @@ TEST_CASE("ADR25-V25-7: 嵌套实例不存在 ⇒ 硬错误；重复 mirror 标�
         DupUnit u("d", &eq);
     };
     REQUIRE_THROWS_AS(make_dup(), std::runtime_error);
+}
+
+TEST_CASE("ADR25-V25-3: canonical pair 同 pair 反向响应回程（运行期）",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({json{{"name", "a"}, {"type", "CanonOutUnit"}},
+                                 json{{"name", "b"}, {"type", "PktPeerUnit"}}})},
+        {"connections", json::array({json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}}})},
+    }));
+    auto* a = dynamic_cast<CanonOutUnit*>(factory.getInstance("a"));
+    auto* b = dynamic_cast<PktPeerUnit*>(factory.getInstance("b"));
+    REQUIRE(a != nullptr);
+    REQUIRE(b != nullptr);
+
+    Packet* req = PacketPool::get().acquire();
+    req->type = PKT_REQ;
+    req->cmd = CMD_READ;
+    REQUIRE_NOTHROW(a->pktOut()->send(req));   // 消费原包
+    REQUIRE(b->pktIn()->hasRequest());
+    Packet* got_req = b->pktIn()->drainRequest();
+    REQUIRE(got_req != nullptr);
+    REQUIRE(got_req->type == PKT_REQ);
+    PacketPool::get().release(got_req);
+
+    Packet* rsp = PacketPool::get().acquire();
+    rsp->type = PKT_RESP;
+    REQUIRE_NOTHROW(b->pktIn()->send(rsp));    // Target::send -> 同一 pair -> Initiator::recvResp
+    REQUIRE(a->pktOut()->hasResponse());
+    Packet* got_rsp = a->pktOut()->drainResponse();
+    REQUIRE(got_rsp != nullptr);
+    REQUIRE(got_rsp->type == PKT_RESP);
+    PacketPool::get().release(got_rsp);
+}
+
+TEST_CASE("ADR25-V25-2: 角色写反（src 为 Target / dst 为 Initiator）专属报错",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r = run_factory(json{
+        {"modules", json::array({json{{"name", "a"}, {"type", "CanonOutUnit"}},
+                                 json{{"name", "b"}, {"type", "PktPeerUnit"}}})},
+        {"connections", json::array({json{{"src", "b.pkt_in"}, {"dst", "a.pkt_out"}}})},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("角色错配") != std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-7: 跨层环（根级全树检测）⇒ 硬错误",
+          "[tlm_unit][json-assembly][x25-root-cycle]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box1"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner1"}, {"type", "PktLeafUnit"}}})}},
+            json{{"name", "box2"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner2"}, {"type", "PktLeafUnit"}}})}},
+        })},
+        {"connections", json::array({
+            json{{"src", "box1.inner1.pkt_out"}, {"dst", "box2.inner2.pkt_in"}},
+            json{{"src", "box2.inner2.pkt_out"}, {"dst", "box1.inner1.pkt_in"}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("跨层 Request") != std::string::npos);
+    REQUIRE(r.stderr_text.find("inner1") != std::string::npos);
+    REQUIRE(r.stderr_text.find("inner2") != std::string::npos);
 }

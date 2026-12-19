@@ -68,6 +68,7 @@ public:
         auto& pm = getPortManager();
         pm.mirrorExistingDownstreamPort("pkt_out", out_);
         pm.mirrorExistingUpstreamPort("pkt_in", in_);
+        registerLogicEdge(in_, out_);   // ADR-X.25 端口粒度判环：内部转发边
     }
     ~TlmUnitProbe() override {
         // mirror 端口**非拥有**（PortManager 不析构它们）⇒ 由本类负责回收
@@ -520,7 +521,9 @@ TEST_CASE("PPR-13: 跨实例环 ⇒ 硬错误且 stderr 含节点序列", "[tlm_
     };
     const auto r = run_factory(cfg);
     REQUIRE_FALSE(r.ok);
-    REQUIRE_THAT(r.stderr_text, Catch::Matchers::ContainsSubstring("A -> B -> A"));
+    // ADR-X.25 端口粒度 witness：应含 A/B 两单元的端口路径节点
+    REQUIRE_THAT(r.stderr_text, Catch::Matchers::ContainsSubstring("A.pkt_out"));
+    REQUIRE_THAT(r.stderr_text, Catch::Matchers::ContainsSubstring("B.pkt_in"));
 }
 
 TEST_CASE("PPR-14: 自环 ⇒ 硬错误", "[tlm_unit][packet-plane]") {
