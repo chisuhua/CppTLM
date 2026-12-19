@@ -29,6 +29,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace tlm_unit_examples {
 
@@ -111,9 +112,20 @@ public:
     }
     std::string get_module_type() const override { return "MemoryUnit"; }
     TlmUnitPacketPortTarget* inPort() { return in_.get(); }
+    /// 响应延迟拍数（0 = 同 tick 立即回；>0 用于乱序响应测试）
+    void set_response_delay(int ticks) { delay_ticks_ = ticks; }
 
     void tick() override {
         TlmUnit::tick();
+        // 延迟响应队列（按拍倒计时）
+        for (auto it = pending_.begin(); it != pending_.end();) {
+            if (--it->remaining <= 0) {
+                in_->send(it->rsp);
+                it = pending_.erase(it);
+            } else {
+                ++it;
+            }
+        }
         while (in_->hasRequest()) {
             Packet* req = in_->drainRequest();
             if (!req) continue;
@@ -130,13 +142,23 @@ public:
             }
             Packet* rsp = make_response_packet(block, req->cmd, data.data(), len);
             PacketPool::get().release(req);
-            in_->send(rsp);   // Target::send -> pair -> Initiator::recvResp
+            if (delay_ticks_ > 0) {
+                pending_.push_back({delay_ticks_, rsp});
+            } else {
+                in_->send(rsp);   // Target::send -> pair -> Initiator::recvResp
+            }
         }
     }
 
 private:
+    struct PendingResponse {
+        int remaining = 0;
+        Packet* rsp = nullptr;
+    };
     std::unique_ptr<TlmUnitPacketPortTarget> in_;
     std::unordered_map<uint64_t, std::array<uint8_t, 8>> mem_;
+    std::vector<PendingResponse> pending_;
+    int delay_ticks_ = 0;
 };
 
 /// L1 分流：1 Target -> 2 Initiator（按 address bit0）
@@ -194,6 +216,8 @@ public:
         registerLogicEdge(in1_.get(), out_.get());
     }
     std::string get_module_type() const override { return "MergerUnit"; }
+    TlmUnitPacketPortTarget* inPort0() { return in0_.get(); }
+    TlmUnitPacketPortTarget* inPort1() { return in1_.get(); }
 
     void tick() override {
         TlmUnit::tick();
@@ -221,6 +245,11 @@ private:
             Packet* req = p->drainRequest();
             if (!req) continue;
             const uint64_t h = tlm_unit::get_txn_block(*req->payload).handle;
+            if (route_.count(h) != 0) {
+                PacketPool::get().release(req);
+                throw TlmUnitBoundaryError(unitName(),
+                                           "Merger 同 handle 在途冲突: " + std::to_string(h));
+            }
             route_[h] = idx;
             out_->send(req);
         }
@@ -266,6 +295,11 @@ private:
             Packet* req = p->drainRequest();
             if (!req) continue;
             const uint64_t h = tlm_unit::get_txn_block(*req->payload).handle;
+            if (route_.count(h) != 0) {
+                PacketPool::get().release(req);
+                throw TlmUnitBoundaryError(unitName(),
+                                           "Crossbar 同 handle 在途冲突: " + std::to_string(h));
+            }
             route_[h] = idx;
             const bool hi = (req->payload->get_address() & 1u) != 0;
             (hi ? out1_ : out0_)->send(req);
@@ -351,6 +385,12 @@ public:
     std::string get_module_type() const override { return "WriteThenReadUnit"; }
     bool done() const { return stage_ == Stage::Done; }
     bool ok() const { return ok_; }
+    TlmUnitPacketPortInitiator* outPort() { return out_.get(); }
+    /// 测试用：在首次 tick 之前覆盖目标地址/写入值
+    void set_target(uint64_t addr, uint8_t value) {
+        addr_ = addr;
+        value_ = value;
+    }
 
     void tick() override {
         TlmUnit::tick();

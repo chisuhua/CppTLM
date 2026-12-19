@@ -92,6 +92,17 @@
 
 using json = nlohmann::json;
 
+namespace {
+// 装配期「模块路径栈」（ADR-X.25 V25-7：嵌套 inline connections 引用祖先/根 ⇒ 硬错误）
+thread_local std::vector<std::string> g_assembly_module_path;
+struct AssemblyPathGuard {
+    explicit AssemblyPathGuard(const std::string& name) { g_assembly_module_path.push_back(name); }
+    ~AssemblyPathGuard() { g_assembly_module_path.pop_back(); }
+    AssemblyPathGuard(const AssemblyPathGuard&) = delete;
+    AssemblyPathGuard& operator=(const AssemblyPathGuard&) = delete;
+};
+}  // namespace
+
 json processExtends(const json& config, int depth = 0);
 bool validate_nic_pe_connection(const std::string& src_type, unsigned src_port,
                                 const std::string& dst_type, unsigned dst_port);
@@ -233,6 +244,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
         owns_context_ = true;
     }
     if (owns_context_) ctx_->clearEdges();   // 根新装配：清上一轮全树边（ADR-X.25 D25-4）
+    // 上一轮装配期产物不得残留：失败/二次装配后 port_pairs_ 会引用已析构模块端口
+    // ⇒ Step 7d 跨平面守卫 / 环检测遍历即悬空（ADR-X.25 #2：「二次装配无残留边」）
+    port_pairs_.clear();
     // D2 清理点 1：本 owner 的**旧代**登记 + 旧组**整批**摘除 —— 改为
     // **原子「快照 + 摘除」**（`ADR-X.24` §Status Update 2026-12-14「S1 收口」SU · 子方案 (B)）：
     // 失败早退时按快照恢复**上一代**（`gen_old`）⇒ 失败重装配对旧代**登记视图**是原子 no-op。
@@ -695,6 +709,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
         SimModule* sim = sim_it->second;
         if (!sim)
             continue;
+        AssemblyPathGuard path_guard(name);
         try {
             sim->simulate_instantiate(mod);
             if (!sim->instantiate_succeeded()) {
@@ -858,7 +873,6 @@ bool ModuleFactory::instantiateAll(const json& config) {
         std::string error;
         cpptlm::TlmUnitPacketPortInitiator* initiator = nullptr;
         cpptlm::TlmUnitPacketPortTarget* target = nullptr;
-        SimplePort* any_port = nullptr;
         SimObject* owner = nullptr;
         std::string label;
     };
@@ -959,7 +973,6 @@ bool ModuleFactory::instantiateAll(const json& config) {
                                     : (err + " (" + full + ")");
             return out;
         }
-        out.any_port = rc.port;
         out.owner = rc.owner;
         out.label = segs.back();
         if (auto* ini = dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(rc.port)) {
@@ -1006,11 +1019,16 @@ bool ModuleFactory::instantiateAll(const json& config) {
         if (!unit) continue;
         auto check_exposed = [&](const std::vector<ExposedPortConfig>& cfgs, const char* dir) {
             for (const auto& cfg : cfgs) {
-                SimplePort* port = resolve_exposed_any_role(unit, cfg.internal_path);
+                // 递归解析（ADR-X.25 D25-4）：允许多层别名指向孙层 TlmUnit Packet 端口
+                std::string err;
+                bool used_alias = false;
+                TlmResolveCtx rc = tlm_resolve_rel(unit, cfg.internal_path, 0, err, used_alias);
+                SimplePort* port = rc.port;
                 if (!port || !is_tlm_pkt_port(port)) {
+                    const std::string why = err.empty() ? "" : ("（" + err + "）");
                     fail_hard(std::string("TlmUnit '") + unit->unitName() + "' 的 " + dir +
                               " 不得暴露内部 ChStream 端口（Bundle 不越壳）: internal='" +
-                              cfg.internal_path + "' external='" + cfg.external_label + "'");
+                              cfg.internal_path + "' external='" + cfg.external_label + "'" + why);
                 }
             }
         };
@@ -1323,12 +1341,35 @@ bool ModuleFactory::instantiateAll(const json& config) {
                        module_instances.find(m) == module_instances.end() &&
                        object_instances.find(m) == object_instances.end();
             };
+            // ADR-X.25 planner 收窄（split §4.3）：嵌套 inline connections 引用祖先/根 ⇒ 硬错误
+            auto names_ancestor = [&](const std::string& s) {
+                auto [m, p] = parsePortSpec(s);
+                if (m.empty() || m == host_->getName()) return false;
+                if (module_instances.find(m) != module_instances.end() ||
+                    object_instances.find(m) != object_instances.end())
+                    return false;
+                for (const auto& a : g_assembly_module_path) {
+                    if (a == m) return true;
+                }
+                for (SimObject* a = host_->get_parent(); a != nullptr; a = a->get_parent()) {
+                    if (a->getName() == m) return true;
+                }
+                return false;
+            };
             if (is_literal(src_spec) && names_host(src_spec)) {
                 fail_hard("父 inline connections 不得引用父自身: " + src_spec);
                 continue;
             }
             if (is_literal(dst_spec) && names_host(dst_spec)) {
                 fail_hard("父 inline connections 不得引用父自身: " + dst_spec);
+                continue;
+            }
+            if (is_literal(src_spec) && names_ancestor(src_spec)) {
+                fail_hard("父 inline connections 不得引用祖先/根: " + src_spec);
+                continue;
+            }
+            if (is_literal(dst_spec) && names_ancestor(dst_spec)) {
+                fail_hard("父 inline connections 不得引用祖先/根: " + dst_spec);
                 continue;
             }
         }
@@ -1401,7 +1442,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
             MasterPort* src_port = nullptr;
             bool src_hard_fail = false;
             const DeepTlmResolved src_deep = deep_resolve_tlm(src_full);
-            if (src_deep.applicable && !src_deep.used_alias) {
+            if (src_deep.applicable) {
                 if (!src_deep.ok) {
                     fail_hard(src_deep.error);
                     src_hard_fail = true;
@@ -1477,7 +1518,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 SlavePort* dst_port = nullptr;
                 bool dst_hard_fail = false;
                 const DeepTlmResolved dst_deep = deep_resolve_tlm(dst_full);
-                if (dst_deep.applicable && !dst_deep.used_alias) {
+                if (dst_deep.applicable) {
                     if (!dst_deep.ok) {
                         fail_hard(dst_deep.error);
                         dst_hard_fail = true;
@@ -1563,9 +1604,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             continue; // 不建 pair / 不 setDelay / 不 insert processed
                         }
                         processed_connections.insert(conn_key);
-                        port_pairs_.push_back(
-                            std::make_unique<PortPair>(src_port, dst_port,
-                                                             layer_source(false)));
+                        port_pairs_.push_back(std::make_unique<PortPair>(
+                            src_port, dst_port,
+                            layer_source(src_deep.used_alias || dst_deep.used_alias)));
                         src_port->setDelay(latency);
                         DPRINTF(CONN, "[CONN] Connected %s -> %s (latency=%d)\n", src_full.c_str(),
                                 dst_full.c_str(), latency);

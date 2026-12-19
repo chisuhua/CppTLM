@@ -5,6 +5,7 @@
 
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
+#include "core/packet_pool.hh"
 #include "core/tlm_unit.hh"
 #include "core/tlm_unit_packet_port.hh"
 #include "core/tlm_unit_packet_shell.hh"
@@ -14,6 +15,8 @@
 
 #include <catch2/catch_all.hpp>
 #include <nlohmann/json.hpp>
+
+#include <fstream>
 
 using json = nlohmann::json;
 using namespace tlm_unit_examples;
@@ -33,6 +36,8 @@ public:
         getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
     }
     std::string get_module_type() const override { return "PlainPeerUnit"; }
+
+    cpptlm::TlmUnitPacketPortTarget* inPort() { return in_.get(); }
 
 private:
     std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
@@ -244,4 +249,212 @@ TEST_CASE("ADR25-V25-15/18: L3 层次化多 bank（含嵌套 pass-through+memory
     REQUIRE(r2->done());
     REQUIRE(r1->ok());
     REQUIRE(r2->ok());
+}
+
+TEST_CASE("ADR25-V25-17: 多入口并发读写 + 延迟响应乱序（crossbar 按 handle 回正确来源）",
+          "[tlm_unit][typical-modules][x25-typical]") {
+    register_types();
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t txn_base = tracker.ledger_size();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
+            json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
+            json{{"name", "xbar"}, {"type", "CrossbarUnit"}},
+            json{{"name", "mem0"}, {"type", "MemoryUnit"}},
+            json{{"name", "mem1"}, {"type", "MemoryUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "req1.pkt_out"}, {"dst", "xbar.pkt_in[0]"}},
+            json{{"src", "req2.pkt_out"}, {"dst", "xbar.pkt_in[1]"}},
+            json{{"src", "xbar.pkt_out[0]"}, {"dst", "mem0.pkt_in"}},
+            json{{"src", "xbar.pkt_out[1]"}, {"dst", "mem1.pkt_in"}},
+        })},
+    }));
+    auto* r1 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req1"));
+    auto* r2 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req2"));
+    auto* xb = dynamic_cast<CrossbarUnit*>(factory.getInstance("xbar"));
+    auto* m0 = dynamic_cast<MemoryUnit*>(factory.getInstance("mem0"));
+    auto* m1 = dynamic_cast<MemoryUnit*>(factory.getInstance("mem1"));
+    REQUIRE(r1 != nullptr);
+    REQUIRE(r2 != nullptr);
+    REQUIRE(xb != nullptr);
+    REQUIRE(m0 != nullptr);
+    REQUIRE(m1 != nullptr);
+    r1->set_target(0x40, 0x11);   // even -> mem0 (slow)
+    r2->set_target(0x41, 0x22);   // odd  -> mem1 (fast)
+    m0->set_response_delay(3);
+    m1->set_response_delay(0);
+    for (int i = 0; i < 800 && !(r1->done() && r2->done()); ++i) {
+        r1->tick();
+        r2->tick();
+        xb->tick();
+        m0->tick();
+        m1->tick();
+    }
+    REQUIRE(r1->done());
+    REQUIRE(r2->done());
+    REQUIRE(r1->ok());
+    REQUIRE(r2->ok());
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("ADR25-V25-16: 同 tick 调用栈立即回响应（重入投递）",
+          "[tlm_unit][typical-modules][x25-typical]") {
+    register_types();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+            json{{"name", "mem"}, {"type", "MemoryUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
+        })},
+    }));
+    auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
+    auto* mem = dynamic_cast<MemoryUnit*>(factory.getInstance("mem"));
+    REQUIRE(req != nullptr);
+    REQUIRE(mem != nullptr);
+    req->tick();   // 发出写请求（入 mem 端口队列）
+    REQUIRE_FALSE(req->outPort()->hasResponse());
+    mem->tick();   // 同 tick 调用栈内处理并回响应（同步投递到 req 端口入向队列）
+    REQUIRE(req->outPort()->hasResponse());
+    for (int i = 0; i < 100 && !req->done(); ++i) {
+        req->tick();
+        mem->tick();
+    }
+    REQUIRE(req->done());
+    REQUIRE(req->ok());
+}
+
+TEST_CASE("ADR25-V25-12: Merger 同 handle 在途冲突 fail-loud",
+          "[tlm_unit][typical-modules][x25-typical]") {
+    register_types();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "mg"}, {"type", "MergerUnit"}},
+            json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "mg.pkt_out"}, {"dst", "peer.pkt_in"}},
+        })},
+    }));
+    auto* mg = dynamic_cast<MergerUnit*>(factory.getInstance("mg"));
+    auto* peer = dynamic_cast<PlainPeerUnit*>(factory.getInstance("peer"));
+    REQUIRE(mg != nullptr);
+    REQUIRE(peer != nullptr);
+    auto make_req = [](uint64_t handle) {
+        Packet* p = PacketPool::get().acquire();
+        p->type = PKT_REQ;
+        p->cmd = CMD_READ;
+        p->payload->set_data_length(8);
+        tlm_unit::TxnBlock b{};
+        b.handle = handle;
+        b.sibling_total = 1;
+        tlm_unit::replace_txn_block(*p->payload, b);
+        return p;
+    };
+    mg->inPort0()->recvReq(make_req(7001));
+    mg->inPort1()->recvReq(make_req(7001));
+    REQUIRE_THROWS_AS(mg->tick(), TlmUnitBoundaryError);
+    while (peer->inPort()->hasRequest()) {
+        Packet* p = peer->inPort()->drainRequest();
+        if (p) PacketPool::get().release(p);
+    }
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("ADR25-V25-18: 层次化多 bank（蓝图 bank + 同类 inline bank + 递归别名 + 独立 do_reset）",
+          "[tlm_unit][typical-modules][x25-typical]") {
+    register_types();
+    const std::string bp_path = "/tmp/opencode/x25_bank_bp.json";
+    {
+        std::ofstream f(bp_path);
+        f << json{
+                 {"modules", json::array({
+                     json{{"name", "pt"}, {"type", "PassThroughUnit"}},
+                     json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                 })},
+                 {"connections", json::array({
+                     json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
+                 })},
+             }
+                 .dump();
+    }
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t txn_base = tracker.ledger_size();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    auto bank_cfg = [&](const char* name, const char* ext, bool use_bp) -> json {
+        json m{{"name", name},
+               {"type", "BankHostUnit"},
+               {"outputs", json::array({json{{"internal", "pt.pkt_in"}, {"external", ext}}})}};
+        if (use_bp) {
+            m["params"] = json{{"template", bp_path}};
+        } else {
+            m["modules"] = json::array({
+                json{{"name", "pt"}, {"type", "PassThroughUnit"}},
+                json{{"name", "mem"}, {"type", "MemoryUnit"}},
+            });
+            m["connections"] = json::array({
+                json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
+            });
+        }
+        return m;
+    };
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
+            json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
+            bank_cfg("bank1", "IN1", true),
+            bank_cfg("bank2", "IN2", false),
+        })},
+        {"connections", json::array({
+            json{{"src", "req1.pkt_out"}, {"dst", "bank1.IN1"}},
+            json{{"src", "req2.pkt_out"}, {"dst", "bank2.IN2"}},
+        })},
+    }));
+    auto* r1 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req1"));
+    auto* r2 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req2"));
+    auto* b1 = dynamic_cast<BankHostUnit*>(factory.getInstance("bank1"));
+    auto* b2 = dynamic_cast<BankHostUnit*>(factory.getInstance("bank2"));
+    REQUIRE(r1 != nullptr);
+    REQUIRE(r2 != nullptr);
+    REQUIRE(b1 != nullptr);
+    REQUIRE(b2 != nullptr);
+    r1->set_target(0x40, 0xAA);
+    r2->set_target(0x41, 0xBB);
+    for (int i = 0; i < 600 && !(r1->done() && r2->done()); ++i) {
+        r1->tick();
+        r2->tick();
+        b1->tick();
+        b2->tick();
+    }
+    REQUIRE(r1->done());
+    REQUIRE(r2->done());
+    REQUIRE(r1->ok());
+    REQUIRE(r2->ok());
+
+    // 每 bank 独立 do_reset：bank1 复位清其本地表，bank2 在途条目不受影响
+    auto* mem1 = dynamic_cast<TlmUnit*>(b1->getInternalInstance("mem"));
+    auto* mem2 = dynamic_cast<TlmUnit*>(b2->getInternalInstance("mem"));
+    REQUIRE(mem1 != nullptr);
+    REQUIRE(mem2 != nullptr);
+    const uint64_t h1 = mem1->beginSelfTxn(1, 8, nullptr, 0);
+    const uint64_t h2 = mem2->beginSelfTxn(1, 8, nullptr, 0);
+    b1->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(mem1->localTxnCount() == 0);
+    REQUIRE(mem2->hasActiveLocalTxn(h2));
+    tracker.remove(h1);
+    mem2->completeRootTxn(h2);
+    REQUIRE(tracker.ledger_size() == txn_base);
 }

@@ -2322,3 +2322,322 @@ TEST_CASE("ADR25-V25-8: 类型级默认蓝图 + 非法 template 类型",
     INFO("bad template stderr: " << bad.stderr_text);
     REQUIRE_FALSE(bad.ok);
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+// ADR-X.25 收口补测：祖先引用 / 多层别名接线 / 环检测正负例 / 蓝图契约 / 多 bank reset
+// ════════════════════════════════════════════════════════════════════════════
+
+TEST_CASE("ADR25-V25-7: 嵌套 inline connections 引用祖先/根 ⇒ 硬错误",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "rootc"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({
+                     json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                          {"modules", json::array({
+                              json{{"name", "leaf"}, {"type", "PktPeerUnit"}},
+                          })},
+                          {"connections", json::array({
+                              json{{"src", "rootc.pkt_out"}, {"dst", "leaf.pkt_in"}},
+                          })}},
+                 })}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("不得引用祖先/根") != std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-7: 多层递归别名解析到孙层端口（实际接线）",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({
+                     json{{"name", "mid"}, {"type", "ExposeShellUnit"},
+                          {"modules", json::array({
+                              json{{"name", "inner"}, {"type", "PktPeerUnit"}},
+                          })},
+                          {"outputs", json::array({json{{"internal", "inner.pkt_in"},
+                                                       {"external", "DEEP_IN"}}})}},
+                 })},
+                 {"outputs", json::array({json{{"internal", "mid.DEEP_IN"},
+                                              {"external", "DEEP"}}})}},
+        })},
+        {"connections", json::array({
+            json{{"src", "outer.pkt_out"}, {"dst", "box.DEEP"}},
+        })},
+    }));
+    auto* outer = dynamic_cast<PktLeafUnit*>(factory.getInstance("outer"));
+    auto* box = dynamic_cast<ExposeShellUnit*>(factory.getInstance("box"));
+    REQUIRE(outer != nullptr);
+    REQUIRE(box != nullptr);
+    auto* mid = dynamic_cast<SimModule*>(box->getInternalInstance("mid"));
+    REQUIRE(mid != nullptr);
+    auto* inner = dynamic_cast<PktPeerUnit*>(mid->getInternalInstance("inner"));
+    REQUIRE(inner != nullptr);
+    auto* src = outer->getPortManager().getDownstreamPort("pkt_out");
+    auto* dst = inner->getPortManager().getUpstreamPort("pkt_in");
+    REQUIRE(src != nullptr);
+    REQUIRE(dst != nullptr);
+    REQUIRE(src->isBound());
+    REQUIRE(dst->isBound());
+    REQUIRE(src->boundPeer() == dst);
+}
+
+TEST_CASE("ADR25-V25-7: 别名循环/未解析别名 ⇒ 硬错误（含完整路径）",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"outputs", json::array({json{{"internal", "SELF"}, {"external", "SELF"}}})}},
+            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "outer.pkt_out"}, {"dst", "box.SELF"}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("Bundle 不越壳") != std::string::npos);
+    REQUIRE(r.stderr_text.find("SELF") != std::string::npos);
+
+    EventQueue eq;
+    auto make_dotted = [&]() {
+        struct DottedUnit : TlmUnit {
+            explicit DottedUnit(const std::string& n, EventQueue* e) : TlmUnit(n, e) {
+                out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                    n + ".pkt_out", e, this, n, cpptlm::PacketDirection::Request);
+                getPortManager().mirrorExistingDownstreamPort("bad.label", out_.get());
+            }
+            std::string get_module_type() const override { return "DottedUnit"; }
+            std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+        };
+        DottedUnit u("d", &eq);
+    };
+    REQUIRE_THROWS_AS(make_dotted(), std::runtime_error);
+}
+
+TEST_CASE("ADR25-V25-10: dotted TlmUnit 路径 latency != 0 ⇒ 硬错误",
+          "[tlm_unit][json-assembly][x25-resolver]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto r = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+        })},
+        {"connections", json::array({
+            json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}, {"latency", 5}},
+        })},
+    });
+    INFO("stderr: " << r.stderr_text);
+    REQUIRE_FALSE(r.ok);
+    REQUIRE(r.stderr_text.find("latency 必须为 0") != std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-7: 已登记逻辑转发边跨层闭合成环 ⇒ 硬错误；合法多跳转发链通过",
+          "[tlm_unit][json-assembly][x25-root-cycle]") {
+    ensure_registered();
+    ensure_resolver_types();
+    auto cyc = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
+        })},
+        {"connections", json::array({
+            json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
+            json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
+        })},
+    });
+    INFO("cycle stderr: " << cyc.stderr_text);
+    REQUIRE_FALSE(cyc.ok);
+    REQUIRE(cyc.stderr_text.find("检测到环") != std::string::npos);
+
+    auto chain = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "a"}, {"type", "PktLeafUnit"}},
+            json{{"name", "b"}, {"type", "PktLeafUnit"}},
+            json{{"name", "sink"}, {"type", "PktPeerUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
+            json{{"src", "b.pkt_out"}, {"dst", "sink.pkt_in"}},
+        })},
+    });
+    INFO("chain stderr: " << chain.stderr_text);
+    REQUIRE(chain.ok);
+    REQUIRE(chain.stderr_text.find("检测到环") == std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-7: 同一 factory 失败后重装配无残留边假阳性",
+          "[tlm_unit][json-assembly][x25-root-cycle]") {
+    ensure_registered();
+    ensure_resolver_types();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    std::string err1 = capture_stderr([&] {
+        REQUIRE_FALSE(factory.instantiateAll(json{
+            {"modules", json::array({
+                json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+                json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                     {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
+            })},
+            {"connections", json::array({
+                json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
+                json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
+            })},
+        }));
+    });
+    REQUIRE(err1.find("检测到环") != std::string::npos);
+
+    bool ok2 = false;
+    std::string err2 = capture_stderr([&] {
+        ok2 = factory.instantiateAll(json{
+            {"modules", json::array({
+                json{{"name", "a"}, {"type", "PktLeafUnit"}},
+                json{{"name", "b"}, {"type", "PktPeerUnit"}},
+            })},
+            {"connections", json::array({
+                json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
+            })},
+        });
+    });
+    INFO("second assembly stderr: " << err2);
+    REQUIRE(ok2);
+    REQUIRE(err2.find("检测到环") == std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-8: 蓝图内部 connections 生效 + 契约违例硬错误",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+    const std::string bp_path = "/tmp/opencode/x25_bp_conn.json";
+    {
+        std::ofstream f(bp_path);
+        f << json{
+                 {"modules", json::array({
+                     json{{"name", "inner"}, {"type", "PktLeafUnit"}},
+                     json{{"name", "peer"}, {"type", "PktPeerUnit"}},
+                 })},
+                 {"connections", json::array({
+                     json{{"src", "inner.pkt_out"}, {"dst", "peer.pkt_in"}},
+                 })},
+             }
+                 .dump();
+    }
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", bp_path}}}},
+        })},
+        {"connections", json::array({
+            json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}},
+        })},
+    }));
+    auto* outer = dynamic_cast<PktLeafUnit*>(factory.getInstance("outer"));
+    auto* box = dynamic_cast<ExposeShellUnit*>(factory.getInstance("box"));
+    REQUIRE(outer != nullptr);
+    REQUIRE(box != nullptr);
+    auto* inner = dynamic_cast<PktLeafUnit*>(box->getInternalInstance("inner"));
+    auto* peer = dynamic_cast<PktPeerUnit*>(box->getInternalInstance("peer"));
+    REQUIRE(inner != nullptr);
+    REQUIRE(peer != nullptr);
+    auto* outer_port = outer->getPortManager().getDownstreamPort("pkt_out");
+    auto* inner_in = inner->getPortManager().getUpstreamPort("pkt_in");
+    auto* inner_out = inner->getPortManager().getDownstreamPort("pkt_out");
+    auto* peer_in = peer->getPortManager().getUpstreamPort("pkt_in");
+    REQUIRE(outer_port != nullptr);
+    REQUIRE(inner_in != nullptr);
+    REQUIRE(inner_out != nullptr);
+    REQUIRE(peer_in != nullptr);
+    REQUIRE(outer_port->isBound());
+    REQUIRE(outer_port->boundPeer() == inner_in);
+    REQUIRE(inner_out->isBound());
+    REQUIRE(inner_out->boundPeer() == peer_in);
+
+    // 蓝图契约违例：含 outputs / 空 modules
+    const std::string bad_bp = "/tmp/opencode/x25_bp_bad.json";
+    {
+        std::ofstream f(bad_bp);
+        f << json{{"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})},
+                  {"outputs", json::array()}}
+                 .dump();
+    }
+    auto bad = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", bad_bp}}}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("bad bp stderr: " << bad.stderr_text);
+    REQUIRE_FALSE(bad.ok);
+    REQUIRE(bad.stderr_text.find("blueprint contract violation") != std::string::npos);
+
+    const std::string empty_bp = "/tmp/opencode/x25_bp_empty.json";
+    {
+        std::ofstream f(empty_bp);
+        f << json{{"modules", json::array()}, {"connections", json::array()}}.dump();
+    }
+    auto empty = run_factory(json{
+        {"modules", json::array({
+            json{{"name", "box"}, {"type", "ExposeShellUnit"},
+                 {"params", json{{"template", empty_bp}}}},
+        })},
+        {"connections", json::array()},
+    });
+    INFO("empty bp stderr: " << empty.stderr_text);
+    REQUIRE_FALSE(empty.ok);
+    REQUIRE(empty.stderr_text.find("blueprint contract violation") != std::string::npos);
+}
+
+TEST_CASE("ADR25-V25-8: 多 bank 独立 do_reset（单 bank 复位不影响邻 bank 在途条目）",
+          "[tlm_unit][json-assembly][x25-blueprint]") {
+    ensure_registered();
+    ensure_resolver_types();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "bank1"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+            json{{"name", "bank2"}, {"type", "ExposeShellUnit"},
+                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+        })},
+        {"connections", json::array()},
+    }));
+    auto* b1 = dynamic_cast<ExposeShellUnit*>(factory.getInstance("bank1"));
+    auto* b2 = dynamic_cast<ExposeShellUnit*>(factory.getInstance("bank2"));
+    REQUIRE(b1 != nullptr);
+    REQUIRE(b2 != nullptr);
+    auto* u1 = dynamic_cast<TlmUnit*>(b1->getInternalInstance("inner"));
+    auto* u2 = dynamic_cast<TlmUnit*>(b2->getInternalInstance("inner"));
+    REQUIRE(u1 != nullptr);
+    REQUIRE(u2 != nullptr);
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t base = tracker.ledger_size();
+    const uint64_t h1 = u1->beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0x11);
+    const uint64_t h2 = u2->beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0x22);
+    b1->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(u1->localTxnCount() == 0);
+    REQUIRE(u2->hasActiveLocalTxn(h2));
+    tracker.remove(h1);
+    u2->completeRootTxn(h2);
+    REQUIRE(tracker.ledger_size() == base);
+}
