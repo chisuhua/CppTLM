@@ -159,7 +159,7 @@ TEST_CASE("CEP TileLink: AC-05 族无关化 ⇒ 本族 SKIP(不得 FAIL / 不得
     const auto ac05 = tlm::cep::AdapterSchemaContracts::check_adapter_self_consistency(
         inputs.stable_state_has_projection, inputs.e_write_target_state, inputs.e_state_perm_rank,
         inputs.m_state_perm_rank, inputs.unique_dirty_target_state, inputs.has_unique_clean_state);
-    CHECK(ac05.rule_id == "AC-05");
+    CHECK(ac05.rule_id == std::string("AC-05"));
     CHECK(ac05.verdict == tlm::cep::AdapterContractVerdict::SKIP);
     CHECK(ac05.verdict != tlm::cep::AdapterContractVerdict::FAIL);
     // ⚠️ 不得记为 PASS(「无可检查对象」≠「通过」)

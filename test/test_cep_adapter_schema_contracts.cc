@@ -329,7 +329,7 @@ TEST_CASE("CEP adapter 契约: no_upgrade_instances 双向规则(合成输入反
     {
         const auto line =
             AdapterSchemaContracts::check_decl_source_sanity(make_upgrades({"beta"}), {"beta"});
-        CHECK(line.rule_id == "AC-03");
+        CHECK(line.rule_id == std::string("AC-03"));
         REQUIRE(line.verdict == AdapterContractVerdict::FAIL);
         CHECK(line.detail.find("beta") != std::string::npos); // 归因到具体实例
     }

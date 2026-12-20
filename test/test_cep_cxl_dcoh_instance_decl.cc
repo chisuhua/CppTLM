@@ -237,7 +237,7 @@ TEST_CASE("CDX-08:AC-05 对本族走 SKIP(不得 FAIL / 不得 PASS)+ 既有族�
         const auto v = tlm::cep::AdapterSchemaContracts::check_adapter_self_consistency(
             in.stable_state_has_projection, in.e_write_target_state, in.e_state_perm_rank,
             in.m_state_perm_rank, in.unique_dirty_target_state, in.has_unique_clean_state);
-        CHECK(v.rule_id == "AC-05");
+        CHECK(v.rule_id == std::string("AC-05"));
         CHECK(v.verdict == tlm::cep::AdapterContractVerdict::SKIP);
         //    ⇒ 「SKIP ≠ PASS」:不得把「无可检查对象」记为通过
         CHECK(v.verdict != tlm::cep::AdapterContractVerdict::PASS);

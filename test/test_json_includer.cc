@@ -95,3 +95,20 @@ TEST_CASE("JsonIncluderTest IncludeDepthLimitRejected", "[json][includer]") {
         Catch::Matchers::ContainsSubstring("include depth limit exceeded"));
     system("rm -rf /tmp/opencode/ji_depth");
 }
+
+TEST_CASE("JsonIncluderTest JsonObjectOverloadCycleRejected", "[json][includer]") {
+    system("mkdir -p /tmp/opencode/ji_obj");
+    {
+        std::ofstream a("/tmp/opencode/ji_obj/a.json");
+        a << R"({ "include": "b.json" })";
+    }
+    {
+        std::ofstream b("/tmp/opencode/ji_obj/b.json");
+        b << R"({ "include": "a.json" })";
+    }
+    json obj{{"include", "/tmp/opencode/ji_obj/a.json"}};
+    REQUIRE_THROWS_WITH(
+        JsonIncluder::loadAndInclude(obj),
+        Catch::Matchers::ContainsSubstring("cyclic include detected"));
+    system("rm -rf /tmp/opencode/ji_obj");
+}

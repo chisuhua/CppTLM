@@ -19,6 +19,7 @@
 #include "core/tlm_unit_packet_guard.hh"
 #include "core/tlm_unit_packet_port.hh"
 #include "core/tlm_unit_packet_shell.hh"
+#include "core/tlm_unit_shell_port.hh"
 #include "ext/txn_block_ext.hh"
 #include "framework/stream_adapter.hh"
 #include "framework/transaction_tracker.hh"
@@ -1048,5 +1049,20 @@ TEST_CASE("P5 AC-2 + ADR25-V25-4: ingress 壳业务拒绝后账本/池清零且�
     REQUIRE(tracker.contains(got.handle));
     tracker.remove(got.handle);
     PacketPool::get().release(rsp);
+    REQUIRE(PacketPool::get().current_usage() == usage0);
+}
+
+TEST_CASE("ADR25-V25-5: ShellInletPort process 抛异常时 PacketReleaseGuard 仍释放入向包",
+          "[tlm_unit][leaf-shell][x25-txn]") {
+    struct ThrowingAdapter {
+        void process(Packet*) { throw std::runtime_error("boom"); }
+    };
+    EventQueue eq;
+    ThrowingAdapter adapter;
+    tlm_unit::ShellInletPort<int, ThrowingAdapter> port("inlet", &eq, &adapter);
+    const std::size_t usage0 = PacketPool::get().current_usage();
+    Packet* p = PacketPool::get().acquire();
+    p->type = PKT_REQ;
+    REQUIRE_THROWS_AS(port.recvReq(p), std::runtime_error);
     REQUIRE(PacketPool::get().current_usage() == usage0);
 }
