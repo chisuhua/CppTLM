@@ -28,6 +28,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -993,9 +994,30 @@ TEST_CASE("P5 AC-8: 契约与文档同步在位 + spec delta requirement",
     REQUIRE(adr.find("tlm-unit-leaf-shell-pilot") != std::string::npos);
     REQUIRE(adr.find("size == len") != std::string::npos);
 
-    const std::string delta = read_text(
+    // 归档后活动路径迁到 archive/<date>-<change>/（与 test_tlm_unit_kernel.cc 同口径）
+    std::string delta_rel =
         "openspec/changes/cpptlm-tlm-unit-p5-leaf-shell-pilot/specs/"
-        "tlm-unit-assembly-surface/spec.md");
+        "tlm-unit-assembly-surface/spec.md";
+    if (!std::ifstream(std::string(CPPTLM_SOURCE_DIR) + "/" + delta_rel).good()) {
+        namespace fs = std::filesystem;
+        std::error_code ec;
+        const fs::path archive = fs::path(CPPTLM_SOURCE_DIR) / "openspec/changes/archive";
+        const std::string suffix = "-cpptlm-tlm-unit-p5-leaf-shell-pilot";
+        for (const auto& entry : fs::directory_iterator(archive, ec)) {
+            if (!entry.is_directory()) continue;
+            const std::string name = entry.path().filename().string();
+            if (name.size() <= suffix.size() ||
+                name.compare(name.size() - suffix.size(), suffix.size(), suffix) != 0)
+                continue;
+            const std::string cand = "openspec/changes/archive/" + name + "/specs/"
+                                     "tlm-unit-assembly-surface/spec.md";
+            if (fs::is_regular_file(fs::path(CPPTLM_SOURCE_DIR) / cand, ec)) {
+                delta_rel = cand;
+                break;
+            }
+        }
+    }
+    const std::string delta = read_text(delta_rel);
     REQUIRE(delta.find("tlm-unit-leaf-shell") != std::string::npos);
 }
 
@@ -1039,7 +1061,8 @@ TEST_CASE("P5 AC-2 + ADR25-V25-4: ingress 壳业务拒绝后账本/池清零且�
     REQUIRE(host.shell->submitExternalRequest(ok_req));
     host.shell->tick();
     REQUIRE(host.shell->issuedRequests() == issued0 + 1);
-    REQUIRE(tracker.next_issued() > wm0);
+    // 自动分配的 handle 登记由下方 got.handle != 0 / tracker.contains(got.handle) 断言；
+    // 不使用全局 next_issued_ 单调比较（前序固定 handle 用例会抬高水位，与 next_handle_ 脱钩）。
     REQUIRE(host.hasResponse());
     Packet* rsp = host.drainResponse();
     REQUIRE(rsp != nullptr);

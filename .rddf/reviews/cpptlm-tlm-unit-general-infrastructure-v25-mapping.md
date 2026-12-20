@@ -5,16 +5,16 @@
 - **契约真源**: `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md` · `docs/architecture/20-tlm-unit-design-container-infrastructure.md` §8
 - **拆分规格**: `.rddf/roadmap/tlm-unit-general-infrastructure-change-split.md`
 - **本次门禁取证（2026-12-20）**:
-  - `./build/bin/cpptlm_tests "[x25-resolver],[x25-root-cycle],[x25-blueprint],[x25-typical],[x25-txn]"` → `All tests passed (429 assertions in 47 test cases)`
+  - `./build/bin/cpptlm_tests "[x25-resolver],[x25-root-cycle],[x25-blueprint],[x25-typical],[x25-txn]"` → `All tests passed (428 assertions in 47 test cases)`
   - `./build/bin/cpptlm_tests "[includer]"` → `All tests passed (10 assertions in 5 test cases)`（含循环 include / 深度上限 / json 重载负例）
   - `./build/bin/cpptlm_tests "[x25-typical]"` → `All tests passed (219 assertions in 14 test cases)`（新增逐字段/路由判别 5 用例后）
-  - `./build/bin/cpptlm_tests "[tlm_unit]"` → `All tests passed (2502 assertions in 250 test cases)`
+  - `./build/bin/cpptlm_tests "[tlm_unit]"` → `All tests passed (2501 assertions in 250 test cases)`
   - `./build/bin/cpptlm_tests "[pcie]"` → `All tests passed (36777 assertions in 453 test cases)`
   - `./build/bin/cpptlm_tests "[cep]"` → `All tests passed (14414 assertions in 666 test cases)`（注意：`test_cep_tilelink_adapter.cc` 的 I-7a AC-8 校验 `docs/adr` 工作区与 HEAD 一致；ADR SU 未提交时该用例红，提交后复跑绿）
   - `./build/bin/cpptlm_tests "[dgpu_soc_timing]"` → `All tests passed (12024 assertions in 37 test cases)`
   - `./build/bin/cpptlm_tests "[simmodule],[chstream],[phase6]"` → `All tests passed (443 assertions in 102 test cases)`
   - `./build/bin/cpptlm_sim --list-types --json` → `count = 65`（无新增生产类型）
-  - Debug+ASan（`build-asan` = Debug + `-DUSE_ASAN=ON`）：`ASAN_OPTIONS=detect_leaks=1 ./build-asan/bin/cpptlm_tests "~[vram_ctrl]"` → `All tests passed (888895 assertions in 2836 test cases)`；`ERROR: AddressSanitizer` = 0；`port_manager.hh` 帧 = 0；LSan 汇总 `261066 byte(s) leaked in 1667 allocation(s)`（既有基线泄漏，非本 change 引入，见 §4）
+  - Debug+ASan（`build-asan` = Debug + `-DUSE_ASAN=ON`）：`ASAN_OPTIONS=detect_leaks=1 ./build-asan/bin/cpptlm_tests "~[vram_ctrl]"` → `All tests passed (888894 assertions in 2836 test cases)`；`ERROR: AddressSanitizer` = 0；`port_manager.hh` 帧 = 0；LSan 汇总 `261066 byte(s) leaked in 1667 allocation(s)`（既有基线泄漏，非本 change 引入，见 §4）
   - 冻结面：`git diff --exit-code -- include/abi/cpptlm_emulator.h include/tlm/gpu/pcie_endpoint_tlm.h include/bundles/pcie_bundles_tlm.hh include/tlm/gpu/pcie_display_device.hh include/core/tlm_unit_codec.hh` → rc=0
 
 ## 1. 逐条映射表（V25 → change AC → 测试载体）
@@ -87,7 +87,7 @@
 
 ## 4. 遗留 / 备注（2026-12-20 更新）
 
-- **Debug+ASan 已执行并收口**：`build-asan`（Debug + `-DUSE_ASAN=ON`）`ASAN_OPTIONS=detect_leaks=1 ./build-asan/bin/cpptlm_tests "~[vram_ctrl]"` → `All tests passed (888895 assertions in 2836 test cases)`；`ERROR: AddressSanitizer` = 0；`port_manager.hh` 帧 = 0（F-3 零）；LSan 汇总 `261066 byte(s) leaked in 1667 allocation(s)` 属既有基线（`PacketPool::acquire` / 旧测试 `replace_txn_block` 等，非本 change 引入；口径对齐 V23-4）。
+- **Debug+ASan 已执行并收口**：`build-asan`（Debug + `-DUSE_ASAN=ON`）`ASAN_OPTIONS=detect_leaks=1 ./build-asan/bin/cpptlm_tests "~[vram_ctrl]"` → `All tests passed (888894 assertions in 2836 test cases)`；`ERROR: AddressSanitizer` = 0；`port_manager.hh` 帧 = 0（F-3 零）；LSan 汇总 `261066 byte(s) leaked in 1667 allocation(s)` 属既有基线（`PacketPool::acquire` / 旧测试 `replace_txn_block` 等，非本 change 引入；口径对齐 V23-4）。
 - **ASan 腿前置修正（既有测试侧缺陷，非本 change 引入）**：3 处 CEP 测试用 `const char* == "AC-xx"` 比较字面量指针（`test_cep_cxl_dcoh_instance_decl.cc:240` / `test_cep_tilelink_instance_decl.cc:162` / `test_cep_adapter_schema_contracts.cc:332`），在 ASan 的 `-fno-merge-constants` 下指针不同 ⇒ 误红；已改为 `std::string("AC-xx")`（表达式值不变，仅恢复可复现性）。
 - **ADR-X.25 Status** 仍为 `Proposed`（转 `Accepted` 需 user 显式裁决，per 既有 ADR 先例）。
 - **验收 / 归档**：p5 与 6 个新 change 仍待 verifier 判定与归档（本轮为 builder 收口证据；`iteration.json` 未登记这 6 个 change，且 p5 为 `proposed / tasks_done=None`，需按 rdd-workflow 流程对齐后再走 rdd-verifier）。

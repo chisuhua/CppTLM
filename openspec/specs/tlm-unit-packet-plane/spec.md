@@ -100,7 +100,7 @@ exposed 引用深度上限与装配期环检测，使 TlmUnit 可嵌入 SimModul
 
 ### Requirement: tlm-unit-exposed-packet-routing
 
-端口声明 SHALL 为类型级 C++ 声明 + `mirrorExisting{Downstream,Upstream}Port` 注册；⛔ SHALL NOT 用 `add{Up,Down}streamPort` 新建端口、⛔ SHALL NOT 新增 `packet_ports` JSON 键。Step 7c SHALL 对 `TlmUnit` 端点分流：宿主 exposed 子 `TlmUnit` 端口、双 exposed 子 `TlmUnit` 互连 SHALL 走 Packet 接线，且分流 SHALL 先于 Step 7c 硬错误 ④/⑤。exposed 引用深度 SHALL 有明确定义的上限（单层），超限 SHALL 为硬错误且消息 SHALL 含「层数上限」。
+端口声明 SHALL 为类型级 C++ 声明 + `mirrorExisting{Downstream,Upstream}Port` 注册；⛔ SHALL NOT 用 `add{Up,Down}streamPort` 新建端口、⛔ SHALL NOT 新增 `packet_ports` JSON 键。Step 7c SHALL 对 `TlmUnit` 端点分流：宿主 exposed 子 `TlmUnit` 端口、双 exposed 子 `TlmUnit` 互连 SHALL 走 Packet 接线，且分流 SHALL 先于 Step 7c 硬错误 ④/⑤。TlmUnit Packet 平面的端点解析（含 `outputs`/`inputs` 递归别名）SHALL 由唯一递归端点解析器支持任意深度，解析深度上限 SHALL 为固定常数（当前 `kMaxTlmResolveDepth = 32`），超限 SHALL 为硬错误且消息 SHALL 含「深度上限」；非 TlmUnit 既有 exposed 引用深度上限（单层）SHALL 保持不变，超限 SHALL 为硬错误且消息 SHALL 含「层数上限」。
 
 #### Scenario: PPR-11 —— exposed ↔ exposed 成功
 
@@ -109,31 +109,29 @@ exposed 引用深度上限与装配期环检测，使 TlmUnit 可嵌入 SimModul
 
 #### Scenario: PPR-12 —— 超出层数上限显式拒绝
 
-- **WHEN** exposed 引用深度超过本 change 定义的上限（单层）
-- **THEN** 装配 SHALL 硬错误，且 stderr SHALL 含「层数上限」字样
-- **AND** ⛔ SHALL NOT 静默按单层解释
+- **WHEN** ① 非 TlmUnit 既有 exposed 引用深度超过单层上限；或 ② TlmUnit Packet 平面递归解析/别名深度超过固定常数上限
+- **THEN** ① 装配 SHALL 硬错误，且 stderr SHALL 含「层数上限」字样；② 装配 SHALL 硬错误，且 stderr SHALL 含「深度上限」字样
+- **AND** ⛔ SHALL NOT 静默按单层解释；TlmUnit Packet 平面内 2~3 层全路径与递归别名合法解析并成功接线，非 TlmUnit 端点 `WARN+continue`/wildcard 零回归
 
 ### Requirement: tlm-unit-assembly-cycle-detection
 
-装配期 SHALL 对解析为 `TlmUnit` Packet 端点的图做**按方向子图分别进行**的环检测：方向 SHALL 来自端口的 **C++ 类型级声明**（仅 `TlmUnitPacketPortInitiator` 携带方向属性，取值 `Request` / `Response`），⛔ SHALL NOT 来自 JSON 键、`getName()` 后缀或 `dynamic_cast` 角色。节点 SHALL 为**实例指针**（⛔ 按名字），边 SHALL 为 `connections[]` 建成的 `PortPair`（含 mirror 注册的 `TlmUnit` Packet 端口），⛔ SHALL NOT 含代码级转发边。
+装配期 SHALL 对解析为 `TlmUnit` Packet 端点的图做**按方向子图分别进行**的环检测：方向 SHALL 来自端口的**显式连接模式声明**（canonical 声明 → Request/Response 两桶各一条双向边；legacy 声明 → 按 `PacketDirection` 单边入桶；未声明/双标 SHALL 为装配期硬错误，⛔ 不得静默丢边），⛔ SHALL NOT 来自 JSON 键或 `getName()` 后缀。判环节点 SHALL 为**端口粒度**稳定键 `(unit_path, port_label)`（⛔ 按 `SimObject*` 实例折叠）；边 SHALL 为 `connections[]` 建成的 `PortPair`（含 mirror 注册的 `TlmUnit` Packet 端口）+ 已登记的 C++ 逻辑转发边（`in_port→out_port` 入 Request 桶、反向入 Response 桶），仅 ChStream pair SHALL 排除出图（不产生假环）；hook 自建 pair（`collectExternalPairs` 采纳）SHALL 纳入图。端口粒度边 SHALL 按 `(owner, generation)` 写入共享 `AssemblyContext`，`instantiateAll` 入口/失败时按代整批撤销（⛔ 不残留上一代边假阳性）；层内检测 SHALL 保留为提前失败，跨层环 SHALL 由自建域根 factory 全树汇总收口（⛔ 按 `host_ == nullptr` 猜根）。
 
-边的**两端** SHALL 均为 `TlmUnitPacketPort*`；任一端解析为裸 `MasterPort` / `SlavePort` SHALL 为**硬错误**（端口级类型判定，落在**端点解析/分类阶段** —— L1 直连与 exposed 路径均覆盖；该判定是**新增**能力）。模块级平面归属 SHALL 复用 `classify_endpoint`。
+边的**两端** SHALL 均为 `TlmUnitPacketPort*`；任一端解析为裸 `MasterPort` / `SlavePort` SHALL 为**硬错误**（端口级类型判定，落在**端点解析/分类阶段** —— L1 直连与 exposed 路径均覆盖）。模块级平面归属 SHALL 复用 `classify_endpoint`。
 
-命中环 SHALL 为**硬错误**并在 stderr 输出**环路径的节点序列**。检测 SHALL 扫描 `port_pairs_` **全量**且 SHALL 可在 Step 9 之后重跑（以覆盖装配后新增的 pair）。
-
-环检测判据 SHALL 抽为 `public static` **纯函数**（边表 → 环路径或空）：同输入两次调用结果相同，且边表 SHALL NOT 被修改（`const` 入参）。环路径 SHALL 以内部节点标识序列表示，节点名解析 SHALL 由调用方完成。
+命中环 SHALL 为**硬错误**并在 stderr 输出**环路径的节点序列**（含完整跨层端口路径；两桶分别检查、各至多报一个 witness；同输入同结果）。环检测判据 SHALL 抽为 `public static` **纯函数**（边表 → 环路径或空）：同输入两次调用结果相同，且边表 SHALL NOT 被修改（`const` 入参）。非 TlmUnit 旧路径 SHALL 零回归。
 
 #### Scenario: PPR-13 —— 跨实例环
 
-- **WHEN** `connections[]` 在**同一方向子图**内形成 `A → B → A`
-- **THEN** 装配 SHALL 硬错误，stderr SHALL 含节点序列（如 `A -> B -> A`）
+- **WHEN** `connections[]` 在**同一方向子图**内形成 `A → B → A`（含跨层 TlmUnit 连接或已登记逻辑转发边闭合）
+- **THEN** 装配 SHALL 硬错误，stderr SHALL 含节点序列（完整跨层端口路径）
 - **AND** SHALL NOT 无界递归至栈溢出
 
 #### Scenario: PPR-14 —— 自环与嵌套层内环
 
-- **WHEN** ① `u.p_out -> u.p_in`；② 嵌套壳的内层 factory 内各自成环
-- **THEN** 两形态 SHALL 均为硬错误
-- **AND** 嵌套场景 SHALL 在**每一层** factory 各跑一次检测（⛔ 只跑最外层）
+- **WHEN** ① `u.p_out -> u.p_in`；② 嵌套壳的内层 factory 内各自成环；③ 同一 factory 二次 `instantiateAll` 或装配中途失败后重装配
+- **THEN** ①② 两形态 SHALL 均为硬错误（嵌套场景在每一层 factory 各跑一次检测 + 根 factory 全树收口）
+- **AND** ③ 旧代端口粒度边 SHALL 按 `(owner, generation)` 撤销，不产生上一代残留边假阳性
 
 #### Scenario: PPR-16 —— 合法双向单元对装配成功
 
@@ -161,3 +159,59 @@ exposed 引用深度上限与装配期环检测，使 TlmUnit 可嵌入 SimModul
 - **WHEN** `connections[]` 使用 `group:g0` 且 `g0` 含 `TlmUnit` 实例
 - **THEN** 装配 SHALL 硬错误并指名该实例
 - **AND** SHALL NOT 为其新建默认端口
+
+### Requirement: tlm-unit-general-resolver
+
+TlmUnit 通用端口契约与唯一递归端点解析器 SHALL 满足以下场景约束（ADR-X.25 / doc20 §8 为契约真源）。
+
+#### Scenario: RESOLVER-01 —— WHEN TlmUnit 声明多个 Initiator/Target 端口并显式声明 canonical 或 legac
+
+- **WHEN** TlmUnit 声明多个 Initiator/Target 端口并显式声明 canonical 或 legacy 连接模式（仅 Initiator 单端）
+- **THEN** JSON connections 按 inst.port 装配成功；未声明模式/双标/角色写反硬错误；非 TlmUnit 既有数字索引（如 xbar.0）与 WARN+continue 零回归
+
+#### Scenario: RESOLVER-02 —— WHEN 2~3 层 TlmUnit 嵌套并通过全路径或 outputs/inputs 递归别名连接，或路径非法（缺失/
+
+- **WHEN** 2~3 层 TlmUnit 嵌套并通过全路径或 outputs/inputs 递归别名连接，或路径非法（缺失/含点/别名循环/超深度）
+- **THEN** 合法路径与别名解析到最终 TlmUnitPacketPort 成功连接；非法路径硬错误并输出完整路径与最小字段集
+
+### Requirement: tlm-unit-root-cycle-detection
+
+TlmUnit 端口粒度根级全树环检测 SHALL 满足以下场景约束（ADR-X.25 / doc20 §8 为契约真源）。
+
+#### Scenario: ROOT-CYCLE-01 —— WHEN 跨层 TlmUnit 连接或已登记 C++ 逻辑转发边在 Long/Response 子图闭合成环；或合法多跳
+
+- **WHEN** 跨层 TlmUnit 连接或已登记 C++ 逻辑转发边在 Long/Response 子图闭合成环；或合法多跳转发链
+- **THEN** 跨层环/真自环硬错误（两桶分别报 witness，含完整跨层端口路径）；合法转发链与独立多通道不误拒
+
+#### Scenario: ROOT-CYCLE-02 —— WHEN 同一 factory 二次 instantiateAll 或装配中途失败
+
+- **WHEN** 同一 factory 二次 instantiateAll 或装配中途失败
+- **THEN** AssemblyContext 端口粒度边按 (owner, generation) 归属并在入口/失败时按代清理，不产生上一代残留边假阳性
+
+### Requirement: tlm-unit-typical-modules
+
+TlmUnit 典型逻辑模块参考实现（L0~L3） SHALL 满足以下场景约束（ADR-X.25 / doc20 §8 为契约真源）。
+
+#### Scenario: TYPICAL-MODULES-01 —— WHEN 以自定义 TlmUnit 参考实现构建透传/变换（L0）、分流/汇合（L1）、仲裁/交叉开关与有状态自发事务（
+
+- **WHEN** 以自定义 TlmUnit 参考实现构建透传/变换（L0）、分流/汇合（L1）、仲裁/交叉开关与有状态自发事务（L2）
+- **THEN** 各自正负例与逐字段断言通过，多路无串扰、冲突 fail-loud、自发事务账本回收基线
+
+#### Scenario: TYPICAL-MODULES-02 —— WHEN 构建 2~3 层层次化多 bank 系统（蓝图与同类多实例均覆盖）
+
+- **WHEN** 构建 2~3 层层次化多 bank 系统（蓝图与同类多实例均覆盖）
+- **THEN** 各 bank 独立、每 bank 独立 do_reset、环/别名负例硬错误、参考实现可编译且不注册生产注册表
+
+### Requirement: tlm-unit-e2e-scenarios
+
+TlmUnit 端到端协同示例与横向门禁 SHALL 满足以下场景约束（ADR-X.25 / doc20 §8 为契约真源）。
+
+#### Scenario: E2E-SCENARIOS-01 —— WHEN 读写事务发生模块 -> 透传 -> 内存接收模块组成最小链，或组成多入口并发读写拓扑
+
+- **WHEN** 读写事务发生模块 -> 透传 -> 内存接收模块组成最小链，或组成多入口并发读写拓扑
+- **THEN** 先写后读逐字段逐项断言通过，同 tick 重入与乱序响应按 handle 回正确来源、互不串扰、冲突 fail-loud、账本/池回基线
+
+#### Scenario: E2E-SCENARIOS-02 —— WHEN 层次化多 bank 端到端系统与全量横向门禁（V25-9/V25-10）
+
+- **WHEN** 层次化多 bank 端到端系统与全量横向门禁（V25-9/V25-10）
+- **THEN** 跨层读写正确、bank 独立、Bundle 不越壳、latency!=0 硬错误、冻结面/23 ABI/tlm_unit_codec.hh 零 diff、--list-types 快照一致
