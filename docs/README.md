@@ -60,7 +60,7 @@
 
 | 目录 | 内容 | 份数 | 入口 |
 |------|------|-----|------|
-| [`guide/`](./guide/) | 使用与开发指南（上手 / 开发 / 拓扑 / Python / CEP / UE driver） | 8 | [`guide/README.md`](./guide/README.md) |
+| [`guide/`](./guide/) | 使用与开发指南（上手 / 开发 / 拓扑 / Python / CEP / UE driver / TlmUnit） | 10 | [`guide/README.md`](./guide/README.md) |
 | [`user-guide/`](./user-guide/) | Python 用户手册（E2E 建模模板 / 层次化 SoC / ConfigBuilder / Dashboard） | 2 | [`user-guide/README.md`](./user-guide/README.md) |
 | [`requirements/`](./requirements/) | 产品需求（PRD） | 3 | [`requirements/README.md`](./requirements/README.md) |
 | [`development/`](./development/) | 贡献指南（pre-commit / clang-format / 测试规范） | 1 | [`development/CONTRIBUTING.md`](./development/CONTRIBUTING.md) |
