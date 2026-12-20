@@ -4,7 +4,7 @@ priority: P1
 phase: phase-10
 category: refactor
 type: feature
-状态: 🟡 **已立项**（2026-11-17 · 台账待记 · 决策源 = `docs/adr/ADR-X.17-module-param-read-declares.md`（Proposed））
+状态: "✅ **已完成并归档**（2026-11-17 归档） · 原记录：🟡 **已立项**（2026-11-17 · 台账待记 · 决策源 = `docs/adr/ADR-X.17-module-param-read-declares.md`（Proposed））"
 created: 2026-11-17
 ---
 

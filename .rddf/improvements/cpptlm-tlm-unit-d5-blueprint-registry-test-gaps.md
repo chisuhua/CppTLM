@@ -9,7 +9,7 @@ type: feature
   - cpptlm-tlm-unit-d5-blueprint-registry
 来源: "D5（`cpptlm-tlm-unit-d5-blueprint-registry`，V16-6）测试覆盖审计的 3 处中级别 AC 边界缺口（verifier 7/7 AC PASS 后审计）"
 生成时间: 2026-12-18
-状态: "✅ **已批准**（2026-12-18 user 批准 ⇒ planner 落三处 · proposal/design/tasks/`.openspec.yaml` 已落盘 · 待 builder P0 实施 · metis 1 轮已回填）"
+状态: "✅ **已完成并归档**（2026-12-18 归档） · 原记录：✅ **已批准**（2026-12-18 user 批准 ⇒ planner 落三处 · proposal/design/tasks/`.openspec.yaml` 已落盘 · 待 builder P0 实施 · metis 1 轮已回填）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
