@@ -1,10 +1,10 @@
 # 19 — TlmUnit 叶子壳化试点设计（P5 / D6 首切片）
 
 > **版本**: 0.2.1（2026-12-18）
-> **状态**: Draft（设计已审：oracle 复审 APPROVE + critic arch APPROVE（2026-12-18 · v0.2.1 · 0 BLOCKER）；已立项并实施中）
+> **状态**: ✅ 已实施并归档（2026-12-20 归档；AC-1~AC-8 全 PASS；设计审稿 oracle + critic APPROVE · 0 BLOCKER）
 > **作者**: architect
 > **Parent**: `docs/architecture/15-tlm-unit-architecture.md` §7 P5 行 · `docs/architecture/16-tlm-unit-subtopology-system-design.md` §5 D6 行 / §3.1 边界规则
-> **关联 change**: `openspec/changes/cpptlm-tlm-unit-p5-leaf-shell-pilot/`（2026-12-18 已立项）
+> **关联 change**: `openspec/changes/archive/2026-12-20-cpptlm-tlm-unit-p5-leaf-shell-pilot/`（已归档）
 > **AC 映射**: §6 的 V-P5-1~V-P5-8 → change AC-1~AC-8（2026-12-18 已回填）
 > **审稿记录**: `.rddf/reviews/19-tlm-unit-leaf-shell-pilot-design.md`
 > **前置**: D2 Packet 边界硬化（已落地）· `ADR-X.18` / `ADR-X.20` / `ADR-X.21` / `ADR-X.22`（Accepted）· `ADR-X.23`（所有权）
