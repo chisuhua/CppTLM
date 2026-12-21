@@ -72,6 +72,13 @@ inline void check_send_result(bool ok, const std::string& unit_name) {
     }
 }
 
+/// 单 outstanding 违例文案（单源；按配对通道参数化，文本与既有逐字一致）
+inline std::string single_outstanding_message(bool request_channel) {
+    return request_channel
+               ? "单 outstanding 违例：同一配对通道（REQ）上多笔在途（ADR-X.18 D5）"
+               : "单 outstanding 违例：同一配对通道（RSP）上多笔在途（ADR-X.18 D5）";
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 // ADR-X.18 D2：方向承载与四值分派
 // ────────────────────────────────────────────────────────────────────────────
@@ -276,9 +283,7 @@ public:
         if (req_awaiting_) {
             // ⚠️ 消息保留「单 outstanding」字样（既有 A-30 判据依赖），
             //    同时给出 D5 收敛后的判据形式：**同一配对通道**上多笔在途。
-            throw TlmUnitBoundaryError(
-                unit_name,
-                "单 outstanding 违例：同一配对通道（REQ）上多笔在途（ADR-X.18 D5）");
+            throw TlmUnitBoundaryError(unit_name, single_outstanding_message(true));
         }
         req_.block = block;
         req_.cmd = cmd;
@@ -288,9 +293,7 @@ public:
     // ── E3：壳 → 叶上交下游响应（arm **RSP** 通道）──
     void begin_response(const TxnBlock& block, CmdType cmd, const std::string& unit_name) {
         if (rsp_awaiting_) {
-            throw TlmUnitBoundaryError(
-                unit_name,
-                "单 outstanding 违例：同一配对通道（RSP）上多笔在途（ADR-X.18 D5）");
+            throw TlmUnitBoundaryError(unit_name, single_outstanding_message(false));
         }
         rsp_.block = block;
         rsp_.cmd = cmd;

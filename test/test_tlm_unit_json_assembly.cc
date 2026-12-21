@@ -35,6 +35,13 @@ using json = nlohmann::json;
 
 namespace {
 
+/// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；A-7 填满容量前可见）
+struct JsonAssemblyPayloadTypeRegistrar {
+    std::uint8_t id =
+        payload_type_registry::instance().register_type("tlm_unit.json_assembly.payload");
+};
+const JsonAssemblyPayloadTypeRegistrar g_json_assembly_payload_type;
+
 int g_hook_calls = 0;     // 每次 on_assembled 进入计数
 int g_body_calls = 0;     // 幂等守卫内“首次执行”计数
 bool g_throw_on_hook = false;
@@ -2096,7 +2103,8 @@ TEST_CASE("ADR25-V25-5: 自发事务默认根身份 + root 收口账本回基线
     auto& tracker = TransactionTracker::instance();
     const std::size_t base = tracker.ledger_size();
 
-    const uint64_t h = u.beginSelfTxn(/*type_id=*/7, /*len=*/8, nullptr, /*ctx=*/0xCAFE);
+    const uint64_t h = u.beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
+                                      /*ctx=*/0xCAFE);
     REQUIRE(h != 0);
     auto rec = tracker.record(h);
     REQUIRE(rec.has_value());
@@ -2633,8 +2641,10 @@ TEST_CASE("ADR25-V25-8: 多 bank 独立 do_reset（单 bank 复位不影响邻 b
     REQUIRE(u2 != nullptr);
     auto& tracker = TransactionTracker::instance();
     const std::size_t base = tracker.ledger_size();
-    const uint64_t h1 = u1->beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0x11);
-    const uint64_t h2 = u2->beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0x22);
+    const uint64_t h1 = u1->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
+                                         0x11);
+    const uint64_t h2 = u2->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
+                                         0x22);
     b1->reset(ResetConfig(/*hier=*/true));
     REQUIRE(u1->localTxnCount() == 0);
     REQUIRE(u2->hasActiveLocalTxn(h2));
@@ -2798,8 +2808,10 @@ TEST_CASE("ADR25-V25-8: 多 bank 跨 bank 迟到响应隔离 + 单 bank reset �
 
     auto& tracker = TransactionTracker::instance();
     const std::size_t base = tracker.ledger_size();
-    const uint64_t h1 = u1->beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0x11);
-    const uint64_t h2 = u2->beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0x22);
+    const uint64_t h1 = u1->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
+                                         0x11);
+    const uint64_t h2 = u2->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
+                                         0x22);
     const uint64_t wm_before = tracker.next_issued();
 
     b1->reset(ResetConfig(/*hier=*/true));

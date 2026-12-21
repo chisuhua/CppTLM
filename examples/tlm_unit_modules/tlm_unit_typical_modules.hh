@@ -19,7 +19,9 @@
 
 #include "core/packet.hh"
 #include "core/packet_pool.hh"
+#include "core/payload_type_registry.hh"
 #include "core/tlm_unit.hh"
+#include "core/tlm_unit_packet_guard.hh"
 #include "core/tlm_unit_packet_port.hh"
 #include "ext/txn_block_ext.hh"
 
@@ -36,6 +38,15 @@ namespace tlm_unit_examples {
 using cpptlm::PacketDirection;
 using cpptlm::TlmUnitPacketPortInitiator;
 using cpptlm::TlmUnitPacketPortTarget;
+
+namespace {
+/// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；同名注册幂等）
+struct TypicalModulesPayloadTypeRegistrar {
+    std::uint8_t id =
+        payload_type_registry::instance().register_type("tlm_unit.typical.payload");
+};
+const TypicalModulesPayloadTypeRegistrar g_typical_modules_payload_type;
+}  // namespace
 
 inline Packet* make_response_packet(const tlm_unit::TxnBlock& req_block, CmdType cmd,
                                     const uint8_t* data, uint16_t len) {
@@ -125,11 +136,12 @@ public:
 
     void tick() override {
         TlmUnit::tick();
-        // 延迟响应队列（按拍倒计时）
+        // 延迟响应队列（按拍倒计时）；先摘除再 send ⇒ send 抛错不留已释放指针
         for (auto it = pending_.begin(); it != pending_.end();) {
             if (--it->remaining <= 0) {
-                in_->send(it->rsp);
+                Packet* rsp = it->rsp;
                 it = pending_.erase(it);
+                if (rsp) in_->send(rsp);
             } else {
                 ++it;
             }
@@ -137,9 +149,20 @@ public:
         while (in_->hasRequest()) {
             Packet* req = in_->drainRequest();
             if (!req) continue;
+            tlm_unit::PacketReleaseGuard req_guard(req);   // 异常路径亦释放 request
             const tlm_unit::TxnBlock block = tlm_unit::get_txn_block(*req->payload);
+            if (req->cmd != CMD_READ && req->cmd != CMD_WRITE) {
+                throw TlmUnitBoundaryError(
+                    unitName(), "MemoryUnit 不支持的命令: cmd=" +
+                                    std::to_string(static_cast<int>(req->cmd)));
+            }
+            if (block.len == 0 || block.len > 8) {
+                throw TlmUnitBoundaryError(
+                    unitName(),
+                    "MemoryUnit 非法 len（须 1..8）: " + std::to_string(block.len));
+            }
             const uint64_t addr = req->payload->get_address();
-            const uint16_t len = block.len == 0 ? 8 : (block.len > 8 ? 8 : block.len);
+            const uint16_t len = block.len;
             std::array<uint8_t, 8> data{};
             if (req->cmd == CMD_WRITE) {
                 std::memcpy(data.data(), req->payload->get_data_ptr(), len);
@@ -149,7 +172,6 @@ public:
                 if (it != mem_.end()) data = it->second;
             }
             Packet* rsp = make_response_packet(block, req->cmd, data.data(), len);
-            PacketPool::get().release(req);
             if (delay_ticks_ > 0) {
                 pending_.push_back({delay_ticks_, rsp});
             } else {
@@ -368,7 +390,8 @@ public:
             }
         }
         if (issued_ < limit_) {
-            const uint64_t h = beginSelfTxn(/*type_id=*/1, /*len=*/8, out_.get(), issued_);
+            const uint64_t h = beginSelfTxn(g_typical_modules_payload_type.id, /*len=*/8,
+                                            out_.get(), issued_);
             Packet* req = PacketPool::get().acquire();
             req->type = PKT_REQ;
             req->cmd = CMD_READ;
@@ -458,8 +481,9 @@ private:
     static constexpr uint64_t kWrCtxWrite = 1;
     static constexpr uint64_t kWrCtxRead = 2;
     void send_req(CmdType cmd) {
-        const uint64_t h = beginSelfTxn(1, 8, out_.get(),
-                                        cmd == CMD_WRITE ? kWrCtxWrite : kWrCtxRead);
+        const uint64_t h = beginSelfTxn(
+            g_typical_modules_payload_type.id, 8, out_.get(),
+            cmd == CMD_WRITE ? kWrCtxWrite : kWrCtxRead);
         Packet* req = PacketPool::get().acquire();
         req->type = PKT_REQ;
         req->cmd = cmd;

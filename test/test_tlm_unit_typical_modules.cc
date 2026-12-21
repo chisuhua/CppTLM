@@ -25,6 +25,13 @@ using namespace tlm_unit_examples;
 
 namespace {
 
+/// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；A-7 填满容量前可见）
+struct TypicalModulesTestPayloadTypeRegistrar {
+    std::uint8_t id =
+        payload_type_registry::instance().register_type("tlm_unit.typical_modules.test.payload");
+};
+const TypicalModulesTestPayloadTypeRegistrar g_typical_modules_test_payload_type;
+
 class BankHostUnit : public TlmUnit {
 public:
     explicit BankHostUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
@@ -483,8 +490,8 @@ TEST_CASE("ADR25-V25-18: 层次化多 bank（蓝图 bank + 同类 inline bank + 
     auto* mem2 = dynamic_cast<TlmUnit*>(b2->getInternalInstance("mem"));
     REQUIRE(mem1 != nullptr);
     REQUIRE(mem2 != nullptr);
-    const uint64_t h1 = mem1->beginSelfTxn(1, 8, nullptr, 0);
-    const uint64_t h2 = mem2->beginSelfTxn(1, 8, nullptr, 0);
+    const uint64_t h1 = mem1->beginSelfTxn(g_typical_modules_test_payload_type.id, 8, nullptr, 0);
+    const uint64_t h2 = mem2->beginSelfTxn(g_typical_modules_test_payload_type.id, 8, nullptr, 0);
     b1->reset(ResetConfig(/*hier=*/true));
     REQUIRE(mem1->localTxnCount() == 0);
     REQUIRE(mem2->hasActiveLocalTxn(h2));

@@ -159,19 +159,28 @@ public:
     // ── ADR-X.25 D25-3：单元自发事务（默认根身份；root owner 负责收口）──
     uint64_t beginSelfTxn(uint16_t type_id, uint16_t len, SimplePort* reply_route = nullptr,
                           uint64_t completion_ctx = 0) {
-        auto& tracker = TransactionTracker::instance();
+        // 容量校验先于 static_cast<uint8_t>；注册校验先于 allocate_handle ⇒ 失败零副作用。
+        tlm_unit::validate_type_id(type_id, unitName());
         tlm_unit::TxnBlock block{};
+        block.type_id = static_cast<uint8_t>(type_id);
+        tlm_unit::require_registered_payload_type(block, unitName());
+
+        auto& tracker = TransactionTracker::instance();
         block.handle = tracker.allocate_handle();
         block.parent = 0;
         block.sibling_index = 0;
         block.sibling_total = 1;
         block.completion = static_cast<uint8_t>(tlm_unit::Completion::NONE);
-        block.type_id = static_cast<uint8_t>(type_id);
         block.len = len;
         block.flags = 0;
         tlm_unit::validate_block(block, unitName());
         tracker.upsert(block);
-        beginLocalTxn(block, CMD_INVALID, reply_route, completion_ctx);
+        try {
+            beginLocalTxn(block, CMD_INVALID, reply_route, completion_ctx);
+        } catch (...) {
+            tracker.remove(block.handle);
+            throw;
+        }
         return block.handle;
     }
     /// 根所有者收口：complete_transaction + remove + completed 墓碑

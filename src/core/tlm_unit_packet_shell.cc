@@ -215,8 +215,7 @@ void TlmUnitPacketShell::tick() {
             // ── 单在途预检（decode 之前 ⇒ 第二笔在途被拒时 tracker 零幽灵项）──
             if (outstanding_.request_awaiting()) {
                 throw TlmUnitBoundaryError(
-                    unitName(),
-                    "单 outstanding 违例：同一配对通道（REQ）上多笔在途（ADR-X.18 D5）");
+                    unitName(), tlm_unit::single_outstanding_message(true));
             }
 
             // 该请求的 handle 是否壳自建（role 1 根所有者：仅 ingress 且入向 handle==0）

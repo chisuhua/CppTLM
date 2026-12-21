@@ -136,8 +136,20 @@ TlmUnit 对外**只暴露 Packet 端口**；内部可自由组合 `ChStreamModul
 
 ### 3.2 自发事务（无外部入向请求，tick 驱动发起）
 
+payload 类型须在**进程内首次使用前**注册（推荐 main 前非 inline 静态 registrar 取 id，⛔ 不要硬编码 `1`/`7`）：
+
 ```cpp
-const uint64_t h = beginSelfTxn(/*type_id=*/1, /*len=*/8, out_.get(), /*completion_ctx=*/ctx);
+namespace {
+struct MyPayloadTypeRegistrar {
+    std::uint8_t id = payload_type_registry::instance().register_type("my.module.payload");
+};
+const MyPayloadTypeRegistrar g_my_payload_type;   // main 前注册（非 inline）
+}  // namespace
+```
+
+```cpp
+const uint64_t h = beginSelfTxn(/*type_id=*/g_my_payload_type.id, /*len=*/8, out_.get(),
+                                /*completion_ctx=*/ctx);
 Packet* req = PacketPool::get().acquire();
 req->type = PKT_REQ;
 req->cmd = CMD_READ;
@@ -152,7 +164,7 @@ PacketPool::get().release(rsp);
 if (hasActiveLocalTxn(h2)) completeRootTxn(h2);   // 根所有者收口：complete+remove+墓碑
 ```
 
-- `beginSelfTxn` 默认给根身份：`parent=0`、`sibling_total=1`、`completion=NONE`，并 `TransactionTracker::upsert`。
+- `beginSelfTxn` 默认给根身份：`parent=0`、`sibling_total=1`、`completion=NONE`，并 `TransactionTracker::upsert`；调用前先校验 `type_id ≤ 255` 且 payload 类型已注册（失败不消耗 handle / 不推进水位 / 不写账本）。
 - 错误/复位清理在途子树：`cleanupRootSubtree(root_handle)`（枚举 `get_children` 清理子条目 + 根）。
 - 自发与入向事务可并存，各按 handle 配对。
 

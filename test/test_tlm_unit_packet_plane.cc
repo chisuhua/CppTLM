@@ -845,7 +845,7 @@ TEST_CASE("RESET-02c: cleanupRootSubtree 递归清理 4 层 + cleanupRootLocalTx
     REQUIRE_FALSE(tracker.contains(l2[0]));
     REQUIRE_FALSE(tracker.contains(l3[0]));
 
-    const uint64_t h = u.beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0);
+    const uint64_t h = u.beginSelfTxn(g_m5_payload_type.id, /*len=*/8, nullptr, 0);
     REQUIRE(u.hasActiveLocalTxn(h));
     REQUIRE(tracker.contains(h));
     u.cleanupRootLocalTxns();

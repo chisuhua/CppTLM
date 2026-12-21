@@ -19,6 +19,7 @@
 #include "core/payload_type_registry.hh"
 #include "core/simple_port.hh"
 #include "core/tlm_unit_codec.hh"
+#include "core/tlm_unit.hh"
 #include "core/tlm_unit_error.hh"
 #include "core/tlm_unit_packet_port.hh"
 #include "core/tlm_unit_packet_shell.hh"
@@ -45,6 +46,12 @@ namespace {
     bool has(const std::string& haystack, const char* needle) {
         return haystack.find(needle) != std::string::npos;
     }
+
+    class SelfTxnProbeUnit : public TlmUnit {
+    public:
+        explicit SelfTxnProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
+        std::string get_module_type() const override { return "SelfTxnProbeUnit"; }
+    };
 
     /// 断言 f() 抛 TlmUnitBoundaryError，消息含 needle、且（可选）不含 forbidden
     template <class F>
@@ -303,6 +310,30 @@ int main() {
         check(!tracker.contains(1), "P5 AC-2: 拒绝后账本无幽灵项");
         check(PacketPool::get().current_usage() == before_usage,
               "P5 AC-2: 拒绝后池计数回基线");
+    }
+
+    // ── ⑨ I5（C3）：beginSelfTxn 未注册 type_id ⇒ fail-loud 且零副作用 ──
+    {
+        std::uint8_t unreg = 0;
+        bool found = false;
+        for (int i = 255; i >= 0; --i) {
+            const auto cand = static_cast<std::uint8_t>(i);
+            if (!reg.contains_id(cand)) {
+                unreg = cand;
+                found = true;
+                break;
+            }
+        }
+        check(found, "I5: 需存在未注册 type_id 空位");
+        EventQueue eq;
+        SelfTxnProbeUnit u("probe_self", &eq);
+        const std::uint64_t wm_before = tracker.next_issued();
+        const std::size_t ledger_before = tracker.ledger_size();
+        expect_throw([&] { u.beginSelfTxn(unreg, 8); }, "payload_type", nullptr,
+                     "I5: beginSelfTxn 未注册 type_id ⇒ fail-loud");
+        check(tracker.next_issued() == wm_before, "I5: 失败不推进 next_issued");
+        check(tracker.ledger_size() == ledger_before, "I5: 失败不污染账本");
+        check(u.localTxnCount() == 0, "I5: 失败不建本地表条目");
     }
 
     if (g_fail != 0) {
