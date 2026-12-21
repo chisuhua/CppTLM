@@ -20,11 +20,8 @@
 class MyForwardUnit : public TlmUnit {
 public:
     MyForwardUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in_  = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+        in_  = declarePacketTargetPort("pkt_in");
+        out_ = declarePacketInitiatorPort("pkt_out");   // canonical 双向（推荐默认）
         registerLogicEdge(in_.get(), out_.get());   // 逻辑转发边（环检测用）
     }
     std::string get_module_type() const override { return "MyForwardUnit"; }
@@ -77,7 +74,7 @@ ModuleFactory::registerModule<MyForwardUnit>("MyForwardUnit");
 
 ### 1.1 端口是 C++ 类型级声明
 
-- 端口在**构造函数**里用 `std::make_unique` 创建、由成员 `unique_ptr` 持有，再 `mirrorExisting*Port` 注册到 JSON 端点面（JSON 里**不写**端口声明键）。⛔ 不要用 `add*Port` 新建端口。
+- 端口在**构造函数**里声明并 mirror 到 JSON 端点面（JSON 里**不写**端口声明键）：推荐用 `TlmUnit` 的 helper `declarePacketTargetPort(label)` / `declarePacketInitiatorPort(label)`（canonical）/ `declarePacketInitiatorPort(label, dir)`（legacy）一行完成创建 + mirror（返回 `unique_ptr`，由成员持有）。也可直接 `std::make_unique` + `getPortManager().mirrorExisting*Port`（两种写法语义相同）。⛔ 不要用 `add*Port` 新建端口。
 - 两个薄端口类（`include/core/tlm_unit_packet_port.hh`）：
 
 | 端口 | 类 | mirror 方法（`getPortManager()`） | JSON 角色 | 主要方法 |
@@ -92,8 +89,8 @@ ModuleFactory::registerModule<MyForwardUnit>("MyForwardUnit");
 
 | 模式 | 构造方式 | 语义 / 适用 |
 |---|---|---|
-| **canonical 双向**（推荐） | `TlmUnitPacketPortInitiator(name, eq, this, unitName, CanonicalTag{})` | 一条 `Initiator ↔ Target` pair 承载请求去 + 响应回；环检测入 Request + Response 两桶 |
-| **legacy 单向** | `TlmUnitPacketPortInitiator(name, eq, this, unitName, cpptlm::PacketDirection::Request)`（或 `Response`） | 仅用于既有分端口形态（`req_in` 收 + `rsp_out` 发）；环检测只入单桶 |
+| **canonical 双向**（推荐） | `declarePacketInitiatorPort(label)`（或 `TlmUnitPacketPortInitiator(name, eq, this, unitName, CanonicalTag{})`） | 一条 `Initiator ↔ Target` pair 承载请求去 + 响应回；环检测入 Request + Response 两桶 |
+| **legacy 单向** | `declarePacketInitiatorPort(label, cpptlm::PacketDirection::Request)`（或 `Response`；或对应 5 参构造） | 仅用于既有分端口形态（`req_in` 收 + `rsp_out` 发）；环检测只入单桶 |
 
 - 无模式参数的 4 参构造已 `= delete` ⇒ 漏写模式**编译期**就拦住；不要绕过。
 - 未声明 / 双标 / 角色错配（JSON `src` 非 Initiator 或 `dst` 非 Target）⇒ 装配期硬错误，**不会**缺省升级为 canonical。
@@ -318,7 +315,7 @@ REQUIRE(r->ok());
 
 ## 8. 常见陷阱（Do / Don't）
 
-1. **别用 `add*Port`** —— 端口必须由 C++ 类型声明 + `mirrorExisting*Port` 注册。
+1. **别用 `add*Port`** —— 端口必须由 C++ 类型声明（推荐 `declarePacket{Target,Initiator}Port` helper）+ mirror 注册。
 2. **别漏模式声明** —— 4 参 Initiator 构造已 `= delete`；用 `CanonicalTag{}`（推荐）或显式 `PacketDirection::Request/Response`。
 3. **`send()` 后别再碰包** —— 它消费原包（副本发出、原包当场释放）。
 4. **别用单标量存「最近 cmd」** —— 多 outstanding 乱序会错配；按 handle 存本地表（`saved_cmd`/`saved_block`）。

@@ -83,11 +83,8 @@ TlmUnitPacketShell::TlmUnitPacketShell(const std::string& n, EventQueue* eq) : T
     payload_type_id();
 
     // ── 外部 Packet 平面（构造期**类型级**注册 ⇒ 端口存在性不依赖 JSON 是否写 params）──
-    req_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".req_in", eq, this, n);
-    rsp_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-        n + ".rsp_out", eq, this, n, cpptlm::PacketDirection::Response);
-    getPortManager().mirrorExistingUpstreamPort("req_in", req_in_.get());
-    getPortManager().mirrorExistingDownstreamPort("rsp_out", rsp_out_.get());
+    req_in_ = declarePacketTargetPort("req_in");
+    rsp_out_ = declarePacketInitiatorPort("rsp_out", cpptlm::PacketDirection::Response);
 
     // ── 壳内 ChStream 平面（Bundle 只到壳内 —— ADR-X.21 D3b）──
     req_out_port_ = std::make_unique<cpptlm::ChStreamInitiatorPort>(n + ".req_out", eq);

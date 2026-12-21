@@ -50,8 +50,8 @@
 
 **共同写法**（也是写自己模块的最小样板，详见 `TLM_UNIT_DEVELOPER_GUIDE.md`）：
 
-1. 继承 `TlmUnit`，在构造里 `std::make_unique<TlmUnitPacketPortTarget/Initiator>(name, eq, this, unitName)` 声明端口，Initiator 带 `CanonicalTag{}`；
-2. `getPortManager().mirrorExisting{Upstream,Downstream}Port("标签", port.get())` 把端口挂到 JSON 端点解析面；
+1. 继承 `TlmUnit`，在构造里 `in_ = declarePacketTargetPort("pkt_in"); out_ = declarePacketInitiatorPort("pkt_out");` 声明端口（canonical 1 参；legacy 用 2 参显式 `PacketDirection`）；
+2. mirror 已由 helper 完成（直接构造端口时需 `getPortManager().mirrorExisting{Upstream,Downstream}Port("标签", port.get())`）；
 3. 转发型模块 `registerLogicEdge(in, out)` 登记逻辑边（环检测用）；
 4. `tick()` 先调 `TlmUnit::tick()`，再 `hasRequest()/drainRequest()/hasResponse()/drainResponse()` 收发并转发。
 

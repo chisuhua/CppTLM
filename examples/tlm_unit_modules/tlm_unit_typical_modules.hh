@@ -61,11 +61,8 @@ inline void require_tree_reset(const ResetConfig& config, const std::string& uni
 class SinglePortForwardUnit : public TlmUnit {
 public:
     SinglePortForwardUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in_ = std::make_unique<TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        out_ = std::make_unique<TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+        in_ = declarePacketTargetPort("pkt_in");
+        out_ = declarePacketInitiatorPort("pkt_out");
         registerLogicEdge(in_.get(), out_.get());
     }
     void tick() override {
@@ -119,8 +116,7 @@ protected:
 class MemoryUnit : public TlmUnit {
 public:
     explicit MemoryUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in_ = std::make_unique<TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
+        in_ = declarePacketTargetPort("pkt_in");
     }
     std::string get_module_type() const override { return "MemoryUnit"; }
     TlmUnitPacketPortTarget* inPort() { return in_.get(); }
@@ -187,14 +183,9 @@ private:
 class SplitterUnit : public TlmUnit {
 public:
     explicit SplitterUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in_ = std::make_unique<TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        out0_ = std::make_unique<TlmUnitPacketPortInitiator>(
-            n + ".pkt_out[0]", eq, this, n, TlmUnitPacketPortInitiator::CanonicalTag{});
-        out1_ = std::make_unique<TlmUnitPacketPortInitiator>(
-            n + ".pkt_out[1]", eq, this, n, TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
-        getPortManager().mirrorExistingDownstreamPort("pkt_out[0]", out0_.get());
-        getPortManager().mirrorExistingDownstreamPort("pkt_out[1]", out1_.get());
+        in_ = declarePacketTargetPort("pkt_in");
+        out0_ = declarePacketInitiatorPort("pkt_out[0]");
+        out1_ = declarePacketInitiatorPort("pkt_out[1]");
         registerLogicEdge(in_.get(), out0_.get());
         registerLogicEdge(in_.get(), out1_.get());
     }
@@ -232,13 +223,9 @@ private:
 class MergerUnit : public TlmUnit {
 public:
     explicit MergerUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in0_ = std::make_unique<TlmUnitPacketPortTarget>(n + ".pkt_in[0]", eq, this, n);
-        in1_ = std::make_unique<TlmUnitPacketPortTarget>(n + ".pkt_in[1]", eq, this, n);
-        out_ = std::make_unique<TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingUpstreamPort("pkt_in[0]", in0_.get());
-        getPortManager().mirrorExistingUpstreamPort("pkt_in[1]", in1_.get());
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+        in0_ = declarePacketTargetPort("pkt_in[0]");
+        in1_ = declarePacketTargetPort("pkt_in[1]");
+        out_ = declarePacketInitiatorPort("pkt_out");
         registerLogicEdge(in0_.get(), out_.get());
         registerLogicEdge(in1_.get(), out_.get());
     }
@@ -296,17 +283,10 @@ private:
 class CrossbarUnit : public TlmUnit {
 public:
     explicit CrossbarUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in0_ = std::make_unique<TlmUnitPacketPortTarget>(n + ".pkt_in[0]", eq, this, n);
-        in1_ = std::make_unique<TlmUnitPacketPortTarget>(n + ".pkt_in[1]", eq, this, n);
-        out0_ = std::make_unique<TlmUnitPacketPortInitiator>(
-            n + ".pkt_out[0]", eq, this, n, TlmUnitPacketPortInitiator::CanonicalTag{});
-        out1_ = std::make_unique<TlmUnitPacketPortInitiator>(
-            n + ".pkt_out[1]", eq, this, n, TlmUnitPacketPortInitiator::CanonicalTag{});
-        auto& pm = getPortManager();
-        pm.mirrorExistingUpstreamPort("pkt_in[0]", in0_.get());
-        pm.mirrorExistingUpstreamPort("pkt_in[1]", in1_.get());
-        pm.mirrorExistingDownstreamPort("pkt_out[0]", out0_.get());
-        pm.mirrorExistingDownstreamPort("pkt_out[1]", out1_.get());
+        in0_ = declarePacketTargetPort("pkt_in[0]");
+        in1_ = declarePacketTargetPort("pkt_in[1]");
+        out0_ = declarePacketInitiatorPort("pkt_out[0]");
+        out1_ = declarePacketInitiatorPort("pkt_out[1]");
         registerLogicEdge(in0_.get(), out0_.get());
         registerLogicEdge(in0_.get(), out1_.get());
         registerLogicEdge(in1_.get(), out0_.get());
@@ -369,9 +349,7 @@ private:
 class SpontaneousCounterUnit : public TlmUnit {
 public:
     SpontaneousCounterUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        out_ = std::make_unique<TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+        out_ = declarePacketInitiatorPort("pkt_out");
     }
     std::string get_module_type() const override { return "SpontaneousCounterUnit"; }
     void set_limit(int n) { limit_ = n; }
@@ -425,9 +403,7 @@ public:
         : WriteThenReadUnit(n, eq, 0x40, 0xAB) {}
     WriteThenReadUnit(const std::string& n, EventQueue* eq, uint64_t addr, uint8_t value)
         : TlmUnit(n, eq), addr_(addr), value_(value) {
-        out_ = std::make_unique<TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+        out_ = declarePacketInitiatorPort("pkt_out");
     }
     std::string get_module_type() const override { return "WriteThenReadUnit"; }
     bool done() const { return stage_ == Stage::Done; }
