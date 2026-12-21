@@ -183,3 +183,20 @@ git worktree remove /tmp/base-wt
 
 - 拆分规格：`.rddf/roadmap/tlm-unit-general-infrastructure-change-split.md`
 - 前置：`cpptlm-tlm-unit-p5-leaf-shell-pilot` 先实施并归档（共享文件串行清单见 split §1）
+
+## 2026-12-21 · TlmUnit hardening 拆 4 change（user 裁决 D1~D8 按推荐 · metis→oracle→critic APPROVE）
+
+> **授权人**：`user` · **批准形式**：用户指令「D1~D8 按你推荐裁决，切planner推进实施」—— D1~D8 全部采纳推荐；⛔ 非代签
+> **落点三处**：本节 + 各 improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+> **来源母提案**：`.rddf/improvements/cpptlm-tlm-unit-hardening.md`（I1~I11 / AC-1~AC-9 / D1~D8；审查链 metis 1 轮 + oracle 2 轮（最终闭合）+ critic 2 轮 APPROVE · mergeable: yes）
+> **拆分规格**：`.rddf/roadmap/tlm-unit-hardening-change-split.md`
+
+| Improvement | 优先级 | 来源 | 审查 |
+|---|---|---|---|
+| cpptlm-tlm-unit-reset | P1 | hardening C1 / I1~I3（reset 完整性） | metis 1 轮 + oracle 2 轮 + critic 2 轮 APPROVE |
+| cpptlm-tlm-unit-port-helper | P1 | hardening C2 / I4（端口声明 helper） | 同上 |
+| cpptlm-tlm-unit-consistency | P1 | hardening C3 / I5~I7（一致性） | 同上 |
+| cpptlm-tlm-unit-spec-doc-hygiene | P1 | hardening C4 / I8~I11（规格/文档/卫生） | 同上 |
+
+- 执行顺序：C1 → C2 → C3 → C4（串行；共享 `tlm_unit.hh`/端口头/examples/guide；同时刻 active ≤1，满足 ≤3 KPI）。
+- 待 builder P0 逐 change 生成 `openspec/changes/<name>/proposal.md`（增强层路径下 planner 不手写 proposal）。

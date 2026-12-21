@@ -239,3 +239,16 @@
 | [cpptlm-tlm-unit-blueprint-base](improvements/cpptlm-tlm-unit-blueprint-base.md) | P1 | ADR-X.25 D25-5（V25-8）· 依赖 general-resolver/root-cycle/txn-runtime | 2026-12-19 |
 | [cpptlm-tlm-unit-typical-modules](improvements/cpptlm-tlm-unit-typical-modules.md) | P1 | ADR-X.25 V25-1/V25-11~15 · 依赖前四个 change | 2026-12-19 |
 | [cpptlm-tlm-unit-e2e-scenarios](improvements/cpptlm-tlm-unit-e2e-scenarios.md) | P1 | ADR-X.25 V25-16~18/V25-9~10 · 依赖前五个 change | 2026-12-19 |
+
+## 2026-12-21 · TlmUnit hardening 拆 change（4 份）
+
+> **来源**：`.rddf/improvements/cpptlm-tlm-unit-hardening.md`（I1~I11 / AC-1~AC-9 / D1~D8）+ `docs/architecture/20-tlm-unit-design-container-infrastructure.md` + `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md`；拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`。
+> **性质**：✅ 已批准（2026-12-21 user 裁决 D1~D8 按推荐；审查链 metis 1 轮 + oracle 2 轮 + critic 2 轮 APPROVE）；待 builder P0 生成 proposal（串行 C1→C2→C3→C4；同时刻 active ≤1）。
+> **范围**：TlmUnit 收口后硬化 —— reset 完整性（shell/基类/端口/参考模块 + C1 delta + 文档同步）· 端口声明 helper · 一致性（`beginSelfTxn`/`MemoryUnit`/文案）· 规格/文档/格式/索引；⛔ 不改契约行为（无 latency/背压/retry、冻结面/23 ABI/TxnBlock 不动、`--list-types` 65）；I12（tick 排序缓存/探针）在 backlog。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-reset](improvements/cpptlm-tlm-unit-reset.md) | P1 | hardening C1 / I1~I3 · AC-1~AC-3 + 共享 AC-9 | 2026-12-21 |
+| [cpptlm-tlm-unit-port-helper](improvements/cpptlm-tlm-unit-port-helper.md) | P1 | hardening C2 / I4 · AC-4 + 共享 AC-9 · 依赖 reset | 2026-12-21 |
+| [cpptlm-tlm-unit-consistency](improvements/cpptlm-tlm-unit-consistency.md) | P1 | hardening C3 / I5~I7 · AC-5 + 共享 AC-9 · 依赖 reset | 2026-12-21 |
+| [cpptlm-tlm-unit-spec-doc-hygiene](improvements/cpptlm-tlm-unit-spec-doc-hygiene.md) | P1 | hardening C4 / I8~I11 · AC-6~AC-8 + 共享 AC-9 · 依赖前三 | 2026-12-21 |
