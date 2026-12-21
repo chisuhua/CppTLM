@@ -348,9 +348,15 @@ JSON 装配 SHALL 建立 parent 链（宿主 `SimModule` 经其 `internal_factor
 #### Scenario: LEAF-SHELL-08 —— 零回归、冻结面与契约文档同步
 
 - **WHEN** 实施后运行 `[tlm_unit]` 全套与 `[pcie]`/`[cep]`/`[dgpu_soc_timing]`/`[simmodule]`/`[chstream]`/`[phase6]`（或等价既有直连回归）及 `test_tlm_unit_packet_plane.cc`，并检查 `cpptlm_sim --list-types` 与冻结面 diff
-- **THEN** 回归集 SHALL 全绿；`cpptlm_sim --list-types` SHALL 无新增类型（基线改动前取；测试夹具不入生产表）；4 冻结头 + `include/abi/cpptlm_emulator.h` + `include/core/tlm_unit_codec.hh` SHALL `git diff --exit-code` 零 diff；`configs/**` SHALL 仅 `tlm_unit_packet_shell.json` 与新增试点配置两处变更
+- **THEN** 回归集 SHALL 全绿；`cpptlm_sim --list-types` SHALL 无新增类型（基线改动前取；测试夹具不入生产表）；4 冻结头 + `include/abi/cpptlm_emulator.h` SHALL `git diff --exit-code` 零 diff；`include/core/tlm_unit_codec.hh` 身份字段/语义 SHALL 不变（本 change 允许 `ShellOutstanding::reset()` 清理 `last_completed_cmd_`）；`configs/**` SHALL 仅 `tlm_unit_packet_shell.json` 与新增试点配置两处变更
 - **AND** change spec delta SHALL 通过 `openspec validate cpptlm-tlm-unit-p5-leaf-shell-pilot --strict`；`include/core/AGENTS.md` 壳能力边界、`ADR-X.22` 追加 `## Status Update`（exposed 收窄为仅 `TlmUnitPacketPort*` 含未引用声明 + 两落点；`size == len` 试点口径；`type_id` 仅查注册不辨布局）、`docs/architecture/19-...` 头 `关联 change`/状态行与 `docs/architecture/README.md` 状态行 SHALL 同步在位
-- **AND** 本壳能力 SHALL 限定为 Cache 族 · 单入向 · 单出口生产壳（⛔ 非通用壳；不模板化 / 不新增壳类型或基类 / 不加 `params` / 不改 `payload_type_id()` / 不补 `do_reset`）；`is_hit` / `first` / `last` SHALL NOT 映射（不建 extension），`ErrorContextExt` 不在试点，`type_id` SHALL 仅查已注册不校验载荷布局；`cache` / `MemoryTLM` / `ChStreamModuleBase` 业务行为与 `ShellOutstanding` 状态机 SHALL 零改动；`include/core/tlm_unit_packet_guard.hh` 公共 API SHALL 零改动
+- **AND** 本壳能力 SHALL 限定为 Cache 族 · 单入向 · 单出口生产壳（⛔ 非通用壳；不模板化 / 不新增壳类型或基类 / 不加 `params` / 不改 `payload_type_id()`）；`is_hit` / `first` / `last` SHALL NOT 映射（不建 extension），`ErrorContextExt` 不在试点，`type_id` SHALL 仅查已注册不校验载荷布局；`cache` / `MemoryTLM` / `ChStreamModuleBase` 业务行为 SHALL 零改动；`ShellOutstanding` 状态机 SHALL 保持既有单在途/回声驱动语义（本 change 允许其 `reset()` 清理 `last_completed_cmd_`）；`include/core/tlm_unit_packet_guard.hh` 公共 API SHALL 零改动
+
+#### Scenario: LEAF-SHELL-09 —— do_reset 按角色收口账本与迟到响应丢弃
+
+- **WHEN** 壳在 REQ 在途时被 `reset`（`hier=true` 或 `hier=false`），或复位后叶补发旧响应（含新请求在途），或输入模式为 `ingress`（`handle==0` 壳自建 handle）或 `strict`（上游持 handle）
+- **THEN** `do_reset` SHALL 清 `outstanding_`（含 `last_completed_cmd_`）、清 `req_out_ad_`/`resp_in_ad_`、无条件排空 `req_in_`/`rsp_out_` 入向队列并调 `TlmUnit::do_reset`；仅 `inboundMode()==ingress && raw.handle==0` 的壳自建 handle（角色 1）由壳执行 `cleanupRootSubtree(handle)`，`strict`/上游非零 handle（角色 4）只清本地槽、不 remove/cleanup 全局账本、不调 `complete_transaction`/不建墓碑、不重置全局水位
+- **AND** 复位后 `tick()` ③ 在调 `complete_from_leaf` 之前，对 `got.handle != 0 && (got.handle == aborted_handle_ || classify_handle(tracker, got.handle)==Late)` 的迟到 leaf 响应 SHALL consume 丢弃且不触碰 `ShellOutstanding`（含 role 4 × `hier=false` × 上游仍持旧 handle 在账本（`InLedger`）象限，及新请求在途情形），不得抛「无在途请求」或「回声不匹配」
 
 ### Requirement: tlm-unit-blueprint-base
 
