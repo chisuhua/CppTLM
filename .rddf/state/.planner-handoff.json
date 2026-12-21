@@ -9,7 +9,7 @@
       "name": "cpptlm-tlm-unit-reset",
       "priority": "P1",
       "category": "core-impl",
-      "blocking": "无（2026-12-21 user 裁决 D1~D8 按推荐；metis 1 轮 + oracle 2 轮 + critic 2 轮 APPROVE；来源母提案 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`；拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`）",
+      "blocking": "\u65e0\uff082026-12-21 user \u88c1\u51b3 D1~D8 \u6309\u63a8\u8350\uff1bmetis 1 \u8f6e + oracle 2 \u8f6e + critic 2 \u8f6e APPROVE\uff1b\u6765\u6e90\u6bcd\u63d0\u6848 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff09",
       "metis_rounds": 1,
       "oracle_rounds": 2,
       "critic_rounds": 2,
@@ -23,7 +23,7 @@
       "name": "cpptlm-tlm-unit-port-helper",
       "priority": "P1",
       "category": "core-impl",
-      "blocking": "无（2026-12-21 user 裁决 D1~D8 按推荐；metis 1 轮 + oracle 2 轮 + critic 2 轮 APPROVE；来源母提案 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`；拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`）",
+      "blocking": "\u65e0\uff082026-12-21 user \u88c1\u51b3 D1~D8 \u6309\u63a8\u8350\uff1bmetis 1 \u8f6e + oracle 2 \u8f6e + critic 2 \u8f6e APPROVE\uff1b\u6765\u6e90\u6bcd\u63d0\u6848 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff09",
       "metis_rounds": 1,
       "oracle_rounds": 2,
       "critic_rounds": 2,
@@ -37,7 +37,7 @@
       "name": "cpptlm-tlm-unit-consistency",
       "priority": "P1",
       "category": "core-impl",
-      "blocking": "无（2026-12-21 user 裁决 D1~D8 按推荐；metis 1 轮 + oracle 2 轮 + critic 2 轮 APPROVE；来源母提案 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`；拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`）",
+      "blocking": "\u65e0\uff082026-12-21 user \u88c1\u51b3 D1~D8 \u6309\u63a8\u8350\uff1bmetis 1 \u8f6e + oracle 2 \u8f6e + critic 2 \u8f6e APPROVE\uff1b\u6765\u6e90\u6bcd\u63d0\u6848 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff09",
       "metis_rounds": 1,
       "oracle_rounds": 2,
       "critic_rounds": 2,
@@ -51,7 +51,7 @@
       "name": "cpptlm-tlm-unit-spec-doc-hygiene",
       "priority": "P1",
       "category": "governance",
-      "blocking": "无（2026-12-21 user 裁决 D1~D8 按推荐；metis 1 轮 + oracle 2 轮 + critic 2 轮 APPROVE；来源母提案 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`；拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`）",
+      "blocking": "\u65e0\uff082026-12-21 user \u88c1\u51b3 D1~D8 \u6309\u63a8\u8350\uff1bmetis 1 \u8f6e + oracle 2 \u8f6e + critic 2 \u8f6e APPROVE\uff1b\u6765\u6e90\u6bcd\u63d0\u6848 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff09",
       "metis_rounds": 1,
       "oracle_rounds": 2,
       "critic_rounds": 2,
@@ -65,7 +65,6 @@
   "proposals_approved_count": 4,
   "features_active": [],
   "awaiting_builder": [
-    "cpptlm-tlm-unit-reset",
     "cpptlm-tlm-unit-port-helper",
     "cpptlm-tlm-unit-consistency",
     "cpptlm-tlm-unit-spec-doc-hygiene"
@@ -74,5 +73,5 @@
   "active_objectives": [
     "obj-tlm-unit-assembly"
   ],
-  "notes": "2026-12-21 刷新（planner）：TlmUnit hardening 提案（`.rddf/improvements/cpptlm-tlm-unit-hardening.md`，I1~I11 / AC-1~AC-9 / D1~D8；审查链 metis 1 轮 + oracle 2 轮（闭合复审）+ critic 2 轮 APPROVE）+ user 裁决 D1~D8 全部按推荐；planner 拆 4 change（`cpptlm-tlm-unit-{reset,port-helper,consistency,spec-doc-hygiene}`，串行 C1→C2→C3→C4，同时刻 active ≤1，满足 ≤3 KPI）；拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`；4 份 improvement 已批准（落三处：`.rddf/improvement-approved.md` + improvement 状态行 + 本节 proposals_ready）；已清理已归档的旧批次条目（d5 / p5 / general-resolver / root-cycle / txn-runtime / blueprint-base / typical-modules / e2e-scenarios）；待 builder P0 逐 change 生成 proposal（增强层路径 planner 不手写 proposal）。"
+  "notes": "2026-12-21 \u5237\u65b0\uff08planner\uff09\uff1aTlmUnit hardening \u63d0\u6848\uff08`.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff0cI1~I11 / AC-1~AC-9 / D1~D8\uff1b\u5ba1\u67e5\u94fe metis 1 \u8f6e + oracle 2 \u8f6e\uff08\u95ed\u5408\u590d\u5ba1\uff09+ critic 2 \u8f6e APPROVE\uff09+ user \u88c1\u51b3 D1~D8 \u5168\u90e8\u6309\u63a8\u8350\uff1bplanner \u62c6 4 change\uff08`cpptlm-tlm-unit-{reset,port-helper,consistency,spec-doc-hygiene}`\uff0c\u4e32\u884c C1\u2192C2\u2192C3\u2192C4\uff0c\u540c\u65f6\u523b active \u22641\uff0c\u6ee1\u8db3 \u22643 KPI\uff09\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff1b4 \u4efd improvement \u5df2\u6279\u51c6\uff08\u843d\u4e09\u5904\uff1a`.rddf/improvement-approved.md` + improvement \u72b6\u6001\u884c + \u672c\u8282 proposals_ready\uff09\uff1b\u5df2\u6e05\u7406\u5df2\u5f52\u6863\u7684\u65e7\u6279\u6b21\u6761\u76ee\uff08d5 / p5 / general-resolver / root-cycle / txn-runtime / blueprint-base / typical-modules / e2e-scenarios\uff09\uff1b\u5f85 builder P0 \u9010 change \u751f\u6210 proposal\uff08\u589e\u5f3a\u5c42\u8def\u5f84 planner \u4e0d\u624b\u5199 proposal\uff09\u3002"
 }

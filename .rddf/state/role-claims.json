@@ -30,7 +30,7 @@
       "claim_gen": 120,
       "state": "active",
       "acquired_at": "2026-12-21T02:27:31.255Z",
-      "heartbeat_at": "2026-12-21T03:08:15.819Z"
+      "heartbeat_at": "2026-12-21T06:29:33.904Z"
     },
     "/workspace/project/CppTLM|planner": {
       "work_root": "/workspace/project/CppTLM",
@@ -48,11 +48,10 @@
       "role": "verifier",
       "session_id": "ses_d71019a13ffeWHZt5HQmu4UJPQ",
       "kind": "main",
-      "claim_gen": 25,
-      "state": "released",
-      "acquired_at": "2026-12-20T09:42:30.141Z",
-      "heartbeat_at": "2026-12-20T10:14:06.857Z",
-      "released_at": "2026-12-20T17:56:37.845Z"
+      "claim_gen": 26,
+      "state": "active",
+      "acquired_at": "2026-12-21T07:15:54.085Z",
+      "heartbeat_at": "2026-12-21T07:15:54.085Z"
     },
     "/workspace/project/CppTLM/.rddf/wt/cep-protocol-engine-capability-declaration|builder": {
       "work_root": "/workspace/project/CppTLM/.rddf/wt/cep-protocol-engine-capability-declaration",
@@ -145,6 +144,27 @@
       "state": "active",
       "acquired_at": "2026-12-08T06:32:28.678Z",
       "heartbeat_at": "2026-12-08T14:17:19.658Z"
+    },
+    "/workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-reset|verifier": {
+      "work_root": "/workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-reset",
+      "role": "verifier",
+      "session_id": "ses_d71019a13ffeWHZt5HQmu4UJPQ",
+      "kind": "main",
+      "claim_gen": 1,
+      "state": "released",
+      "acquired_at": "2026-12-21T07:10:14.481Z",
+      "heartbeat_at": "2026-12-21T07:10:14.481Z",
+      "released_at": "2026-12-21T07:40:35.583Z"
+    },
+    "/workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-reset|builder": {
+      "work_root": "/workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-reset",
+      "role": "builder",
+      "session_id": "ses_d71019a13ffeWHZt5HQmu4UJPQ",
+      "kind": "main",
+      "claim_gen": 1,
+      "state": "active",
+      "acquired_at": "2026-12-21T07:40:35.567Z",
+      "heartbeat_at": "2026-12-21T07:40:35.567Z"
     }
   },
   "holders": {
@@ -364,9 +384,9 @@
       "claim_gen": 117
     },
     "ses_d71019a13ffeWHZt5HQmu4UJPQ": {
-      "work_root": "/workspace/project/CppTLM",
+      "work_root": "/workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-reset",
       "role": "builder",
-      "claim_gen": 120
+      "claim_gen": 1
     }
   }
 }
