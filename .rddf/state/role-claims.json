@@ -30,7 +30,7 @@
       "claim_gen": 120,
       "state": "active",
       "acquired_at": "2026-12-21T02:27:31.255Z",
-      "heartbeat_at": "2026-12-21T06:29:33.904Z"
+      "heartbeat_at": "2026-12-21T08:13:52.347Z"
     },
     "/workspace/project/CppTLM|planner": {
       "work_root": "/workspace/project/CppTLM",
@@ -384,9 +384,9 @@
       "claim_gen": 117
     },
     "ses_d71019a13ffeWHZt5HQmu4UJPQ": {
-      "work_root": "/workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-reset",
+      "work_root": "/workspace/project/CppTLM",
       "role": "builder",
-      "claim_gen": 1
+      "claim_gen": 120
     }
   }
 }
