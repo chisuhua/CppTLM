@@ -56,7 +56,14 @@ public:
     /// 运行期：外部请求 → leaf；leaf 响应 → 外部响应
     void tick() override;
 
+    /// 复位：按角色收口账本、清本地槽/适配器/端口入向队列 + 基类 do_reset
+    /// （ADR-X.25 D25-3；C1 hardening I1，见 doc20 §4.4 / 本 change LEAF-SHELL-09）
+    void do_reset(const ResetConfig& config) override;
+
     std::string get_module_type() const override { return "TlmUnitPacketShell"; }
+
+    /// 是否有在途外部请求（只读观测口；测试/运维用）
+    bool hasOutstandingRequest() const { return !outstanding_.empty(); }
 
     /// payload 类型 id —— **进程内首次跨边界发送之前**必须已注册
     /// （`payload_type_registry`；未注册 ⇒ 边界校验拒收，见 `tlm_unit_packet_port.hh`）
@@ -92,6 +99,12 @@ private:
 
     /// 钩子自建的 pair（⇒ 移交给 factory ⇒ 进入环检测图）
     std::vector<std::unique_ptr<PortPair>> pairs_;
+
+    /// 当前在途 handle 是否壳自建（role 1 根所有者；仅 ingress 且入向 handle==0 时为 true）
+    bool self_allocated_ = false;
+
+    /// 最近一次 reset 中止的 handle（复位后迟到 leaf 响应丢弃判据）
+    uint64_t aborted_handle_ = 0;
 
     int issued_requests_ = 0;
     bool wired_ = false;

@@ -57,10 +57,10 @@ SimObject (基类 — 所有仿真模块)
 
 ### `TlmUnitPacketShell` 能力边界（P5 试点）
 
-- **Cache 族 · 单入向 · 单出口**生产壳（⛔ 非通用壳：不模板化 / 不新增壳类型 / 不加 `params` / 不单独写 `do_reset` —— 继承 `TlmUnit` 默认，ADR-X.25 D25-3）。
+- **Cache 族 · 单入向 · 单出口**生产壳（⛔ 非通用壳：不模板化 / 不新增壳类型 / 不加 `params`）；`do_reset` 按角色收口账本后调 `TlmUnit::do_reset`。
 - 对外仅 Packet；壳内 ChStream 不越壳（`outputs`/`inputs` 解析非 `TlmUnitPacketPort*` 或 `nullptr` ⇒ 装配硬错误，声明期 + Step 7c）。
 - 试点口径：`L := TxnBlock.len`（`1≤L≤8`）、`size == len`；`Packet::cmd` 白名单 `{CMD_READ, CMD_WRITE}` 且响应 3 参还原；`type_id` 只查注册不辨布局；`is_hit`/`first`/`last` 不映射。
-- helper 在壳侧（`include/core/tlm_unit_codec.hh` 零 diff）；试点配置 `configs/tlm_unit_leaf_shell_pilot.json`。
+- helper 在壳侧（`include/core/tlm_unit_codec.hh` `reset()` 清 `last_completed_cmd_`）；配置 `configs/tlm_unit_leaf_shell_pilot.json`。
 | 壳→叶 ChStream 出向端口 | —（生产 `cpptlm::ChStreamInitiatorPort` 即可） | `poc::ShellOutletPort`（覆写 `recvResp` 释放+计数 / `getCurrentCycle` null 守卫） |
 
 ⚠️ **平面不可混**：外部 Packet 平面（`TlmUnitPacketPort*`）与壳↔叶 ChStream 平面（`ChStream*Port`）是**两个平面**

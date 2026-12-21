@@ -21,6 +21,7 @@
 #include "ext/txn_block_ext.hh"
 #include "packet.hh"
 
+#include <cstddef>
 #include <optional>
 #include <queue>
 #include <string>
@@ -59,6 +60,23 @@ public:
 
     /// ⛔ 无方向参数的构造被删除 ⇒ 漏标方向/模式 = 编译错误（AC-6 编译期护栏；不得恢复）
     TlmUnitPacketPortInitiator(std::string, EventQueue*, SimObject*, std::string) = delete;
+
+    /// 析构排空入向队列（doc20 §4.4「及各端口析构」；ADR-X.25 F-10）
+    ~TlmUnitPacketPortInitiator() override { clearPending(); }
+
+    /// 释放入向队列内全部 Packet 并清空队列（复位/析构用）；返回释放条数；幂等。
+    std::size_t clearPending() {
+        std::size_t n = 0;
+        while (!inbound_.empty()) {
+            Packet* p = inbound_.front();
+            inbound_.pop();
+            if (p) {
+                PacketPool::get().release(p);
+                ++n;
+            }
+        }
+        return n;
+    }
 
     /// 方向属性（legacy 声明时有值；canonical/未声明为空）
     std::optional<PacketDirection> direction() const { return direction_; }
@@ -146,6 +164,23 @@ public:
     TlmUnitPacketPortTarget(std::string name, EventQueue* eq, SimObject* owner,
                             std::string unit_name)
         : SlavePort(std::move(name)), eq_(eq), owner_(owner), unit_name_(std::move(unit_name)) {}
+
+    /// 析构排空入向队列（doc20 §4.4「及各端口析构」；ADR-X.25 F-10）
+    ~TlmUnitPacketPortTarget() override { clearPending(); }
+
+    /// 释放入向队列内全部 Packet 并清空队列（复位/析构用）；返回释放条数；幂等。
+    std::size_t clearPending() {
+        std::size_t n = 0;
+        while (!inbound_.empty()) {
+            Packet* p = inbound_.front();
+            inbound_.pop();
+            if (p) {
+                PacketPool::get().release(p);
+                ++n;
+            }
+        }
+        return n;
+    }
 
     bool recvReq(Packet* pkt) override {
         // 端口只投递 + 所有权（M4 T4.1）：校验在接收方 codec 解码入口

@@ -50,6 +50,13 @@ inline Packet* make_response_packet(const tlm_unit::TxnBlock& req_block, CmdType
     return rsp;
 }
 
+/// 参考模块 reset 仅支持整树（hierarchical=true）复位（C1 D6；负例可机判）
+inline void require_tree_reset(const ResetConfig& config, const std::string& unit_name) {
+    if (!config.hierarchical) {
+        throw TlmUnitBoundaryError(unit_name, "参考模块仅支持整树复位（hierarchical=true）");
+    }
+}
+
 /// 构造一个 canonical 双向连接的新模块基类：1 Target pkt_in + 1 Initiator pkt_out
 class SinglePortForwardUnit : public TlmUnit {
 public:
@@ -77,6 +84,11 @@ public:
     }
     TlmUnitPacketPortTarget* inPort() { return in_.get(); }
     TlmUnitPacketPortInitiator* outPort() { return out_.get(); }
+
+    void do_reset(const ResetConfig& config) override {
+        require_tree_reset(config, unitName());
+        TlmUnit::do_reset(config);
+    }
 
 protected:
     virtual void transform_request(Packet* req) { (void)req; }
@@ -150,6 +162,16 @@ public:
         }
     }
 
+    void do_reset(const ResetConfig& config) override {
+        require_tree_reset(config, unitName());
+        for (auto& p : pending_) {
+            if (p.rsp) PacketPool::get().release(p.rsp);
+        }
+        pending_.clear();
+        mem_.clear();
+        TlmUnit::do_reset(config);
+    }
+
 private:
     struct PendingResponse {
         int remaining = 0;
@@ -196,6 +218,11 @@ public:
         }
     }
 
+    void do_reset(const ResetConfig& config) override {
+        require_tree_reset(config, unitName());
+        TlmUnit::do_reset(config);
+    }
+
 private:
     std::unique_ptr<TlmUnitPacketPortTarget> in_;
     std::unique_ptr<TlmUnitPacketPortInitiator> out0_, out1_;
@@ -237,6 +264,12 @@ public:
             route_.erase(it);
             (src == 0 ? in0_ : in1_)->send(rsp);
         }
+    }
+
+    void do_reset(const ResetConfig& config) override {
+        require_tree_reset(config, unitName());
+        route_.clear();
+        TlmUnit::do_reset(config);
     }
 
 private:
@@ -287,6 +320,12 @@ public:
         drain_in(in1_, 1);   // 固定优先：先 in0 后 in1
         drain_out(out0_);
         drain_out(out1_);
+    }
+
+    void do_reset(const ResetConfig& config) override {
+        require_tree_reset(config, unitName());
+        route_.clear();
+        TlmUnit::do_reset(config);
     }
 
 private:
@@ -364,6 +403,14 @@ public:
         }
     }
 
+    void do_reset(const ResetConfig& config) override {
+        require_tree_reset(config, unitName());
+        issued_ = 0;
+        completed_ = 0;
+        cleanupRootLocalTxns();
+        TlmUnit::do_reset(config);
+    }
+
 private:
     std::unique_ptr<TlmUnitPacketPortInitiator> out_;
     int limit_ = 3;   // 默认 3 笔自发读事务（测试可 set_limit 调整）
@@ -392,6 +439,14 @@ public:
         value_ = value;
     }
 
+    void do_reset(const ResetConfig& config) override {
+        require_tree_reset(config, unitName());
+        stage_ = Stage::SendWrite;
+        ok_ = false;
+        cleanupRootLocalTxns();
+        TlmUnit::do_reset(config);
+    }
+
     void tick() override {
         TlmUnit::tick();
         if (stage_ == Stage::WaitWriteResp && out_->hasResponse()) {
@@ -399,8 +454,11 @@ public:
             if (!rsp) return;
             const uint64_t h = tlm_unit::get_txn_block(*rsp->payload).handle;
             PacketPool::get().release(rsp);
-            if (hasActiveLocalTxn(h)) completeRootTxn(h);
-            stage_ = Stage::SendRead;
+            const auto* e = findLocalTxn(h);
+            if (e != nullptr && e->active && e->completion_ctx == kWrCtxWrite) {
+                completeRootTxn(h);
+                stage_ = Stage::SendRead;
+            }
         }
         if (stage_ == Stage::WaitReadResp && out_->hasResponse()) {
             Packet* rsp = out_->drainResponse();
@@ -408,9 +466,12 @@ public:
             const uint64_t h = tlm_unit::get_txn_block(*rsp->payload).handle;
             const uint8_t got = rsp->payload->get_data_ptr()[0];
             PacketPool::get().release(rsp);
-            if (hasActiveLocalTxn(h)) completeRootTxn(h);
-            ok_ = (got == value_);
-            stage_ = Stage::Done;
+            const auto* e = findLocalTxn(h);
+            if (e != nullptr && e->active && e->completion_ctx == kWrCtxRead) {
+                completeRootTxn(h);
+                ok_ = (got == value_);
+                stage_ = Stage::Done;
+            }
         }
         if (stage_ == Stage::SendWrite) send_req(CMD_WRITE);
         if (stage_ == Stage::SendRead) send_req(CMD_READ);
@@ -418,8 +479,11 @@ public:
 
 private:
     enum class Stage { SendWrite, WaitWriteResp, SendRead, WaitReadResp, Done };
+    static constexpr uint64_t kWrCtxWrite = 1;
+    static constexpr uint64_t kWrCtxRead = 2;
     void send_req(CmdType cmd) {
-        const uint64_t h = beginSelfTxn(1, 8, out_.get(), 0);
+        const uint64_t h = beginSelfTxn(1, 8, out_.get(),
+                                        cmd == CMD_WRITE ? kWrCtxWrite : kWrCtxRead);
         Packet* req = PacketPool::get().acquire();
         req->type = PKT_REQ;
         req->cmd = cmd;

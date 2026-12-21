@@ -29,6 +29,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <memory>
 #include <string>
 #include <unistd.h>
 #include <vector>
@@ -742,4 +743,112 @@ TEST_CASE("M5-AC1: 已注册 payload_type 的出向请求正常发出",
     REQUIRE(tlm_unit::get_txn_block(*got->payload).type_id == g_m5_payload_type.id);
     PacketPool::get().release(got);
     REQUIRE(PacketPool::get().current_usage() == before);
+}
+
+
+// ───────────────────────────────────────────────────────────────────────────
+// C1 cpptlm-tlm-unit-reset：端口 clearPending / PortManager 只读 visitor /
+// TlmUnit::do_reset 排空 / cleanupRootSubtree 递归 / cleanupRootLocalTxns
+// ───────────────────────────────────────────────────────────────────────────
+
+namespace {
+
+class ResetProbeUnit : public TlmUnit {
+public:
+    explicit ResetProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+        out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+            n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
+        getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
+        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+    }
+    std::string get_module_type() const override { return "ResetProbeUnit"; }
+    cpptlm::TlmUnitPacketPortTarget* inPort() { return in_.get(); }
+    cpptlm::TlmUnitPacketPortInitiator* outPort() { return out_.get(); }
+
+private:
+    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
+    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+};
+
+}  // namespace
+
+TEST_CASE("RESET-01: clearPending 释放入向队列 / 幂等 / 析构兜底",
+          "[tlm_unit][packet-plane][x25-reset]") {
+    EventQueue eq;
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    auto* out = new cpptlm::TlmUnitPacketPortInitiator(
+        "u.pkt_out", &eq, nullptr, "u", PacketDirection::Request);
+    REQUIRE(out->clearPending() == 0);
+    for (int i = 0; i < 3; ++i) {
+        Packet* p = PacketPool::get().acquire();
+        REQUIRE(out->recvResp(p));
+    }
+    REQUIRE(PacketPool::get().current_usage() == pool_base + 3);
+    REQUIRE(out->clearPending() == 3);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+    REQUIRE(out->clearPending() == 0);
+    delete out;
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+
+    auto* tgt = new cpptlm::TlmUnitPacketPortTarget("u.pkt_in", &eq, nullptr, "u");
+    Packet* p = PacketPool::get().acquire();
+    REQUIRE(tgt->recvReq(p));
+    delete tgt;
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("RESET-02a: PortManager::forEachMirroredPort 只读遍历镜像端口",
+          "[tlm_unit][packet-plane][x25-reset]") {
+    EventQueue eq;
+    ResetProbeUnit u("u", &eq);
+    int seen = 0;
+    u.getPortManager().forEachMirroredPort([&](SimplePort* port) {
+        REQUIRE(port != nullptr);
+        ++seen;
+    });
+    REQUIRE(seen == 2);
+}
+
+TEST_CASE("RESET-02b: TlmUnit::do_reset 经 forEachMirroredPort 排空镜像 Packet 端口",
+          "[tlm_unit][packet-plane][x25-reset]") {
+    EventQueue eq;
+    ResetProbeUnit u("u", &eq);
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    REQUIRE(u.inPort()->recvReq(PacketPool::get().acquire()));
+    REQUIRE(u.inPort()->recvReq(PacketPool::get().acquire()));
+    REQUIRE(u.outPort()->recvResp(PacketPool::get().acquire()));
+    REQUIRE(PacketPool::get().current_usage() == pool_base + 3);
+    u.do_reset(ResetConfig{});
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+    REQUIRE(u.localTxnCount() == 0);
+}
+
+TEST_CASE("RESET-02c: cleanupRootSubtree 递归清理 4 层 + cleanupRootLocalTxns 清活跃条目",
+          "[tlm_unit][packet-plane][x25-reset]") {
+    EventQueue eq;
+    ResetProbeUnit u("u", &eq);
+    auto& tracker = TransactionTracker::instance();
+    const uint64_t root = tracker.allocate_handle();
+    tlm_unit::TxnBlock b{};
+    b.handle = root;
+    b.sibling_total = 1;
+    b.len = 8;
+    tracker.upsert(b);
+    const auto l1 = tracker.split_transaction(root, 2, 2);
+    const auto l2 = tracker.split_transaction(l1[0], 2, 2);
+    const auto l3 = tracker.split_transaction(l2[0], 2, 2);
+    REQUIRE(tracker.contains(l3[0]));
+    u.cleanupRootSubtree(root);
+    REQUIRE_FALSE(tracker.contains(root));
+    REQUIRE_FALSE(tracker.contains(l1[0]));
+    REQUIRE_FALSE(tracker.contains(l2[0]));
+    REQUIRE_FALSE(tracker.contains(l3[0]));
+
+    const uint64_t h = u.beginSelfTxn(/*type_id=*/1, /*len=*/8, nullptr, 0);
+    REQUIRE(u.hasActiveLocalTxn(h));
+    REQUIRE(tracker.contains(h));
+    u.cleanupRootLocalTxns();
+    REQUIRE_FALSE(tracker.contains(h));
+    REQUIRE(u.localTxnCount() == 0);
 }

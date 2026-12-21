@@ -163,7 +163,8 @@ struct DownstreamPort : public MasterPort {
 // 5. getInternal{Input,Output}Port() 返回指针的寿命 = 内层模块寿命，不得缓存越过。
 // 6. label map（upstream_map / downstream_map）是查找索引、不参与所有权，与两个视图
 //    vector 无等长保证（标签为空不入 map、mirror 只入 map 不入 vector）⇒ 不得以 map
-//    基数作断言，不得遍历 map 作为释放清单。
+//    基数作断言，不得遍历 map 作为释放清单。只读非释放性回调（如
+//    `forEachMirroredPort` 供 TlmUnit::do_reset 调 `clearPending()`）不属释放清单操作。
 // ========================
 class PortManager {
 private:
@@ -229,7 +230,8 @@ public:
     // 镜像外部拥有的端口（非拥有注册, 仅查找用）
     // 所有权语义: 本类对 mirror 端口「仅就 mirror 面」是非拥有型 —— 不 new、
     // 不入 upstream_owner_/downstream_owner_、析构时不动它们。
-    // 调用方保证被 mirror 的指针生命周期 >= 此 PortManager。
+    // 寿命口径：被 mirror 的指针须覆盖 PortManager 的**使用期**（析构不解引用 map 指针；
+    // 现有派生成员先于 SimObject::port_manager 析构的相对次序不变）。
     // 自建端口（add{Up,Down}streamPort）则由本类持有 —— 两类端口归属不同，
     // 见本文件「所有权不变量」段。
     // 不入 vector 的理由: ChStream 端口由 StreamAdapter 驱动, 不需 PortManager 的
@@ -255,6 +257,18 @@ public:
                 throw std::runtime_error("duplicate mirror upstream port label: " + label);
             }
             upstream_map[label] = port;
+        }
+    }
+
+    /// 只读遍历镜像注册端口（非拥有/非释放清单；供 TlmUnit::do_reset 等回调调 clearPending）
+    /// ⛔ 不得在回调中 delete / 移出 map（释放清单禁令只针对所有权操作）。
+    template <class Fn>
+    void forEachMirroredPort(Fn&& fn) const {
+        for (const auto& kv : upstream_map) {
+            if (kv.second) fn(static_cast<SimplePort*>(kv.second));
+        }
+        for (const auto& kv : downstream_map) {
+            if (kv.second) fn(static_cast<SimplePort*>(kv.second));
         }
     }
 

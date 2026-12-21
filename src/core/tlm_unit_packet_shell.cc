@@ -166,6 +166,24 @@ bool TlmUnitPacketShell::submitExternalRequest(Packet* pkt) {
     return req_in_->recvReq(pkt);
 }
 
+void TlmUnitPacketShell::do_reset(const ResetConfig& config) {
+    // 记录被中止 handle（供复位后迟到 leaf 响应丢弃判据；含 role 4 上游仍持旧 handle 在账本）
+    if (const tlm_unit::TxnBlock* inflight = outstanding_.peek()) {
+        aborted_handle_ = inflight->handle;
+        if (self_allocated_) {
+            cleanupRootSubtree(inflight->handle);   // role 1 根所有者收口
+        }
+        // self_allocated_ == false（role 4，strict / 上游持 handle）：不动全局账本
+    }
+    outstanding_.reset();
+    self_allocated_ = false;
+    req_out_ad_.reset();
+    resp_in_ad_.reset();
+    if (req_in_) req_in_->clearPending();
+    if (rsp_out_) rsp_out_->clearPending();
+    TlmUnit::do_reset(config);
+}
+
 void TlmUnitPacketShell::tick() {
     // ── ① 外部请求 → 壳内 leaf 请求 ──
     if (req_in_->hasRequest()) {
@@ -204,6 +222,11 @@ void TlmUnitPacketShell::tick() {
                     "单 outstanding 违例：同一配对通道（REQ）上多笔在途（ADR-X.18 D5）");
             }
 
+            // 该请求的 handle 是否壳自建（role 1 根所有者：仅 ingress 且入向 handle==0）
+            const bool self_allocated =
+                (inboundMode() == tlm_unit::InboundMode::ingress &&
+                 raw.handle == tlm_unit::kInvalidHandle);
+
             // ── 壳侧业务校验（cmd → 1≤L≤8 → L≤capacity；失败不调 decode）──
             validate_shell_business(*pkt, raw, unitName());
 
@@ -220,9 +243,11 @@ void TlmUnitPacketShell::tick() {
 
             if (!sent) {
                 outstanding_.abort_request();
+                self_allocated_ = false;
                 throw TlmUnitBoundaryError(unitName(),
                                                       "壳内请求发送失败（leaf 未接线？）");
             }
+            self_allocated_ = self_allocated;
             ++issued_requests_;
         }
     }
@@ -232,6 +257,16 @@ void TlmUnitPacketShell::tick() {
 
     // ── ③ leaf 响应 → 外部响应（壳**强制覆写**身份 ⇒ 叶子漏写无害）──
     if (resp_in_ad_.valid()) {
+        // 复位后迟到 leaf 响应：丢弃，不触碰 ShellOutstanding（即使新请求在途；
+        // 含 role 4 × hier=false × 上游仍持 H_old 在账本 InLedger 象限）。
+        const tlm_unit::TxnBlock got = tlm_unit::to_block(resp_in_ad_.data());
+        if (got.handle != tlm_unit::kInvalidHandle &&
+            (got.handle == aborted_handle_ ||
+             tlm_unit::classify_handle(TransactionTracker::instance(), got.handle) ==
+                 tlm_unit::HandleState::Late)) {
+            resp_in_ad_.consume();
+            return;
+        }
         bundles::CacheRespBundle& bundle = resp_in_ad_.data();
         const tlm_unit::TxnBlock block = outstanding_.complete_from_leaf(unitName(), bundle);
         // ⚠️ 必须**立即**取（complete_from_leaf 刚写入；2 参 encode 会丢 cmd · P-0.5）
@@ -247,5 +282,6 @@ void TlmUnitPacketShell::tick() {
         //    （保留 RAII 覆盖映射/编码异常路径；⛔ 不得双释放）。
         rsp_guard.p = nullptr;
         rsp_out_->send(rsp);
+        self_allocated_ = false;
     }
 }

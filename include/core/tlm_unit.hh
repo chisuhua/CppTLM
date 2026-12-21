@@ -30,8 +30,10 @@
 #include "core/param_errors.hh"
 #include "core/sim_module.hh"
 #include "core/tlm_unit_codec.hh"
+#include "core/tlm_unit_packet_port.hh"
 #include "utils/blueprint_contract.hh"
 #include <algorithm>
+#include <functional>
 #include <memory>
 #include <set>
 #include <string>
@@ -179,19 +181,47 @@ public:
         tracker.remove(handle);
         markLocalCompleted(handle);
     }
-    /// 复位/错误收口：清理本单元派发的在途子条目（get_children 子树枚举）+ 本地表
+    /// 复位/错误收口：递归清理本单元派发/持有的在途子树（get_children 子树枚举；深度上限 64）
     void cleanupRootSubtree(uint64_t root_handle) {
         auto& tracker = TransactionTracker::instance();
-        auto kids = tracker.get_children(root_handle);
-        for (uint64_t k : kids) {
-            for (uint64_t gk : tracker.get_children(k)) tracker.remove(gk);
-            tracker.remove(k);
+        static constexpr int kMaxCleanupDepth = 64;
+        std::function<void(uint64_t, int)> visit = [&](uint64_t h, int depth) {
+            if (depth >= kMaxCleanupDepth) {
+                tracker.remove(h);
+                return;
+            }
+            const auto kids = tracker.get_children(h);
+            for (uint64_t k : kids) visit(k, depth + 1);
+            tracker.remove(h);
+        };
+        visit(root_handle, 0);
+    }
+
+    /// 复位/错误收口（仅根所有者角色 2）：清理本地表 active 条目对应的全局子树，再清本地表
+    void cleanupRootLocalTxns() {
+        std::vector<uint64_t> active;
+        active.reserve(local_txns_.size());
+        for (const auto& kv : local_txns_) {
+            if (kv.second.active) active.push_back(kv.first);
         }
-        tracker.remove(root_handle);
+        for (uint64_t h : active) cleanupRootSubtree(h);
+        clearLocalTxns();
     }
 
     void do_reset(const ResetConfig& config) override {
         (void)config;
+        // 经 PortManager 镜像遍历统一排空 TlmUnit Packet 端口入向队列（零所有权迁移；
+        // 覆盖既有/未来子类含 poc / 未用 helper 的夹具）。
+        if (hasPortManager()) {
+            getPortManager().forEachMirroredPort([this](SimplePort* port) {
+                if (!port) return;
+                if (auto* ini = dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(port)) {
+                    ini->clearPending();
+                } else if (auto* tgt = dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(port)) {
+                    tgt->clearPending();
+                }
+            });
+        }
         clearLocalTxns();   // 复位排空本地表/墓碑（ADR-X.25 D25-3）
     }
 

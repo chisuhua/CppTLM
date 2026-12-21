@@ -155,7 +155,7 @@
 | O-4 | `is_hit`/`first`/`last` 不越界 | 显式声明（非判据）；不造 extension |
 | O-5 | 旧直连路径下线判据 | D6 后续逐项 change |
 | O-6 | `ErrorContextExt` 与 `error_code` 的关系 | 不在本试点（归 ADR-X.2） |
-| O-7 | 已知边界 (a) `TlmUnitPacketShell` 无 `do_reset`（在途 `outstanding_` 不随层次 reset 清空）；(b) C++ 直取 `getInternalInstance()` 绕开 JSON 暴露守卫；(c) 异构已注册 `type_id`（如 32B `PocWire` 以 `len=8` 送入）按 `len` 语义解码、不检布局 | 登记，不扩 scope（§6 不设判据） |
+| O-7 | 已知边界 (a) ~~`TlmUnitPacketShell` 无 `do_reset`（在途 `outstanding_` 不随层次 reset 清空）~~ **已修复（`cpptlm-tlm-unit-reset` C1：壳覆写 `do_reset` + 按角色收口 + 迟到响应丢弃；见 doc20 §4.4 / LEAF-SHELL-09）**；(b) C++ 直取 `getInternalInstance()` 绕开 JSON 暴露守卫；(c) 异构已注册 `type_id`（如 32B `PocWire` 以 `len=8` 送入）按 `len` 语义解码、不检布局 | 登记，不扩 scope（§6 不设判据） |
 | O-8 | `MemoryTLM`(functional + `set_backing_view`) 可作可选补充验证 | 可选；不替代 `CacheTLM` 主试点 |
 | R-1 | 既有用例不设 `Packet::cmd` | change 内同步改（AC-14 / M4-AC3） |
 | R-2 | 守卫误伤合法 exposed（子 `TlmUnit` Packet / 非 `TlmUnit` ChStream） | §6 V-P5-3/V-P5-4 正控覆盖 |

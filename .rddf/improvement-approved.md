@@ -76,7 +76,6 @@ git worktree remove /tmp/base-wt
 
 | 提案 | 优先级 | 批准时间 | 备注 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | user 批准（三处落盘）· 8 AC（= doc19 V-P5-1~8）· 设计 doc19 v0.2.1 oracle+critic APPROVE · metis 1 轮已处置 |
 
 ### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
 
@@ -162,10 +161,6 @@ git worktree remove /tmp/base-wt
 | **执行方** | **builder**（`scripts/test/**` 与 git index 均不在 planner 写集） |
 | **完成判据** | 干净 worktree（`git worktree add /tmp/opencode/fresh HEAD`）上 `archive_verify_check` + `cep_registry_baseline_check` **双 rc=0**，且 `archive_verify_check` 输出**无**「扫面 > 基线」告警 |
 | **⛔ handoff 原「禁止基线升到 64」条已失效** | 其前提是「11 个目录未入库 ⇒ CI 看不到 64」；本裁决以 force-add 消除该前提 ⇒ 基线 64 才是 CI 可见数。⛔ 仍禁止基线取 **199**（全量磁盘数）或任何 CI 不可见值 |
-| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
-| [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
-| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
-| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
 
 ## 2026-12-19 · TlmUnit 通用基础设施拆 6 change（user 条件授权 · metis→critic APPROVE）
 
@@ -200,3 +195,8 @@ git worktree remove /tmp/base-wt
 
 - 执行顺序：C1 → C2 → C3 → C4（串行；共享 `tlm_unit.hh`/端口头/examples/guide；同时刻 active ≤1，满足 ≤3 KPI）。
 - 待 builder P0 逐 change 生成 `openspec/changes/<name>/proposal.md`（增强层路径下 planner 不手写 proposal）。
+| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-21 | 已实施 |
+| [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
+| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
+| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
+| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |

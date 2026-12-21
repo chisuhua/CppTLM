@@ -1089,3 +1089,146 @@ TEST_CASE("ADR25-V25-5: ShellInletPort process 抛异常时 PacketReleaseGuard �
     REQUIRE_THROWS_AS(port.recvReq(p), std::runtime_error);
     REQUIRE(PacketPool::get().current_usage() == usage0);
 }
+
+
+// ────────────────────────────────────────────────────────────────────────────
+// C1 cpptlm-tlm-unit-reset：壳 do_reset 按角色收口账本 + 迟到 leaf 响应丢弃
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("RESET-03: shell 在途 reset（role 1 ingress 自建 handle）→ 可复通 + 账本/池回基线",
+          "[tlm_unit][leaf-shell][x25-reset]") {
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    const std::size_t txn_base = tracker.ledger_size();
+    json cfg = pilot_shell_config("PilotDelayedLeaf");
+    cfg["modules"][0]["type"] = "PilotIngressShell";
+    PilotHost host;
+    REQUIRE(host.assemble(cfg));
+    auto* shell = host.shell;
+    REQUIRE(shell != nullptr);
+
+    // `next_handle_` 独立于 `next_issued_`（后者会被既有用例 upsert 的高 handle 前移）
+    // ⇒ 先占一个 handle 再释放，使壳自建 handle 可预测（= seed + 1）。
+    const uint64_t seed = tracker.allocate_handle();
+    tracker.remove(seed);
+    const uint64_t aborted = seed + 1;
+    Packet* req = make_pilot_request(0, 0x1000, CMD_WRITE, 8, 0xABCDEF);
+    REQUIRE(shell->submitExternalRequest(req));
+    shell->tick();
+    REQUIRE(shell->hasOutstandingRequest());
+    REQUIRE(tracker.contains(aborted));
+    const uint64_t issued_after = tracker.next_issued();
+    shell->reset(ResetConfig(/*hier=*/true));
+    REQUIRE_FALSE(shell->hasOutstandingRequest());
+    REQUIRE_FALSE(tracker.contains(aborted));
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(tracker.next_issued() == issued_after);   // 水位不重置
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+
+    // 复位后可重新往返
+    Packet* req2 = make_pilot_request(0, 0x1000, CMD_WRITE, 8, 0x55);
+    REQUIRE(shell->submitExternalRequest(req2));
+    for (int i = 0; i < 10 && !host.hasResponse(); ++i) shell->tick();
+    REQUIRE(host.hasResponse());
+    Packet* rsp = host.drainResponse();
+    REQUIRE(rsp != nullptr);
+    REQUIRE(rsp->cmd == CMD_WRITE);
+    REQUIRE(rsp->payload->get_response_status() == tlm::TLM_OK_RESPONSE);
+    PacketPool::get().release(rsp);
+    REQUIRE(tracker.contains(aborted + 1));   // 第二笔壳自建 handle
+    remove_tracker_handle(aborted + 1);
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+
+    // 槽空复位（hier=true / hier=false 各一次）幂等，且仍可复通
+    shell->reset(ResetConfig(/*hier=*/true));
+    shell->reset(ResetConfig(/*hier=*/false));
+    REQUIRE_FALSE(shell->hasOutstandingRequest());
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+    const uint64_t h3 = aborted + 2;   // 第三笔壳自建 handle
+    Packet* req3 = make_pilot_request(0, 0x1000, CMD_READ, 8, 0);
+    REQUIRE(shell->submitExternalRequest(req3));
+    for (int i = 0; i < 10 && !host.hasResponse(); ++i) shell->tick();
+    REQUIRE(host.hasResponse());
+    Packet* rsp3 = host.drainResponse();
+    REQUIRE(rsp3 != nullptr);
+    REQUIRE(rsp3->cmd == CMD_READ);
+    PacketPool::get().release(rsp3);
+    REQUIRE(tracker.contains(h3));
+    remove_tracker_handle(h3);
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("RESET-03b: shell role 4（strict 上游持 handle）reset 不删上游账本",
+          "[tlm_unit][leaf-shell][x25-reset]") {
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t txn_base = tracker.ledger_size();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    PilotHost host;
+    REQUIRE(host.assemble(pilot_shell_config("PilotDelayedLeaf")));
+    auto* shell = host.shell;
+    REQUIRE(shell != nullptr);
+    const uint64_t h = tracker.allocate_handle();
+    tlm_unit::TxnBlock b{};
+    b.handle = h;
+    b.sibling_total = 1;
+    b.len = 8;
+    tracker.upsert(b);
+    Packet* req = make_pilot_request(h, 0x2000, CMD_READ, 8, 0);
+    REQUIRE(shell->submitExternalRequest(req));
+    shell->tick();
+    REQUIRE(shell->hasOutstandingRequest());
+    shell->reset(ResetConfig(/*hier=*/true));
+    REQUIRE_FALSE(shell->hasOutstandingRequest());
+    REQUIRE(tracker.contains(h));   // role 4 不得 remove 上游条目
+    tracker.remove(h);
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("RESET-03c: 复位后迟到 leaf 响应丢弃（hier=false + role4 InLedger + 新请求在途）",
+          "[tlm_unit][leaf-shell][x25-reset]") {
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    PilotHost host;
+    REQUIRE(host.assemble(pilot_shell_config("PilotDelayedLeaf")));
+    auto* shell = host.shell;
+    REQUIRE(shell != nullptr);
+    auto* leaf = dynamic_cast<PilotDelayedLeaf*>(shell->getInternalInstance("leaf"));
+    REQUIRE(leaf != nullptr);
+
+    // role 4 strict：上游持 handle H_old（在账本 = InLedger）
+    const uint64_t h_old = tracker.allocate_handle();
+    tlm_unit::TxnBlock b{};
+    b.handle = h_old;
+    b.sibling_total = 1;
+    b.len = 8;
+    tracker.upsert(b);
+    Packet* req = make_pilot_request(h_old, 0x3000, CMD_READ, 8, 0);
+    REQUIRE(shell->submitExternalRequest(req));
+    shell->tick();   // leaf 收到旧请求 -> pending_（未回）
+    REQUIRE(shell->hasOutstandingRequest());
+    shell->reset(ResetConfig(/*hier=*/false));   // 壳复位；叶不复位（pending 保留）
+    REQUIRE_FALSE(shell->hasOutstandingRequest());
+    REQUIRE(tracker.contains(h_old));            // role 4 未删上游账本
+    leaf->tick();                                // 旧响应写入壳 resp_in_ad_（未消费）
+    // 新请求在途时，旧响应应被丢弃不抛（aborted_handle_ 命中；InLedger 非 Late）
+    const uint64_t h_new = tracker.allocate_handle();
+    tlm_unit::TxnBlock nb{};
+    nb.handle = h_new;
+    nb.sibling_total = 1;
+    nb.len = 8;
+    tracker.upsert(nb);
+    Packet* req2 = make_pilot_request(h_new, 0x3100, CMD_READ, 8, 0);
+    REQUIRE(shell->submitExternalRequest(req2));
+    REQUIRE_NOTHROW(shell->tick());
+    REQUIRE(shell->hasOutstandingRequest());     // 新请求槽仍在（未被旧响应顶掉）
+    // 收尾：复位清槽/队列，清账本，维持全局卫生
+    shell->reset(ResetConfig(/*hier=*/true));
+    tracker.remove(h_old);
+    tracker.remove(h_new);
+    leaf->do_reset(ResetConfig{});
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}

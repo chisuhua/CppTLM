@@ -224,7 +224,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 · 🟢 已立项（2026-12-18 user 批准 · metis 1 轮已处置 · 待 builder P0 实施） | doc15 §7 P5 / doc16 §5 D6 · doc19 v0.2.1 · architect design handoff | 2026-12-18 |
 
 ## 2026-12-19 · TlmUnit 通用基础设施拆 change（6 份）
 

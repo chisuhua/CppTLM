@@ -866,3 +866,218 @@ TEST_CASE("ADR25-V25-13: Crossbar 按 address 路由 + 按 handle 回正确上�
     REQUIRE_FALSE(r1->outPort()->hasResponse());
     REQUIRE(PacketPool::get().current_usage() == pool_base);
 }
+
+
+// ───────────────────────────────────────────────────────────────────────────
+// C1 cpptlm-tlm-unit-reset：参考模块 do_reset（reset=初始态 / hier=false fail-loud /
+// 在途账本清理 / WriteThenRead 阶段守卫 / route_ 清空）
+// ───────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("RESET-04: MemoryUnit 在途延迟响应 reset → 不泄漏/不投递过期响应",
+          "[tlm_unit][typical-modules][x25-reset]") {
+    register_types();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
+            json{{"name", "mem"}, {"type", "MemoryUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
+        })},
+    }));
+    auto* req = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("req"));
+    auto* mem = dynamic_cast<MemoryUnit*>(factory.getInstance("mem"));
+    REQUIRE(req != nullptr);
+    REQUIRE(mem != nullptr);
+    mem->set_response_delay(5);
+    const std::array<uint8_t, 8> d{1, 2, 3, 4, 5, 6, 7, 8};
+    req->outPort()->send(make_req_packet(9501, 0x40, d, CMD_WRITE));
+    mem->tick();
+    REQUIRE_FALSE(req->outPort()->hasResponse());
+    mem->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+    for (int i = 0; i < 10; ++i) mem->tick();
+    REQUIRE_FALSE(req->outPort()->hasResponse());
+}
+
+TEST_CASE("RESET-04c: 参考模块 hier=false reset ⇒ TlmUnitBoundaryError",
+          "[tlm_unit][typical-modules][x25-reset]") {
+    register_types();
+    EventQueue eq;
+    MemoryUnit mem("mem", &eq);
+    REQUIRE_THROWS_AS(mem.reset(ResetConfig(/*hier=*/false)), TlmUnitBoundaryError);
+}
+
+TEST_CASE("RESET-04b: WriteThenReadUnit 在途 reset → 账本/池回基线",
+          "[tlm_unit][typical-modules][x25-reset]") {
+    register_types();
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t txn_base = tracker.ledger_size();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+            json{{"name", "mem"}, {"type", "MemoryUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
+        })},
+    }));
+    auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
+    auto* mem = dynamic_cast<MemoryUnit*>(factory.getInstance("mem"));
+    REQUIRE(req != nullptr);
+    REQUIRE(mem != nullptr);
+    mem->set_response_delay(5);
+    req->tick();   // SendWrite -> 发写请求（handle 入账本 + 本地表）
+    REQUIRE(tracker.ledger_size() == txn_base + 1);
+    REQUIRE(req->localTxnCount() == 1);
+    req->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(req->localTxnCount() == 0);
+    REQUIRE_FALSE(req->done());
+    mem->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("RESET-04d: WriteThenReadUnit 旧响应不误推阶段（阶段守卫）",
+          "[tlm_unit][typical-modules][x25-reset]") {
+    register_types();
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t txn_base = tracker.ledger_size();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+            json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "req.pkt_out"}, {"dst", "peer.pkt_in"}},
+        })},
+    }));
+    auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
+    auto* peer = dynamic_cast<PlainPeerUnit*>(factory.getInstance("peer"));
+    REQUIRE(req != nullptr);
+    REQUIRE(peer != nullptr);
+    req->tick();   // 发写请求 -> peer.pkt_in 队列
+    REQUIRE(peer->inPort()->hasRequest());
+    Packet* old_req = peer->inPort()->drainRequest();
+    REQUIRE(old_req != nullptr);
+    const auto old_block = tlm_unit::get_txn_block(*old_req->payload);
+    PacketPool::get().release(old_req);
+    Packet* old_rsp = make_response_packet(old_block, CMD_WRITE, nullptr, 0);
+    req->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(tracker.ledger_size() == txn_base);
+    peer->inPort()->send(old_rsp);   // 旧 handle 响应进入 req.out_ 入向队列
+    req->tick();   // stage SendWrite -> 发新写请求（新 handle）
+    REQUIRE(peer->inPort()->hasRequest());
+    Packet* new_req = peer->inPort()->drainRequest();
+    REQUIRE(new_req != nullptr);
+    const auto new_block = tlm_unit::get_txn_block(*new_req->payload);
+    REQUIRE(new_block.handle != old_block.handle);
+    req->tick();   // WaitWriteResp：先消费旧响应 -> 守卫不推进阶段
+    REQUIRE(req->localTxnCount() == 1);
+    REQUIRE(req->hasActiveLocalTxn(new_block.handle));
+    REQUIRE_FALSE(req->done());
+    req->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(tracker.ledger_size() == txn_base);
+    PacketPool::get().release(new_req);
+    peer->inPort()->clearPending();
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("RESET-04e: Merger/Crossbar route_ 随 reset 清空（同 handle 复用不冲突）",
+          "[tlm_unit][typical-modules][x25-reset]") {
+    register_types();
+    for (const char* kind : {"MergerUnit", "CrossbarUnit"}) {
+        const std::size_t pool_base = PacketPool::get().current_usage();
+        const std::string sw_out = (std::string(kind) == "MergerUnit") ? "sw.pkt_out"
+                                                                      : "sw.pkt_out[0]";
+        EventQueue eq;
+        ModuleFactory factory(&eq);
+        REQUIRE(factory.instantiateAll(json{
+            {"modules", json::array({
+                json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
+                json{{"name", "sw"}, {"type", kind}},
+                json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+            })},
+            {"connections", json::array({
+                json{{"src", "req.pkt_out"}, {"dst", "sw.pkt_in[0]"}},
+                json{{"src", sw_out}, {"dst", "peer.pkt_in"}},
+            })},
+        }));
+        auto* req = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("req"));
+        auto* sw = dynamic_cast<TlmUnit*>(factory.getInstance("sw"));
+        auto* peer = dynamic_cast<PlainPeerUnit*>(factory.getInstance("peer"));
+        REQUIRE(req != nullptr);
+        REQUIRE(sw != nullptr);
+        REQUIRE(peer != nullptr);
+        const std::array<uint8_t, 8> d{7, 7, 7, 7, 7, 7, 7, 7};
+        req->outPort()->send(make_req_packet(9601, 0x10, d, CMD_READ));
+        sw->tick();
+        if (peer->inPort()->hasRequest()) {
+            Packet* p = peer->inPort()->drainRequest();
+            PacketPool::get().release(p);
+        }
+        sw->reset(ResetConfig(/*hier=*/true));
+        req->outPort()->send(make_req_packet(9601, 0x10, d, CMD_READ));
+        sw->tick();   // route_ 若未清空 ⇒ 抛同 handle 冲突
+        REQUIRE(peer->inPort()->hasRequest());
+        Packet* p2 = peer->inPort()->drainRequest();
+        REQUIRE(p2 != nullptr);
+        PacketPool::get().release(p2);
+        sw->reset(ResetConfig(/*hier=*/true));
+        REQUIRE(PacketPool::get().current_usage() == pool_base);
+    }
+}
+
+TEST_CASE("RESET-04f: SpontaneousCounterUnit 在途 reset → 计数/账本回基线与二次 reset 幂等",
+          "[tlm_unit][typical-modules][x25-reset]") {
+    register_types();
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t txn_base = tracker.ledger_size();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+            json{{"name", "sp"}, {"type", "SpontaneousCounterUnit"}},
+            json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+        })},
+        {"connections", json::array({
+            json{{"src", "sp.pkt_out"}, {"dst", "peer.pkt_in"}},
+        })},
+    }));
+    auto* sp = dynamic_cast<SpontaneousCounterUnit*>(factory.getInstance("sp"));
+    auto* peer = dynamic_cast<PlainPeerUnit*>(factory.getInstance("peer"));
+    REQUIRE(sp != nullptr);
+    REQUIRE(peer != nullptr);
+    sp->set_limit(2);
+    sp->tick();
+    sp->tick();
+    REQUIRE(tracker.ledger_size() == txn_base + 2);
+    REQUIRE(sp->localTxnCount() == 2);
+    sp->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(sp->localTxnCount() == 0);
+    REQUIRE(sp->completed() == 0);
+    // 二次 reset 幂等
+    sp->reset(ResetConfig(/*hier=*/true));
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(sp->localTxnCount() == 0);
+    // issued_ 复位后可再次自发（新 handle 入账本）
+    sp->tick();
+    REQUIRE(tracker.ledger_size() == txn_base + 1);
+    REQUIRE(peer->inPort()->hasRequest());
+    // 收尾
+    sp->reset(ResetConfig(/*hier=*/true));
+    peer->inPort()->clearPending();
+    REQUIRE(tracker.ledger_size() == txn_base);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}

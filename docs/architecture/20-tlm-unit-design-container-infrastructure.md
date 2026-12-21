@@ -129,8 +129,8 @@
 ### 4.4 重复响应、迟到响应与错误
 
 - **重复响应（正常完成后 / active 态重复）**：根所有者在本地表保留 completed 墓碑（至少保留到 reset），同一 handle 再次响应且条目处于 completed（或 active 态收到第二份响应）⇒ `TlmUnitBoundaryError` fail-loud（不重复交付完成上下文）；**重复响应判重以根所有者本地墓碑为准**（全局条目 `remove` 后 `classify_handle` 恒判 `Late`）；非根所有者本地无 active 且全局判 `Late` 的响应按迟到排空（不无限留存墓碑）。
-- **迟到响应（复位/取消/超时后）**：reset 清空本地表/墓碑与队列后，符合既有 X.20 `HandleState::Late` 口径（handle < next_issued 且不在账本）的响应按既有规则**排空释放、不投递完成上下文、不抛**；未知孤儿（`Unknown`）仍按既有 fail-loud。
-- 未知响应/无法匹配本地 outstanding 的响应 ⇒ fail-loud（不得静默丢弃）。
+- **迟到响应（复位/取消/超时后）**：reset 清空本地表/墓碑与队列后，符合既有 X.20 `HandleState::Late` 口径（handle < next_issued 且不在账本）的响应按既有规则**排空释放、不投递完成上下文、不抛**；未知孤儿（`Unknown`）仍按既有 fail-loud。壳类单元（`TlmUnitPacketShell`）另对被复位中止的 handle（`aborted_handle_`）的响应按迟到口径丢弃（即使该 handle 仍在账本，如上游持 handle 的 strict 角色 4），不触碰本地 outstanding。
+- 除上述复位中止 handle 外，未知响应/无法匹配本地 outstanding 的响应 ⇒ fail-loud（不得静默丢弃）。
 - **复位/析构清理**：`TlmUnit` 基类契约要求 `do_reset`（及各端口析构）排空并释放所有端口入向队列、本地运行时表、完成上下文；模块子类覆写 `do_reset` 时须先/后保全此契约（提供基类可调用 helper）。**单 bank/子树 reset 的范围**：只清该子树本地状态；不重置全局 `TransactionTracker` 水位（`next_issued`）；邻 bank 在途事务不受影响，被排空的迟到响应按 `Late` 口径排空且入口守卫不复活账本（V25-8/15/18 的「回基线」断言区分全局 vs 子树）。清除后在途包不泄漏、`PacketPool::current_usage()` 回基线。**资源边界（v1 明示）**：completed 墓碑/本地表保留到 reset（活跃期增长）；无背压端口入向队列无界——v1 不提供容量/拒绝语义，写入 Consequences/资源约束。
 
 ### 4.5 多 outstanding、tick 顺序与看门狗

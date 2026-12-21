@@ -412,6 +412,7 @@ public:
         rsp_awaiting_ = false;
         req_ = Entry{};
         rsp_ = Entry{};
+        last_completed_cmd_ = CMD_INVALID;
     }
 
     /// `ADR-X.18` B-6：**send 失败 ⇒ 释放已占通道槽**（本笔作废、通道可复用）
