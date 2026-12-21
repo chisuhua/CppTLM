@@ -61,7 +61,6 @@
 // 作者: CppTLM Team
 // 日期: 2026-12-21
 #include <catch2/catch_all.hpp>
-#include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "../examples/tlm_unit_modules/tlm_unit_typical_modules.hh"
 

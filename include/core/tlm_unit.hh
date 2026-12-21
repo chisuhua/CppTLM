@@ -208,6 +208,43 @@ public:
         clearLocalTxns();
     }
 
+    // ── ADR-X.25 D25-2：Packet 端口声明 helper（一行创建 + mirror；返回 unique_ptr）──
+    // 仅构造期调用（on_assembled() 内调用在装配失败重跑会撞重复标签）。
+    // 不自动 registerLogicEdge；标签校验/重复与含点硬错误沿用 PortManager 原文案。
+    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget>
+    declarePacketTargetPort(const std::string& label) {
+        if (label.empty()) {
+            throw TlmUnitBoundaryError(unitName(), "Packet 端口标签不得为空");
+        }
+        auto port = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(
+            getName() + "." + label, getEventQueue(), this, unitName());
+        getPortManager().mirrorExistingUpstreamPort(label, port.get());
+        return port;
+    }
+
+    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator>
+    declarePacketInitiatorPort(const std::string& label) {
+        if (label.empty()) {
+            throw TlmUnitBoundaryError(unitName(), "Packet 端口标签不得为空");
+        }
+        auto port = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+            getName() + "." + label, getEventQueue(), this, unitName(),
+            cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
+        getPortManager().mirrorExistingDownstreamPort(label, port.get());
+        return port;
+    }
+
+    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator>
+    declarePacketInitiatorPort(const std::string& label, cpptlm::PacketDirection dir) {
+        if (label.empty()) {
+            throw TlmUnitBoundaryError(unitName(), "Packet 端口标签不得为空");
+        }
+        auto port = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+            getName() + "." + label, getEventQueue(), this, unitName(), dir);
+        getPortManager().mirrorExistingDownstreamPort(label, port.get());
+        return port;
+    }
+
     void do_reset(const ResetConfig& config) override {
         (void)config;
         // 经 PortManager 镜像遍历统一排空 TlmUnit Packet 端口入向队列（零所有权迁移；
