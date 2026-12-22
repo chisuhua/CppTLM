@@ -195,7 +195,7 @@ git worktree remove /tmp/base-wt
 
 - 执行顺序：C1 → C2 → C3 → C4（串行；共享 `tlm_unit.hh`/端口头/examples/guide；同时刻 active ≤1，满足 ≤3 KPI）。
 - 待 builder P0 逐 change 生成 `openspec/changes/<name>/proposal.md`（增强层路径下 planner 不手写 proposal）。
-| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-21 | 已实施 |
+| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-22 | 已实施 |
 | [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
 | [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
 | [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
