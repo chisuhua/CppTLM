@@ -2,15 +2,28 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-22T13:51:15.872+00:00",
+  "planner_complete_at": "2026-12-22T15:04:42.394+00:00",
   "current_sprint": "sprint-2026-12",
-  "proposals_ready": [],
-  "proposals_approved_count": 0,
+  "proposals_ready": [
+    {
+      "name": "cpptlm-tlm-unit-spec-and-test-alignment",
+      "priority": "P1",
+      "category": "governance",
+      "blocking": "无（2026-12-22 user 批准；metis 1 轮已回填；来源 2026-12-22 TlmUnit 审计残余 A1~A4；objective obj-tlm-unit-audit-closeout §5 row 1）",
+      "metis_rounds": 1,
+      "ac_count": 6,
+      "path": ".rddf/improvements/cpptlm-tlm-unit-spec-and-test-alignment.md",
+      "approved": true,
+      "approved_by": "user",
+      "approved_at": "2026-12-22"
+    }
+  ],
+  "proposals_approved_count": 1,
   "features_active": [],
   "awaiting_builder": [],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-audit-closeout"
   ],
-  "notes": "2026-12-22 刷新（planner）：TlmUnit 归档后审计收口。批次1 文档/判据回填已由 architect 完成（commit 81b1c5af）；旧 objective obj-tlm-unit-assembly 收口 completed（P5 + hardening C1~C4 全部归档、DoD 全达成）。新建 objective obj-tlm-unit-audit-closeout（.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md）跟踪残余 A1~A4 / D1~D4 / B6~B10 / C1；已清空已归档 hardening 的 proposals_ready 条目（reset/port-helper/consistency/spec-doc-hygiene 均已归档）。candidate changes（待立项，须先 improvement + metis + user 批准）：cpptlm-tlm-unit-spec-and-test-alignment / cpptlm-tlm-unit-nested-port-error-path / cpptlm-tlm-unit-doc-guide-agents-sync；交接备注（builder 侧）：docs/guide/TLM_UNIT_*.md、include/core/AGENTS.md、src/core/AGENTS.md、docs/ONBOARDING.md 不在 architect 写集，归 builder；.rddf/state/iteration.json 漂移（kernel in_worktree 0/7 / p5 proposed / 12 个归档 change 缺失）走 rddf CLI 对账，不手改。"
+  "notes": "2026-12-22 刷新（planner）：CL-1 improvement `cpptlm-tlm-unit-spec-and-test-alignment` 已起草 → metis 1 轮已回填（P0×6 全采纳）→ user 2026-12-22 批准 ⇒ 落三处（.rddf/improvement-approved.md + improvement 状态行 + 本文件 proposals_ready）；待 builder P0 生成 proposal（增强层路径 planner 不手写 proposal）。范围=A1~A4（tlm-unit-port-consolidation strict 收敛 + 2 spec Purpose 过期引用 + V17-13 假通过测试改真断言）+ AC-1~AC-6。CL-2（nested-port-error-path）/CL-3（doc-guide-agents-sync）仍待各自 improvement；D4（doc17 V17-17/V17-21）待裁决；C1 iteration.json 漂移走 rddf CLI 对账。"
 }

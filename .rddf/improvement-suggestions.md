@@ -269,4 +269,4 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-spec-and-test-alignment](improvements/cpptlm-tlm-unit-spec-and-test-alignment.md) | P1 | 审计 A1~A4（spec strict + stale Purpose 引用 + V17-13 假通过） | 2026-12-22 |
+| [cpptlm-tlm-unit-spec-and-test-alignment](improvements/cpptlm-tlm-unit-spec-and-test-alignment.md) | P1 · ✅ 已批准（2026-12-22 user 批准；metis 1 轮已回填） | 审计 A1~A4（spec strict + stale Purpose 引用 + V17-13 假通过） | 2026-12-22 |
