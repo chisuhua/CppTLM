@@ -517,6 +517,7 @@ target_link_libraries(cpptlm_poc PUBLIC cpptlm_core)                        # �
 
 > **判据回填（2026-12-07 · architect）**：依据 `cpptlm-tlm-unit-poc` 归档验收（`.rddf/reviews/cpptlm-tlm-unit-poc-verify.md`；⚠️ 该报告 `P3` = **⚠️ 部分**，`P-3.1/3.2/3.4` 按用户 2026-12-05 裁决交 CI、明示「不判 pass」）。已回填 **V17-1 / V17-2 / V17-12 / V17-18**（零注册 · 独立 target · 冻结面零 diff · 可丢弃性 —— 报告 §判据表 明确判 PASS）。**仍 pending**：V17-3~V17-11、V17-14~V17-17、V17-19~V17-22（其 P 判据层虽 PASS，但**未逐条映射到本判据编号** ⇒ 按「不勾无证据映射的条目」纪律保持 `[ ]`）。
 > ⚠️ **deferred 登记（2026-12-07，不新增判据条目）**：`P-3.1 / P-3.2 / P-3.4` = **CI 待补**（ASan `heap-use-after-free` / `double-free` 确定性断言）⇒ **依赖所有权证据的消费方（如 doc16 的 D3）须先补此三项**，⛔ 不得据「PoC 已归档」推定所有权已验。
+> **2026-12-22 更新（ASan 面已覆盖；逐条判定仍归 verifier）**：`build-asan`（Debug + `-DUSE_ASAN=ON`）全量实跑 → `ASAN_OPTIONS=detect_leaks=1 ./build-asan/bin/cpptlm_tests "~[vram_ctrl]"` = `All tests passed (888894 assertions in 2836 test cases)`，`ERROR: AddressSanitizer` = 0，`port_manager.hh` 帧 = 0，LSan 剩余 261066 B 属既有基线（见 `.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md` §0/§4）。⇒ 上述「CI 待补」的 ASan 腿已由全量实跑履行；`P-3.1/3.2/3.4` 的逐条断言级判定**未重裁**（2026-12-05 verify 报告仍为原结论），消费方按 §10 其他证据组合使用。
 
 - [x] **V17-1**：`src/poc/` + `include/poc/` 独立 target `cpptlm_poc`；`cpptlm_core` 与 `cpptlm_emulator` **零 PoC 符号**（`nm` / `--list-types` 与基线逐行一致双向取证）
 - [x] **V17-2**：PoC **不**新增 `ModuleFactory` 注册类型（`--list-types` 条数 == 基线）；拓扑靠手工接线，但用的是**真实** `PortPair`/`MasterPort`/`SlavePort`/`StreamAdapter`（测试文件里 ⛔ 无 `leaf_->process()` 式直连）

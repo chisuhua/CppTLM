@@ -496,9 +496,9 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 
 ---
 
-## 10. 演进方向：TlmUnit 事务层内核（Phase 1 契约层已实施 / 生产未接线）
+## 10. 演进方向：TlmUnit 事务层内核（P1~P5 已实施；P6 规划中）
 
-> ✅ **Phase 1 契约层已实施 / 生产未接线**（change `cpptlm-tlm-unit-kernel`，2026-12-02）：`TlmUnit` 基类 + 唯一线上投影 `TxnBlock`（`include/core/txn_block.hh`）+ 唯一真源 `TransactionTracker`（`include/framework/transaction_tracker.hh`）+ 边界 codec（`include/core/tlm_unit_codec.hh`）已落地；**尚未注册 ModuleFactory、尚无生产装配**，codec/账本主要由测试覆盖。`TransactionContextExt`/`TransactionInfo` 的**身份职责已退役**，`Cache*Bundle` 身份字段按 `TxnBlock` 映射表改版。P2~P6（聚合/`TxnBoundary`/时间层/试点迁移/容器迁移）仍为规划。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（**Accepted**，2026-12-02 修订版）；详细架构 = `15-tlm-unit-architecture.md`。
+> ✅ **P1 契约层已实施（change `cpptlm-tlm-unit-kernel`，2026-12-03 归档）**：`TlmUnit` 基类 + 唯一线上投影 `TxnBlock`（`include/core/txn_block.hh`）+ 唯一真源 `TransactionTracker`（`include/framework/transaction_tracker.hh`）+ 边界 codec（`include/core/tlm_unit_codec.hh`）已落地。**生产装配已接通**（`TlmUnitPacketShell` 已注册 `ModuleFactory`，`include/modules_cluster.hh:115`）；**P1.5~P5 已实施并归档**（PoC / 外部 Packet 平面 / 装配面 / 端口所有权 / 通用基础设施 v25 六 change / 叶子壳化试点），`TxnBoundary`、时间层 R2/R3 + 同树 EQ 断言亦已落地（详见 `15-tlm-unit-architecture.md` §7）。`TransactionContextExt`/`TransactionInfo` 的**身份职责已退役**，`Cache*Bundle` 身份字段按 `TxnBlock` 映射表改版；**P6（容器迁移 / 可复用子拓扑蓝图 / Legacy 生产路径清零）为规划中**（`ADR-X.25` 已落地蓝图基座与递归解析）。决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（**Accepted**，2026-12-02 修订版）；详细架构 = `15-tlm-unit-architecture.md`。
 
 当前实现有两个边界事实会限制交易语义：
 
@@ -513,6 +513,6 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 
 ---
 
-**版本**: v1.1（§10 演进方向 2026-12-02 追加）  
+**版本**: v1.2（§10 演进方向 2026-12-22 状态同步）  
 **创建日期**: 2026-04-09  
-**状态**: 📋 待确认（§10 的 **Phase 1 契约层已实施 / 生产未接线**；P2~P6 为规划中）
+**状态**: 📋 待确认（§10 的 **P1~P5 已实施**；P6 规划中）

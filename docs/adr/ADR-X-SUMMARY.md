@@ -1,9 +1,9 @@
 # ADR-X 系列议题决策汇总
 
-> **版本**: 8.0
-> **日期**: 2026-12-07
-> **状态**: 覆盖 `ADR-X.1` ~ `ADR-X.23` 共 **23 份**。⚠️ **本文件是给人看的索引；状态词以各 ADR 自身 `## Status` 段为唯一真源**（可机读导出：`python3 scripts/docs/gen_adr_index.py --json`）。
-> **v7.0 → v8.0 变更**: ① 补齐 **X.22**（装配面契约）/ **X.23**（端口所有权与生命周期）；② **移除四类过程内容**（Status Update / 下一步行动 / 实施优先级 / 完成度统计）⇒ 转为「索引 + 当前决策摘要」；③ 新增「文档定位」段。  
+> **版本**: 9.0
+> **日期**: 2026-12-22
+> **状态**: 覆盖 `ADR-X.1` ~ `ADR-X.25` 共 **25 份**。⚠️ **本文件是给人看的索引；状态词以各 ADR 自身 `## Status` 段为唯一真源**（可机读导出：`python3 scripts/docs/gen_adr_index.py --json`）。
+> **v8.0 → v9.0 变更**: ① 补齐 **X.24**（ModuleGroup 装配域隔离）/ **X.25**（TlmUnit 通用基础设施）；② 校正 X.18/X.19/X.21/X.22/X.23/X.25 为 Accepted、移除「生产未接线」等过期状态描述；③ 刷新 TlmUnit 族推进现状（含 P5 与 hardening C1~C4）。  
 > **关联**: 架构 v2.0, 交易处理架构 v1.0, 错误调试架构 v1.0, 复位检查点架构 v1.0, TGMS Phase 3+, ADR-X.9/X.10/X.11/X.12 v3.0/v2.0
 
 ---
@@ -31,12 +31,14 @@
 | **X.15** | **SimModule 暴露端口的真实数据通路接入** | ✅ Accepted | — | 暴露端口 + `findInternalPath`；**决策 2b** = `isBound()` 防 `PortPair` 静默覆盖；**仅支持单层 exposed** |
 | **X.16** | Router LOCAL 端口 terminal credit | ✅ Accepted | — | `has_credit(LOCAL,·)` 恒真 + 不扣减（等价无穷预算）+ stall 日志节流 |
 | **X.17** | 模块参数「读取即声明」 | 🟢 Proposed | — | 内联加载 + 消费即登记，不用宏 |
-| **X.18** | **TlmUnit 转发与方向契约** | 🟢 Proposed | — | `Packet::type` 承载方向 + 出向请求 codec 路径 + **出向响应打标** + `ShellOutstanding` 按配对通道分槽 + **V-25 判据形式收敛** |
-| **X.19** | 移除 Legacy 基类 `TLMModule`（2026-12-16 A2 收窄：只删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施） | 🟢 Proposed | — | 删除偏离实现、不否定能力；目标由 TlmUnit 体系承接 |
-| **X.20** | **TlmUnit 事务层内核** | ✅ Accepted | —（**取代 X.1/6/7/8**） | 唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock` + 三态水位 + 边界 codec。**P1 已实施（契约层 / 生产未接线）** |
-| **X.21** | **TlmUnit 外部 Packet 平面契约** | 🟢 Proposed | — | 复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` + 平面守卫 D3/D3b + D7b 分流 + 所有权/背压 |
-| **X.22** | **TlmUnit 装配面契约** | 🟢 Proposed | — | 端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准 |
-| **X.23** | **端口所有权与生命周期** | 🟢 Proposed | — | `PortManager` 自持**自建端口**（双 vector：属主 `unique_ptr` + 只读视图）+ mirror 外部拥有 + 寿命边界 / teardown 不变量 |
+| **X.18** | **TlmUnit 转发与方向契约** | ✅ Accepted（2026-12-18） | — | `Packet::type` 承载方向 + 出向请求 codec 路径 + **出向响应打标** + `ShellOutstanding` 按配对通道分槽 + **V-25 判据形式收敛** |
+| **X.19** | 移除 Legacy 基类 `TLMModule`（2026-12-16 A2 收窄：只删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施） | ✅ Accepted（2026-12-16） | — | 删除偏离实现、不否定能力；目标由 TlmUnit 体系承接 |
+| **X.20** | **TlmUnit 事务层内核** | ✅ Accepted | —（**取代 X.1/6/7/8**） | 唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock` + 三态水位 + 边界 codec。**P1~P5 与 V25 通用基础设施已实施**（残余见各 ADR SU） |
+| **X.21** | **TlmUnit 外部 Packet 平面契约** | ✅ Accepted（2026-12-16） | — | 复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` + 平面守卫 D3/D3b + D7b 分流 + 所有权/背压 |
+| **X.22** | **TlmUnit 装配面契约** | ✅ Accepted（2026-12-14） | — | 端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准 |
+| **X.23** | **端口所有权与生命周期** | ✅ Accepted（2026-12-07） | — | `PortManager` 自持**自建端口**（双 vector：属主 `unique_ptr` + 只读视图）+ mirror 外部拥有 + 寿命边界 / teardown 不变量 |
+| **X.24** | **ModuleGroup 装配域隔离与按 owner 归属** | ✅ Accepted（2026-12-14） | — | `AssemblyContext` 显式注入 + `(owner, generation)` 归属/按代清理；`unregisterInstance` 去 `delete` + `[[deprecated]]`；已知残留见 ADR SU |
+| **X.25** | **TlmUnit 通用逻辑/IP 模块基础设施** | ✅ Accepted（2026-12-22） | — | 通用基类 + 多入/自发事务/多 outstanding 运行时 + 唯一递归端点解析器 + 根级全树环检测 + 蓝图基座（V25-1~V25-18 已实施） |
 
 ### ⚠️ 编号复用 = 本仓既有做法（非新发明）
 
@@ -54,7 +56,7 @@
 |---|---|---|
 | **O-1** | `ADR-X.3-reset-strategy.md:330` 称 reset 会调 `TransactionTracker::instance().clear_all()` —— ⚠️ 该方法属 **`DebugTracker`**（`include/framework/debug_tracker.hh:254`）；`TransactionTracker` 实为 **`reset_for_testing_or_fail()`**（`include/framework/transaction_tracker.hh:304`，账本非空 ⇒ fail-loud，per X.20 A-24③(a)）⇒ X.3 叙述与 **X.20 裁定 + 代码现状双重不符** | X.3 是 **📋 待确认**（非已签发）⇒ 正文不受不可变纪律保护，**可直接修**；宜由 X.3 接手人一并校订 |
 | **O-2** | 索引器 `scripts/docs/gen_adr_index.py` 的 `VOCAB` 为**封闭 9 项、无 Superseded 态** ⇒ X.1/6/7/8 被取代后索引仍显示「✅ 已实施/已确认」⇒ **对读者误导**。⚠️ 但四者的 `## Status Update` 其实**已正确登记取代关系**（本轮实测确认） | 属治理层、影响全仓 70 份 ADR ⇒ 单开 improvement。本表已先用「被取代于」列 + ⚠️ 做**文档级缓解** |
-| **O-3** | X.18 / X.19 / X.21 **同为 🟢 Proposed** ⇒ TlmUnit「事务内核之外的一切」（外部平面 / 转发 / Legacy 清退）**目前无一份 Accepted** | 非缺陷，是时序事实 ⇒ 推进顺序见 §推进现状 |
+| **O-3** | ~~X.18 / X.19 / X.21 同为 🟢 Proposed ⇒ TlmUnit「事务内核之外的一切」目前无一份 Accepted~~ **已关闭（2026-12-22）**：X.18 / X.19 / X.21 / X.22 / X.23 / X.24 / X.25 均已 Accepted（见各 ADR `## Status`） | 无需处置（历史记录保留） |
 | **O-4** | X.13（多 extension 共存）与 X.20（唯一线上投影）表面冲突，实为**不同命题**：X.20 裁「**身份**只有一个载体」，非「payload 只能挂一个 extension」。✅ 实测可并存：`ErrorContextExt` 与 `TxnBlockExt` 同时活跃（`include/ext/error_context_ext.hh:180,198`），且 `replace_txn_block` 的 `delete p.set_extension(ext)` 按 SystemC 语义**只回收同类型旧指针** | ⛔ 不需修；**防误读登记**（后续若有人据 X.20 删多 extension 支持即违反 X.13） |
 
 ---
@@ -491,30 +493,33 @@ config.save("configs/mesh_2x2.json")
 
 ---
 
-## 🧩 TlmUnit 事务层族（2026-12 新增 · 跨 6 份 ADR + 3 份真源）
+## 🧩 TlmUnit 事务层族（2026-12 新增 · 跨 ADR-X.18/20/21/22/23/25 + 相邻 X.19/X.24 + 真源 15/16/17/19/20）
 
 | 层 | 载体 | 内容 | 状态 |
 |---|---|---|---|
-| **决策** | `ADR-X.20` | 事务内核：唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock`（8 字段）+ 三态水位 + 边界 codec + I1~I5 不变式 | ✅ Accepted · **P1 已实施（契约层 / 生产未接线）** |
+| **决策** | `ADR-X.20` | 事务内核：唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock`（8 字段）+ 三态水位 + 边界 codec + I1~I5 不变式 | ✅ Accepted · **P1~P5 与通用基础设施已实施**（残余限制见各 change/ADR SU） |
 | **决策** | `ADR-X.21` | 外部 **Packet 平面**契约：复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` = `MasterPort`/`SlavePort` 薄子类 + 失败路径 D3 / 成功路径 D3b 双侧守卫 + D7b Step 7c 分流 + D5 所有权 / D6 发送失败 | ✅ Accepted（2026-12-16 user Accept）· 装配面已实施；判据 11/11 已勾；D2 `payload_type` 由 M5+M4 落地；PPR-18 已闭环（`684feea6`）；残余限制/已接受债务见 ADR 2026-12-16 SU |
-| **决策** | `ADR-X.22` | **装配面**契约：端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 通用路径 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准（去掉「唯一 `PortPair`」全称依赖） | 🟢 Proposed · 未实施（core-consolidation 已落地邻近面 M1~M3；D2/D3b/D5 归 json-assembly） |
-| **决策** | `ADR-X.23` | **端口所有权与生命周期**：`PortManager` 自持**自建端口**（属主 `unique_ptr` + 只读视图双 vector）+ `mirrorExisting*` 外部拥有 + 寿命边界 / teardown 不变量（6 条） | 🟢 Proposed · **未实施** |
+| **决策** | `ADR-X.22` | **装配面**契约：端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 通用路径 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准（去掉「唯一 `PortPair`」全称依赖） | ✅ Accepted（2026-12-14）· 装配面/端口/在线接线已实施并归档（json-assembly / v22-closeout / b7-ambiguity 等） |
+| **决策** | `ADR-X.23` | **端口所有权与生命周期**：`PortManager` 自持**自建端口**（属主 `unique_ptr` + 只读视图双 vector）+ `mirrorExisting*` 外部拥有 + 寿命边界 / teardown 不变量（6 条） | ✅ Accepted（2026-12-07）· C1 `cpptlm-port-manager-ownership-lifetime` 已归档（V23 9/9） |
 | **决策** | `ADR-X.18` | **转发与方向**契约：方向由 `Packet::type` 承载（⛔ 不给 `TxnBlock` 加字段）+ D2 边界双向校验方向 + D3 出向请求路径 + **D3b 出向响应打标** + D4 按配对通道分槽（**回声驱动选腿**）+ D5 收敛 V-25 判据形式 + D6 转发者身份禁令 + D8 `send` false 语义收窄 | ✅ Accepted（2026-12-18）· 判据 20/20 已勾；D2/D3/D3b/D5 已由 PoC 实施；残余限制见 ADR 2026-12-18 SU |
-| **决策** | `ADR-X.19` | 移除 Legacy 基类 `TLMModule`（A2 收窄：删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施并归档）；目标由 TlmUnit 体系承接 | ✅ Accepted |
-| **真源 1** | `docs/architecture/15-tlm-unit-architecture.md` | 事务层架构（四层 / §3.2 三形态叶子 A·B·C / §4.3 关联流程**已扩为七步** / §7 阶段 P0~P6 / §8 开放项） | 🟡 P1 契约层已实施 / 生产未接线 |
-| **真源 1** | `docs/architecture/16-tlm-unit-subtopology-system-design.md` | 业务系统拓扑构建（双端口平面 / 蓝图契约 / 实例级端口数 / Packet 装配） | 🟡 **部分实施**：D1/D3-α/D4/D5 已归档（V16 判据 8/8）；D2 与 G3 `payload_type`（M5）已落地；余 D3-β / D6 / P5/P6 未实施 |
-| **验证方案** | `docs/architecture/17-tlm-unit-poc-verification.md` | **PoC 验证方案**：3 单元 tick 驱动拓扑（发起→透传→接收）判据集 P-0~P-6（45 条）+ `src/poc/` 落点裁决 + gem5 范式提取 + 业务测试「四维分层 / 打标 / 入库清单 / 对账闸」退役流水线（⛔ 不删除） | 🟢 **PoC 已归档**（2026-12-05；P-3 部分交 CI） |
+| **决策** | `ADR-X.19` | 移除 Legacy 基类 `TLMModule`（A2 收窄：删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施并归档）；目标由 TlmUnit 体系承接 | ✅ Accepted（2026-12-16） |
+| **决策** | `ADR-X.24` | `ModuleGroup` 装配域隔离与按 owner 归属：显式注入 `AssemblyContext` + `(owner, generation)` 清理；`unregisterInstance` 去 `delete` | ✅ Accepted（2026-12-14）· 已实施（D1/D2/D4/D5 + D3）；已知残留见 ADR SU |
+| **决策** | `ADR-X.25` | TlmUnit 通用逻辑/IP 模块基础设施：通用基类 + 端口模式声明 + 多入/自发事务/多 outstanding 运行时 + 唯一递归端点解析器 + 根级全树环检测 + 蓝图基座 | ✅ Accepted（2026-12-22）· 6 change 已归档；V25-1~V25-18 已实施（doc20 §8） |
+| **真源 1** | `docs/architecture/15-tlm-unit-architecture.md` | 事务层架构（四层 / §3.2 三形态叶子 A·B·C / §4.3 关联流程**已扩为七步** / §7 阶段 P0~P6 / §8 开放项） | 🟡 P1 契约层与通用基础设施已实施；P1.5~P5 已归档；P6 规划中 |
+| **真源 1** | `docs/architecture/16-tlm-unit-subtopology-system-design.md` | 业务系统拓扑构建（双端口平面 / 蓝图契约 / 实例级端口数 / Packet 装配） | 🟡 **部分实施**：D1/D3-α/D4/D5/P5 已归档（V16 判据 8/8）；D2 与 G3 `payload_type`（M5）已落地；余 D3-β / D6 / P6 未实施 |
+| **验证方案** | `docs/architecture/17-tlm-unit-poc-verification.md` | **PoC 验证方案**：3 单元 tick 驱动拓扑（发起→透传→接收）判据集 P-0~P-6（45 条）+ `src/poc/` 落点裁决 + gem5 范式提取 + 业务测试「四维分层 / 打标 / 入库清单 / 对账闸」退役流水线（⛔ 不删除） | 🟢 **PoC 已归档**（2026-12-05；P-3 ASan 面已由 2026-12-20 Debug+ASan 全量实跑覆盖） |
+| **验证方案** | `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` · `docs/architecture/20-tlm-unit-design-container-infrastructure.md` | P5 叶子壳化试点设计（V-P5 8/8）· TlmUnit 通用基础设施契约（V25-1~V25-18） | ✅ 均已实施并归档（2026-12-20） |
 
 ### 该族的依赖与推进现状
 
-`方向：真源/决策 → 验证方案 → change 立项 → 实施`；**已推进到第 4 步**（kernel / PoC / subtopology / core-consolidation 四 change 已归档），当前推进 = 装配面硬化（C1 / C2 / B-9）。
+`方向：真源/决策 → 验证方案 → change 立项 → 实施`；**截至 2026-12-22 已推进到实施完成阶段**：TlmUnit 族 31 个 change 已归档，最近批次 = 通用基础设施 6 change（general-resolver / root-cycle-detection / txn-runtime / blueprint-base / typical-modules / e2e-scenarios）+ p5-leaf-shell-pilot + hardening C1~C4（reset / port-helper / consistency / spec-doc-hygiene）。
 
 1. ✅ **P1 已闭环**：`cpptlm-tlm-unit-kernel` 已归档（2026-12-03，A-1~A-31 31/31 PASS）；形态是**单单元 loopback**（doc17 §1 的 E-1~E-5）。
-2. 🟢 **PoC 已闭环**：`cpptlm-tlm-unit-poc` 已归档（2026-12-05，`[tlm_unit][poc]` **22 cases / 174 assertions** 绿（2026-12-05 复测口径；⛔ 不固化计数，以实跑为准）；P-3.1/3.2/3.4 的 ASan 确定性断言交 CI backlog）⇒ X.18 的 **V-5~V-10 / V-8b / V-18 / V-19 已有直接用例**（`test/test_tlm_unit_poc_topology.cc` 的 `AC-X18-V*` 锚点），回填见 X.18 2026-12-07 SU。
+2. 🟢 **PoC 已闭环**：`cpptlm-tlm-unit-poc` 已归档（2026-12-05，`[tlm_unit][poc]` **22 cases / 174 assertions** 绿（2026-12-05 复测口径；⛔ 不固化计数，以实跑为准）；P-3.1/3.2/3.4 的 ASan 面现已由 2026-12-20 Debug+ASan 全量实跑覆盖（见 doc17 2026-12-22 注））⇒ X.18 的 **V-5~V-10 / V-8b / V-18 / V-19 已有直接用例**（`test/test_tlm_unit_poc_topology.cc` 的 `AC-X18-V*` 锚点），回填见 X.18 2026-12-07 SU。
 3. ✅ **X.21 装配面 D1/D3/D3b/D4/D5/D6/D7/D7b 已实施**：`cpptlm-tlm-unit-subtopology` 已归档（2026-12-05，AC-1~AC-14 PASS，**AC-6 附 worktree 环境例外**）⇒ `TlmUnitPacketPort` / 装配守卫 / 环检测**均已落码**；D2 `payload_type` 边界校验已由 M5+M4 落地、V-3f 混合形态用例已于 2026-12-15 补齐、判据 11/11 全勾（2026-12-16 user 显式 Accept → **Accepted**；残余限制见其 2026-12-16 SU）。
-4. ✅ **core-consolidation 已归档**（2026-12-06，M1~M3：外部 Packet 端口唯一化 + `PacketReleaseGuard` 下沉 + 壳端口下沉；M4~M6 移出为后续 change）⇒ X.22 的 D2/D3b/D5 仍未实施（归 json-assembly）。
-5. ⚠️ **json-assembly 前置已解阻**（subtopology 已归档 + `TlmUnitPacketPort` 已在 `include/core/`）⇒ 可立项；⛔ 与 C2 同改 `classify_endpoint` ⇒ **必须串行**（建议 C2 先）。
-6. **推进顺序（2026-12-07 修订）**：C1（CI ASan 绿门）→ C2 / B-9 并行 → json-assembly（C2 之后）→ legacy-cleanup。⚠️ **串行 / 去重条件**：json-assembly 与 B-9 **同改 Step 6** ⇒ 二者**串行**；⚠️ **B-9 先行不覆盖 D3b** —— B-9 只是 Step 6 两端 `isBound()` 守卫，**不具备 D3b 要求的「绑定来源可判定」**（`ADR-X.22` D3b 明禁「用 `isBound()` 单布尔承载禁令①」）⇒ json-assembly 的 binder tag 仍**必须**实施，B-9 只关闭「Step 6 通用路径二次绑定」这一窄面；C2 的 AC-14 盲区③退役为**条件式**（B-9 或 D3b 落地且同批修正 `:1729` 错述 ⇒ 退役；否则保留登记）。X.18（2026-12-18）/ X.21（2026-12-16）均已转 **Accepted**（前置：判据全勾 + X.21 的 D2 `payload_type` 落地；残余限制见各自 SU）。
+4. ✅ **core-consolidation 已归档**（2026-12-06，M1~M3：外部 Packet 端口唯一化 + `PacketReleaseGuard` 下沉 + 壳端口下沉）；M4 边界单入口 / M5 `payload_type` 均已落地，M6 小债按 2026-12-18 裁决显式接受。
+5. ✅ **json-assembly 已归档**（2026-12-10，14/14 AC PASS）⇒ X.22 的 D2/D3b/D5 已落地；后续 P5 叶子壳化试点（2026-12-20，8/8 AC PASS）与通用基础设施 6 change（2026-12-20 归档）完成。
+6. **推进顺序（2026-12-07 修订，现已全部执行）**：C1（CI ASan 绿门）→ C2 / B-9 并行 → json-assembly（C2 之后）→ legacy-cleanup。⚠️ **串行 / 去重条件**：json-assembly 与 B-9 **同改 Step 6** ⇒ 二者**串行**；⚠️ **B-9 先行不覆盖 D3b** —— B-9 只是 Step 6 两端 `isBound()` 守卫，**不具备 D3b 要求的「绑定来源可判定」**（`ADR-X.22` D3b 明禁「用 `isBound()` 单布尔承载禁令①」）⇒ json-assembly 的 binder tag 仍**必须**实施，B-9 只关闭「Step 6 通用路径二次绑定」这一窄面；C2 的 AC-14 盲区③退役为**条件式**（B-9 或 D3b 落地且同批修正 `:1729` 错述 ⇒ 退役；否则保留登记）。X.18（2026-12-18）/ X.19（2026-12-16）/ X.21（2026-12-16）/ X.22（2026-12-14）/ X.23（2026-12-07）/ X.25（2026-12-22）均已转 **Accepted**（残余限制见各自 SU）。
 
 ---
 
