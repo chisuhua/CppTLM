@@ -30,7 +30,7 @@
       "claim_gen": 122,
       "state": "active",
       "acquired_at": "2026-12-22T03:45:13.809Z",
-      "heartbeat_at": "2026-12-22T03:45:13.809Z"
+      "heartbeat_at": "2026-12-22T04:34:30.809Z"
     },
     "/workspace/project/CppTLM|planner": {
       "work_root": "/workspace/project/CppTLM",
