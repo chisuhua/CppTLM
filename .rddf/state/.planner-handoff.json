@@ -65,7 +65,6 @@
   "proposals_approved_count": 4,
   "features_active": [],
   "awaiting_builder": [
-    "cpptlm-tlm-unit-consistency",
     "cpptlm-tlm-unit-spec-doc-hygiene"
   ],
   "recommended_route": "complex",
