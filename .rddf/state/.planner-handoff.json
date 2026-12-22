@@ -64,9 +64,7 @@
   ],
   "proposals_approved_count": 4,
   "features_active": [],
-  "awaiting_builder": [
-    "cpptlm-tlm-unit-spec-doc-hygiene"
-  ],
+  "awaiting_builder": [],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-assembly"
