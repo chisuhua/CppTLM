@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-19 · v0.5（用户指定 oracle+metis+critic 审查：oracle 3 BLOCKER + critic 2 BLOCKER 已修，critic 闭合复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER；审稿报告 `.rddf/reviews/ADR-X.25.md`）· 关联 change 已立项并实施（6 change）— Proposed
+2026-12-19 · v0.5（用户指定 oracle+metis+critic 审查：oracle 3 BLOCKER + critic 2 BLOCKER 已修，critic 闭合复审 APPROVE_WITH_CONDITIONS · 0 BLOCKER；审稿报告 `.rddf/reviews/ADR-X.25.md`）· 关联 change 已立项并实施（6 change）· 2026-12-22 user D2 裁决转 Accepted（见 `## Status Update`）— Accepted
 
 ## Metadata
 
@@ -204,3 +204,9 @@ TlmUnit Packet 连接 `latency` 必须为 0（含 dotted/递归路径；沿用 A
     3. `docs/architecture/20-tlm-unit-design-container-infrastructure.md` / `docs/architecture/README.md` 状态指针已从「待立项」更新为「已立项并实施」。
   - **不改**：D25-1~D25-7 正文 / `V25-1`~`V25-18` 判据文本 / Status 词表值（仍 Proposed，转 Accepted 待 user 显式裁决）。
   - **关联**：`.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md`（逐条测试载体与变异证据）；6 个 change 目录 `openspec/changes/cpptlm-tlm-unit-*/`。
+
+- **2026-12-22 · Status: Proposed → Accepted（无决策变更；user 2026-12-21 D2 裁决）**：
+  - 触发：hardening 母提案 `.rddf/improvements/cpptlm-tlm-unit-hardening.md` D2（user 2026-12-21 按推荐裁决）+ producer `cpptlm-tlm-unit-spec-doc-hygiene`（C4/I9）。
+  - 依据：6 个 change + `p5-leaf-shell-pilot` + C1/C2/C3 均已实施并归档；V25-1~V25-18 判据载体见 `.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md`。
+  - Status 处置：`## Status` 行末词由 `Proposed` 改为 `Accepted`；`docs/adr/README.md` 由 `scripts/docs/gen_adr_index.py --write` 重生成。
+  - 不改：D25-1~D25-7 决策正文、`V25-1`~`V25-18` 判据文本。

@@ -2,7 +2,7 @@
 
 > **版本**: 0.4（2026-12-03 修订：明确 TlmUnit 为可复用子拓扑单位；ChStream Bundle 接口经 TlmUnit 对外；Bundle/Packet 隔离契约；实施路径细化）
 > **日期**: 2026-12-03
-> **状态**: 🟡 **P1 契约层已实施（生产仅示例壳 `TlmUnitPacketShell`）/ P1.5 PoC 已实施 / P2 账本拆分聚合、P3 `TxnBoundary`、P4 时间层 R2/R3 + 同树 EQ 断言已实施 / P5~P6 规划中**（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = change `cpptlm-tlm-unit-kernel` 已归档 + 后续 json-assembly 等归档 + 2026-12-15 覆盖补全）
+> **状态**: 🟡 **P1 契约层已实施（生产仅示例壳 `TlmUnitPacketShell`）/ P1.5 PoC 已实施 / P2 账本拆分聚合、P3 `TxnBoundary`、P4 时间层 R2/R3 + 同树 EQ 断言已实施 / P5 已实施并归档（2026-12-20）/ P6 规划中**（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`，**Accepted**；实施进度 = change `cpptlm-tlm-unit-kernel` 已归档 + 后续 json-assembly 等归档 + 2026-12-15 覆盖补全）
 > **定位**: 真源 1 的**演进方向**文档。**P1（事务身份收敛 + `TlmUnit` 边界 + 边界 codec）已落地为契约/基类/codec**；**生产装配、聚合、`TxnBoundary`、时间层、流水化叶子包壳、容器迁移仍属 P2~P6 目标形态** ⇒ 当前主体实现仍是 `02-transaction-architecture.md` + ChStream 叶子。逐 Phase 状态见 §7 表。
 > **关联**: `01-hybrid-architecture-v2.1.md`（分层）、`02-transaction-architecture.md`（交易处理现状）、`06-inter-module-network.md`（Bundle 基线）、`ADR-X.8`（分片标识）、`ADR-X.19`（Legacy 清理 / TLMModule 退役）
 
@@ -348,7 +348,7 @@ struct TxnBlock {
 | P2 | 事务账本全闭环 + 拆分/聚合（含 error/超时/嵌套）+ `remove()`/完成语义落地 | 🟡 **部分实施（2026-12-15：split_transaction/complete_child/超时/10k 有界用例 V-4/V-5/V-8/V-19）** | ✅ | 账本有界、迟到响应不误判、聚合 fail-loud 可证伪 |
 | P3 | 分片（记账 + `TxnBoundary` + 语义拆分）+ 其他 Bundle 族逐族裁决 | 🟡 **部分实施（2026-12-15：`include/core/txn_boundary.hh` 机械拆分/重组 + V-11 用例；语义拆分仍归叶子）** | ✅ | `sibling_*` 语义与拍层分离；逐族不静默保留 |
 | P4 | 时间层 tiebreak + 泄漏修复 + 单钟断言 | ✅ **已实施（2026-12-16：V-6 独立 change — R2 `(fire_time, phase_rank, stable_id, intra_id, seq)` 排序键 + 重复 key/匿名竞争 fail-loud；R3 Event 释放 + 析构清理；V-7 同树 EQ 断言）** | ✅ | 同配置事件序列 hash 稳定；无 `Event` 泄漏（R3 ✅ / R2 ✅）|
-| P5 | 试点迁移：**业务叶子先被 `TlmUnit` 壳包住**（Cache 族单入单出叶先行：`CacheTLM`；NICTLM 归后续批次）；壳内保留 ChStream Bundle 接口、**对外只暴露 Packet**；旧直连路径试点阶段保留（下线归后续逐项 change）。设计见 `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` | ⏸ 规划中（设计已审） | ✅ | 对外仅 Packet；Bundle 不越壳；事务信息 round-trip 不丢失 |
+| P5 | 试点迁移：**业务叶子先被 `TlmUnit` 壳包住**（Cache 族单入单出叶先行：`CacheTLM`；NICTLM 归后续批次）；壳内保留 ChStream Bundle 接口、**对外只暴露 Packet**；旧直连路径试点阶段保留（下线归后续逐项 change）。设计见 `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` | ✅ 已实施并归档（2026-12-20） | ✅ | 对外仅 Packet；Bundle 不越壳；事务信息 round-trip 不丢失 |
 | P6 | 容器迁移（ComputeCluster / CepMeshInterconnect 等）+ 可复用子拓扑蓝图化（承接 R2/R3/R4/R7）+ `TLMModule` 等 Legacy 基类生产路径清零；仅放开 `pcie_endpoint_ip.hh`（其余冻结头不动） | ⏸ 规划中 | 需治理流程 | 新业务拓扑均为 `TlmUnit` 子类；无 `TLMModule` 等 Legacy 派生 |
 
 **实施路径纪律**：
