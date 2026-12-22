@@ -11,7 +11,7 @@ type: feature
   - cpptlm-tlm-unit-reset
 来源: "TlmUnit hardening 提案（`.rddf/improvements/cpptlm-tlm-unit-hardening.md`）C2 / I4（用户提出端口创建+mirror 合并建议）；审查链 metis 1 轮 + oracle 2 轮 + critic 2 轮 APPROVE；user 2026-12-21 裁决 D1~D8 按推荐"
 生成时间: 2026-12-21
-状态: "✅ **已批准**（2026-12-21 user 裁决 D1~D8 按推荐；审查链 APPROVE；拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`；待 builder P0 生成 proposal）"
+状态: "✅ **已完成并归档**（2026-12-21 归档 · AC-1~AC-2 PASS · 验收 `.rddf/reviews/cpptlm-tlm-unit-port-helper-verify.md`） · 原记录：✅ **已批准**（2026-12-21 user 裁决 D1~D8 按推荐；审查链 APPROVE；拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

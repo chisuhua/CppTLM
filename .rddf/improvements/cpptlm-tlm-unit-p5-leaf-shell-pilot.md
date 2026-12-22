@@ -14,7 +14,7 @@ type: feature
   - ADR-X.22
 来源: "`docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md`（v0.2.1 定稿 · oracle+critic APPROVE）+ `.rddf/reviews/19-tlm-unit-leaf-shell-pilot-design.md` + doc15 §7 P5 / doc16 §5 D6"
 生成时间: 2026-12-18
-状态: "✅ **已批准**（2026-12-18 user 批准 ⇒ planner 落三处 + proposal 已起草；待 builder P0 补 design/tasks/`.openspec.yaml`/spec delta 并实施 · metis 1 轮已回填）"
+状态: "✅ **已完成并归档**（2026-12-20 归档 · 8/8 AC PASS · 验收 `.rddf/reviews/cpptlm-tlm-unit-p5-leaf-shell-pilot-verify.md`） · 原记录：✅ **已批准**（2026-12-18 user 批准 ⇒ planner 落三处 + proposal 已起草）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1

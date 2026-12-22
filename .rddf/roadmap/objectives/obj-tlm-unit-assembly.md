@@ -1,8 +1,8 @@
 ---
 id: objective-tlm-unit-assembly
-status: active
+status: completed
 created: 2026-12-07
-last_revised: 2026-12-18
+last_revised: 2026-12-22
 review_by: 2027-03-07
 owner: rdd-planner
 priority: P0
@@ -47,8 +47,9 @@ phase_refs:
 - [x] **DoD-1a（C1 级 · 判定者 = C1 的 verifier）**：C1 归档 ∧ ctest 条目 `tlm_unit_kernel` 在 Debug+ASan 下转绿 ∧ AC-17 全量泄漏普查表交付（逐条目 `{entry, rc, LSan 块数, 根因分类}`，**显式列出仍红条目**）。
       证据 = 普查表 + `ctest --test-dir <asan-build> -R '^tlm_unit_kernel$'`。⛔ 不得拿整条 ASan 腿判红（窄口径）。
       ✅ **2026-12-07 达成**：C1 归档（`openspec/changes/archive/2026-12-07-cpptlm-port-manager-ownership-lifetime`）；`[tlm_unit]` ASan 92 cases / 972 assertions 全绿、零 LSan；普查表 = 归档 change 的 `leak-audit.md`（244 ctest 条逐条定性，F-3 根因条目数 0）。
-- [ ] **DoD-1b（objective 级 · 判定者 = planner，时点 = DoD-6 完成后）**：`ctest --test-dir <asan-build>` 的**全部已注册条目** ASan 错误 = 0（泄漏按 AC-17 普查表分域：F-3 类归零，D7 类②③④ 逐条登记并显式接受）。
+- [x] **DoD-1b（objective 级 · 判定者 = planner，时点 = DoD-6 完成后）**：`ctest --test-dir <asan-build>` 的**全部已注册条目** ASan 错误 = 0（泄漏按 AC-17 普查表分域：F-3 类归零，D7 类②③④ 逐条登记并显式接受）。
       ⚠️ 本条依赖 F-14 / F-17 / F-18 的处置 ⇒ **允许在 DoD-6 完成前保持未满足**，且不受 C1 的 verifier 判定。
+      ✅ **2026-12-22 达成（planner 判定）**：F-14/F-17/F-18/F-20 已于 2026-12-16 闭合（`f943915f` + V6 change，见 §5 rows 7-11）；2026-12-20 Debug+ASan 全量（`~[vram_ctrl]` 已知测试侧排除项，同 doc20 V25-9 口径）→ `All tests passed`（2836 cases / 888894 assertions 级；后续 C2/C3 复跑 2858 cases 级），`ERROR: AddressSanitizer` = 0，`port_manager.hh` 帧 = 0；LSan `261066 byte(s)` 为既有基线（`.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md` §0/§4）。
 - [x] **DoD-2（判定者 = C2 的 verifier）**：C2 归档 ⇒ 方向子图判定机制落地 ∧ V22-19b + `tlm-unit-packet-plane` 的 delta spec MODIFIED 合并进 main specs。✅ 达成（2026-12-08 归档，15/15 AC PASS；main spec 的 `tlm-unit-assembly-cycle-detection` requirement 经 `## MODIFIED` 合并，新增 PPR-16/17/18，PPR-13 的 WHEN 收窄为「同一方向子图内」；ADR 侧 V22-19b 载体已补 + 已回填，commit `db590915`）。
 - [x] **DoD-3（判定者 = planner）**：B-9 归档 **或** B-9 被 D3b（binder tag）覆盖而关闭 —— ⛔ 二者不等价，只有「D3b 先落地」才关闭 B-9（见 §4 约束 4）。关闭动作 = §11 追加 `scope-change` 行。✅ 达成：B-9 已归档（`2026-12-09-cpptlm-step6-portpair-double-bind-guard`，11/11 AC PASS；见 §11 该行）。
 - [x] **DoD-4（判定者 = json-assembly 的 verifier）**：json-assembly 归档 ⇒ ADR-X.22 的 D1（`param_admission` 部分）/D2/D3b/D4/D5/D6/B-3/B-7 落地。✅ 达成（2026-12-10 归档，14/14 AC PASS；D1 = 类型级端口声明 + `param_admission` 白名单含生产壳 · D2 = `on_assembled()` 装配后钩子（每层一次 + 幂等 + 失败通道）· D3b = binder tag 来源可判定 + 反向冲突守卫 · D4 = 端点四层判定顺序 · D5 = parent 链 + 层次 reset 覆盖 leaf · D6 = 生产壳 `TlmUnitPacketShell` · B-3 = TlmUnit leaf adapter 硬错误 · B-7 = `group:` 跨壳错连硬错误；main spec `tlm-unit-assembly-surface` 12 requirement 并入）。⚠️ **残留**：`ADR-X.22` V22-21/V22-18 的**字面口径**与实现收敛不一致（见 §11 本次行）⇒ 须 architect 追加 Status Update 澄清。
@@ -63,17 +64,18 @@ phase_refs:
 
 ## 3. 架构依据
 
-### 3.1 ADR 决策状态（2026-12-17 核实）
+### 3.1 ADR 决策状态（2026-12-22 核实）
 
 | ADR | 状态 | 实施进度 | 进度取数 |
 |---|---|---|---|
-| `ADR-X.18` | 🟢 Proposed | V 判据 20 行已勾；转 Accepted 待 architect 评估（V-9 嵌套壳 handle 子句按 2026-12-07 登记未取证） | `grep -c '^- \[x\]' docs/adr/ADR-X.18-*.md` |
+| `ADR-X.18` | ✅ Accepted（2026-12-18） | V 判据 20/20 已勾；2026-12-18 转 Accepted（残余限制见其 SU） | `grep -c '^- \[x\]' docs/adr/ADR-X.18-*.md` |
 | `ADR-X.19` | ✅ Accepted | A2 实施并归档（`2026-12-16-cpptlm-tlm-module-legacy-cleanup`，15 AC PASS） | `docs/adr/ADR-X.19-tlm-module-legacy-removal.md` |
-| `ADR-X.20` | ✅ Accepted | P1 已实施（kernel 归档）；P2+ 未立项（部分已由后续 change 落地） | — |
+| `ADR-X.20` | ✅ Accepted | P1~P5 已实施（kernel 归档 + 后续 json-assembly/subtopology/p5 + 通用基础设施 6 change 归档）；P6（容器迁移 / Legacy 生产清零）规划中 | — |
 | `ADR-X.21` | ✅ Accepted | 11/11 判据已勾；D2 `payload_type` 由 M5+M4 落地；V-3f / PPR-18 闭环；2026-12-16 user Accept | `grep -c '^- \[x\]' docs/adr/ADR-X.21-*.md` |
 | `ADR-X.22` | ✅ Accepted | D7 per-layer 归 subtopology；方向维度归 C2；json-assembly / V22 判据全勾；2026-12-14 user Accept | `grep -c '^- \[x\]' docs/adr/ADR-X.22-*.md` |
 | `ADR-X.23` | ✅ Accepted | **C1 已归档（2026-12-07，18/18 AC PASS）**；V23-1~V23-9 **9/9 全勾**（architect 回填，commit `38f907f0`） | `grep -c '^- \[x\]' docs/adr/ADR-X.23-*.md` |
 | `ADR-X.24` | ✅ Accepted | F-14 全量修复载体已归档（D1/D2/D4/D5 + D3）；2026-12-14 user Accept；V24-8⑤ 板级边界仍有残留登记 | `grep -c '^- \[x\]' docs/adr/ADR-X.24-*.md` |
+| `ADR-X.25` | ✅ Accepted（2026-12-22） | 6 change + p5 已归档；V25-1~V25-18 已实施并回填（doc20 §8 / 本 ADR Verification `[x]`） | `grep -c '^- \[x\]' docs/adr/ADR-X.25-*.md` |
 
 **状态取数命令**（§3.1 的「状态」列唯一真源）：
 
@@ -166,11 +168,11 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | 15 | `cpptlm-tlm-unit-instance-port-count`（D4 · V16-7） | P1 | ✅ 已归档（2026-12-17 · 4/4 AC PASS · V16-7 已勾） | — | doc16 §3.4 / V16-7 · `.rddf/reviews/d4-instance-port-count-design-2026-12-17.md` | 有（**4 条 AC**） | `openspec/changes/archive/2026-12-17-cpptlm-tlm-unit-instance-port-count/`（实现 `2cf6a781`）· `.rddf/reviews/cpptlm-tlm-unit-instance-port-count-verify.md` **4/4 PASS** |
 | 16 | `cpptlm-tlm-unit-d5-blueprint-registry`（D5 · V16-6） | P1 | ✅ 已归档（2026-12-18 · 7/7 AC PASS · doc16 V16-6 已回填（V16 8/8）） | — | doc16 §3.6 / §7 V16-6 · `docs/architecture/18-tlm-unit-blueprint-registry-design.md`（v0.4 已实施） | 有（**7 条 AC**） | `openspec/changes/archive/2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry/`（实现 `17fc0f71`）· `.rddf/reviews/cpptlm-tlm-unit-d5-blueprint-registry-verify.md` **7/7 PASS** |
 | 17 | `cpptlm-tlm-unit-d5-blueprint-registry-test-gaps`（D5 测试缺口补齐） | P1 | ✅ 已归档（2026-12-18 · 4/4 AC PASS） | 16 已归档 | D5 测试覆盖审计（3 处中级别 AC 边界缺口） | 有（**4 条 AC**） | `openspec/changes/archive/2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry-test-gaps/` · `.rddf/reviews/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps-verify.md` **4/4 PASS** |
-| 18 | `cpptlm-tlm-unit-p5-leaf-shell-pilot`（P5 叶子壳化试点 · D6 首切片） | P1 | 🟢 已立项（2026-12-18 user 批准 · proposal 已起草 · 待 builder P0/P1） | — | doc15 §7 P5 / doc16 §5 D6 · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md`（v0.2.1 已审：oracle + critic APPROVE） | 有（**8 条 AC** = V-P5-1~8） | `.rddf/improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md` · `openspec/changes/cpptlm-tlm-unit-p5-leaf-shell-pilot/proposal.md` |
-| 19 | `cpptlm-tlm-unit-reset`（hardening C1 · reset 完整性） | P1 | 🟢 可立项（2026-12-21 user 裁决 D1~D8 按推荐 · 审查链 APPROVE · 待 builder P0） | —（6 change + p5 已归档） | hardening I1~I3 · AC-1~AC-3 | 有（AC-1~AC-3 + 共享 AC-9） | `.rddf/improvements/cpptlm-tlm-unit-reset.md` · `.rddf/improvements/cpptlm-tlm-unit-hardening.md` · `.rddf/roadmap/tlm-unit-hardening-change-split.md` |
-| 20 | `cpptlm-tlm-unit-port-helper`（hardening C2 · 端口声明 helper） | P1 | 🟢 可立项（2026-12-21 user 裁决 D1~D8 · 审查链 APPROVE · 待 builder P0） | 19 已归档（共享 `tlm_unit.hh`/端口头/壳/示例 ⇒ 串行） | hardening I4 · AC-4 | 有（AC-1 + 共享 AC-9） | `.rddf/improvements/cpptlm-tlm-unit-port-helper.md` · split §1 |
-| 21 | `cpptlm-tlm-unit-consistency`（hardening C3 · 一致性） | P1 | 🟢 可立项（2026-12-21 user 裁决 D1~D8 · 审查链 APPROVE · 待 builder P0） | 19 已归档（用 `cleanupRootLocalTxns`）· 与 20 串行（共享 examples/guide） | hardening I5~I7 · AC-5 | 有（AC-1 + 共享 AC-9） | `.rddf/improvements/cpptlm-tlm-unit-consistency.md` · split §1 |
-| 22 | `cpptlm-tlm-unit-spec-doc-hygiene`（hardening C4 · 规格/文档/卫生） | P1 | 🟢 可立项（2026-12-21 user 裁决 D1~D8 · 审查链 APPROVE · 待 builder P0） | 19~21 已归档（文档/格式同步覆盖前三） | hardening I8~I11 · AC-6~AC-8 | 有（AC-1~AC-3 + 共享 AC-9） | `.rddf/improvements/cpptlm-tlm-unit-spec-doc-hygiene.md` · split §1 |
+| 18 | `cpptlm-tlm-unit-p5-leaf-shell-pilot`（P5 叶子壳化试点 · D6 首切片） | P1 | ✅ 已归档（2026-12-20 · 8/8 AC PASS · 验收 `.rddf/reviews/cpptlm-tlm-unit-p5-leaf-shell-pilot-verify.md`） | — | doc15 §7 P5 / doc16 §5 D6 · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md`（v0.2.1 已审：oracle + critic APPROVE） | 有（**8 条 AC** = V-P5-1~8） | `.rddf/improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md` · `openspec/changes/cpptlm-tlm-unit-p5-leaf-shell-pilot/proposal.md` |
+| 19 | `cpptlm-tlm-unit-reset`（hardening C1 · reset 完整性） | P1 | ✅ 已归档（2026-12-21 · AC-1~AC-5 PASS · 归档 `2026-12-21-cpptlm-tlm-unit-reset`） | —（6 change + p5 已归档） | hardening I1~I3 · AC-1~AC-3 | 有（AC-1~AC-3 + 共享 AC-9） | `.rddf/improvements/cpptlm-tlm-unit-reset.md` · `.rddf/improvements/cpptlm-tlm-unit-hardening.md` · `.rddf/roadmap/tlm-unit-hardening-change-split.md` |
+| 20 | `cpptlm-tlm-unit-port-helper`（hardening C2 · 端口声明 helper） | P1 | ✅ 已归档（2026-12-21 · AC-1~AC-2 PASS · 归档 `2026-12-21-cpptlm-tlm-unit-port-helper`） | 19 已归档（共享 `tlm_unit.hh`/端口头/壳/示例 ⇒ 串行） | hardening I4 · AC-4 | 有（AC-1 + 共享 AC-9） | `.rddf/improvements/cpptlm-tlm-unit-port-helper.md` · split §1 |
+| 21 | `cpptlm-tlm-unit-consistency`（hardening C3 · 一致性） | P1 | ✅ 已归档（2026-12-22 · AC-1~AC-2 PASS · 归档 `2026-12-22-cpptlm-tlm-unit-consistency`） | 19 已归档（用 `cleanupRootLocalTxns`）· 与 20 串行（共享 examples/guide） | hardening I5~I7 · AC-5 | 有（AC-1 + 共享 AC-9） | `.rddf/improvements/cpptlm-tlm-unit-consistency.md` · split §1 |
+| 22 | `cpptlm-tlm-unit-spec-doc-hygiene`（hardening C4 · 规格/文档/卫生） | P1 | ✅ 已归档（2026-12-22 · AC-1~AC-4 PASS · 归档 `2026-12-22-cpptlm-tlm-unit-spec-doc-hygiene`） | 19~21 已归档（文档/格式同步覆盖前三） | hardening I8~I11 · AC-6~AC-8 | 有（AC-1~AC-3 + 共享 AC-9） | `.rddf/improvements/cpptlm-tlm-unit-spec-doc-hygiene.md` · split §1 |
 | — | `cpptlm-tlm-unit-kernel` | — | ✅ 已归档（2026-12-03） | — | ADR-X.20 · A-1~A-31 31/31 PASS | — | `openspec/changes/archive/2026-12-03-cpptlm-tlm-unit-kernel` |
 | — | `cpptlm-tlm-unit-poc` | — | ✅ 已归档（2026-12-05） | — | doc17 §6 · P0/P0b/P1/P2/P4/P5/P6 + AC-POC + V17-1/2/12/18 PASS；**P3 = 部分**（P-3.1/3.2/3.4 的 ASan 断言交 CI，verify 报告明示「不判 pass」） | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-poc` |
 | — | `cpptlm-tlm-unit-subtopology` | — | ✅ 已归档（2026-12-05） | — | ADR-X.21 · AC-1~AC-14 PASS（AC-6 附 worktree 环境例外） | — | `openspec/changes/archive/2026-12-05-cpptlm-tlm-unit-subtopology` |
@@ -291,6 +293,13 @@ C1  cpptlm-port-manager-ownership-lifetime        （P0 · CI 窄口径绿门）
 | sprint-2026-12 | deferral-rationale | **M6 小债 4 项显式接受**（未修）：① `TlmUnit::tick` 未复用 `SimModule::tick`（行为等价但未走基类路径）② `narrow8/16` 抛 `std::runtime_error` 而非 `TlmUnitBoundaryError`（异常类型与全链不一致）③ `encode_external_response` 缺 payload 时静默 return（与 request 版 fail-loud 不一致）④ 4 个测试探针 virtual 未收敛到 `#ifdef CPPTLM_TESTING`（已部分收敛：`onTickCalls`/`attachChStreamLeaf` 已有守卫；其余 4 个仍暴露） | 接受理由：4 项均为非阻断小债、当前无生产影响、无回归证据；到期复核点：`2027-03-07`（= objective `review_by`）。被否掉的替代方案：本次立即开 change 修复（超 P0 收尾范围，会引入不必要实现风险）。接受人：user（2026-12-18 口头裁决）。 | DoD-6 关闭依据；F-14/F-17/F-18/F-20/Step 7b 已闭合（`f943915f` / V6 change，见 rows 7-11） |
 | sprint-2026-12 | go-decision | **P5 叶子壳化试点 `cpptlm-tlm-unit-p5-leaf-shell-pilot` 立项 + user 批准**（设计 `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` v0.2.1，oracle + critic APPROVE；improvement **8 AC** = V-P5-1~8，metis 1 轮 P0×8 已回填；2026-12-18 user 批准 ⇒ planner 落三处（`.rddf/improvement-approved.md` + improvement `状态:` 行 + `.planner-handoff.json::proposals_ready`）+ proposal 已起草；design/tasks/`.openspec.yaml`/spec delta 待 builder P0/P1，待 builder 实施） | — | doc15 §7 P5 / doc16 §5 D6 · row 18 |
 | sprint-2026-12 | go-decision | **TlmUnit hardening 提案审查闭环 + user 裁决 D1~D8 按推荐 + planner 拆 4 change**（`cpptlm-tlm-unit-{reset,port-helper,consistency,spec-doc-hygiene}`；来源母提案 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`（I1~I11 / AC-1~AC-9 / D1~D8；metis 1 轮 + oracle 2 轮（闭合复审）+ critic 2 轮 APPROVE · mergeable: yes）+ 拆分规格 `.rddf/roadmap/tlm-unit-hardening-change-split.md`） | D1~D8 全部采纳推荐（D1 visitor 排空 / D2 ADR-X.25 转 Accepted / D3 MemoryUnit fail-loud / D4 壳按角色收口账本 / D5 aborted_handle_+Late 丢弃 / D6 参考模块 reset=初始态+整树限定 / D7 type_id>255 fail-loud / D8 覆写 shell do_reset 并同步 AGENTS.md+LEAF-SHELL-08+doc19） | 4 份 improvement 已批准（落三处：`.rddf/improvement-approved.md` + improvement `状态:` + `.planner-handoff.json::proposals_ready`）；串行 C1→C2→C3→C4（同时刻 active ≤1）；待 builder P0 逐 change 生成 proposal；rows 19~22 |
+| sprint-2026-12 | sprint-review | **P5 `cpptlm-tlm-unit-p5-leaf-shell-pilot` 归档**（2026-12-20 · 8/8 AC PASS）⇒ row 18 → ✅ 已归档；doc19 V-P5-1~8 已由 architect 回填 | — | 验收 `.rddf/reviews/cpptlm-tlm-unit-p5-leaf-shell-pilot-verify.md` |
+| sprint-2026-12 | sprint-review | **C1 `cpptlm-tlm-unit-reset` 归档**（2026-12-21 · AC-1~AC-5 PASS）⇒ row 19 → ✅ 已归档 | — | 验收 `.rddf/reviews/cpptlm-tlm-unit-reset-verify.md` |
+| sprint-2026-12 | sprint-review | **C2 `cpptlm-tlm-unit-port-helper` 归档**（2026-12-21 · AC-1~AC-2 PASS）⇒ row 20 → ✅ 已归档 | — | 验收 `.rddf/reviews/cpptlm-tlm-unit-port-helper-verify.md` |
+| sprint-2026-12 | sprint-review | **C3 `cpptlm-tlm-unit-consistency` 归档**（2026-12-22 · AC-1~AC-2 PASS）⇒ row 21 → ✅ 已归档 | — | 验收 `.rddf/reviews/cpptlm-tlm-unit-consistency-verify.md` |
+| sprint-2026-12 | sprint-review | **C4 `cpptlm-tlm-unit-spec-doc-hygiene` 归档**（2026-12-22 · AC-1~AC-4 PASS）⇒ row 22 → ✅ 已归档 | — | 验收 `.rddf/reviews/cpptlm-tlm-unit-spec-doc-hygiene-verify.md` |
+| sprint-2026-12 | sprint-review | **architect 批次 1 文档/判据回填落地**（2026-12-22 commit `81b1c5af`）：ADR-X-SUMMARY v9（补 X.24/X.25、纠正 X.18~X.23 状态）+ doc02/15/16/17/19/20/README + ADR-X.25 Verification `[x]` + doc19 V-P5 `[x]`；未清项（spec/doc/guide/AGENTS/状态）转新 objective 跟踪 | — | 审计发现批次 2/3 留待 `obj-tlm-unit-audit-closeout` |
+| sprint-2026-12 | sprint-review | **本 objective 收口**（2026-12-22 · planner）：DoD-1b 达成（Debug+ASan 全量 0 ASan 错误 / LSan = 基线；`~[vram_ctrl]` 已知测试侧排除项）⇒ DoD-1a/1b/2/3/4/5/6 全满足（G4）⇒ `status: completed` | — | 后续立项移交 `obj-tlm-unit-audit-closeout` |
 
 ---
 

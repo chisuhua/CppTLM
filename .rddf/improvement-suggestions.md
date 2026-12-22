@@ -251,3 +251,13 @@
 | [cpptlm-tlm-unit-port-helper](improvements/cpptlm-tlm-unit-port-helper.md) | P1 | hardening C2 / I4 · AC-4 + 共享 AC-9 · 依赖 reset | 2026-12-21 |
 | [cpptlm-tlm-unit-consistency](improvements/cpptlm-tlm-unit-consistency.md) | P1 | hardening C3 / I5~I7 · AC-5 + 共享 AC-9 · 依赖 reset | 2026-12-21 |
 | [cpptlm-tlm-unit-spec-doc-hygiene](improvements/cpptlm-tlm-unit-spec-doc-hygiene.md) | P1 | hardening C4 / I8~I11 · AC-6~AC-8 + 共享 AC-9 · 依赖前三 | 2026-12-21 |
+
+## 2026-12-22 · TlmUnit 审计收口 backlog 登记（2 份待起草）
+
+> **来源**：2026-12-22 TlmUnit 全量审计 + `.rddf/improvements/cpptlm-tlm-unit-hardening.md`（I12 / `TlmUnitPacketPort*::send` 去重「移入 backlog」声明，`:55,168,189`）+ objective `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md` §1 D3。
+> **性质**：⏳ 待起草（只登记，未立项，不占 KPI slot）。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| `cpptlm-tlm-unit-i12-tick-cache-probe`（待起草） | P3 | hardening I12 · `TlmUnit::tick` 排序缓存 / 队列深度探针（无性能预算/判据） | 2026-12-22 |
+| `cpptlm-tlm-unit-send-dedupe`（待起草） | P3 | hardening · `TlmUnitPacketPort*::send` 去重（可选微清理） | 2026-12-22 |

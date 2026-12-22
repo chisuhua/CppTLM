@@ -54,6 +54,8 @@
 > **2026-11-14 更新(objective 归档 · 终局 Ⅲ-甲)**:[`objective-cep-platform`](roadmap/objectives/obj-cep-platform.md) 已**归档**(语义 = **⏸ 暂存归档**;`B3b-2` = **0/4 ⏭** 未变)
 > **2026-12-07 新增(第四个跨 sprint 目标;TlmUnit 装配面硬化)**:[`objective-tlm-unit-assembly`](roadmap/objectives/obj-tlm-unit-assembly.md) — TlmUnit 族从契约层到装配面落地(C1 端口所有权 → C2 环检测方向 → json-assembly → M4/M5 `payload_type` → legacy-cleanup)。**实施路径 / 状态跟踪真源 = 该文件 §4 / §5**;⛔ 本文件 AUTO-SPRINT 段不是状态源。⇒ ⛔ **终态 DoD Go 仍挂起**("objective 归档" ≠ "DoD Go 已开");4 族义务随义务转移(`test/cep_b3b2_deferrals.json` + `cep_b3b2_deferral_check.sh`)⇒ 登记见 `obj §14.8` + **Entry #419**。
 
+> **2026-12-22 新增(第五个跨 sprint 目标;TlmUnit 审计收口)**:[`objective-tlm-unit-audit-closeout`](roadmap/objectives/obj-tlm-unit-audit-closeout.md) — TlmUnit 归档后审计残余(batch 2/3):spec/test 对齐(A1~A4)→嵌套端口报错装配路径(D1)→guide/AGENTS/ONBOARDING 同步(B6~B10)+格式债(D2);D3/D4/C1 为非 change 台账项。旧 objective `objective-tlm-unit-assembly` 同日收口 `completed`(P5 + hardening C1~C4 全归档)。**实施路径 / 状态跟踪真源 = 新 objective §4 / §5**;当前 **0 active change · 0 待批准 improvement**。
+
 <!-- AUTO-SPRINT -->
 
 ## KPI 历史快照（压缩自本文件 KPI 行 · 2026-11-20 · ⛔ 非状态源）

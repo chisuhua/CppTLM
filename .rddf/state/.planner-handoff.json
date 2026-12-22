@@ -2,72 +2,15 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-21T01:02:13.296041+00:00",
+  "planner_complete_at": "2026-12-22T13:51:15.872+00:00",
   "current_sprint": "sprint-2026-12",
-  "proposals_ready": [
-    {
-      "name": "cpptlm-tlm-unit-reset",
-      "priority": "P1",
-      "category": "core-impl",
-      "blocking": "\u65e0\uff082026-12-21 user \u88c1\u51b3 D1~D8 \u6309\u63a8\u8350\uff1bmetis 1 \u8f6e + oracle 2 \u8f6e + critic 2 \u8f6e APPROVE\uff1b\u6765\u6e90\u6bcd\u63d0\u6848 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff09",
-      "metis_rounds": 1,
-      "oracle_rounds": 2,
-      "critic_rounds": 2,
-      "ac_count": 5,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-reset.md",
-      "approved": true,
-      "approved_by": "user",
-      "approved_at": "2026-12-21"
-    },
-    {
-      "name": "cpptlm-tlm-unit-port-helper",
-      "priority": "P1",
-      "category": "core-impl",
-      "blocking": "\u65e0\uff082026-12-21 user \u88c1\u51b3 D1~D8 \u6309\u63a8\u8350\uff1bmetis 1 \u8f6e + oracle 2 \u8f6e + critic 2 \u8f6e APPROVE\uff1b\u6765\u6e90\u6bcd\u63d0\u6848 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff09",
-      "metis_rounds": 1,
-      "oracle_rounds": 2,
-      "critic_rounds": 2,
-      "ac_count": 2,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-port-helper.md",
-      "approved": true,
-      "approved_by": "user",
-      "approved_at": "2026-12-21"
-    },
-    {
-      "name": "cpptlm-tlm-unit-consistency",
-      "priority": "P1",
-      "category": "core-impl",
-      "blocking": "\u65e0\uff082026-12-21 user \u88c1\u51b3 D1~D8 \u6309\u63a8\u8350\uff1bmetis 1 \u8f6e + oracle 2 \u8f6e + critic 2 \u8f6e APPROVE\uff1b\u6765\u6e90\u6bcd\u63d0\u6848 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff09",
-      "metis_rounds": 1,
-      "oracle_rounds": 2,
-      "critic_rounds": 2,
-      "ac_count": 2,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-consistency.md",
-      "approved": true,
-      "approved_by": "user",
-      "approved_at": "2026-12-21"
-    },
-    {
-      "name": "cpptlm-tlm-unit-spec-doc-hygiene",
-      "priority": "P1",
-      "category": "governance",
-      "blocking": "\u65e0\uff082026-12-21 user \u88c1\u51b3 D1~D8 \u6309\u63a8\u8350\uff1bmetis 1 \u8f6e + oracle 2 \u8f6e + critic 2 \u8f6e APPROVE\uff1b\u6765\u6e90\u6bcd\u63d0\u6848 `.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff09",
-      "metis_rounds": 1,
-      "oracle_rounds": 2,
-      "critic_rounds": 2,
-      "ac_count": 4,
-      "path": ".rddf/improvements/cpptlm-tlm-unit-spec-doc-hygiene.md",
-      "approved": true,
-      "approved_by": "user",
-      "approved_at": "2026-12-21"
-    }
-  ],
-  "proposals_approved_count": 4,
+  "proposals_ready": [],
+  "proposals_approved_count": 0,
   "features_active": [],
   "awaiting_builder": [],
   "recommended_route": "complex",
   "active_objectives": [
-    "obj-tlm-unit-assembly"
+    "obj-tlm-unit-audit-closeout"
   ],
-  "notes": "2026-12-21 \u5237\u65b0\uff08planner\uff09\uff1aTlmUnit hardening \u63d0\u6848\uff08`.rddf/improvements/cpptlm-tlm-unit-hardening.md`\uff0cI1~I11 / AC-1~AC-9 / D1~D8\uff1b\u5ba1\u67e5\u94fe metis 1 \u8f6e + oracle 2 \u8f6e\uff08\u95ed\u5408\u590d\u5ba1\uff09+ critic 2 \u8f6e APPROVE\uff09+ user \u88c1\u51b3 D1~D8 \u5168\u90e8\u6309\u63a8\u8350\uff1bplanner \u62c6 4 change\uff08`cpptlm-tlm-unit-{reset,port-helper,consistency,spec-doc-hygiene}`\uff0c\u4e32\u884c C1\u2192C2\u2192C3\u2192C4\uff0c\u540c\u65f6\u523b active \u22641\uff0c\u6ee1\u8db3 \u22643 KPI\uff09\uff1b\u62c6\u5206\u89c4\u683c `.rddf/roadmap/tlm-unit-hardening-change-split.md`\uff1b4 \u4efd improvement \u5df2\u6279\u51c6\uff08\u843d\u4e09\u5904\uff1a`.rddf/improvement-approved.md` + improvement \u72b6\u6001\u884c + \u672c\u8282 proposals_ready\uff09\uff1b\u5df2\u6e05\u7406\u5df2\u5f52\u6863\u7684\u65e7\u6279\u6b21\u6761\u76ee\uff08d5 / p5 / general-resolver / root-cycle / txn-runtime / blueprint-base / typical-modules / e2e-scenarios\uff09\uff1b\u5f85 builder P0 \u9010 change \u751f\u6210 proposal\uff08\u589e\u5f3a\u5c42\u8def\u5f84 planner \u4e0d\u624b\u5199 proposal\uff09\u3002"
+  "notes": "2026-12-22 刷新（planner）：TlmUnit 归档后审计收口。批次1 文档/判据回填已由 architect 完成（commit 81b1c5af）；旧 objective obj-tlm-unit-assembly 收口 completed（P5 + hardening C1~C4 全部归档、DoD 全达成）。新建 objective obj-tlm-unit-audit-closeout（.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md）跟踪残余 A1~A4 / D1~D4 / B6~B10 / C1；已清空已归档 hardening 的 proposals_ready 条目（reset/port-helper/consistency/spec-doc-hygiene 均已归档）。candidate changes（待立项，须先 improvement + metis + user 批准）：cpptlm-tlm-unit-spec-and-test-alignment / cpptlm-tlm-unit-nested-port-error-path / cpptlm-tlm-unit-doc-guide-agents-sync；交接备注（builder 侧）：docs/guide/TLM_UNIT_*.md、include/core/AGENTS.md、src/core/AGENTS.md、docs/ONBOARDING.md 不在 architect 写集，归 builder；.rddf/state/iteration.json 漂移（kernel in_worktree 0/7 / p5 proposed / 12 个归档 change 缺失）走 rddf CLI 对账，不手改。"
 }
