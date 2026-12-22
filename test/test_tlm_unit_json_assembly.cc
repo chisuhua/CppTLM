@@ -5,28 +5,28 @@
 // 日期: 2026-12-09
 #include <catch2/catch_all.hpp>
 
+#include "core/chstream_module.hh"
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "core/chstream_module.hh"
+#include "core/packet_pool.hh"
 #include "core/tlm_unit.hh"
 #include "core/tlm_unit_packet_port.hh"
 #include "core/tlm_unit_packet_shell.hh"
-#include "core/packet_pool.hh"
 #include "ext/txn_block_ext.hh"
-#include "utils/module_group.hh"
 #include "tlm/router_tlm.hh"
+#include "utils/module_group.hh"
 
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
 #include <cstdio>
-#include <type_traits>
 #include <fstream>
 #include <functional>
 #include <iterator>
 #include <set>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include <unistd.h>
@@ -35,329 +35,390 @@ using json = nlohmann::json;
 
 namespace {
 
-/// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；A-7 填满容量前可见）
-struct JsonAssemblyPayloadTypeRegistrar {
-    std::uint8_t id =
-        payload_type_registry::instance().register_type("tlm_unit.json_assembly.payload");
-};
-const JsonAssemblyPayloadTypeRegistrar g_json_assembly_payload_type;
+    /// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；A-7 填满容量前可见）
+    struct JsonAssemblyPayloadTypeRegistrar {
+        std::uint8_t id =
+            payload_type_registry::instance().register_type("tlm_unit.json_assembly.payload");
+    };
+    const JsonAssemblyPayloadTypeRegistrar g_json_assembly_payload_type;
 
-int g_hook_calls = 0;     // 每次 on_assembled 进入计数
-int g_body_calls = 0;     // 幂等守卫内“首次执行”计数
-bool g_throw_on_hook = false;
+    int g_hook_calls = 0; // 每次 on_assembled 进入计数
+    int g_body_calls = 0; // 幂等守卫内“首次执行”计数
+    bool g_throw_on_hook = false;
 
-/// 带幂等守卫的 TlmUnit 探针（U2 / AC-3）
-class HookProbe : public TlmUnit {
-public:
-    explicit HookProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    void on_assembled() override {
-        ++g_hook_calls;
-        if (g_throw_on_hook) throw std::runtime_error("boom");
-        if (!assembled_once_) {   // 幂等守卫
-            assembled_once_ = true;
-            ++g_body_calls;
+    /// 带幂等守卫的 TlmUnit 探针（U2 / AC-3）
+    class HookProbe : public TlmUnit {
+    public:
+        explicit HookProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
         }
-    }
-    std::string get_module_type() const override { return "HookProbe"; }
-
-private:
-    bool assembled_once_ = false;
-};
-
-/// 非 TlmUnit 的 SimModule（不应被调用）
-class PlainMod : public SimModule {
-public:
-    explicit PlainMod(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
-    std::string get_module_type() const override { return "PlainMod"; }
-};
-
-/// 带自身端口标签 + 可声明 outputs 的 SimModule（D3 唯一性守卫）
-class ExposedProbe : public SimModule {
-public:
-    explicit ExposedProbe(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
-        getPortManager().addDownstreamPort(this, {4}, {}, "dup");
-    }
-    std::string get_module_type() const override { return "ExposedProbe"; }
-};
-
-/// 叶单元探针（D5：tick / reset 计数；不递归）
-class LeafUnitProbe : public TlmUnit {
-public:
-    explicit LeafUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    void tick() override { ++tick_count; }   // 叶不递归
-    void do_reset(const ResetConfig&) override { ++reset_count; }
-    std::string get_module_type() const override { return "LeafUnitProbe"; }
-
-    int tick_count = 0;
-    int reset_count = 0;
-};
-
-/// 壳单元探针（D5：继承 TlmUnit::tick 递归内层）
-class ShellUnitProbe : public TlmUnit {
-public:
-    explicit ShellUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    std::string get_module_type() const override { return "ShellUnitProbe"; }
-};
-
-/// ChStream 模块但**未注册** `ChStreamAdapterFactory`（B-3 夹具）
-class NoAdapterChModule : public ChStreamModuleBase {
-public:
-    explicit NoAdapterChModule(const std::string& n, EventQueue* eq) : ChStreamModuleBase(n, eq) {}
-    void set_stream_adapter(cpptlm::StreamAdapterBase*) override {}
-    void tick() override {}
-    std::string get_module_type() const override { return "NoAdapterChModule"; }
-};
-
-/// plain `SimObject` leaf（非 SimModule、非 ChStream）—— 回归判据：
-/// Step 4.6 必须把**全量** `object_instances` 挂进 `children_`，否则层次 reset 跳过
-/// plain-object leaf（ADR-X.22 D5 / V22-15；生产形态 = `MemoryTLM`）。
-class PlainObjectLeaf : public SimObject {
-public:
-    explicit PlainObjectLeaf(const std::string& n, EventQueue* eq) : SimObject(n, eq) {}
-    void tick() override {}
-    void do_reset(const ResetConfig&) override { ++reset_count; }
-    std::string get_module_type() const override { return "PlainObjectLeaf"; }
-
-    int reset_count = 0;
-};
-
-// ── D3(a) 判据夹具：带 Packet 端口的叶 / 壳 / 顶层对端 ──
-
-/// 叶单元：出向 + 入向 Packet 端口（构造期 mirrorExisting 注册 —— 类型级声明）
-class PktLeafUnit : public TlmUnit {
-public:
-    explicit PktLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
-        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
-        registerLogicEdge(pkt_in_.get(), pkt_out_.get());   // ADR-X.25 端口粒度判环
-    }
-    std::string get_module_type() const override { return "PktLeafUnit"; }
-
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
-};
-
-/// 顶层对端：一个入向 Packet 端口
-class PktPeerUnit : public TlmUnit {
-public:
-    explicit PktPeerUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
-    }
-    std::string get_module_type() const override { return "PktPeerUnit"; }
-    cpptlm::TlmUnitPacketPortTarget* pktIn() { return pkt_in_.get(); }
-
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
-};
-
-/// M4 AC-3：生产壳子类（覆写 inboundMode = ingress）
-class IngressShell : public TlmUnitPacketShell {
-public:
-    using TlmUnitPacketShell::TlmUnitPacketShell;
-    tlm_unit::InboundMode inboundMode() const override { return tlm_unit::InboundMode::ingress; }
-    std::string get_module_type() const override { return "IngressShell"; }
-};
-
-/// 壳单元：一个入向 Packet 端口 + `on_assembled()` 内接叶的出向端口
-class PktShellUnit : public TlmUnit {
-public:
-    explicit PktShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
-    }
-
-    void on_assembled() override {
-        if (wired_) return;   // 幂等守卫（AC-3：调 2 次不得重复建 pair）
-        wired_ = true;
-        for (const auto& [name, obj] : internal_factory->getAllInstances()) {
-            auto* leaf = dynamic_cast<PktLeafUnit*>(obj.get());
-            if (!leaf) continue;
-            auto* leaf_port = leaf->getPortManager().getDownstreamPort("pkt_out");
-            auto* shell_port = getPortManager().getUpstreamPort("pkt_in");
-            if (leaf_port && shell_port) {
-                pairs_.push_back(std::make_unique<PortPair>(leaf_port, shell_port,
-                                                           BindSource::kShellHook));
+        void on_assembled() override {
+            ++g_hook_calls;
+            if (g_throw_on_hook)
+                throw std::runtime_error("boom");
+            if (!assembled_once_) { // 幂等守卫
+                assembled_once_ = true;
+                ++g_body_calls;
             }
         }
-    }
-
-    /// 移交钩子自建的 pair（ADR-X.22 V22-19「钩子所建 pair 已入图」）
-    void collectExternalPairs(std::vector<std::unique_ptr<PortPair>>& out) override {
-        for (auto& p : pairs_) {
-            out.push_back(std::move(p));
+        std::string get_module_type() const override {
+            return "HookProbe";
         }
-        pairs_.clear();
-    }
 
-    std::string get_module_type() const override { return "PktShellUnit"; }
+    private:
+        bool assembled_once_ = false;
+    };
 
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
-    std::vector<std::unique_ptr<PortPair>> pairs_;
-    bool wired_ = false;
-};
-
-/// 壳单元：钩子建**成环**的两条接线（AC-12「钩子所建 pair 已入图」判据夹具）
-class CycleShellUnit : public TlmUnit {
-public:
-    explicit CycleShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
-        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
-        registerLogicEdge(pkt_in_.get(), pkt_out_.get());   // ADR-X.25 端口粒度判环
-    }
-
-    void on_assembled() override {
-        if (wired_) return;
-        wired_ = true;
-        for (const auto& [name, obj] : internal_factory->getAllInstances()) {
-            auto* leaf = dynamic_cast<PktLeafUnit*>(obj.get());
-            if (!leaf) continue;
-            auto* leaf_out = leaf->getPortManager().getDownstreamPort("pkt_out");
-            auto* leaf_in = leaf->getPortManager().getUpstreamPort("pkt_in");
-            auto* shell_out = getPortManager().getDownstreamPort("pkt_out");
-            auto* shell_in = getPortManager().getUpstreamPort("pkt_in");
-            if (!leaf_out || !leaf_in || !shell_out || !shell_in) continue;
-            pairs_.push_back(std::make_unique<PortPair>(leaf_out, shell_in, BindSource::kShellHook));
-            pairs_.push_back(std::make_unique<PortPair>(shell_out, leaf_in, BindSource::kShellHook));
+    /// 非 TlmUnit 的 SimModule（不应被调用）
+    class PlainMod : public SimModule {
+    public:
+        explicit PlainMod(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
         }
-    }
-
-    void collectExternalPairs(std::vector<std::unique_ptr<PortPair>>& out) override {
-        for (auto& p : pairs_) {
-            out.push_back(std::move(p));
+        std::string get_module_type() const override {
+            return "PlainMod";
         }
-        pairs_.clear();
+    };
+
+    /// 带自身端口标签 + 可声明 outputs 的 SimModule（D3 唯一性守卫）
+    class ExposedProbe : public SimModule {
+    public:
+        explicit ExposedProbe(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
+            getPortManager().addDownstreamPort(this, {4}, {}, "dup");
+        }
+        std::string get_module_type() const override {
+            return "ExposedProbe";
+        }
+    };
+
+    /// 叶单元探针（D5：tick / reset 计数；不递归）
+    class LeafUnitProbe : public TlmUnit {
+    public:
+        explicit LeafUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        void tick() override {
+            ++tick_count;
+        } // 叶不递归
+        void do_reset(const ResetConfig&) override {
+            ++reset_count;
+        }
+        std::string get_module_type() const override {
+            return "LeafUnitProbe";
+        }
+
+        int tick_count = 0;
+        int reset_count = 0;
+    };
+
+    /// 壳单元探针（D5：继承 TlmUnit::tick 递归内层）
+    class ShellUnitProbe : public TlmUnit {
+    public:
+        explicit ShellUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "ShellUnitProbe";
+        }
+    };
+
+    /// ChStream 模块但**未注册** `ChStreamAdapterFactory`（B-3 夹具）
+    class NoAdapterChModule : public ChStreamModuleBase {
+    public:
+        explicit NoAdapterChModule(const std::string& n, EventQueue* eq)
+            : ChStreamModuleBase(n, eq) {
+        }
+        void set_stream_adapter(cpptlm::StreamAdapterBase*) override {
+        }
+        void tick() override {
+        }
+        std::string get_module_type() const override {
+            return "NoAdapterChModule";
+        }
+    };
+
+    /// plain `SimObject` leaf（非 SimModule、非 ChStream）—— 回归判据：
+    /// Step 4.6 必须把**全量** `object_instances` 挂进 `children_`，否则层次 reset 跳过
+    /// plain-object leaf（ADR-X.22 D5 / V22-15；生产形态 = `MemoryTLM`）。
+    class PlainObjectLeaf : public SimObject {
+    public:
+        explicit PlainObjectLeaf(const std::string& n, EventQueue* eq) : SimObject(n, eq) {
+        }
+        void tick() override {
+        }
+        void do_reset(const ResetConfig&) override {
+            ++reset_count;
+        }
+        std::string get_module_type() const override {
+            return "PlainObjectLeaf";
+        }
+
+        int reset_count = 0;
+    };
+
+    // ── D3(a) 判据夹具：带 Packet 端口的叶 / 壳 / 顶层对端 ──
+
+    /// 叶单元：出向 + 入向 Packet 端口（构造期 mirrorExisting 注册 —— 类型级声明）
+    class PktLeafUnit : public TlmUnit {
+    public:
+        explicit PktLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+            pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+            getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+            registerLogicEdge(pkt_in_.get(), pkt_out_.get()); // ADR-X.25 端口粒度判环
+        }
+        std::string get_module_type() const override {
+            return "PktLeafUnit";
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
+    };
+
+    /// 顶层对端：一个入向 Packet 端口
+    class PktPeerUnit : public TlmUnit {
+    public:
+        explicit PktPeerUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+            getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+        }
+        std::string get_module_type() const override {
+            return "PktPeerUnit";
+        }
+        cpptlm::TlmUnitPacketPortTarget* pktIn() {
+            return pkt_in_.get();
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
+    };
+
+    /// M4 AC-3：生产壳子类（覆写 inboundMode = ingress）
+    class IngressShell : public TlmUnitPacketShell {
+    public:
+        using TlmUnitPacketShell::TlmUnitPacketShell;
+        tlm_unit::InboundMode inboundMode() const override {
+            return tlm_unit::InboundMode::ingress;
+        }
+        std::string get_module_type() const override {
+            return "IngressShell";
+        }
+    };
+
+    /// 壳单元：一个入向 Packet 端口 + `on_assembled()` 内接叶的出向端口
+    class PktShellUnit : public TlmUnit {
+    public:
+        explicit PktShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+            getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+        }
+
+        void on_assembled() override {
+            if (wired_)
+                return; // 幂等守卫（AC-3：调 2 次不得重复建 pair）
+            wired_ = true;
+            for (const auto& [name, obj] : internal_factory->getAllInstances()) {
+                auto* leaf = dynamic_cast<PktLeafUnit*>(obj.get());
+                if (!leaf)
+                    continue;
+                auto* leaf_port = leaf->getPortManager().getDownstreamPort("pkt_out");
+                auto* shell_port = getPortManager().getUpstreamPort("pkt_in");
+                if (leaf_port && shell_port) {
+                    pairs_.push_back(
+                        std::make_unique<PortPair>(leaf_port, shell_port, BindSource::kShellHook));
+                }
+            }
+        }
+
+        /// 移交钩子自建的 pair（ADR-X.22 V22-19「钩子所建 pair 已入图」）
+        void collectExternalPairs(std::vector<std::unique_ptr<PortPair>>& out) override {
+            for (auto& p : pairs_) {
+                out.push_back(std::move(p));
+            }
+            pairs_.clear();
+        }
+
+        std::string get_module_type() const override {
+            return "PktShellUnit";
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
+        std::vector<std::unique_ptr<PortPair>> pairs_;
+        bool wired_ = false;
+    };
+
+    /// 壳单元：钩子建**成环**的两条接线（AC-12「钩子所建 pair 已入图」判据夹具）
+    class CycleShellUnit : public TlmUnit {
+    public:
+        explicit CycleShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+            pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+            getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+            registerLogicEdge(pkt_in_.get(), pkt_out_.get()); // ADR-X.25 端口粒度判环
+        }
+
+        void on_assembled() override {
+            if (wired_)
+                return;
+            wired_ = true;
+            for (const auto& [name, obj] : internal_factory->getAllInstances()) {
+                auto* leaf = dynamic_cast<PktLeafUnit*>(obj.get());
+                if (!leaf)
+                    continue;
+                auto* leaf_out = leaf->getPortManager().getDownstreamPort("pkt_out");
+                auto* leaf_in = leaf->getPortManager().getUpstreamPort("pkt_in");
+                auto* shell_out = getPortManager().getDownstreamPort("pkt_out");
+                auto* shell_in = getPortManager().getUpstreamPort("pkt_in");
+                if (!leaf_out || !leaf_in || !shell_out || !shell_in)
+                    continue;
+                pairs_.push_back(
+                    std::make_unique<PortPair>(leaf_out, shell_in, BindSource::kShellHook));
+                pairs_.push_back(
+                    std::make_unique<PortPair>(shell_out, leaf_in, BindSource::kShellHook));
+            }
+        }
+
+        void collectExternalPairs(std::vector<std::unique_ptr<PortPair>>& out) override {
+            for (auto& p : pairs_) {
+                out.push_back(std::move(p));
+            }
+            pairs_.clear();
+        }
+
+        std::string get_module_type() const override {
+            return "CycleShellUnit";
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
+        std::vector<std::unique_ptr<PortPair>> pairs_;
+        bool wired_ = false;
+    };
+
+    /// 带参数声明的叶单元（AC-1：params 准入判据夹具）
+    class ParamLeafUnit : public TlmUnit {
+    public:
+        explicit ParamLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+        }
+        // SimModule 家族的参数自读形态（per sim_object.hh 的 set_config_with 三段式）
+        void set_config(const json& params) override {
+            SimModule::set_config_with(params,
+                                       [this, &params]() { load_param("count", count_, 2); });
+        }
+        std::string get_module_type() const override {
+            return "ParamLeafUnit";
+        }
+        int count() const {
+            return count_;
+        }
+
+    private:
+        int count_ = 0;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+    };
+
+    /// 只做暴露、不做内接的壳单元（AC-6 判定顺序夹具 —— 避免钩子占用被测端口）
+    class ExposeShellUnit : public TlmUnit {
+    public:
+        explicit ExposeShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "ExposeShellUnit";
+        }
+    };
+
+    void ensure_registered() {
+        static bool once = false;
+        if (once)
+            return;
+        ModuleFactory::registerModule<HookProbe>("HookProbe");
+        ModuleFactory::registerModule<PlainMod>("PlainMod");
+        ModuleFactory::registerModule<ExposedProbe>("ExposedProbe");
+        ModuleFactory::registerModule<LeafUnitProbe>("LeafUnitProbe");
+        ModuleFactory::registerModule<ShellUnitProbe>("ShellUnitProbe");
+        ModuleFactory::registerObject<NoAdapterChModule>("NoAdapterChModule");
+        ModuleFactory::registerObject<PlainObjectLeaf>("PlainObjectLeaf");
+        ModuleFactory::registerModule<PktLeafUnit>("PktLeafUnit");
+        ModuleFactory::registerModule<PktShellUnit>("PktShellUnit");
+        ModuleFactory::registerModule<PktPeerUnit>("PktPeerUnit");
+        ModuleFactory::registerModule<CycleShellUnit>("CycleShellUnit");
+        ModuleFactory::registerModule<ParamLeafUnit>("ParamLeafUnit");
+        ModuleFactory::registerModule<ExposeShellUnit>("ExposeShellUnit");
+        ModuleFactory::registerModule<IngressShell>("IngressShell");
+        once = true;
     }
 
-    std::string get_module_type() const override { return "CycleShellUnit"; }
+    struct RunResult {
+        bool ok = false;
+        std::string stderr_text;
+    };
 
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
-    std::vector<std::unique_ptr<PortPair>> pairs_;
-    bool wired_ = false;
-};
-
-/// 带参数声明的叶单元（AC-1：params 准入判据夹具）
-class ParamLeafUnit : public TlmUnit {
-public:
-    explicit ParamLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+    std::string capture_stderr(const std::function<void()>& fn) {
+        std::fflush(stderr);
+        const int saved = dup(fileno(stderr));
+        std::string tmpl = "/tmp/opencode/jsaXXXXXX";
+        std::vector<char> buf(tmpl.begin(), tmpl.end());
+        buf.push_back('\0');
+        const int fd = mkstemp(buf.data());
+        dup2(fd, fileno(stderr));
+        fn();
+        std::fflush(stderr);
+        dup2(saved, fileno(stderr));
+        close(saved);
+        close(fd);
+        std::ifstream in(buf.data());
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::remove(buf.data());
+        return text;
     }
-    // SimModule 家族的参数自读形态（per sim_object.hh 的 set_config_with 三段式）
-    void set_config(const json& params) override {
-        SimModule::set_config_with(params, [this, &params]() { load_param("count", count_, 2); });
+
+    RunResult run_factory(const json& cfg) {
+        ensure_registered();
+        RunResult r;
+        EventQueue eq;
+        r.stderr_text = capture_stderr([&] {
+            ModuleFactory factory(&eq);
+            r.ok = factory.instantiateAll(cfg);
+        });
+        return r;
     }
-    std::string get_module_type() const override { return "ParamLeafUnit"; }
-    int count() const { return count_; }
 
-private:
-    int count_ = 0;
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
-};
+    /// V22-7 harness：**在 factory 存活期内**取 `ModuleGroup` 注册表快照。
+    ///
+    /// ⚠️ 判据落点：`src/core/module_factory.cc:2271`（Step 9 钩子 catch 块）的
+    ///    `ModuleGroup::eraseInstance(name)`。
+    /// ⚠️ **为何取存活期快照**：`instances = std::move(object_instances)` 在
+    ///    `src/core/module_factory.cc:2330`（**晚于**钩子失败的 return false `:2273`）
+    ///    ⇒ 失败路径上 `instances` **从未被填充** ⇒ `~ModuleFactory`（`:131-139`）的
+    ///    逐名清名循环**遍历空表** ⇒ 失败 factory 的析构**不清任何名**。
+    ///    ⇒ 存活期取样是**更早、更直接**的观察点（不依赖析构行为）；「事后断言」
+    ///    同样有判别力，但本 harness 不依赖它 ⇒ 判据更稳。
+    struct LiveRunResult {
+        bool ok = false;
+        std::string stderr_text;
+        std::vector<std::string> live_registered_names; // factory 存活期快照
+    };
 
-/// 只做暴露、不做内接的壳单元（AC-6 判定顺序夹具 —— 避免钩子占用被测端口）
-class ExposeShellUnit : public TlmUnit {
-public:
-    explicit ExposeShellUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    std::string get_module_type() const override { return "ExposeShellUnit"; }
-};
+    LiveRunResult run_factory_live(const json& cfg) {
+        ensure_registered();
+        LiveRunResult r;
+        EventQueue eq;
+        r.stderr_text = capture_stderr([&] {
+            ModuleFactory factory(&eq);
+            r.ok = factory.instantiateAll(cfg);
+            // 存活期取样（factory 仍活着 ⇒ 析构清名尚未发生）
+            r.live_registered_names = factory.registeredInstanceNames();
+        });
+        return r;
+    }
 
-void ensure_registered() {
-    static bool once = false;
-    if (once) return;
-    ModuleFactory::registerModule<HookProbe>("HookProbe");
-    ModuleFactory::registerModule<PlainMod>("PlainMod");
-    ModuleFactory::registerModule<ExposedProbe>("ExposedProbe");
-    ModuleFactory::registerModule<LeafUnitProbe>("LeafUnitProbe");
-    ModuleFactory::registerModule<ShellUnitProbe>("ShellUnitProbe");
-    ModuleFactory::registerObject<NoAdapterChModule>("NoAdapterChModule");
-    ModuleFactory::registerObject<PlainObjectLeaf>("PlainObjectLeaf");
-    ModuleFactory::registerModule<PktLeafUnit>("PktLeafUnit");
-    ModuleFactory::registerModule<PktShellUnit>("PktShellUnit");
-    ModuleFactory::registerModule<PktPeerUnit>("PktPeerUnit");
-    ModuleFactory::registerModule<CycleShellUnit>("CycleShellUnit");
-    ModuleFactory::registerModule<ParamLeafUnit>("ParamLeafUnit");
-    ModuleFactory::registerModule<ExposeShellUnit>("ExposeShellUnit");
-    ModuleFactory::registerModule<IngressShell>("IngressShell");
-    once = true;
-}
-
-struct RunResult {
-    bool ok = false;
-    std::string stderr_text;
-};
-
-std::string capture_stderr(const std::function<void()>& fn) {
-    std::fflush(stderr);
-    const int saved = dup(fileno(stderr));
-    std::string tmpl = "/tmp/opencode/jsaXXXXXX";
-    std::vector<char> buf(tmpl.begin(), tmpl.end());
-    buf.push_back('\0');
-    const int fd = mkstemp(buf.data());
-    dup2(fd, fileno(stderr));
-    fn();
-    std::fflush(stderr);
-    dup2(saved, fileno(stderr));
-    close(saved);
-    close(fd);
-    std::ifstream in(buf.data());
-    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    std::remove(buf.data());
-    return text;
-}
-
-RunResult run_factory(const json& cfg) {
-    ensure_registered();
-    RunResult r;
-    EventQueue eq;
-    r.stderr_text = capture_stderr([&] {
-        ModuleFactory factory(&eq);
-        r.ok = factory.instantiateAll(cfg);
-    });
-    return r;
-}
-
-/// V22-7 harness：**在 factory 存活期内**取 `ModuleGroup` 注册表快照。
-///
-/// ⚠️ 判据落点：`src/core/module_factory.cc:2271`（Step 9 钩子 catch 块）的
-///    `ModuleGroup::eraseInstance(name)`。
-/// ⚠️ **为何取存活期快照**：`instances = std::move(object_instances)` 在
-///    `src/core/module_factory.cc:2330`（**晚于**钩子失败的 return false `:2273`）
-///    ⇒ 失败路径上 `instances` **从未被填充** ⇒ `~ModuleFactory`（`:131-139`）的
-///    逐名清名循环**遍历空表** ⇒ 失败 factory 的析构**不清任何名**。
-///    ⇒ 存活期取样是**更早、更直接**的观察点（不依赖析构行为）；「事后断言」
-///    同样有判别力，但本 harness 不依赖它 ⇒ 判据更稳。
-struct LiveRunResult {
-    bool ok = false;
-    std::string stderr_text;
-    std::vector<std::string> live_registered_names;   // factory 存活期快照
-};
-
-LiveRunResult run_factory_live(const json& cfg) {
-    ensure_registered();
-    LiveRunResult r;
-    EventQueue eq;
-    r.stderr_text = capture_stderr([&] {
-        ModuleFactory factory(&eq);
-        r.ok = factory.instantiateAll(cfg);
-        // 存活期取样（factory 仍活着 ⇒ 析构清名尚未发生）
-        r.live_registered_names = factory.registeredInstanceNames();
-    });
-    return r;
-}
-
-}  // namespace
+} // namespace
 
 TEST_CASE("AC-3: on_assembled 对顶层 TlmUnit 恰好一次且非 TlmUnit 不调用",
           "[tlm_unit][json-assembly][hook]") {
@@ -371,28 +432,28 @@ TEST_CASE("AC-3: on_assembled 对顶层 TlmUnit 恰好一次且非 TlmUnit 不�
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.ok);
-    REQUIRE(g_hook_calls == 1);   // 只 HookProbe 被调，PlainMod 不调
+    REQUIRE(g_hook_calls == 1); // 只 HookProbe 被调，PlainMod 不调
 }
 
-TEST_CASE("AC-3: 嵌套壳每层各一次（壳 + 子各 1 次）",
-          "[tlm_unit][json-assembly][hook]") {
+TEST_CASE("AC-3: 嵌套壳每层各一次（壳 + 子各 1 次）", "[tlm_unit][json-assembly][hook]") {
     g_hook_calls = 0;
     g_body_calls = 0;
     g_throw_on_hook = false;
     auto r = run_factory(json{
-        {"modules", json::array({json{{"name", "shell"}, {"type", "HookProbe"},
-                                      {"modules", json::array({json{{"name", "child"},
-                                                                    {"type", "HookProbe"}}})}}})},
+        {"modules",
+         json::array(
+             {json{{"name", "shell"},
+                   {"type", "HookProbe"},
+                   {"modules", json::array({json{{"name", "child"}, {"type", "HookProbe"}}})}}})},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.ok);
-    REQUIRE(g_hook_calls == 2);   // shell 由外层 factory 调，child 由内层 factory 调，各 1 次
+    REQUIRE(g_hook_calls == 2); // shell 由外层 factory 调，child 由内层 factory 调，各 1 次
     REQUIRE(g_body_calls == 2);
 }
 
-TEST_CASE("AC-3: on_assembled 幂等（守卫内首次执行只 1 次）",
-          "[tlm_unit][json-assembly][hook]") {
+TEST_CASE("AC-3: on_assembled 幂等（守卫内首次执行只 1 次）", "[tlm_unit][json-assembly][hook]") {
     // 直接对实例连调两次，验证“幂等守卫”模式（U2 契约：调 2 次状态不变）
     g_hook_calls = 0;
     g_body_calls = 0;
@@ -401,16 +462,17 @@ TEST_CASE("AC-3: on_assembled 幂等（守卫内首次执行只 1 次）",
     HookProbe p("u0", &eq);
     p.on_assembled();
     p.on_assembled();
-    REQUIRE(g_hook_calls == 2);   // 进入 2 次
-    REQUIRE(g_body_calls == 1);   // 守卫内只执行 1 次
+    REQUIRE(g_hook_calls == 2); // 进入 2 次
+    REQUIRE(g_body_calls == 1); // 守卫内只执行 1 次
 }
 
-TEST_CASE("D3: exposed label 与自身端口同名 ⇒ 硬错误",
-          "[tlm_unit][json-assembly][layering]") {
+TEST_CASE("D3: exposed label 与自身端口同名 ⇒ 硬错误", "[tlm_unit][json-assembly][layering]") {
     auto r = run_factory(json{
-        {"modules", json::array({json{{"name", "m"}, {"type", "ExposedProbe"},
-                                      {"outputs", json::array({json{{"internal", "x"},
-                                                                   {"external", "dup"}}})}}})},
+        {"modules",
+         json::array(
+             {json{{"name", "m"},
+                   {"type", "ExposedProbe"},
+                   {"outputs", json::array({json{{"internal", "x"}, {"external", "dup"}}})}}})},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -418,15 +480,17 @@ TEST_CASE("D3: exposed label 与自身端口同名 ⇒ 硬错误",
     REQUIRE(r.stderr_text.find("与自身端口标签同名") != std::string::npos);
 }
 
-TEST_CASE("D3: exposed label 跨顶层重复 ⇒ 硬错误",
-          "[tlm_unit][json-assembly][layering]") {
+TEST_CASE("D3: exposed label 跨顶层重复 ⇒ 硬错误", "[tlm_unit][json-assembly][layering]") {
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "m1"}, {"type", "ExposedProbe"},
-                 {"outputs", json::array({json{{"internal", "a"}, {"external", "E"}}})}},
-            json{{"name", "m2"}, {"type", "ExposedProbe"},
-                 {"outputs", json::array({json{{"internal", "b"}, {"external", "E"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "m1"},
+                  {"type", "ExposedProbe"},
+                  {"outputs", json::array({json{{"internal", "a"}, {"external", "E"}}})}},
+             json{{"name", "m2"},
+                  {"type", "ExposedProbe"},
+                  {"outputs", json::array({json{{"internal", "b"}, {"external", "E"}}})}},
+         })},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -493,8 +557,7 @@ TEST_CASE("V22-7: 钩子失败 ⇒ 撤销本层 registerInstance（存活期）�
 
 // ── U3 / D5：parent 链 / tick / reset（V22-15 / V22-16 / V22-23）──
 
-TEST_CASE("D5: add_child 幂等（重复装配不重复 push）",
-          "[tlm_unit][json-assembly][parent]") {
+TEST_CASE("D5: add_child 幂等（重复装配不重复 push）", "[tlm_unit][json-assembly][parent]") {
     EventQueue eq;
     ShellUnitProbe parent("p", &eq);
     LeafUnitProbe child("c", &eq);
@@ -510,10 +573,12 @@ TEST_CASE("D5: parent 链 + unitName + reset 不双复位 + 壳 tick 驱动 leaf
     EventQueue eq;
     ModuleFactory factory(&eq);
     json cfg{
-        {"modules", json::array({json{
-            {"name", "shell"}, {"type", "ShellUnitProbe"},
-            {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
-        }})},
+        {"modules",
+         json::array({json{
+             {"name", "shell"},
+             {"type", "ShellUnitProbe"},
+             {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
+         }})},
         {"connections", json::array()},
     };
     REQUIRE(factory.instantiateAll(cfg));
@@ -546,10 +611,12 @@ TEST_CASE("D5: 层次 reset 覆盖 plain SimObject leaf（非 SimModule）",
     EventQueue eq;
     ModuleFactory factory(&eq);
     json cfg{
-        {"modules", json::array({json{
-            {"name", "shell"}, {"type", "ShellUnitProbe"},
-            {"modules", json::array({json{{"name", "pleaf"}, {"type", "PlainObjectLeaf"}}})},
-        }})},
+        {"modules",
+         json::array({json{
+             {"name", "shell"},
+             {"type", "ShellUnitProbe"},
+             {"modules", json::array({json{{"name", "pleaf"}, {"type", "PlainObjectLeaf"}}})},
+         }})},
         {"connections", json::array()},
     };
     REQUIRE(factory.instantiateAll(cfg));
@@ -571,12 +638,13 @@ TEST_CASE("D3(b): 父 inline connections 引用父自身 ⇒ 硬错误",
           "[tlm_unit][json-assembly][layering]") {
     // 父的 inline `connections` 引用父自身的名字（此前查不到 ⇒ 静默丢弃）
     auto r = run_factory(json{
-        {"modules", json::array({json{
-            {"name", "shell"}, {"type", "ShellUnitProbe"},
-            {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
-            {"connections", json::array({json{{"src", "shell.pkt_out"},
-                                             {"dst", "leaf.req_in"}}})},
-        }})},
+        {"modules",
+         json::array({json{
+             {"name", "shell"},
+             {"type", "ShellUnitProbe"},
+             {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
+             {"connections", json::array({json{{"src", "shell.pkt_out"}, {"dst", "leaf.req_in"}}})},
+         }})},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -584,16 +652,17 @@ TEST_CASE("D3(b): 父 inline connections 引用父自身 ⇒ 硬错误",
     REQUIRE(r.stderr_text.find("父 inline connections 不得引用父自身") != std::string::npos);
 }
 
-TEST_CASE("D3(b): 子模块与父同名 ⇒ 不误伤（零误伤面）",
-          "[tlm_unit][json-assembly][layering]") {
+TEST_CASE("D3(b): 子模块与父同名 ⇒ 不误伤（零误伤面）", "[tlm_unit][json-assembly][layering]") {
     // 父名 "shell"、子名也 "shell" ⇒ 端点 "shell.req_out" 指的是**子** ⇒ 不得判为引用父自身
     auto r = run_factory(json{
-        {"modules", json::array({json{
-            {"name", "shell"}, {"type", "ShellUnitProbe"},
-            {"modules", json::array({json{{"name", "shell"}, {"type", "LeafUnitProbe"}}})},
-            {"connections", json::array({json{{"src", "shell.req_out"},
-                                             {"dst", "shell.req_in"}}})},
-        }})},
+        {"modules",
+         json::array({json{
+             {"name", "shell"},
+             {"type", "ShellUnitProbe"},
+             {"modules", json::array({json{{"name", "shell"}, {"type", "LeafUnitProbe"}}})},
+             {"connections",
+              json::array({json{{"src", "shell.req_out"}, {"dst", "shell.req_in"}}})},
+         }})},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -607,10 +676,12 @@ TEST_CASE("B-3: TlmUnit 壳内 leaf 缺 adapter ⇒ 硬错误（不得 DPRINTF+c
     // ⚠️ leaf 必须是 **TlmUnit 壳内**的模块 —— ADR F-10/R9 的危害面 =「壳无链路」
     //    （顶层 ChStream 模块缺 adapter 不在此危害面内 ⇒ 见下方负例）
     auto r = run_factory(json{
-        {"modules", json::array({json{
-            {"name", "shell"}, {"type", "ShellUnitProbe"},
-            {"modules", json::array({json{{"name", "leaf"}, {"type", "NoAdapterChModule"}}})},
-        }})},
+        {"modules",
+         json::array({json{
+             {"name", "shell"},
+             {"type", "ShellUnitProbe"},
+             {"modules", json::array({json{{"name", "leaf"}, {"type", "NoAdapterChModule"}}})},
+         }})},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -636,12 +707,15 @@ TEST_CASE("B-7: group: 命中跨层同名实例 ⇒ 硬错误（跨壳错连）"
     // ⇒ 会连到另一棵子树的同名实例 ⇒ 用点硬错误
     auto r = run_factory(json{
         {"groups", json{{"dups", json::array({"dup"})}}},
-        {"modules", json::array({
-            json{{"name", "s1"}, {"type", "ShellUnitProbe"},
-                 {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
-            json{{"name", "s2"}, {"type", "ShellUnitProbe"},
-                 {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "s1"},
+                  {"type", "ShellUnitProbe"},
+                  {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
+             json{{"name", "s2"},
+                  {"type", "ShellUnitProbe"},
+                  {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
+         })},
         {"connections", json::array({json{{"src", "group:dups"}, {"dst", "s1"}}})},
     });
     INFO("stderr: " << r.stderr_text);
@@ -653,12 +727,15 @@ TEST_CASE("B-7: 歧义名未被 group: 引用 ⇒ 不报错（兄弟子树重名
           "[tlm_unit][json-assembly][naming]") {
     // 同上但**无 group: 引用** ⇒ 兄弟子树同名（GPU 层级里 cu0/compute0 的惯例）合法
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "s1"}, {"type", "ShellUnitProbe"},
-                 {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
-            json{{"name", "s2"}, {"type", "ShellUnitProbe"},
-                 {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "s1"},
+                  {"type", "ShellUnitProbe"},
+                  {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
+             json{{"name", "s2"},
+                  {"type", "ShellUnitProbe"},
+                  {"modules", json::array({json{{"name", "dup"}, {"type", "LeafUnitProbe"}}})}},
+         })},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -676,13 +753,15 @@ json pkt_shell_topology(bool with_outer_conn) {
         conns.push_back(json{{"src", "shell.EO"}, {"dst", "peer.pkt_in"}});
     }
     return json{
-        {"modules", json::array({
-            json{{"name", "shell"}, {"type", "PktShellUnit"},
-                 {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})},
-                 {"outputs", json::array({json{{"internal", "leaf.pkt_out"},
-                                              {"external", "EO"}}})}},
-            json{{"name", "peer"}, {"type", "PktPeerUnit"}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "shell"},
+                  {"type", "PktShellUnit"},
+                  {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})},
+                  {"outputs",
+                   json::array({json{{"internal", "leaf.pkt_out"}, {"external", "EO"}}})}},
+             json{{"name", "peer"}, {"type", "PktPeerUnit"}},
+         })},
         {"connections", conns},
     };
 }
@@ -731,8 +810,8 @@ json v22_14_forward_topology(bool with_outer_conn) {
     // 第 3 层：leaf
     json leaf = json{{"name", "leaf"}, {"type", "PktLeafUnit"}};
     // 第 2 层：shell（其钩子把 leaf.pkt_out 内接到 shell.pkt_in ⇒ source=shell-hook）
-    json shell = json{{"name", "shell"}, {"type", "PktShellUnit"},
-                      {"modules", json::array({leaf})}};
+    json shell =
+        json{{"name", "shell"}, {"type", "PktShellUnit"}, {"modules", json::array({leaf})}};
     // 第 1 层：mid（暴露 shell 的 pkt_in；⚠️ 输入端口放 inputs）
     // ⚠️ **显式构造 + push_back**（⛔ 不用 `json::array({json{...}})` 嵌套 brace-init：
     //    该写法在前序已出现 `json::array({lvalue})` 后会命中 nlohmann 3.11.2 / GCC 的
@@ -740,7 +819,8 @@ json v22_14_forward_topology(bool with_outer_conn) {
     json exposed = json{{"internal", "shell.pkt_in"}, {"external", "E"}};
     json inputs = json::array();
     inputs.push_back(exposed);
-    json mid = json{{"name", "mid"}, {"type", "PktShellUnit"},
+    json mid = json{{"name", "mid"},
+                    {"type", "PktShellUnit"},
                     {"modules", json::array({shell})},
                     {"inputs", inputs}};
     // 顶层对端（发起端）
@@ -777,12 +857,11 @@ TEST_CASE("V22-14: 正向冲突（壳钩子先绑 → 外层再引用同一端�
 
 // V22-20：`simulate_instantiate` 签名不变（锁源 = include/core/sim_module.hh）
 // ⚠️ 变异：把返回类型改成 `bool` ⇒ 本 static_assert 编译必红（且 ≥9 个 override 同时失配）
-static_assert(std::is_same_v<decltype(&SimModule::simulate_instantiate),
-                             void (SimModule::*)(const json&)>,
-              "ADR-X.22 V22-20：simulate_instantiate 签名不得变（返回类型仍为 void）");
+static_assert(
+    std::is_same_v<decltype(&SimModule::simulate_instantiate), void (SimModule::*)(const json&)>,
+    "ADR-X.22 V22-20：simulate_instantiate 签名不得变（返回类型仍为 void）");
 
-TEST_CASE("B-6: 『自建装配 + 基类 inline modules』禁令可 grep",
-          "[tlm_unit][json-assembly][b6]") {
+TEST_CASE("B-6: 『自建装配 + 基类 inline modules』禁令可 grep", "[tlm_unit][json-assembly][b6]") {
     std::ifstream f(std::string(CPPTLM_SOURCE_DIR) + "/include/core/tlm_unit.hh");
     REQUIRE(f.good());
     std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
@@ -792,15 +871,15 @@ TEST_CASE("B-6: 『自建装配 + 基类 inline modules』禁令可 grep",
     REQUIRE(text.find("一刀切") != std::string::npos);
 }
 
-TEST_CASE("AC-12: 钩子所建 pair 已入图 ⇒ 壳内成环被检出",
-          "[tlm_unit][json-assembly][ac12]") {
+TEST_CASE("AC-12: 钩子所建 pair 已入图 ⇒ 壳内成环被检出", "[tlm_unit][json-assembly][ac12]") {
     // 壳钩子建 leaf→shell 与 shell→leaf 两条接线（成环）⇒ 若 pair 已入图 ⇒ 检出
     // 变异：壳不移交 pair（不调 collectExternalPairs）⇒ 图里没有该环 ⇒ 必红
     auto r = run_factory(json{
         {"modules", json::array({json{
-            {"name", "shell"}, {"type", "CycleShellUnit"},
-            {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})},
-        }})},
+                        {"name", "shell"},
+                        {"type", "CycleShellUnit"},
+                        {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})},
+                    }})},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -834,8 +913,9 @@ TEST_CASE("AC-1: 有 params / 无 params 的端口注册结果相同",
     };
 
     json cfg_with = {
-        {"modules", json::array({json{{"name", "leaf"}, {"type", "ParamLeafUnit"},
-                                       {"params", json{{"count", 7}}}}})},
+        {"modules",
+         json::array(
+             {json{{"name", "leaf"}, {"type", "ParamLeafUnit"}, {"params", json{{"count", 7}}}}})},
         {"connections", json::array()},
     };
     json cfg_without = {
@@ -850,9 +930,9 @@ TEST_CASE("AC-2: 纯数字端口标签 ⇒ 硬错误（⛔ 不作 ChStream 端�
           "[tlm_unit][json-assembly][port-decl]") {
     auto r = run_factory(json{
         {"modules", json::array({
-            json{{"name", "leaf"}, {"type", "PktLeafUnit"}},
-            json{{"name", "peer"}, {"type", "PktPeerUnit"}},
-        })},
+                        json{{"name", "leaf"}, {"type", "PktLeafUnit"}},
+                        json{{"name", "peer"}, {"type", "PktPeerUnit"}},
+                    })},
         {"connections", json::array({json{{"src", "leaf.0"}, {"dst", "peer.pkt_in"}}})},
     });
     INFO("stderr: " << r.stderr_text);
@@ -870,18 +950,21 @@ TEST_CASE("AC-6: D4 判定顺序 —— TlmUnit 自身端口优先于 exposed �
     // 对端走 exposed 路径（shell.EO2）⇒ 该连接**不会**在 Step 6 被消费 ⇒ 必到 Step 7c
     // ⇒ 判定的正是 `classify_endpoint` 的顺序。
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "leaf"}, {"type", "PktLeafUnit"},
+        {"modules",
+         json::array({
+             json{
+                 {"name", "leaf"},
+                 {"type", "PktLeafUnit"},
                  {"modules", json::array({json{{"name", "sub"}, {"type", "PktLeafUnit"}}})},
-                 {"outputs", json::array({json{{"internal", "sub.pkt_out"},
-                                              {"external", "EO"}}})}},
-            json{{"name", "shell"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "leaf2"}, {"type", "PktLeafUnit"}}})},
-                 // ⚠️ dst 侧的 exposed 解析走 `getInternalInputPort` ⇒ 必须指向**目标端口**
-                 {"outputs", json::array({json{{"internal", "leaf2.pkt_in"},
-                                              {"external", "EO2"}}})}},
-            json{{"name", "peer"}, {"type", "PktPeerUnit"}},
-        })},
+                 {"outputs", json::array({json{{"internal", "sub.pkt_out"}, {"external", "EO"}}})}},
+             json{{"name", "shell"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "leaf2"}, {"type", "PktLeafUnit"}}})},
+                  // ⚠️ dst 侧的 exposed 解析走 `getInternalInputPort` ⇒ 必须指向**目标端口**
+                  {"outputs",
+                   json::array({json{{"internal", "leaf2.pkt_in"}, {"external", "EO2"}}})}},
+             json{{"name", "peer"}, {"type", "PktPeerUnit"}},
+         })},
         {"connections", json::array({json{{"src", "leaf.pkt_out"}, {"dst", "shell.EO2"}}})},
     });
     INFO("stderr: " << r.stderr_text);
@@ -892,20 +975,19 @@ TEST_CASE("AC-6: D4 判定顺序 —— TlmUnit 自身端口优先于 exposed �
 
 namespace {
 
-/// 构造一笔合法的外部请求包（带 TxnBlock；payload_type 必须已注册）
-Packet* make_external_request(const tlm_unit::TxnBlock& block) {
-    Packet* pkt = PacketPool::get().acquire();
-    pkt->type = PKT_REQ;
-    pkt->cmd = CMD_WRITE;
-    pkt->payload->set_data_length(8);
-    tlm_unit::replace_txn_block(*pkt->payload, block);
-    return pkt;
-}
+    /// 构造一笔合法的外部请求包（带 TxnBlock；payload_type 必须已注册）
+    Packet* make_external_request(const tlm_unit::TxnBlock& block) {
+        Packet* pkt = PacketPool::get().acquire();
+        pkt->type = PKT_REQ;
+        pkt->cmd = CMD_WRITE;
+        pkt->payload->set_data_length(8);
+        tlm_unit::replace_txn_block(*pkt->payload, block);
+        return pkt;
+    }
 
-}  // namespace
+} // namespace
 
-TEST_CASE("AC-14: 生产壳示例拓扑可装配 + 类型已注册",
-          "[tlm_unit][json-assembly][ac14]") {
+TEST_CASE("AC-14: 生产壳示例拓扑可装配 + 类型已注册", "[tlm_unit][json-assembly][ac14]") {
     ensure_registered();
     std::ifstream f(std::string(CPPTLM_SOURCE_DIR) + "/configs/tlm_unit_packet_shell.json");
     REQUIRE(f.good());
@@ -935,10 +1017,12 @@ TEST_CASE("AC-14: 生产壳的 ChStream leaf 候选数 0 ⇒ 硬错误（⛔ 不
     // 壳内只有**非 ChStream** 的 plain object ⇒ 候选数 0
     // ⛔ 变异：还原「静默跳过 ⇒ 0 pair 且装配报成功」⇒ 本用例必红
     auto r = run_factory(json{
-        {"modules", json::array({json{
-            {"name", "shell"}, {"type", "TlmUnitPacketShell"},
-            {"modules", json::array({json{{"name", "pleaf"}, {"type", "PlainObjectLeaf"}}})},
-        }})},
+        {"modules",
+         json::array({json{
+             {"name", "shell"},
+             {"type", "TlmUnitPacketShell"},
+             {"modules", json::array({json{{"name", "pleaf"}, {"type", "PlainObjectLeaf"}}})},
+         }})},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -955,12 +1039,17 @@ TEST_CASE("AC-14: 生产壳的 ChStream leaf 候选数 ≥2 ⇒ 硬错误（⛔ 
     // ⛔ 变异：还原「取首个候选」（unordered_map 迭代序不确定）⇒ 本用例必红
     auto r = run_factory(json{
         {"modules", json::array({json{
-            {"name", "shell"}, {"type", "TlmUnitPacketShell"},
-            {"modules", json::array({
-                json{{"name", "mem0"}, {"type", "MemoryTLM"}, {"params", json{{"capacity_gb", 1}}}},
-                json{{"name", "mem1"}, {"type", "MemoryTLM"}, {"params", json{{"capacity_gb", 1}}}},
-            })},
-        }})},
+                        {"name", "shell"},
+                        {"type", "TlmUnitPacketShell"},
+                        {"modules", json::array({
+                                        json{{"name", "mem0"},
+                                             {"type", "MemoryTLM"},
+                                             {"params", json{{"capacity_gb", 1}}}},
+                                        json{{"name", "mem1"},
+                                             {"type", "MemoryTLM"},
+                                             {"params", json{{"capacity_gb", 1}}}},
+                                    })},
+                    }})},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -987,9 +1076,9 @@ TEST_CASE("AC-14: 生产壳 Packet 往返 1 笔（TxnBlock 8 字段相等）",
 
     // 外部对端：两个 Initiator（一发请求 / 一收响应）—— 与 PoC 的 ext_req_out/ext_resp_out 同构
     cpptlm::TlmUnitPacketPortInitiator peer_req_out("peer.req_out", &eq, nullptr, "peer",
-                                                     cpptlm::PacketDirection::Request);
+                                                    cpptlm::PacketDirection::Request);
     cpptlm::TlmUnitPacketPortInitiator peer_rsp_in("peer.rsp_in", &eq, nullptr, "peer",
-                                                     cpptlm::PacketDirection::Response);
+                                                   cpptlm::PacketDirection::Response);
     auto pair1 = std::make_unique<PortPair>(&peer_req_out, shell->externalRequestIn());
     auto pair2 = std::make_unique<PortPair>(shell->externalResponseOut(), &peer_rsp_in);
 
@@ -1037,108 +1126,119 @@ TEST_CASE("AC-14: 生产壳 Packet 往返 1 笔（TxnBlock 8 字段相等）",
 // ═══════════════════════════════════════════════════════════════════════════
 namespace {
 
-/// V22-2 夹具：**未准入**的 TlmUnit 派生类（端口集**不依赖配置** ⇒ 不必准入）。
-/// ⚠️ ⛔ **不得**放进 `ensure_registered()` —— 否则任何先跑的用例都会把它变「已准入」
-///    ⇒ 判据要求的「未准入」拓扑又变成「两份都准入」（= critic 轮 1 BLOCKER B1 的同型）。
-///    ⇒ 本类只由 `ensure_v22_2_registered()`（本用例专用的注册器）登记。
-class UnadmittedLeafUnit : public TlmUnit {
-public:
-    explicit UnadmittedLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
-        pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
-    }
-    std::string get_module_type() const override { return "UnadmittedLeafUnit"; }
+    /// V22-2 夹具：**未准入**的 TlmUnit 派生类（端口集**不依赖配置** ⇒ 不必准入）。
+    /// ⚠️ ⛔ **不得**放进 `ensure_registered()` —— 否则任何先跑的用例都会把它变「已准入」
+    ///    ⇒ 判据要求的「未准入」拓扑又变成「两份都准入」（= critic 轮 1 BLOCKER B1 的同型）。
+    ///    ⇒ 本类只由 `ensure_v22_2_registered()`（本用例专用的注册器）登记。
+    class UnadmittedLeafUnit : public TlmUnit {
+    public:
+        explicit UnadmittedLeafUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            pkt_out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                n + ".pkt_out", eq, this, n, cpptlm::PacketDirection::Request);
+            pkt_in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", pkt_out_.get());
+            getPortManager().mirrorExistingUpstreamPort("pkt_in", pkt_in_.get());
+        }
+        std::string get_module_type() const override {
+            return "UnadmittedLeafUnit";
+        }
 
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
-};
-
-/// V22-2 的**专用**注册器（⛔ 不并入 `ensure_registered()`，理由见上）。
-/// ⚠️ 只登记**类型**（`registerModule`）⇒ 与「参数准入」（`register_param_admitted`）无关
-///    ⇒ 本夹具始终保持**未准入**。
-void ensure_v22_2_registered() {
-    static bool once = false;
-    if (once) return;
-    ModuleFactory::registerModule<UnadmittedLeafUnit>("UnadmittedLeafUnit");
-    once = true;
-}
-
-/// V22-2 探针：装配一份拓扑 ⇒ 返回「ok|端口数|关键端口存在」的可比字符串。
-/// ⚠️ 用例内必须先断言 `is_param_admitted("UnadmittedLeafUnit") == false`（反恒真自证）。
-std::string v22_2_port_probe(bool with_params) {
-    EventQueue eq;
-    ModuleFactory factory(&eq);
-    json entry = json{{"name", "leaf"}, {"type", "UnadmittedLeafUnit"}};
-    if (with_params) entry["params"] = json{{"count", 7}};
-    json cfg{{"modules", json::array({entry})}, {"connections", json::array()}};
-    const bool ok = factory.instantiateAll(cfg);
-    std::string out = ok ? "ok" : "fail";
-    auto* inst = factory.getInstance("leaf");
-    if (inst) {
-        auto& pm = inst->getPortManager();
-        out += "/" + std::to_string(pm.getDownstreamPorts().size());
-        out += (pm.getDownstreamPort("pkt_out") ? "/pkt_out" : "/no-pkt_out");
-    }
-    return out;
-}
-
-/// V22-10（Packet 平面）拓扑：**同一 link** 同时走 L3（inline `connections`）与
-/// L2 + 外层 `connections`。
-/// ⚠️ exposed 内部路径深度必须 = 1（`mid.pkt_out`）⇒ 深度 > 1 会先撞单层上限硬错误
-///    （`src/core/module_factory.cc:1969`）⇒ 那不是目标守卫。
-json v22_10_packet_topology() {
-    json mid = json{{"name", "mid"}, {"type", "PktLeafUnit"}};
-    json peer2 = json{{"name", "peer2"}, {"type", "PktPeerUnit"}};
-    json outer = json{{"name", "outer"}, {"type", "PktShellUnit"},
-                      {"modules", json::array({mid, peer2})},
-                      // L3：outer 的 inline `connections`（其子命名空间内 mid↔peer2）
-                      {"connections", json::array({json{{"src", "mid.pkt_out"},
-                                                         {"dst", "peer2.pkt_in"}}})},
-                      // L2：outer 暴露**直接子** mid 的端口（深度 1）
-                      {"outputs", json::array({json{{"internal", "mid.pkt_out"},
-                                                   {"external", "MO"}}})}};
-    json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
-    return json{
-        {"modules", json::array({outer, peer})},
-        // 外层 `connections`：引用**同一 link** 的一端 ⇒ 应触发 Step 7c 的 isBound 守卫
-        {"connections", json::array({json{{"src", "outer.MO"}, {"dst", "peer.pkt_in"}}})},
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> pkt_out_;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> pkt_in_;
     };
-}
 
-/// V22-10（通用 ChStream 平面）拓扑：同构，但端点用 ChStream 端口。
-/// ⚠️ 外层对端**必须用数字索引**（`peer.1` = 其 `req_in`；L4）⇒ 用 `peer.req_in[0]`
-///    会被「不是数字索引」提前拒绝（`src/core/module_factory.cc` 的 exposed 校验）。
-json v22_10_generic_topology() {
-    json box = json{{"name", "box"}, {"type", "RouterTLM"},
-                    {"params", {{"node_x", 1}, {"node_y", 0}, {"mesh_x", 2}, {"mesh_y", 2}}}};
-    json peer2 = json{{"name", "peer2"}, {"type", "RouterTLM"},
-                      {"params", {{"node_x", 3}, {"node_y", 0}, {"mesh_x", 4}, {"mesh_y", 4}}}};
-    json outer = json{{"name", "outer"}, {"type", "ProbeChContainer"},
-                      {"modules", json::array({box, peer2})},
-                      {"connections", json::array({json{{"src", "box.req_out[0]"},
-                                                         {"dst", "peer2.req_in[0]"}}})},
-                      {"outputs", json::array({json{{"internal", "box.req_out[0]"},
-                                                   {"external", "BO"}}})}};
-    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
-                     {"params", {{"node_x", 5}, {"node_y", 0}, {"mesh_x", 6}, {"mesh_y", 6}}}};
-    return json{
-        {"modules", json::array({outer, peer})},
-        {"connections", json::array({json{{"src", "outer.BO"}, {"dst", "peer.1"}}})},
+    /// V22-2 的**专用**注册器（⛔ 不并入 `ensure_registered()`，理由见上）。
+    /// ⚠️ 只登记**类型**（`registerModule`）⇒ 与「参数准入」（`register_param_admitted`）无关
+    ///    ⇒ 本夹具始终保持**未准入**。
+    void ensure_v22_2_registered() {
+        static bool once = false;
+        if (once)
+            return;
+        ModuleFactory::registerModule<UnadmittedLeafUnit>("UnadmittedLeafUnit");
+        once = true;
+    }
+
+    /// V22-2 探针：装配一份拓扑 ⇒ 返回「ok|端口数|关键端口存在」的可比字符串。
+    /// ⚠️ 用例内必须先断言 `is_param_admitted("UnadmittedLeafUnit") == false`（反恒真自证）。
+    std::string v22_2_port_probe(bool with_params) {
+        EventQueue eq;
+        ModuleFactory factory(&eq);
+        json entry = json{{"name", "leaf"}, {"type", "UnadmittedLeafUnit"}};
+        if (with_params)
+            entry["params"] = json{{"count", 7}};
+        json cfg{{"modules", json::array({entry})}, {"connections", json::array()}};
+        const bool ok = factory.instantiateAll(cfg);
+        std::string out = ok ? "ok" : "fail";
+        auto* inst = factory.getInstance("leaf");
+        if (inst) {
+            auto& pm = inst->getPortManager();
+            out += "/" + std::to_string(pm.getDownstreamPorts().size());
+            out += (pm.getDownstreamPort("pkt_out") ? "/pkt_out" : "/no-pkt_out");
+        }
+        return out;
+    }
+
+    /// V22-10（Packet 平面）拓扑：**同一 link** 同时走 L3（inline `connections`）与
+    /// L2 + 外层 `connections`。
+    /// ⚠️ exposed 内部路径深度必须 = 1（`mid.pkt_out`）⇒ 深度 > 1 会先撞单层上限硬错误
+    ///    （`src/core/module_factory.cc:1969`）⇒ 那不是目标守卫。
+    json v22_10_packet_topology() {
+        json mid = json{{"name", "mid"}, {"type", "PktLeafUnit"}};
+        json peer2 = json{{"name", "peer2"}, {"type", "PktPeerUnit"}};
+        json outer = json{
+            {"name", "outer"},
+            {"type", "PktShellUnit"},
+            {"modules", json::array({mid, peer2})},
+            // L3：outer 的 inline `connections`（其子命名空间内 mid↔peer2）
+            {"connections", json::array({json{{"src", "mid.pkt_out"}, {"dst", "peer2.pkt_in"}}})},
+            // L2：outer 暴露**直接子** mid 的端口（深度 1）
+            {"outputs", json::array({json{{"internal", "mid.pkt_out"}, {"external", "MO"}}})}};
+        json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
+        return json{
+            {"modules", json::array({outer, peer})},
+            // 外层 `connections`：引用**同一 link** 的一端 ⇒ 应触发 Step 7c 的 isBound 守卫
+            {"connections", json::array({json{{"src", "outer.MO"}, {"dst", "peer.pkt_in"}}})},
+        };
+    }
+
+    /// V22-10（通用 ChStream 平面）拓扑：同构，但端点用 ChStream 端口。
+    /// ⚠️ 外层对端**必须用数字索引**（`peer.1` = 其 `req_in`；L4）⇒ 用 `peer.req_in[0]`
+    ///    会被「不是数字索引」提前拒绝（`src/core/module_factory.cc` 的 exposed 校验）。
+    json v22_10_generic_topology() {
+        json box = json{{"name", "box"},
+                        {"type", "RouterTLM"},
+                        {"params", {{"node_x", 1}, {"node_y", 0}, {"mesh_x", 2}, {"mesh_y", 2}}}};
+        json peer2 = json{{"name", "peer2"},
+                          {"type", "RouterTLM"},
+                          {"params", {{"node_x", 3}, {"node_y", 0}, {"mesh_x", 4}, {"mesh_y", 4}}}};
+        json outer = json{
+            {"name", "outer"},
+            {"type", "ProbeChContainer"},
+            {"modules", json::array({box, peer2})},
+            {"connections",
+             json::array({json{{"src", "box.req_out[0]"}, {"dst", "peer2.req_in[0]"}}})},
+            {"outputs", json::array({json{{"internal", "box.req_out[0]"}, {"external", "BO"}}})}};
+        json peer = json{{"name", "peer"},
+                         {"type", "RouterTLM"},
+                         {"params", {{"node_x", 5}, {"node_y", 0}, {"mesh_x", 6}, {"mesh_y", 6}}}};
+        return json{
+            {"modules", json::array({outer, peer})},
+            {"connections", json::array({json{{"src", "outer.BO"}, {"dst", "peer.1"}}})},
+        };
+    }
+
+    /// V22-10 通用平面的容器夹具（SimModule，只用基类内联 `modules` 能力）。
+    class ProbeChContainer : public SimModule {
+    public:
+        explicit ProbeChContainer(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "ProbeChContainer";
+        }
     };
-}
 
-/// V22-10 通用平面的容器夹具（SimModule，只用基类内联 `modules` 能力）。
-class ProbeChContainer : public SimModule {
-public:
-    explicit ProbeChContainer(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
-    std::string get_module_type() const override { return "ProbeChContainer"; }
-};
-
-}  // namespace
+} // namespace
 
 // ── V22-10（D3 禁令①）：同一 link 同时走 L3 与 L2 + 外层 `connections` ⇒ 硬错误 ──
 //
@@ -1216,10 +1316,12 @@ TEST_CASE("V22-23: 变异去掉 set_host ⇒ 父链 / unitName / 层次 reset �
     EventQueue eq;
     ModuleFactory factory(&eq);
     json cfg{
-        {"modules", json::array({json{
-            {"name", "shell"}, {"type", "ShellUnitProbe"},
-            {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
-        }})},
+        {"modules",
+         json::array({json{
+             {"name", "shell"},
+             {"type", "ShellUnitProbe"},
+             {"modules", json::array({json{{"name", "leaf"}, {"type", "LeafUnitProbe"}}})},
+         }})},
         {"connections", json::array()},
     };
     REQUIRE(factory.instantiateAll(cfg));
@@ -1251,94 +1353,107 @@ TEST_CASE("V22-23: 变异去掉 set_host ⇒ 父链 / unitName / 层次 reset �
 // ═══════════════════════════════════════════════════════════════════════════
 namespace {
 
-/// T1/T2 拓扑：两壳各含**同名模块** `m`，其内各有同名 leaf `dup`。
-/// ⚠️ 同名模块 ⇒ 其子树在**修复前**被 `collect()` 剪掉 ⇒ `dup` 不入候选集 ⇒ 不报错。
-json b7_nested_same_module_topology(int depth, bool with_group_link = true) {
-    auto leaf_of = [&](const std::string& n) {
-        return json{{"name", n}, {"type", "PktLeafUnit"}};
-    };
-    // 由内向外构壳：depth 层同名模块 `m`（+ 最内层 leaf `dup`）
-    json inner = leaf_of("dup");
-    for (int i = 0; i < depth; ++i) {
-        inner = json{{"name", "m"}, {"type", "PktShellUnit"},
-                     {"modules", json::array({inner})}};
-    }
-    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({inner})}};
-    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({inner})}};
-    json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
-    // ⚠️ `with_group_link == false` ⇒ **不含** group: 连接 ⇒ 装配**成功** ⇒ 供结构断言用
-    //    （行为断言用的形态必然装配失败 ⇒ 失败路径上 `instances` 未填充 ⇒ 取不到对象链）。
-    if (!with_group_link) {
+    /// T1/T2 拓扑：两壳各含**同名模块** `m`，其内各有同名 leaf `dup`。
+    /// ⚠️ 同名模块 ⇒ 其子树在**修复前**被 `collect()` 剪掉 ⇒ `dup` 不入候选集 ⇒ 不报错。
+    json b7_nested_same_module_topology(int depth, bool with_group_link = true) {
+        auto leaf_of = [&](const std::string& n) {
+            return json{{"name", n}, {"type", "PktLeafUnit"}};
+        };
+        // 由内向外构壳：depth 层同名模块 `m`（+ 最内层 leaf `dup`）
+        json inner = leaf_of("dup");
+        for (int i = 0; i < depth; ++i) {
+            inner =
+                json{{"name", "m"}, {"type", "PktShellUnit"}, {"modules", json::array({inner})}};
+        }
+        json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"}, {"modules", json::array({inner})}};
+        json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"}, {"modules", json::array({inner})}};
+        json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
+        // ⚠️ `with_group_link == false` ⇒ **不含** group: 连接 ⇒ 装配**成功** ⇒ 供结构断言用
+        //    （行为断言用的形态必然装配失败 ⇒ 失败路径上 `instances` 未填充 ⇒ 取不到对象链）。
+        if (!with_group_link) {
+            return json{
+                {"groups", json{{"dups", json::array({"dup"})}}},
+                {"modules", json::array({s1, s2, peer})},
+                {"connections", json::array()},
+            };
+        }
         return json{
             {"groups", json{{"dups", json::array({"dup"})}}},
             {"modules", json::array({s1, s2, peer})},
-            {"connections", json::array()},
+            {"connections", json::array({json{{"src", "group:dups"}, {"dst", "peer.pkt_in"}}})},
         };
     }
-    return json{
-        {"groups", json{{"dups", json::array({"dup"})}}},
-        {"modules", json::array({s1, s2, peer})},
-        {"connections", json::array({json{{"src", "group:dups"},
-                                          {"dst", "peer.pkt_in"}}})},
-    };
-}
 
-/// T3 拓扑：**同一子树根**下的两个分支各含同名模块 `m`；`y` **只**存在于「旧实现会剪掉的那一次
-/// 同名模块」的子树内；另一顶层含 `y`。
-/// ⚠️ 判别力：修复前 `m`（同来源）被剪 ⇒ `y` 只被收集一次（另一顶层）⇒ 单一来源 ⇒ 不歧义 ⇒ 不报错；
-///    修复后同名不剪枝 ⇒ `y` 出现于两个来源 ⇒ 歧义 ⇒ 硬错误。
-json b7_same_root_two_branches_topology() {
-    json b0 = json{{"name", "b0"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({
-                       json{{"name", "m"}, {"type", "PktShellUnit"},
-                            {"modules", json::array({json{{"name", "x0"}, {"type", "PktLeafUnit"}}})}}})}};
-    json b1 = json{{"name", "b1"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({
-                       json{{"name", "m"}, {"type", "PktShellUnit"},
-                            {"modules", json::array({json{{"name", "y"}, {"type", "PktLeafUnit"}}})}}})}};
-    json root = json{{"name", "root"}, {"type", "PktShellUnit"},
-                     {"modules", json::array({b0, b1})}};
-    // ⚠️ dst 端**必须非 TlmUnit**（ADR-X.22 2026-12-12 SU「6.1」实施约束）：
-    //    dst 若命中 TlmUnit Packet 端口 ⇒ 跨平面硬错误先发生 ⇒ `r.ok == true` 永不可满足
-    //    ⇒ 改 dst 端点，⛔ 不得删 `r.ok` 断言。
-    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
-                     {"params", json{{"node_x", 5}, {"node_y", 0},
-                                     {"mesh_x", 6}, {"mesh_y", 6}}}};
-    // ⚠️ **正控形态**：⛔ 不得再放「另一来源的同名实例」（否则该名跨来源 ⇒ 歧义 ⇒ 命中专属消息
-    //    ⇒ 与「同 root 同名兄弟不构成歧义」的断言直接矛盾）。
-    //    ⇒ group 引用的是**同名模块自身** `m`（两个 m 的来源都是 `root` ⇒ 同来源 ⇒ 不歧义）。
-    return json{
-        {"groups", json{{"ms", json::array({"m"})}}},
-        {"modules", json::array({root, peer})},
-        {"connections", json::array({json{{"src", "group:ms"},
-                                          {"dst", "peer.1"}}})},
-    };
-}
+    /// T3 拓扑：**同一子树根**下的两个分支各含同名模块 `m`；`y` **只**存在于「旧实现会剪掉的那一次
+    /// 同名模块」的子树内；另一顶层含 `y`。
+    /// ⚠️ 判别力：修复前 `m`（同来源）被剪 ⇒ `y` 只被收集一次（另一顶层）⇒ 单一来源 ⇒ 不歧义 ⇒
+    /// 不报错；
+    ///    修复后同名不剪枝 ⇒ `y` 出现于两个来源 ⇒ 歧义 ⇒ 硬错误。
+    json b7_same_root_two_branches_topology() {
+        json b0 = json{
+            {"name", "b0"},
+            {"type", "PktShellUnit"},
+            {"modules",
+             json::array({json{
+                 {"name", "m"},
+                 {"type", "PktShellUnit"},
+                 {"modules", json::array({json{{"name", "x0"}, {"type", "PktLeafUnit"}}})}}})}};
+        json b1 =
+            json{{"name", "b1"},
+                 {"type", "PktShellUnit"},
+                 {"modules",
+                  json::array({json{
+                      {"name", "m"},
+                      {"type", "PktShellUnit"},
+                      {"modules", json::array({json{{"name", "y"}, {"type", "PktLeafUnit"}}})}}})}};
+        json root =
+            json{{"name", "root"}, {"type", "PktShellUnit"}, {"modules", json::array({b0, b1})}};
+        // ⚠️ dst 端**必须非 TlmUnit**（ADR-X.22 2026-12-12 SU「6.1」实施约束）：
+        //    dst 若命中 TlmUnit Packet 端口 ⇒ 跨平面硬错误先发生 ⇒ `r.ok == true` 永不可满足
+        //    ⇒ 改 dst 端点，⛔ 不得删 `r.ok` 断言。
+        json peer =
+            json{{"name", "peer"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 5}, {"node_y", 0}, {"mesh_x", 6}, {"mesh_y", 6}}}};
+        // ⚠️ **正控形态**：⛔ 不得再放「另一来源的同名实例」（否则该名跨来源 ⇒ 歧义 ⇒ 命中专属消息
+        //    ⇒ 与「同 root 同名兄弟不构成歧义」的断言直接矛盾）。
+        //    ⇒ group 引用的是**同名模块自身** `m`（两个 m 的来源都是 `root` ⇒ 同来源 ⇒ 不歧义）。
+        return json{
+            {"groups", json{{"ms", json::array({"m"})}}},
+            {"modules", json::array({root, peer})},
+            {"connections", json::array({json{{"src", "group:ms"}, {"dst", "peer.1"}}})},
+        };
+    }
 
-/// T9 拓扑：`group:` 的成员是 **dotted** 形式（`dup.pkt_out`）。
-/// ⚠️ 修复前：命中判定按**完整字符串**比较 ⇒ `dup.pkt_out` ≠ `dup` ⇒ 漏判；
-///    修复后：按**实例名部分**比较 ⇒ 命中 ⇒ 硬错误（**新增语义**）。
-json b7_dotted_group_member_topology() {
-    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({
-                       json{{"name", "m"}, {"type", "PktShellUnit"},
-                            {"modules", json::array({json{{"name", "dup"}, {"type", "PktLeafUnit"}}})}}})}};
-    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({
-                       json{{"name", "m"}, {"type", "PktShellUnit"},
-                            {"modules", json::array({json{{"name", "dup"}, {"type", "PktLeafUnit"}}})}}})}};
-    json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
-    return json{
-        {"groups", json{{"dups", json::array({"dup.pkt_out"})}}},
-        {"modules", json::array({s1, s2, peer})},
-        {"connections", json::array({json{{"src", "group:dups"},
-                                          {"dst", "peer.pkt_in"}}})},
-    };
-}
+    /// T9 拓扑：`group:` 的成员是 **dotted** 形式（`dup.pkt_out`）。
+    /// ⚠️ 修复前：命中判定按**完整字符串**比较 ⇒ `dup.pkt_out` ≠ `dup` ⇒ 漏判；
+    ///    修复后：按**实例名部分**比较 ⇒ 命中 ⇒ 硬错误（**新增语义**）。
+    json b7_dotted_group_member_topology() {
+        json s1 = json{
+            {"name", "s1"},
+            {"type", "PktShellUnit"},
+            {"modules",
+             json::array({json{
+                 {"name", "m"},
+                 {"type", "PktShellUnit"},
+                 {"modules", json::array({json{{"name", "dup"}, {"type", "PktLeafUnit"}}})}}})}};
+        json s2 = json{
+            {"name", "s2"},
+            {"type", "PktShellUnit"},
+            {"modules",
+             json::array({json{
+                 {"name", "m"},
+                 {"type", "PktShellUnit"},
+                 {"modules", json::array({json{{"name", "dup"}, {"type", "PktLeafUnit"}}})}}})}};
+        json peer = json{{"name", "peer"}, {"type", "PktPeerUnit"}};
+        return json{
+            {"groups", json{{"dups", json::array({"dup.pkt_out"})}}},
+            {"modules", json::array({s1, s2, peer})},
+            {"connections", json::array({json{{"src", "group:dups"}, {"dst", "peer.pkt_in"}}})},
+        };
+    }
 
-}  // namespace
+} // namespace
 
 // ── T1：两壳各含同名模块 `m`，其内各有同名 leaf `dup` ⇒ 硬错误 ──
 //
@@ -1369,17 +1484,18 @@ TEST_CASE("B7 T2: 三层嵌套同名模块 ⇒ group: 命中深层同名 leaf �
         ModuleFactory factory(&eq);
         // ⚠️ 用**不含 group: 连接**的形态 ⇒ 装配成功 ⇒ 对象链可取
         //    （行为断言用的形态必然失败 ⇒ 失败路径上 `instances` 未填充 ⇒ 取不到对象链）
-        REQUIRE(factory.instantiateAll(b7_nested_same_module_topology(2, /*with_group_link=*/false)));
+        REQUIRE(
+            factory.instantiateAll(b7_nested_same_module_topology(2, /*with_group_link=*/false)));
         for (const char* side : {"s1", "s2"}) {
             auto* shell = dynamic_cast<PktShellUnit*>(factory.getInstance(side));
             REQUIRE(shell != nullptr);
             auto* m_outer = dynamic_cast<PktShellUnit*>(shell->getInternalInstance("m"));
-            REQUIRE(m_outer != nullptr);                       // 外层 m 是壳
+            REQUIRE(m_outer != nullptr); // 外层 m 是壳
             auto* m_inner = dynamic_cast<PktShellUnit*>(m_outer->getInternalInstance("m"));
-            REQUIRE(m_inner != nullptr);                       // ⚠️ 其内部另有**同名** m
-            REQUIRE(m_inner != m_outer);                      // 不同对象
+            REQUIRE(m_inner != nullptr); // ⚠️ 其内部另有**同名** m
+            REQUIRE(m_inner != m_outer); // 不同对象
             auto* dup = dynamic_cast<PktLeafUnit*>(m_inner->getInternalInstance("dup"));
-            REQUIRE(dup != nullptr);                           // 最内部存在 dup
+            REQUIRE(dup != nullptr); // 最内部存在 dup
         }
     }
     auto r = run_factory(b7_nested_same_module_topology(2));
@@ -1427,60 +1543,65 @@ TEST_CASE("B7 T9: dotted group 成员按实例名部分命中歧义名 ⇒ 硬�
 //    ⇒ T4（不同 root ⇒ 命中专属硬错误）/ T3（同一 root ⇒ 必装配成功）。
 namespace {
 
-/// T4 拓扑：两个**不同顶层**壳各含同名**模块** `m` ⇒ `m` 跨来源 ⇒ 歧义（K1：模块名也是候选）。
-json b7_cross_root_same_module_topology() {
-    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({json{{"name", "m"}, {"type", "PktShellUnit"}}})}};
-    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({json{{"name", "m"}, {"type", "PktShellUnit"}}})}};
-    // ⚠️ dst 端**非 TlmUnit**（RouterTLM 数字索引）⇒ 不触发跨平面硬错误 ⇒ 可区分错误来源
-    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
-                     {"params", json{{"node_x", 5}, {"node_y", 0},
-                                     {"mesh_x", 6}, {"mesh_y", 6}}}};
-    return json{
-        {"groups", json{{"ms", json::array({"m"})}}},
-        {"modules", json::array({s1, s2, peer})},
-        {"connections", json::array({json{{"src", "group:ms"},
-                                          {"dst", "peer.1"}}})},
-    };
-}
+    /// T4 拓扑：两个**不同顶层**壳各含同名**模块** `m` ⇒ `m` 跨来源 ⇒ 歧义（K1：模块名也是候选）。
+    json b7_cross_root_same_module_topology() {
+        json s1 = json{{"name", "s1"},
+                       {"type", "PktShellUnit"},
+                       {"modules", json::array({json{{"name", "m"}, {"type", "PktShellUnit"}}})}};
+        json s2 = json{{"name", "s2"},
+                       {"type", "PktShellUnit"},
+                       {"modules", json::array({json{{"name", "m"}, {"type", "PktShellUnit"}}})}};
+        // ⚠️ dst 端**非 TlmUnit**（RouterTLM 数字索引）⇒ 不触发跨平面硬错误 ⇒ 可区分错误来源
+        json peer =
+            json{{"name", "peer"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 5}, {"node_y", 0}, {"mesh_x", 6}, {"mesh_y", 6}}}};
+        return json{
+            {"groups", json{{"ms", json::array({"m"})}}},
+            {"modules", json::array({s1, s2, peer})},
+            {"connections", json::array({json{{"src", "group:ms"}, {"dst", "peer.1"}}})},
+        };
+    }
 
-/// T5 拓扑：顶层模块 `x` + 某壳内 leaf `x` ⇒ `module ↔ 非模块对象` 同名 ⇒ 跨来源 ⇒ 歧义。
-json b7_module_vs_leaf_same_name_topology() {
-    json shell = json{{"name", "sh"}, {"type", "PktShellUnit"},
-                      {"modules", json::array({json{{"name", "x"}, {"type", "PktLeafUnit"}}})}};
-    json top_x = json{{"name", "x"}, {"type", "RouterTLM"},
-                      {"params", json{{"node_x", 7}, {"node_y", 0},
-                                      {"mesh_x", 8}, {"mesh_y", 8}}}};
-    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
-                     {"params", json{{"node_x", 9}, {"node_y", 0},
-                                     {"mesh_x", 10}, {"mesh_y", 10}}}};
-    return json{
-        {"groups", json{{"xs", json::array({"x"})}}},
-        {"modules", json::array({top_x, shell, peer})},
-        {"connections", json::array({json{{"src", "group:xs"},
-                                          {"dst", "peer.1"}}})},
-    };
-}
+    /// T5 拓扑：顶层模块 `x` + 某壳内 leaf `x` ⇒ `module ↔ 非模块对象` 同名 ⇒ 跨来源 ⇒ 歧义。
+    json b7_module_vs_leaf_same_name_topology() {
+        json shell = json{{"name", "sh"},
+                          {"type", "PktShellUnit"},
+                          {"modules", json::array({json{{"name", "x"}, {"type", "PktLeafUnit"}}})}};
+        json top_x =
+            json{{"name", "x"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 7}, {"node_y", 0}, {"mesh_x", 8}, {"mesh_y", 8}}}};
+        json peer =
+            json{{"name", "peer"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 9}, {"node_y", 0}, {"mesh_x", 10}, {"mesh_y", 10}}}};
+        return json{
+            {"groups", json{{"xs", json::array({"x"})}}},
+            {"modules", json::array({top_x, shell, peer})},
+            {"connections", json::array({json{{"src", "group:xs"}, {"dst", "peer.1"}}})},
+        };
+    }
 
-/// T15 拓扑：**顶层模块名**被 `group:` 引用 ⇒ 该名归 `LOCAL(F)`（`ROOT(r)` 不含 `r` 自身）
-/// ⇒ **不**构成歧义 ⇒ 不得误判（退化读法防护）。
-json b7_top_level_member_topology() {
-    json peer = json{{"name", "peer"}, {"type", "RouterTLM"},
-                     {"params", json{{"node_x", 3}, {"node_y", 0},
-                                     {"mesh_x", 4}, {"mesh_y", 4}}}};
-    json peer2 = json{{"name", "peer2"}, {"type", "RouterTLM"},
-                      {"params", json{{"node_x", 5}, {"node_y", 0},
-                                      {"mesh_x", 6}, {"mesh_y", 6}}}};
-    return json{
-        {"groups", json{{"ps", json::array({"peer"})}}},
-        {"modules", json::array({peer, peer2})},
-        {"connections", json::array({json{{"src", "group:ps"},
-                                          {"dst", "peer2.1"}}})},
-    };
-}
+    /// T15 拓扑：**顶层模块名**被 `group:` 引用 ⇒ 该名归 `LOCAL(F)`（`ROOT(r)` 不含 `r` 自身）
+    /// ⇒ **不**构成歧义 ⇒ 不得误判（退化读法防护）。
+    json b7_top_level_member_topology() {
+        json peer =
+            json{{"name", "peer"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 3}, {"node_y", 0}, {"mesh_x", 4}, {"mesh_y", 4}}}};
+        json peer2 =
+            json{{"name", "peer2"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 5}, {"node_y", 0}, {"mesh_x", 6}, {"mesh_y", 6}}}};
+        return json{
+            {"groups", json{{"ps", json::array({"peer"})}}},
+            {"modules", json::array({peer, peer2})},
+            {"connections", json::array({json{{"src", "group:ps"}, {"dst", "peer2.1"}}})},
+        };
+    }
 
-}  // namespace
+} // namespace
 
 // ── T4：模块实例名**也是**候选（K1）── 与 T3 成对（仅来源关系不同）──
 TEST_CASE("B7 T4: 不同 root 的同名模块被 group: 命中 ⇒ 专属硬错误（与 T3 成对）",
@@ -1521,8 +1642,7 @@ TEST_CASE("B7 T6: 歧义集扩大本身不报错（无 group 引用 / 无关唯�
     {
         auto topo = b7_nested_same_module_topology(1);
         topo["groups"] = json{{"others", json::array({"nobody"})}};
-        topo["connections"] = json::array({json{{"src", "group:others"},
-                                                  {"dst", "peer.pkt_in"}}});
+        topo["connections"] = json::array({json{{"src", "group:others"}, {"dst", "peer.pkt_in"}}});
         auto r = run_factory(topo);
         INFO("stderr(无关唯一名): " << r.stderr_text);
         REQUIRE(r.stderr_text.find("命中跨层同名实例") == std::string::npos);
@@ -1543,111 +1663,117 @@ TEST_CASE("B7 T15: 顶层模块名被 group: 引用 ⇒ 不构成歧义（不误
 // ═══════════════════════════════════════════════════════════════════════════
 namespace {
 
-/// T8 拓扑：两壳各含**同名 leaf** `b7t8dup`（K1：叶名也是候选）⇒ 该名跨来源 ⇒ 歧义。
-///
-/// ⚠️ 名字**唯一前缀**是判定可信的前提：`ModuleGroup` 的实例表是**进程级静态**且
-///    **跨装配累积**（F-14）⇒ wildcard 展开会命中**别的用例**遗留的实例名
-///    ⇒ 必须用唯一前缀隔离，否则断言可能被**残留实例**污染。
-/// ⚠️ 壳名 / 对端名**故意不带** `b7t8` 前缀 ⇒ wildcard 展开结果**精确** = {`b7t8dup`}。
-json b7_wildcard_group_member_topology(const std::string& member) {
-    json s1 = json{{"name", "sB7T8a"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({json{{"name", "b7t8dup"},
-                                                {"type", "PktLeafUnit"}}})}};
-    json s2 = json{{"name", "sB7T8b"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({json{{"name", "b7t8dup"},
-                                                {"type", "PktLeafUnit"}}})}};
-    json peer = json{{"name", "peerB7T8"}, {"type", "RouterTLM"},
-                     {"params", json{{"node_x", 7}, {"node_y", 0},
-                                     {"mesh_x", 8}, {"mesh_y", 8}}}};
-    return json{
-        {"groups", json{{"b7t8g", json::array({member})}}},
-        {"modules", json::array({s1, s2, peer})},
-        // ⚠️ 对端用 **RouterTLM + 数字端口**（同 T4 / T5 / T10 的夹具口径）
-        //    ⇒ ⛔ 不额外产生「跨平面连接被拒」这条**别的**硬错误 ⇒ stderr 只剩被测语义。
-        {"connections", json::array({json{{"src", "group:b7t8g"},
-                                          {"dst", "peerB7T8.1"}}})},
-    };
-}
-
-/// T10 拓扑：**同一组物理重名**（顶层 `dup` + 壳内 `dup`）。
-///
-/// ⚠️ 内层（壳的 inline `connections`）与**外层**各按**自己直属 root** 判定
-///    ⇒ 结论**可不同**（内层不歧义 / 外层歧义）⇒ 防止把 per-factory 误读为全局唯一性。
-/// ⚠️ 内层的 `group:` 成员 `dup` 在**壳的 factory 里查不到**（它在 `m` 的子树内）
-///    ⇒ 内层连接只产生「Source port not found」告警（⛔ 非硬错误）⇒ 内层视角**装配成功**。
-/// ⚠️ 内层 / 外层的对端都用 **RouterTLM + 数字端口**（同 T4 / T5 的夹具口径）
-///    ⇒ 两端都不是 TlmUnit Packet 端口 ⇒ ⛔ 不触发跨平面守卫（否则会掩盖被测语义）。
-/// ⚠️ 顶层的 `dup` 用 **RouterTLM**（非 TlmUnit）⇒ 外层用**裸名** `dup` 引用它时
-///    ⛔ 不落 PPR-15（裸名 + TlmUnit 实例 ⇒ 另一条硬错误会掩盖被测语义）；
-///    ⇒ 本用例只承载 **perspective** 语义（dotted 成员语义归 T9 独占）。
-json b7_perspective_topology(bool outer_group_ref) {
-    json dup_leaf = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
-    json m = json{{"name", "m"}, {"type", "PktShellUnit"},
-                  {"modules", json::array({dup_leaf})}};
-    json peer_inner = json{{"name", "peerin"}, {"type", "RouterTLM"},
-                           {"params", json{{"node_x", 1}, {"node_y", 0},
-                                           {"mesh_x", 2}, {"mesh_y", 2}}}};
-    // ⚠️ 壳的 inline `groups` / `connections` ⇒ 内层 factory 各自按**自己的**直属 root 判定
-    json sh = json{{"name", "sh"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({m, peer_inner})},
-                   {"groups", json{{"b7t10i", json::array({"dup"})}}},
-                   {"connections", json::array({json{{"src", "group:b7t10i"},
-                                                     {"dst", "peerin.1"}}})}};
-    json top_dup = json{{"name", "dup"}, {"type", "RouterTLM"},
-                        {"params", json{{"node_x", 3}, {"node_y", 0},
-                                        {"mesh_x", 4}, {"mesh_y", 4}}}};
-    json peer_top = json{{"name", "peertop"}, {"type", "RouterTLM"},
-                          {"params", json{{"node_x", 5}, {"node_y", 0},
-                                          {"mesh_x", 6}, {"mesh_y", 6}}}};
-    json topo = json{
-        {"modules", json::array({sh, top_dup, peer_top})},
-        {"connections", json::array()},
-    };
-    if (outer_group_ref) {
-        topo["groups"] = json{{"b7t10o", json::array({"dup"})}};
-        topo["connections"] = json::array({json{{"src", "group:b7t10o"},
-                                                 {"dst", "peertop.1"}}});
+    /// T8 拓扑：两壳各含**同名 leaf** `b7t8dup`（K1：叶名也是候选）⇒ 该名跨来源 ⇒ 歧义。
+    ///
+    /// ⚠️ 名字**唯一前缀**是判定可信的前提：`ModuleGroup` 的实例表是**进程级静态**且
+    ///    **跨装配累积**（F-14）⇒ wildcard 展开会命中**别的用例**遗留的实例名
+    ///    ⇒ 必须用唯一前缀隔离，否则断言可能被**残留实例**污染。
+    /// ⚠️ 壳名 / 对端名**故意不带** `b7t8` 前缀 ⇒ wildcard 展开结果**精确** = {`b7t8dup`}。
+    json b7_wildcard_group_member_topology(const std::string& member) {
+        json s1 =
+            json{{"name", "sB7T8a"},
+                 {"type", "PktShellUnit"},
+                 {"modules", json::array({json{{"name", "b7t8dup"}, {"type", "PktLeafUnit"}}})}};
+        json s2 =
+            json{{"name", "sB7T8b"},
+                 {"type", "PktShellUnit"},
+                 {"modules", json::array({json{{"name", "b7t8dup"}, {"type", "PktLeafUnit"}}})}};
+        json peer =
+            json{{"name", "peerB7T8"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 7}, {"node_y", 0}, {"mesh_x", 8}, {"mesh_y", 8}}}};
+        return json{
+            {"groups", json{{"b7t8g", json::array({member})}}},
+            {"modules", json::array({s1, s2, peer})},
+            // ⚠️ 对端用 **RouterTLM + 数字端口**（同 T4 / T5 / T10 的夹具口径）
+            //    ⇒ ⛔ 不额外产生「跨平面连接被拒」这条**别的**硬错误 ⇒ stderr 只剩被测语义。
+            {"connections", json::array({json{{"src", "group:b7t8g"}, {"dst", "peerB7T8.1"}}})},
+        };
     }
-    return topo;
-}
 
-/// T11 拓扑：`group:` 引用**两个**歧义名（`m` + `dup`）⇒ 任一名的丢失都会改变集合。
-json b7_order_sensitivity_topology() {
-    json leaf = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
-    json m = json{{"name", "m"}, {"type", "PktShellUnit"},
-                  {"modules", json::array({leaf})}};
-    json s1 = json{{"name", "sB7T11a"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({m})}};
-    json s2 = json{{"name", "sB7T11b"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({m})}};
-    json peer = json{{"name", "peerB7T11"}, {"type", "RouterTLM"},
-                     {"params", json{{"node_x", 9}, {"node_y", 0},
-                                     {"mesh_x", 10}, {"mesh_y", 10}}}};
-    return json{
-        {"groups", json{{"b7t11g", json::array({"m", "dup"})}}},
-        {"modules", json::array({s1, s2, peer})},
-        // ⚠️ 对端用 **RouterTLM + 数字端口** ⇒ ⛔ 不额外产生「跨平面连接被拒」这条别的硬错误。
-        {"connections", json::array({json{{"src", "group:b7t11g"},
-                                          {"dst", "peerB7T11.1"}}})},
-    };
-}
-
-/// 从 stderr 抽取 B-7 专属消息报出的歧义名**集合**（⇒ 与遍历顺序无关）。
-std::set<std::string> extract_b7_ambiguous_names(const std::string& text) {
-    std::set<std::string> names;
-    const std::string key = "命中跨层同名实例 '";
-    size_t pos = 0;
-    while ((pos = text.find(key, pos)) != std::string::npos) {
-        pos += key.size();
-        const size_t end = text.find('\'', pos);
-        if (end == std::string::npos) break;
-        names.insert(text.substr(pos, end - pos));
-        pos = end + 1;
+    /// T10 拓扑：**同一组物理重名**（顶层 `dup` + 壳内 `dup`）。
+    ///
+    /// ⚠️ 内层（壳的 inline `connections`）与**外层**各按**自己直属 root** 判定
+    ///    ⇒ 结论**可不同**（内层不歧义 / 外层歧义）⇒ 防止把 per-factory 误读为全局唯一性。
+    /// ⚠️ 内层的 `group:` 成员 `dup` 在**壳的 factory 里查不到**（它在 `m` 的子树内）
+    ///    ⇒ 内层连接只产生「Source port not found」告警（⛔ 非硬错误）⇒ 内层视角**装配成功**。
+    /// ⚠️ 内层 / 外层的对端都用 **RouterTLM + 数字端口**（同 T4 / T5 的夹具口径）
+    ///    ⇒ 两端都不是 TlmUnit Packet 端口 ⇒ ⛔ 不触发跨平面守卫（否则会掩盖被测语义）。
+    /// ⚠️ 顶层的 `dup` 用 **RouterTLM**（非 TlmUnit）⇒ 外层用**裸名** `dup` 引用它时
+    ///    ⛔ 不落 PPR-15（裸名 + TlmUnit 实例 ⇒ 另一条硬错误会掩盖被测语义）；
+    ///    ⇒ 本用例只承载 **perspective** 语义（dotted 成员语义归 T9 独占）。
+    json b7_perspective_topology(bool outer_group_ref) {
+        json dup_leaf = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
+        json m =
+            json{{"name", "m"}, {"type", "PktShellUnit"}, {"modules", json::array({dup_leaf})}};
+        json peer_inner =
+            json{{"name", "peerin"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 1}, {"node_y", 0}, {"mesh_x", 2}, {"mesh_y", 2}}}};
+        // ⚠️ 壳的 inline `groups` / `connections` ⇒ 内层 factory 各自按**自己的**直属 root 判定
+        json sh = json{
+            {"name", "sh"},
+            {"type", "PktShellUnit"},
+            {"modules", json::array({m, peer_inner})},
+            {"groups", json{{"b7t10i", json::array({"dup"})}}},
+            {"connections", json::array({json{{"src", "group:b7t10i"}, {"dst", "peerin.1"}}})}};
+        json top_dup =
+            json{{"name", "dup"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 3}, {"node_y", 0}, {"mesh_x", 4}, {"mesh_y", 4}}}};
+        json peer_top =
+            json{{"name", "peertop"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 5}, {"node_y", 0}, {"mesh_x", 6}, {"mesh_y", 6}}}};
+        json topo = json{
+            {"modules", json::array({sh, top_dup, peer_top})},
+            {"connections", json::array()},
+        };
+        if (outer_group_ref) {
+            topo["groups"] = json{{"b7t10o", json::array({"dup"})}};
+            topo["connections"] =
+                json::array({json{{"src", "group:b7t10o"}, {"dst", "peertop.1"}}});
+        }
+        return topo;
     }
-    return names;
-}
 
-}  // namespace
+    /// T11 拓扑：`group:` 引用**两个**歧义名（`m` + `dup`）⇒ 任一名的丢失都会改变集合。
+    json b7_order_sensitivity_topology() {
+        json leaf = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
+        json m = json{{"name", "m"}, {"type", "PktShellUnit"}, {"modules", json::array({leaf})}};
+        json s1 =
+            json{{"name", "sB7T11a"}, {"type", "PktShellUnit"}, {"modules", json::array({m})}};
+        json s2 =
+            json{{"name", "sB7T11b"}, {"type", "PktShellUnit"}, {"modules", json::array({m})}};
+        json peer =
+            json{{"name", "peerB7T11"},
+                 {"type", "RouterTLM"},
+                 {"params", json{{"node_x", 9}, {"node_y", 0}, {"mesh_x", 10}, {"mesh_y", 10}}}};
+        return json{
+            {"groups", json{{"b7t11g", json::array({"m", "dup"})}}},
+            {"modules", json::array({s1, s2, peer})},
+            // ⚠️ 对端用 **RouterTLM + 数字端口** ⇒ ⛔ 不额外产生「跨平面连接被拒」这条别的硬错误。
+            {"connections", json::array({json{{"src", "group:b7t11g"}, {"dst", "peerB7T11.1"}}})},
+        };
+    }
+
+    /// 从 stderr 抽取 B-7 专属消息报出的歧义名**集合**（⇒ 与遍历顺序无关）。
+    std::set<std::string> extract_b7_ambiguous_names(const std::string& text) {
+        std::set<std::string> names;
+        const std::string key = "命中跨层同名实例 '";
+        size_t pos = 0;
+        while ((pos = text.find(key, pos)) != std::string::npos) {
+            pos += key.size();
+            const size_t end = text.find('\'', pos);
+            if (end == std::string::npos)
+                break;
+            names.insert(text.substr(pos, end - pos));
+            pos = end + 1;
+        }
+        return names;
+    }
+
+} // namespace
 
 // ── T7：`group:` 命中歧义名且该名在 `exclude` 列表 ⇒ **仍**硬错误（判定在 `exclude` 过滤**前**）──
 //
@@ -1663,18 +1789,16 @@ TEST_CASE("B7 T7: group: 命中歧义名且该名在 exclude 列表 ⇒ 仍硬�
           "[tlm_unit][json-assembly][b7-ambiguity]") {
     json leaf_a = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
     json leaf_b = json{{"name", "dup"}, {"type", "PktLeafUnit"}};
-    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({leaf_a})}};
-    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"},
-                   {"modules", json::array({leaf_b})}};
+    json s1 = json{{"name", "s1"}, {"type", "PktShellUnit"}, {"modules", json::array({leaf_a})}};
+    json s2 = json{{"name", "s2"}, {"type", "PktShellUnit"}, {"modules", json::array({leaf_b})}};
     json peer = json{{"name", "peer"}, {"type", "PktLeafUnit"}};
     auto r = run_factory(json{
         {"modules", json::array({s1, s2, peer})},
         {"groups", json{{"g", json::array({"dup"})}}},
         // ⚠️ `exclude` 是**连接内**字段（`conn.value("exclude", json::array())`）⇒ 不是顶层键。
-        {"connections", json::array({json{{"src", "group:g"},
-                                          {"dst", "peer.pkt_in"},
-                                          {"exclude", json::array({"dup"})}}})},
+        {"connections",
+         json::array({json{
+             {"src", "group:g"}, {"dst", "peer.pkt_in"}, {"exclude", json::array({"dup"})}}})},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE_FALSE(r.ok);
@@ -1734,9 +1858,9 @@ TEST_CASE("B7 T10: 同一组物理重名 ⇒ 内层不歧义 / 外层歧义（pe
 TEST_CASE("B7 T11: 声明顺序反转 / 同拓扑重跑 ⇒ 报出的歧义名集合一致",
           "[tlm_unit][json-assembly][b7-ambiguity]") {
     const auto topo = b7_order_sensitivity_topology();
-    auto r1 = run_factory(topo);        // 基准
-    auto r2 = run_factory(topo);        // 同一拓扑跑第二次
-    auto reversed = topo;               // 声明顺序反转
+    auto r1 = run_factory(topo); // 基准
+    auto r2 = run_factory(topo); // 同一拓扑跑第二次
+    auto reversed = topo;        // 声明顺序反转
     std::reverse(reversed["modules"].begin(), reversed["modules"].end());
     auto r3 = run_factory(reversed);
 
@@ -1747,8 +1871,8 @@ TEST_CASE("B7 T11: 声明顺序反转 / 同拓扑重跑 ⇒ 报出的歧义名�
     // ⚠️ **期望集合显式写出**（非仅「相等」）⇒ 非空洞断言（集合非空 + 内容正确）
     //    ⇒ 任一歧义名丢失（遍历顺序依赖）都会红。
     REQUIRE(n1 == std::set<std::string>{"m", "dup"});
-    REQUIRE(n1 == n2);   // 同一拓扑跑两次 ⇒ 一致
-    REQUIRE(n1 == n3);   // 声明顺序反转 ⇒ 一致
+    REQUIRE(n1 == n2); // 同一拓扑跑两次 ⇒ 一致
+    REQUIRE(n1 == n3); // 声明顺序反转 ⇒ 一致
 }
 
 
@@ -1774,7 +1898,7 @@ TEST_CASE("M4-AC3: 生产壳 inboundMode 消费点 —— ingress 自动分配 h
 
     const uint8_t ptype = TlmUnitPacketShell::payload_type_id();
     tlm_unit::TxnBlock block{};
-    block.handle = 0;            // 缺身份 ⇒ ingress 自动分配
+    block.handle = 0; // 缺身份 ⇒ ingress 自动分配
     block.sibling_total = 1;
     block.type_id = ptype;
     block.len = 8;
@@ -1814,71 +1938,87 @@ TEST_CASE("M4-AC3: 生产壳 inboundMode 消费点 —— ingress 自动分配 h
 // ════════════════════════════════════════════════════════════════════════════
 namespace {
 
-/// 显式 canonical 双向声明的 Initiator 探针
-class CanonOutUnit : public TlmUnit {
-public:
-    explicit CanonOutUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+    /// 显式 canonical 双向声明的 Initiator 探针
+    class CanonOutUnit : public TlmUnit {
+    public:
+        explicit CanonOutUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+        }
+        std::string get_module_type() const override {
+            return "CanonOutUnit";
+        }
+        cpptlm::TlmUnitPacketPortInitiator* pktOut() {
+            return out_.get();
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+    };
+
+    /// 缺模式（Unset）Initiator 探针（合法测试夹具路径；生产不可达）
+    class NoModePort : public cpptlm::TlmUnitPacketPortInitiator {
+    public:
+        NoModePort(const std::string& n, EventQueue* eq, SimObject* owner, const std::string& unit)
+            : cpptlm::TlmUnitPacketPortInitiator(n, eq, owner, unit, MissingDirectionTag{}) {
+        }
+    };
+
+    class NoModeProbe : public TlmUnit {
+    public:
+        explicit NoModeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            out_ = new NoModePort(n + ".pkt_out", eq, this, n);
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", out_);
+        }
+        ~NoModeProbe() override {
+            delete out_;
+        }
+        std::string get_module_type() const override {
+            return "NoModeProbe";
+        }
+
+    private:
+        NoModePort* out_ = nullptr;
+    };
+
+    /// 双标（Both）Initiator 探针
+    class BothModePort : public cpptlm::TlmUnitPacketPortInitiator {
+    public:
+        BothModePort(const std::string& n, EventQueue* eq, SimObject* owner,
+                     const std::string& unit)
+            : cpptlm::TlmUnitPacketPortInitiator(n, eq, owner, unit, BothModesTag{}) {
+        }
+    };
+
+    class BothModeProbe : public TlmUnit {
+    public:
+        explicit BothModeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            out_ = new BothModePort(n + ".pkt_out", eq, this, n);
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", out_);
+        }
+        ~BothModeProbe() override {
+            delete out_;
+        }
+        std::string get_module_type() const override {
+            return "BothModeProbe";
+        }
+
+    private:
+        BothModePort* out_ = nullptr;
+    };
+
+    void ensure_resolver_types() {
+        static bool once = false;
+        if (once)
+            return;
+        ModuleFactory::registerModule<CanonOutUnit>("CanonOutUnit");
+        ModuleFactory::registerModule<NoModeProbe>("NoModeProbe");
+        ModuleFactory::registerModule<BothModeProbe>("BothModeProbe");
+        once = true;
     }
-    std::string get_module_type() const override { return "CanonOutUnit"; }
-    cpptlm::TlmUnitPacketPortInitiator* pktOut() { return out_.get(); }
 
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
-};
-
-/// 缺模式（Unset）Initiator 探针（合法测试夹具路径；生产不可达）
-class NoModePort : public cpptlm::TlmUnitPacketPortInitiator {
-public:
-    NoModePort(const std::string& n, EventQueue* eq, SimObject* owner, const std::string& unit)
-        : cpptlm::TlmUnitPacketPortInitiator(n, eq, owner, unit, MissingDirectionTag{}) {}
-};
-
-class NoModeProbe : public TlmUnit {
-public:
-    explicit NoModeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        out_ = new NoModePort(n + ".pkt_out", eq, this, n);
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_);
-    }
-    ~NoModeProbe() override { delete out_; }
-    std::string get_module_type() const override { return "NoModeProbe"; }
-
-private:
-    NoModePort* out_ = nullptr;
-};
-
-/// 双标（Both）Initiator 探针
-class BothModePort : public cpptlm::TlmUnitPacketPortInitiator {
-public:
-    BothModePort(const std::string& n, EventQueue* eq, SimObject* owner, const std::string& unit)
-        : cpptlm::TlmUnitPacketPortInitiator(n, eq, owner, unit, BothModesTag{}) {}
-};
-
-class BothModeProbe : public TlmUnit {
-public:
-    explicit BothModeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        out_ = new BothModePort(n + ".pkt_out", eq, this, n);
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_);
-    }
-    ~BothModeProbe() override { delete out_; }
-    std::string get_module_type() const override { return "BothModeProbe"; }
-
-private:
-    BothModePort* out_ = nullptr;
-};
-
-void ensure_resolver_types() {
-    static bool once = false;
-    if (once) return;
-    ModuleFactory::registerModule<CanonOutUnit>("CanonOutUnit");
-    ModuleFactory::registerModule<NoModeProbe>("NoModeProbe");
-    ModuleFactory::registerModule<BothModeProbe>("BothModeProbe");
-    once = true;
-}
-
-}  // namespace
+} // namespace
 
 TEST_CASE("ADR25-V25-2: canonical 显式声明双向 pair 可装配",
           "[tlm_unit][json-assembly][x25-resolver]") {
@@ -1921,19 +2061,21 @@ TEST_CASE("ADR25-V25-7: 任意深度嵌套 TlmUnit 路径 + 递归别名解析",
     ensure_registered();
     ensure_resolver_types();
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-            json{{"name", "outer2"}, {"type", "PktLeafUnit"}},
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}},
-                                          json{{"name", "inner2"}, {"type", "PktPeerUnit"}}})},
-                 {"outputs", json::array({json{{"internal", "inner2.pkt_in"},
-                                              {"external", "AIN"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+             json{{"name", "outer2"}, {"type", "PktLeafUnit"}},
+             json{{"name", "box"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}},
+                                           json{{"name", "inner2"}, {"type", "PktPeerUnit"}}})},
+                  {"outputs",
+                   json::array({json{{"internal", "inner2.pkt_in"}, {"external", "AIN"}}})}},
+         })},
         {"connections", json::array({
-            json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}},
-            json{{"src", "outer2.pkt_out"}, {"dst", "box.AIN"}},
-        })},
+                            json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}},
+                            json{{"src", "outer2.pkt_out"}, {"dst", "box.AIN"}},
+                        })},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.ok);
@@ -1944,13 +2086,14 @@ TEST_CASE("ADR25-V25-7: 嵌套实例不存在 ⇒ 硬错误；重复 mirror 标�
     ensure_registered();
     ensure_resolver_types();
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
-        })},
-        {"connections", json::array({json{{"src", "outer.pkt_out"},
-                                          {"dst", "box.nope.pkt_in"}}})},
+        {"modules",
+         json::array({
+             json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+             json{{"name", "box"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+         })},
+        {"connections", json::array({json{{"src", "outer.pkt_out"}, {"dst", "box.nope.pkt_in"}}})},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE_FALSE(r.ok);
@@ -1965,7 +2108,9 @@ TEST_CASE("ADR25-V25-7: 嵌套实例不存在 ⇒ 硬错误；重复 mirror 标�
                 getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
                 getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
             }
-            std::string get_module_type() const override { return "DupUnit"; }
+            std::string get_module_type() const override {
+                return "DupUnit";
+            }
             std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
         };
         DupUnit u("d", &eq);
@@ -1992,7 +2137,7 @@ TEST_CASE("ADR25-V25-3: canonical pair 同 pair 反向响应回程（运行期�
     Packet* req = PacketPool::get().acquire();
     req->type = PKT_REQ;
     req->cmd = CMD_READ;
-    REQUIRE_NOTHROW(a->pktOut()->send(req));   // 消费原包
+    REQUIRE_NOTHROW(a->pktOut()->send(req)); // 消费原包
     REQUIRE(b->pktIn()->hasRequest());
     Packet* got_req = b->pktIn()->drainRequest();
     REQUIRE(got_req != nullptr);
@@ -2001,7 +2146,7 @@ TEST_CASE("ADR25-V25-3: canonical pair 同 pair 反向响应回程（运行期�
 
     Packet* rsp = PacketPool::get().acquire();
     rsp->type = PKT_RESP;
-    REQUIRE_NOTHROW(b->pktIn()->send(rsp));    // Target::send -> 同一 pair -> Initiator::recvResp
+    REQUIRE_NOTHROW(b->pktIn()->send(rsp)); // Target::send -> 同一 pair -> Initiator::recvResp
     REQUIRE(a->pktOut()->hasResponse());
     Packet* got_rsp = a->pktOut()->drainResponse();
     REQUIRE(got_rsp != nullptr);
@@ -2028,16 +2173,19 @@ TEST_CASE("ADR25-V25-7: 跨层环（根级全树检测）⇒ 硬错误",
     ensure_registered();
     ensure_resolver_types();
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "box1"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner1"}, {"type", "PktLeafUnit"}}})}},
-            json{{"name", "box2"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner2"}, {"type", "PktLeafUnit"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "box1"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner1"}, {"type", "PktLeafUnit"}}})}},
+             json{{"name", "box2"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner2"}, {"type", "PktLeafUnit"}}})}},
+         })},
         {"connections", json::array({
-            json{{"src", "box1.inner1.pkt_out"}, {"dst", "box2.inner2.pkt_in"}},
-            json{{"src", "box2.inner2.pkt_out"}, {"dst", "box1.inner1.pkt_in"}},
-        })},
+                            json{{"src", "box1.inner1.pkt_out"}, {"dst", "box2.inner2.pkt_in"}},
+                            json{{"src", "box2.inner2.pkt_out"}, {"dst", "box1.inner1.pkt_in"}},
+                        })},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE_FALSE(r.ok);
@@ -2051,48 +2199,58 @@ TEST_CASE("ADR25-V25-7: 跨层环（根级全树检测）⇒ 硬错误",
 // ════════════════════════════════════════════════════════════════════════════
 namespace {
 
-class TxnRuntimeProbe : public TlmUnit {
-public:
-    explicit TxnRuntimeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    std::string get_module_type() const override { return "TxnRuntimeProbe"; }
-};
+    class TxnRuntimeProbe : public TlmUnit {
+    public:
+        explicit TxnRuntimeProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "TxnRuntimeProbe";
+        }
+    };
 
-std::vector<std::string> g_tick_order;
+    std::vector<std::string> g_tick_order;
 
-class TickRecordUnit : public TlmUnit {
-public:
-    explicit TickRecordUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    std::string get_module_type() const override { return "TickRecordUnit"; }
+    class TickRecordUnit : public TlmUnit {
+    public:
+        explicit TickRecordUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "TickRecordUnit";
+        }
 
-protected:
-    void on_tick() override {
-        g_tick_order.push_back(getName());
-        TlmUnit::on_tick();
+    protected:
+        void on_tick() override {
+            g_tick_order.push_back(getName());
+            TlmUnit::on_tick();
+        }
+    };
+
+    class TlmUnitOrderHost : public TlmUnit {
+    public:
+        explicit TlmUnitOrderHost(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "TlmUnitOrderHost";
+        }
+
+    protected:
+        void on_tick() override {
+            g_tick_order.push_back(getName());
+            TlmUnit::on_tick();
+        }
+    };
+
+    void ensure_txn_types() {
+        static bool once = false;
+        if (once)
+            return;
+        ModuleFactory::registerModule<TxnRuntimeProbe>("TxnRuntimeProbe");
+        ModuleFactory::registerModule<TickRecordUnit>("TickRecordUnit");
+        ModuleFactory::registerModule<TlmUnitOrderHost>("TlmUnitOrderHost");
+        once = true;
     }
-};
 
-class TlmUnitOrderHost : public TlmUnit {
-public:
-    explicit TlmUnitOrderHost(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    std::string get_module_type() const override { return "TlmUnitOrderHost"; }
-
-protected:
-    void on_tick() override {
-        g_tick_order.push_back(getName());
-        TlmUnit::on_tick();
-    }
-};
-
-void ensure_txn_types() {
-    static bool once = false;
-    if (once) return;
-    ModuleFactory::registerModule<TxnRuntimeProbe>("TxnRuntimeProbe");
-    ModuleFactory::registerModule<TickRecordUnit>("TickRecordUnit");
-    ModuleFactory::registerModule<TlmUnitOrderHost>("TlmUnitOrderHost");
-    once = true;
-}
-
-}  // namespace
+} // namespace
 
 TEST_CASE("ADR25-V25-5: 自发事务默认根身份 + root 收口账本回基线",
           "[tlm_unit][json-assembly][x25-txn]") {
@@ -2110,8 +2268,7 @@ TEST_CASE("ADR25-V25-5: 自发事务默认根身份 + root 收口账本回基线
     REQUIRE(rec.has_value());
     REQUIRE(rec->id.parent == 0);
     REQUIRE(rec->id.sibling_total == 1);
-    REQUIRE(rec->id.completion ==
-            static_cast<uint8_t>(tlm_unit::Completion::NONE));
+    REQUIRE(rec->id.completion == static_cast<uint8_t>(tlm_unit::Completion::NONE));
     REQUIRE(u.hasActiveLocalTxn(h));
     REQUIRE(u.findLocalTxn(h)->completion_ctx == 0xCAFE);
 
@@ -2177,9 +2334,9 @@ TEST_CASE("ADR25-V25-4: 本地表冲突/墓碑 fail-loud + cleanupRootSubtree �
     b.sibling_total = 1;
     tracker.upsert(b);
     u.beginLocalTxn(b, CMD_READ);
-    REQUIRE_THROWS_AS(u.beginLocalTxn(b, CMD_READ), TlmUnitBoundaryError);   // active 冲突
+    REQUIRE_THROWS_AS(u.beginLocalTxn(b, CMD_READ), TlmUnitBoundaryError); // active 冲突
     u.markLocalCompleted(b.handle);
-    REQUIRE_THROWS_AS(u.beginLocalTxn(b, CMD_READ), TlmUnitBoundaryError);   // 墓碑重复
+    REQUIRE_THROWS_AS(u.beginLocalTxn(b, CMD_READ), TlmUnitBoundaryError); // 墓碑重复
     u.eraseLocalTxn(b.handle);
 
     // 拆分 + cleanupRootSubtree：根所有者清理全部在途子条目
@@ -2188,7 +2345,8 @@ TEST_CASE("ADR25-V25-4: 本地表冲突/墓碑 fail-loud + cleanupRootSubtree �
     REQUIRE(tracker.ledger_size() == base + 3);
     u.cleanupRootSubtree(b.handle);
     REQUIRE_FALSE(tracker.contains(b.handle));
-    for (uint64_t k : kids) REQUIRE_FALSE(tracker.contains(k));
+    for (uint64_t k : kids)
+        REQUIRE_FALSE(tracker.contains(k));
     REQUIRE(tracker.ledger_size() == base);
 }
 
@@ -2198,11 +2356,13 @@ TEST_CASE("ADR25-V25-10: TlmUnit::tick() 子模块按名称稳定顺序",
     ensure_txn_types();
     g_tick_order.clear();
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "host"}, {"type", "TlmUnitOrderHost"},
-                 {"modules", json::array({json{{"name", "b"}, {"type", "TickRecordUnit"}},
-                                          json{{"name", "a"}, {"type", "TickRecordUnit"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "host"},
+                  {"type", "TlmUnitOrderHost"},
+                  {"modules", json::array({json{{"name", "b"}, {"type", "TickRecordUnit"}},
+                                           json{{"name", "a"}, {"type", "TickRecordUnit"}}})}},
+         })},
         {"connections", json::array()},
     });
     REQUIRE(r.ok);
@@ -2210,11 +2370,13 @@ TEST_CASE("ADR25-V25-10: TlmUnit::tick() 子模块按名称稳定顺序",
     EventQueue eq;
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
-        {"modules", json::array({
-            json{{"name", "host"}, {"type", "TlmUnitOrderHost"},
-                 {"modules", json::array({json{{"name", "b"}, {"type", "TickRecordUnit"}},
-                                          json{{"name", "a"}, {"type", "TickRecordUnit"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "host"},
+                  {"type", "TlmUnitOrderHost"},
+                  {"modules", json::array({json{{"name", "b"}, {"type", "TickRecordUnit"}},
+                                           json{{"name", "a"}, {"type", "TickRecordUnit"}}})}},
+         })},
         {"connections", json::array()},
     }));
     g_tick_order.clear();
@@ -2243,17 +2405,19 @@ TEST_CASE("ADR25-V25-8: TlmUnit 蓝图基座（params.template）+ 多 bank 独�
     }
     auto r = run_factory(json{
         {"modules", json::array({
-            json{{"name", "outer1"}, {"type", "PktLeafUnit"}},
-            json{{"name", "outer2"}, {"type", "PktLeafUnit"}},
-            json{{"name", "box1"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", bp_path}}}},
-            json{{"name", "box2"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", bp_path}}}},
-        })},
+                        json{{"name", "outer1"}, {"type", "PktLeafUnit"}},
+                        json{{"name", "outer2"}, {"type", "PktLeafUnit"}},
+                        json{{"name", "box1"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", bp_path}}}},
+                        json{{"name", "box2"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", bp_path}}}},
+                    })},
         {"connections", json::array({
-            json{{"src", "outer1.pkt_out"}, {"dst", "box1.inner.pkt_in"}},
-            json{{"src", "outer2.pkt_out"}, {"dst", "box2.inner.pkt_in"}},
-        })},
+                            json{{"src", "outer1.pkt_out"}, {"dst", "box1.inner.pkt_in"}},
+                            json{{"src", "outer2.pkt_out"}, {"dst", "box2.inner.pkt_in"}},
+                        })},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.ok);
@@ -2272,10 +2436,12 @@ TEST_CASE("ADR25-V25-8: 蓝图冲突（inline modules + 生效蓝图）硬错误
     }
     auto conflict = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", bp_path}}},
-                 {"modules", json::array({json{{"name", "inline_inner"}, {"type", "PktPeerUnit"}}})}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", bp_path}}},
+                             {"modules", json::array({json{{"name", "inline_inner"},
+                                                           {"type", "PktPeerUnit"}}})}},
+                    })},
         {"connections", json::array()},
     });
     INFO("conflict stderr: " << conflict.stderr_text);
@@ -2285,10 +2451,12 @@ TEST_CASE("ADR25-V25-8: 蓝图冲突（inline modules + 生效蓝图）硬错误
     // 显式空串抑制默认蓝图 + inline modules ⇒ 合法
     auto suppressed = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", ""}}},
-                 {"modules", json::array({json{{"name", "inline_inner"}, {"type", "PktPeerUnit"}}})}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", ""}}},
+                             {"modules", json::array({json{{"name", "inline_inner"},
+                                                           {"type", "PktPeerUnit"}}})}},
+                    })},
         {"connections", json::array()},
     });
     INFO("suppressed stderr: " << suppressed.stderr_text);
@@ -2309,9 +2477,9 @@ TEST_CASE("ADR25-V25-8: 类型级默认蓝图 + 非法 template 类型",
     ModuleFactory::registerBlueprint("ExposeShellUnit", bp_path);
     auto r = run_factory(json{
         {"modules", json::array({
-            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-            json{{"name", "box"}, {"type", "ExposeShellUnit"}},
-        })},
+                        json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+                        json{{"name", "box"}, {"type", "ExposeShellUnit"}},
+                    })},
         {"connections", json::array({json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}}})},
     });
     ModuleFactory::unregisterBlueprint("ExposeShellUnit");
@@ -2321,10 +2489,11 @@ TEST_CASE("ADR25-V25-8: 类型级默认蓝图 + 非法 template 类型",
     // 非法 template 类型（数字）⇒ ParamValidationError ⇒ 装配失败
     ModuleFactory::registerBlueprint("ExposeShellUnit", bp_path);
     auto bad = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", 123}}}},
-        })},
+        {"modules",
+         json::array({
+             json{
+                 {"name", "box"}, {"type", "ExposeShellUnit"}, {"params", json{{"template", 123}}}},
+         })},
         {"connections", json::array()},
     });
     ModuleFactory::unregisterBlueprint("ExposeShellUnit");
@@ -2341,18 +2510,23 @@ TEST_CASE("ADR25-V25-7: 嵌套 inline connections 引用祖先/根 ⇒ 硬错误
     ensure_registered();
     ensure_resolver_types();
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "rootc"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({
-                     json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                          {"modules", json::array({
-                              json{{"name", "leaf"}, {"type", "PktPeerUnit"}},
-                          })},
-                          {"connections", json::array({
-                              json{{"src", "rootc.pkt_out"}, {"dst", "leaf.pkt_in"}},
-                          })}},
-                 })}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "rootc"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules",
+                   json::array({
+                       json{{"name", "box"},
+                            {"type", "ExposeShellUnit"},
+                            {"modules", json::array({
+                                            json{{"name", "leaf"}, {"type", "PktPeerUnit"}},
+                                        })},
+                            {"connections",
+                             json::array({
+                                 json{{"src", "rootc.pkt_out"}, {"dst", "leaf.pkt_in"}},
+                             })}},
+                   })}},
+         })},
         {"connections", json::array()},
     });
     INFO("stderr: " << r.stderr_text);
@@ -2367,23 +2541,27 @@ TEST_CASE("ADR25-V25-7: 多层递归别名解析到孙层端口（实际接线�
     EventQueue eq;
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
-        {"modules", json::array({
-            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({
-                     json{{"name", "mid"}, {"type", "ExposeShellUnit"},
-                          {"modules", json::array({
-                              json{{"name", "inner"}, {"type", "PktPeerUnit"}},
-                          })},
-                          {"outputs", json::array({json{{"internal", "inner.pkt_in"},
-                                                       {"external", "DEEP_IN"}}})}},
-                 })},
-                 {"outputs", json::array({json{{"internal", "mid.DEEP_IN"},
-                                              {"external", "DEEP"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+             json{{"name", "box"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules",
+                   json::array({
+                       json{{"name", "mid"},
+                            {"type", "ExposeShellUnit"},
+                            {"modules", json::array({
+                                            json{{"name", "inner"}, {"type", "PktPeerUnit"}},
+                                        })},
+                            {"outputs", json::array({json{{"internal", "inner.pkt_in"},
+                                                          {"external", "DEEP_IN"}}})}},
+                   })},
+                  {"outputs",
+                   json::array({json{{"internal", "mid.DEEP_IN"}, {"external", "DEEP"}}})}},
+         })},
         {"connections", json::array({
-            json{{"src", "outer.pkt_out"}, {"dst", "box.DEEP"}},
-        })},
+                            json{{"src", "outer.pkt_out"}, {"dst", "box.DEEP"}},
+                        })},
     }));
     auto* outer = dynamic_cast<PktLeafUnit*>(factory.getInstance("outer"));
     auto* box = dynamic_cast<ExposeShellUnit*>(factory.getInstance("box"));
@@ -2407,14 +2585,16 @@ TEST_CASE("ADR25-V25-7: 别名循环/未解析别名 ⇒ 硬错误（含完整�
     ensure_registered();
     ensure_resolver_types();
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"outputs", json::array({json{{"internal", "SELF"}, {"external", "SELF"}}})}},
-            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "box"},
+                  {"type", "ExposeShellUnit"},
+                  {"outputs", json::array({json{{"internal", "SELF"}, {"external", "SELF"}}})}},
+             json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+         })},
         {"connections", json::array({
-            json{{"src", "outer.pkt_out"}, {"dst", "box.SELF"}},
-        })},
+                            json{{"src", "outer.pkt_out"}, {"dst", "box.SELF"}},
+                        })},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE_FALSE(r.ok);
@@ -2429,7 +2609,9 @@ TEST_CASE("ADR25-V25-7: 别名循环/未解析别名 ⇒ 硬错误（含完整�
                     n + ".pkt_out", e, this, n, cpptlm::PacketDirection::Request);
                 getPortManager().mirrorExistingDownstreamPort("bad.label", out_.get());
             }
-            std::string get_module_type() const override { return "DottedUnit"; }
+            std::string get_module_type() const override {
+                return "DottedUnit";
+            }
             std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
         };
         DottedUnit u("d", &eq);
@@ -2442,14 +2624,17 @@ TEST_CASE("ADR25-V25-10: dotted TlmUnit 路径 latency != 0 ⇒ 硬错误",
     ensure_registered();
     ensure_resolver_types();
     auto r = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
-        })},
-        {"connections", json::array({
-            json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}, {"latency", 5}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+             json{{"name", "box"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+         })},
+        {"connections",
+         json::array({
+             json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}, {"latency", 5}},
+         })},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE_FALSE(r.ok);
@@ -2461,15 +2646,17 @@ TEST_CASE("ADR25-V25-7: 已登记逻辑转发边跨层闭合成环 ⇒ 硬错误
     ensure_registered();
     ensure_resolver_types();
     auto cyc = run_factory(json{
-        {"modules", json::array({
-            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+             json{{"name", "box"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
+         })},
         {"connections", json::array({
-            json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
-            json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
-        })},
+                            json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
+                            json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
+                        })},
     });
     INFO("cycle stderr: " << cyc.stderr_text);
     REQUIRE_FALSE(cyc.ok);
@@ -2477,14 +2664,14 @@ TEST_CASE("ADR25-V25-7: 已登记逻辑转发边跨层闭合成环 ⇒ 硬错误
 
     auto chain = run_factory(json{
         {"modules", json::array({
-            json{{"name", "a"}, {"type", "PktLeafUnit"}},
-            json{{"name", "b"}, {"type", "PktLeafUnit"}},
-            json{{"name", "sink"}, {"type", "PktPeerUnit"}},
-        })},
+                        json{{"name", "a"}, {"type", "PktLeafUnit"}},
+                        json{{"name", "b"}, {"type", "PktLeafUnit"}},
+                        json{{"name", "sink"}, {"type", "PktPeerUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
-            json{{"src", "b.pkt_out"}, {"dst", "sink.pkt_in"}},
-        })},
+                            json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
+                            json{{"src", "b.pkt_out"}, {"dst", "sink.pkt_in"}},
+                        })},
     });
     INFO("chain stderr: " << chain.stderr_text);
     REQUIRE(chain.ok);
@@ -2499,15 +2686,17 @@ TEST_CASE("ADR25-V25-7: 同一 factory 失败后重装配无残留边假阳性",
     ModuleFactory factory(&eq);
     std::string err1 = capture_stderr([&] {
         REQUIRE_FALSE(factory.instantiateAll(json{
-            {"modules", json::array({
-                json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-                json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                     {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
-            })},
+            {"modules",
+             json::array({
+                 json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+                 json{{"name", "box"},
+                      {"type", "ExposeShellUnit"},
+                      {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
+             })},
             {"connections", json::array({
-                json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
-                json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
-            })},
+                                json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
+                                json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
+                            })},
         }));
     });
     REQUIRE(err1.find("检测到环") != std::string::npos);
@@ -2516,12 +2705,12 @@ TEST_CASE("ADR25-V25-7: 同一 factory 失败后重装配无残留边假阳性",
     std::string err2 = capture_stderr([&] {
         ok2 = factory.instantiateAll(json{
             {"modules", json::array({
-                json{{"name", "a"}, {"type", "PktLeafUnit"}},
-                json{{"name", "b"}, {"type", "PktPeerUnit"}},
-            })},
+                            json{{"name", "a"}, {"type", "PktLeafUnit"}},
+                            json{{"name", "b"}, {"type", "PktPeerUnit"}},
+                        })},
             {"connections", json::array({
-                json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
-            })},
+                                json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
+                            })},
         });
     });
     INFO("second assembly stderr: " << err2);
@@ -2551,13 +2740,14 @@ TEST_CASE("ADR25-V25-8: 蓝图内部 connections 生效 + 契约违例硬错误"
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", bp_path}}}},
-        })},
+                        json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", bp_path}}}},
+                    })},
         {"connections", json::array({
-            json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}},
-        })},
+                            json{{"src", "outer.pkt_out"}, {"dst", "box.inner.pkt_in"}},
+                        })},
     }));
     auto* outer = dynamic_cast<PktLeafUnit*>(factory.getInstance("outer"));
     auto* box = dynamic_cast<ExposeShellUnit*>(factory.getInstance("box"));
@@ -2590,9 +2780,10 @@ TEST_CASE("ADR25-V25-8: 蓝图内部 connections 生效 + 契约违例硬错误"
     }
     auto bad = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", bad_bp}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", bad_bp}}}},
+                    })},
         {"connections", json::array()},
     });
     INFO("bad bp stderr: " << bad.stderr_text);
@@ -2606,9 +2797,10 @@ TEST_CASE("ADR25-V25-8: 蓝图内部 connections 生效 + 契约违例硬错误"
     }
     auto empty = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", empty_bp}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", empty_bp}}}},
+                    })},
         {"connections", json::array()},
     });
     INFO("empty bp stderr: " << empty.stderr_text);
@@ -2623,12 +2815,15 @@ TEST_CASE("ADR25-V25-8: 多 bank 独立 do_reset（单 bank 复位不影响邻 b
     EventQueue eq;
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
-        {"modules", json::array({
-            json{{"name", "bank1"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
-            json{{"name", "bank2"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "bank1"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+             json{{"name", "bank2"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+         })},
         {"connections", json::array()},
     }));
     auto* b1 = dynamic_cast<ExposeShellUnit*>(factory.getInstance("bank1"));
@@ -2641,10 +2836,8 @@ TEST_CASE("ADR25-V25-8: 多 bank 独立 do_reset（单 bank 复位不影响邻 b
     REQUIRE(u2 != nullptr);
     auto& tracker = TransactionTracker::instance();
     const std::size_t base = tracker.ledger_size();
-    const uint64_t h1 = u1->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
-                                         0x11);
-    const uint64_t h2 = u2->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
-                                         0x22);
+    const uint64_t h1 = u1->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr, 0x11);
+    const uint64_t h2 = u2->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr, 0x22);
     b1->reset(ResetConfig(/*hier=*/true));
     REQUIRE(u1->localTxnCount() == 0);
     REQUIRE(u2->hasActiveLocalTxn(h2));
@@ -2659,21 +2852,22 @@ TEST_CASE("ADR25-V25-8: 多 bank 独立 do_reset（单 bank 复位不影响邻 b
 // ════════════════════════════════════════════════════════════════════════════
 namespace {
 
-void ensure_chstream_types() {
-    static bool once = false;
-    if (once) return;
-    ModuleFactory::registerObject<::tlm::RouterTLM>("RouterTLM");
-    ModuleFactory::registerModule<ProbeChContainer>("ProbeChContainer");
-    once = true;
-}
+    void ensure_chstream_types() {
+        static bool once = false;
+        if (once)
+            return;
+        ModuleFactory::registerObject<::tlm::RouterTLM>("RouterTLM");
+        ModuleFactory::registerModule<ProbeChContainer>("ProbeChContainer");
+        once = true;
+    }
 
-json router_cfg(const char* name, int x, int y) {
-    return json{{"name", name},
-                {"type", "RouterTLM"},
-                {"params", {{"node_x", x}, {"node_y", y}, {"mesh_x", 2}, {"mesh_y", 2}}}};
-}
+    json router_cfg(const char* name, int x, int y) {
+        return json{{"name", name},
+                    {"type", "RouterTLM"},
+                    {"params", {{"node_x", x}, {"node_y", y}, {"mesh_x", 2}, {"mesh_y", 2}}}};
+    }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("ADR25-V25-9: 非 TlmUnit 旧路径零回归正控（数字索引 / 显式 exposed 别名 / wildcard）",
           "[tlm_unit][json-assembly][x25-resolver]") {
@@ -2682,11 +2876,11 @@ TEST_CASE("ADR25-V25-9: 非 TlmUnit 旧路径零回归正控（数字索引 / �
     {
         EventQueue eq;
         ModuleFactory factory(&eq);
-        json outer = json{{"name", "outer"},
-                          {"type", "ProbeChContainer"},
-                          {"modules", json::array({router_cfg("r0", 1, 0)})},
-                          {"outputs", json::array({json{{"internal", "r0.req_out[0]"},
-                                                       {"external", "BO"}}})}};
+        json outer = json{
+            {"name", "outer"},
+            {"type", "ProbeChContainer"},
+            {"modules", json::array({router_cfg("r0", 1, 0)})},
+            {"outputs", json::array({json{{"internal", "r0.req_out[0]"}, {"external", "BO"}}})}};
         std::string err = capture_stderr([&] {
             REQUIRE(factory.instantiateAll(json{
                 {"modules", json::array({outer, router_cfg("peer", 3, 0)})},
@@ -2708,8 +2902,7 @@ TEST_CASE("ADR25-V25-9: 非 TlmUnit 旧路径零回归正控（数字索引 / �
         ModuleFactory factory(&eq);
         std::string err = capture_stderr([&] {
             REQUIRE(factory.instantiateAll(json{
-                {"modules", json::array({router_cfg("lw_src", 0, 0),
-                                         router_cfg("lw_dst", 1, 0)})},
+                {"modules", json::array({router_cfg("lw_src", 0, 0), router_cfg("lw_dst", 1, 0)})},
                 {"connections", json::array({
                                     json{{"src", "lw_src"}, {"dst", "lw_dst"}},
                                 })},
@@ -2748,27 +2941,29 @@ TEST_CASE("ADR25-V25-7: 二次装配后 AssemblyContext 边属主快照无残留
     ModuleFactory factory(&eq);
     std::string err1 = capture_stderr([&] {
         REQUIRE_FALSE(factory.instantiateAll(json{
-            {"modules", json::array({
-                json{{"name", "outer"}, {"type", "PktLeafUnit"}},
-                json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                     {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
-            })},
+            {"modules",
+             json::array({
+                 json{{"name", "outer"}, {"type", "PktLeafUnit"}},
+                 json{{"name", "box"},
+                      {"type", "ExposeShellUnit"},
+                      {"modules", json::array({json{{"name", "leaf"}, {"type", "PktLeafUnit"}}})}},
+             })},
             {"connections", json::array({
-                json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
-                json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
-            })},
+                                json{{"src", "outer.pkt_out"}, {"dst", "box.leaf.pkt_in"}},
+                                json{{"src", "box.leaf.pkt_out"}, {"dst", "outer.pkt_in"}},
+                            })},
         }));
     });
     REQUIRE(err1.find("检测到环") != std::string::npos);
 
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "a"}, {"type", "CanonOutUnit"}},
-            json{{"name", "b"}, {"type", "PktPeerUnit"}},
-        })},
+                        json{{"name", "a"}, {"type", "CanonOutUnit"}},
+                        json{{"name", "b"}, {"type", "PktPeerUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
-        })},
+                            json{{"src", "a.pkt_out"}, {"dst", "b.pkt_in"}},
+                        })},
     }));
     // 第二代仅 canonical 双向 pair 的 2 条边（CanonOutUnit/PktPeerUnit 均无逻辑转发边）；
     // 若第一代失败装配的边未按 (owner, generation) 撤销 ⇒ 计数 > 2（残留假阳性）。
@@ -2789,12 +2984,15 @@ TEST_CASE("ADR25-V25-8: 多 bank 跨 bank 迟到响应隔离 + 单 bank reset �
     EventQueue eq;
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
-        {"modules", json::array({
-            json{{"name", "bank1"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
-            json{{"name", "bank2"}, {"type", "ExposeShellUnit"},
-                 {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
-        })},
+        {"modules",
+         json::array({
+             json{{"name", "bank1"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+             json{{"name", "bank2"},
+                  {"type", "ExposeShellUnit"},
+                  {"modules", json::array({json{{"name", "inner"}, {"type", "PktPeerUnit"}}})}},
+         })},
         {"connections", json::array()},
     }));
     auto* b1 = dynamic_cast<ExposeShellUnit*>(factory.getInstance("bank1"));
@@ -2808,16 +3006,14 @@ TEST_CASE("ADR25-V25-8: 多 bank 跨 bank 迟到响应隔离 + 单 bank reset �
 
     auto& tracker = TransactionTracker::instance();
     const std::size_t base = tracker.ledger_size();
-    const uint64_t h1 = u1->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
-                                         0x11);
-    const uint64_t h2 = u2->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr,
-                                         0x22);
+    const uint64_t h1 = u1->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr, 0x11);
+    const uint64_t h2 = u2->beginSelfTxn(g_json_assembly_payload_type.id, /*len=*/8, nullptr, 0x22);
     const uint64_t wm_before = tracker.next_issued();
 
     b1->reset(ResetConfig(/*hier=*/true));
     // 单 bank reset 不重置全局 handle 水位
     REQUIRE(tracker.next_issued() == wm_before);
-    tracker.remove(h1);   // 模拟银行 1 复位后其在途条目已收口
+    tracker.remove(h1); // 模拟银行 1 复位后其在途条目已收口
 
     // bank1 的迟到请求在 bank2 入口被守卫排空（不建账/不完成 bank2 条目）
     tlm_unit::TxnBlock late{};
@@ -2857,9 +3053,10 @@ TEST_CASE("ADR25-V25-8: 蓝图单次装配实例计数 + 非法输入 + 失败�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", bp_path}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", bp_path}}}},
+                    })},
         {"connections", json::array()},
     }));
     auto* box = dynamic_cast<ExposeShellUnit*>(factory.getInstance("box"));
@@ -2875,9 +3072,10 @@ TEST_CASE("ADR25-V25-8: 蓝图单次装配实例计数 + 非法输入 + 失败�
     }
     auto bad = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", bad_mod}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", bad_mod}}}},
+                    })},
         {"connections", json::array()},
     });
     INFO("bad modules stderr: " << bad.stderr_text);
@@ -2890,9 +3088,10 @@ TEST_CASE("ADR25-V25-8: 蓝图单次装配实例计数 + 非法输入 + 失败�
     std::string err = capture_stderr([&] {
         REQUIRE_FALSE(fail_factory.instantiateAll(json{
             {"modules", json::array({
-                json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                     {"params", json{{"template", bad_mod}}}},
-            })},
+                            json{{"name", "box"},
+                                 {"type", "ExposeShellUnit"},
+                                 {"params", json{{"template", bad_mod}}}},
+                        })},
             {"connections", json::array()},
         }));
     });
@@ -2900,9 +3099,10 @@ TEST_CASE("ADR25-V25-8: 蓝图单次装配实例计数 + 非法输入 + 失败�
     REQUIRE(fail_factory.getInstance("box") == nullptr);
     REQUIRE(fail_factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", bp_path}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", bp_path}}}},
+                    })},
         {"connections", json::array()},
     }));
     REQUIRE(fail_factory.getInstance("box") != nullptr);
@@ -2918,17 +3118,18 @@ TEST_CASE("ADR25-V25-8: 蓝图非法输入（内部重名/未声明模块引用/
     {
         std::ofstream f(dup_path);
         f << json{{"modules", json::array({
-                      json{{"name", "inner"}, {"type", "PktLeafUnit"}},
-                      json{{"name", "inner"}, {"type", "PktLeafUnit"}},
-                  })},
+                                  json{{"name", "inner"}, {"type", "PktLeafUnit"}},
+                                  json{{"name", "inner"}, {"type", "PktLeafUnit"}},
+                              })},
                   {"connections", json::array()}}
                  .dump();
     }
     auto dup = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", dup_path}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", dup_path}}}},
+                    })},
         {"connections", json::array()},
     });
     INFO("dup stderr: " << dup.stderr_text);
@@ -2939,18 +3140,19 @@ TEST_CASE("ADR25-V25-8: 蓝图非法输入（内部重名/未声明模块引用/
     const std::string undecl = "/tmp/opencode/x25_bp_undecl.json";
     {
         std::ofstream f(undecl);
-        f << json{{"modules", json::array({json{{"name", "inner"}, {"type", "PktLeafUnit"}}})},
-                  {"connections", json::array({
-                                      json{{"src", "inner.pkt_out"},
-                                           {"dst", "ghost.pkt_in"}},
-                                  })}}
-                 .dump();
+        f << json{
+            {"modules", json::array({json{{"name", "inner"}, {"type", "PktLeafUnit"}}})},
+            {"connections",
+             json::array({
+                 json{{"src", "inner.pkt_out"}, {"dst", "ghost.pkt_in"}},
+             })}}.dump();
     }
     auto bad_conn = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", undecl}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", undecl}}}},
+                    })},
         {"connections", json::array()},
     });
     INFO("undeclared module stderr: " << bad_conn.stderr_text);
@@ -2968,9 +3170,10 @@ TEST_CASE("ADR25-V25-8: 蓝图非法输入（内部重名/未声明模块引用/
     }
     auto cyc = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", cyc_a}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", cyc_a}}}},
+                    })},
         {"connections", json::array()},
     });
     INFO("cyclic include stderr: " << cyc.stderr_text);
@@ -2991,9 +3194,10 @@ TEST_CASE("ADR25-V25-8: 蓝图模块条目缺 name ⇒ 契约违例硬错误",
     }
     auto r = run_factory(json{
         {"modules", json::array({
-            json{{"name", "box"}, {"type", "ExposeShellUnit"},
-                 {"params", json{{"template", noname}}}},
-        })},
+                        json{{"name", "box"},
+                             {"type", "ExposeShellUnit"},
+                             {"params", json{{"template", noname}}}},
+                    })},
         {"connections", json::array()},
     });
     INFO("missing name stderr: " << r.stderr_text);
@@ -3044,8 +3248,10 @@ TEST_CASE("ADR25-V25-4: split_transaction + complete_child arrived_mask 聚合�
     REQUIRE(tracker.record(p2.handle)->is_complete);
     REQUIRE_THROWS_AS(tracker.complete_child(kids2[1]), std::runtime_error);
 
-    for (uint64_t h : kids) tracker.remove(h);
-    for (uint64_t h : kids2) tracker.remove(h);
+    for (uint64_t h : kids)
+        tracker.remove(h);
+    for (uint64_t h : kids2)
+        tracker.remove(h);
     tracker.remove(p.handle);
     tracker.remove(p2.handle);
     REQUIRE(tracker.ledger_size() == base);

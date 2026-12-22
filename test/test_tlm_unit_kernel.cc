@@ -1406,9 +1406,12 @@ TEST_CASE("A-28: 全局 handle 空间避开 CEP 预留段", "[tlm_unit][tracker]
 TEST_CASE("A-29: 非 Cache 族不得出现 txn_handle/parent_handle", "[tlm_unit][guard]") {
     // d7 / P1 gap：补齐 NoCFlitBundle / CohIfBundle 两族枚举（ADR-X.20 V-24 类型名枚举）
     const std::vector<std::string> narrow_bundles = {
-        "include/bundles/cr_bundles_tlm.hh",          "include/bundles/dma_bundles_tlm.hh",
-        "include/bundles/pcie_bundles_tlm.hh",        "include/bundles/pcie_dllp_bundles_tlm.hh",
-        "include/bundles/dgpu_bundles_tlm.hh",        "include/bundles/noc_bundles_tlm.hh",
+        "include/bundles/cr_bundles_tlm.hh",
+        "include/bundles/dma_bundles_tlm.hh",
+        "include/bundles/pcie_bundles_tlm.hh",
+        "include/bundles/pcie_dllp_bundles_tlm.hh",
+        "include/bundles/dgpu_bundles_tlm.hh",
+        "include/bundles/noc_bundles_tlm.hh",
         "include/bundles/cep_coherence_bundles_tlm.hh",
     };
     for (const auto& rel : narrow_bundles) {
@@ -1468,15 +1471,16 @@ TEST_CASE("A-6④: 子事务 id 不经第二分配器（无 B 空间计数器）
     // ① A2：Legacy 基类头已删除（拼接串避免本断言自身命中源码 grep）
     const std::string legacy_header =
         std::string("include/core/") + std::string("tlm_module") + ".hh";
-    REQUIRE_FALSE(std::filesystem::exists(
-        std::filesystem::path(CPPTLM_SOURCE_DIR) / legacy_header));
+    REQUIRE_FALSE(
+        std::filesystem::exists(std::filesystem::path(CPPTLM_SOURCE_DIR) / legacy_header));
 
     // ② 全树无旧局部计数器（用拼接串避免本测试自身命中）
     const std::string sub_tid = std::string("g_sub_") + "tid";
     for (const char* dir : {"include", "src", "test"}) {
         const auto hits = scan_tree(dir, sub_tid);
         INFO("dir=" << dir);
-        for (const auto& h : hits) INFO("hit: " << h);
+        for (const auto& h : hits)
+            INFO("hit: " << h);
         REQUIRE(hits.empty());
     }
 
@@ -1485,8 +1489,7 @@ TEST_CASE("A-6④: 子事务 id 不经第二分配器（无 B 空间计数器）
     REQUIRE(alloc_defs.size() == 1);
 }
 
-TEST_CASE("A-31③: 子事务 handle 可被账本识别（非孤儿）",
-          "[tlm_unit][tracker]") {
+TEST_CASE("A-31③: 子事务 handle 可被账本识别（非孤儿）", "[tlm_unit][tracker]") {
     auto& tracker = TransactionTracker::instance();
 
     // 父事务：走唯一真源分配 + 登记（⇒ 在账本内，split/link 才生效）
@@ -1498,14 +1501,14 @@ TEST_CASE("A-31③: 子事务 handle 可被账本识别（非孤儿）",
     Packet* child = PacketPool::get().acquire();
 
     const uint64_t issued_before = tracker.next_issued();
-    const auto kids = tracker.split_transaction(
-        parent_handle, 1, static_cast<uint8_t>(Completion::AGGREGATE));
+    const auto kids =
+        tracker.split_transaction(parent_handle, 1, static_cast<uint8_t>(Completion::AGGREGATE));
     REQUIRE(kids.size() == 1);
     const uint64_t child_handle = kids[0];
     const auto child_rec = tracker.record(child_handle);
     REQUIRE(child_rec.has_value());
     tlm_unit::TxnBlock child_block = child_rec->id;
-    child_block.type_id = g_kernel_payload_type.id;   // M4: 边界解码需已注册 payload_type
+    child_block.type_id = g_kernel_payload_type.id; // M4: 边界解码需已注册 payload_type
     tlm_unit::replace_txn_block(*child->payload, child_block);
 
     // ① 子事务 handle ≠ 0，且**在账本内** ⇒ `classify_handle` 判 InLedger 而非 Unknown
@@ -1593,8 +1596,8 @@ TEST_CASE("A-31③: 子事务与 tracker 分配不撞号（第二分配器消失
     tracker.set_next_handle_for_testing(20000);
 
     const uint64_t parent_handle = tracker.create_transaction("cpu", "READ");
-    const auto kids = tracker.split_transaction(
-        parent_handle, 1, static_cast<uint8_t>(Completion::AGGREGATE));
+    const auto kids =
+        tracker.split_transaction(parent_handle, 1, static_cast<uint8_t>(Completion::AGGREGATE));
     const uint64_t child_handle = kids[0];
     const uint64_t tracker_handle = tracker.allocate_handle();
 
@@ -1677,13 +1680,14 @@ namespace {
     std::vector<std::string> extract_public_signatures(const std::string& raw) {
         const std::string text = strip_comments(raw);
         const auto cpos = text.find("class PcieEndpointIP");
-        if (cpos == std::string::npos) return {};
+        if (cpos == std::string::npos)
+            return {};
         const auto pub = text.find("public:", cpos);
-        if (pub == std::string::npos) return {};
+        if (pub == std::string::npos)
+            return {};
         auto priv = text.find("private:", pub);
-        std::string body = text.substr(pub + 7,
-                                       priv == std::string::npos ? std::string::npos
-                                                                 : priv - (pub + 7));
+        std::string body =
+            text.substr(pub + 7, priv == std::string::npos ? std::string::npos : priv - (pub + 7));
         std::vector<std::string> out;
         std::string cur;
         int depth = 0;
@@ -1696,8 +1700,10 @@ namespace {
                 }
                 ++depth;
             } else if (c == '}') {
-                if (depth > 0) --depth;
-                if (depth == 0) cur.clear();
+                if (depth > 0)
+                    --depth;
+                if (depth == 0)
+                    cur.clear();
             } else if (depth == 0) {
                 if (c == ';') {
                     if (cur.find('(') != std::string::npos)
@@ -1716,13 +1722,16 @@ namespace {
                                                          const std::string& struct_name) {
         const std::string text = strip_comments(raw);
         const auto spos = text.find("struct " + struct_name);
-        if (spos == std::string::npos) return {};
+        if (spos == std::string::npos)
+            return {};
         const auto open = text.find('{', spos);
-        if (open == std::string::npos) return {};
+        if (open == std::string::npos)
+            return {};
         int depth = 0;
         std::size_t close = std::string::npos;
         for (std::size_t i = open; i < text.size(); ++i) {
-            if (text[i] == '{') ++depth;
+            if (text[i] == '{')
+                ++depth;
             else if (text[i] == '}') {
                 --depth;
                 if (depth == 0) {
@@ -1731,7 +1740,8 @@ namespace {
                 }
             }
         }
-        if (close == std::string::npos) return {};
+        if (close == std::string::npos)
+            return {};
         const std::string body = text.substr(open + 1, close - open - 1);
         const std::regex re("ch_uint<([0-9]+)>\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*;");
         std::vector<std::string> out;
@@ -1743,14 +1753,14 @@ namespace {
     }
 
     bool contains_signature(const std::vector<std::string>& sigs, const std::string& needle) {
-        return std::any_of(sigs.begin(), sigs.end(),
-                           [&](const std::string& s) { return s.find(needle) != std::string::npos; });
+        return std::any_of(sigs.begin(), sigs.end(), [&](const std::string& s) {
+            return s.find(needle) != std::string::npos;
+        });
     }
 
-}  // namespace
+} // namespace
 
-TEST_CASE("D7-AC1: 守卫/冻结路径存在且已跟踪 + 基线可解析且不等于 HEAD",
-          "[tlm_unit][guard][d7]") {
+TEST_CASE("D7-AC1: 守卫/冻结路径存在且已跟踪 + 基线可解析且不等于 HEAD", "[tlm_unit][guard][d7]") {
     const std::string base = baseline_commit();
     REQUIRE(!base.empty());
     REQUIRE_NOTHROW(git_cmd("cat-file -e " + base + "^{commit}"));
@@ -1760,10 +1770,8 @@ TEST_CASE("D7-AC1: 守卫/冻结路径存在且已跟踪 + 基线可解析且不
     REQUIRE(base_sha != head_sha);
 
     const std::vector<std::string> guard_paths = {
-        "include/abi/cpptlm_emulator.h",
-        "include/tlm/gpu/pcie_endpoint_tlm.h",
-        "include/tlm/gpu/pcie_display_device.hh",
-        "include/bundles/pcie_bundles_tlm.hh",
+        "include/abi/cpptlm_emulator.h",          "include/tlm/gpu/pcie_endpoint_tlm.h",
+        "include/tlm/gpu/pcie_display_device.hh", "include/bundles/pcie_bundles_tlm.hh",
         "include/tlm/pcie/pcie_endpoint_ip.hh",
     };
     for (const auto& p : guard_paths) {
@@ -1789,8 +1797,7 @@ TEST_CASE("D7-AC4④: PcieEndpointIP 声明面（成员函数签名 + override �
     REQUIRE(contains_signature(cur_sigs, "override"));
     REQUIRE(std::count_if(cur_sigs.begin(), cur_sigs.end(), [](const std::string& s) {
                 return s.find("override") != std::string::npos;
-            }) ==
-            std::count_if(base_sigs.begin(), base_sigs.end(), [](const std::string& s) {
+            }) == std::count_if(base_sigs.begin(), base_sigs.end(), [](const std::string& s) {
                 return s.find("override") != std::string::npos;
             }));
 
@@ -1813,12 +1820,15 @@ TEST_CASE("D7-AC4①: Bundle 字段宽度清单快照 + TLP 字节流 golden 载
     const std::string pcie_bundles = read_repo_file("include/bundles/pcie_bundles_tlm.hh");
     REQUIRE_FALSE(pcie_bundles.empty());
     const std::vector<std::string> tlp_expected = {
-        "kind:8",        "bar_index:8", "offset:64", "size:32",
-        "data:64",       "requester_id:16", "trans_id:32",
+        "kind:8",  "bar_index:8",     "offset:64",   "size:32",
+        "data:64", "requester_id:16", "trans_id:32",
     };
     REQUIRE(extract_bundle_field_widths(pcie_bundles, "PcieTlpBundle") == tlp_expected);
     const std::vector<std::string> msix_expected = {
-        "vector:16", "msg_data:32", "msg_addr:64", "trans_id:32",
+        "vector:16",
+        "msg_data:32",
+        "msg_addr:64",
+        "trans_id:32",
     };
     REQUIRE(extract_bundle_field_widths(pcie_bundles, "MsiXDeliveryBundle") == msix_expected);
 
@@ -1839,8 +1849,8 @@ TEST_CASE("D7-AC4①: Bundle 字段宽度清单快照 + TLP 字节流 golden 载
         REQUIRE_FALSE(body.empty());
     }
     // 23 ABI 头独立受 test_cep_module_factory_seam 的「23 ABI 零 diff」case 守
-    REQUIRE(std::filesystem::exists(
-        std::filesystem::path(CPPTLM_SOURCE_DIR) / "include/abi/cpptlm_emulator.h"));
+    REQUIRE(std::filesystem::exists(std::filesystem::path(CPPTLM_SOURCE_DIR) /
+                                    "include/abi/cpptlm_emulator.h"));
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -1848,17 +1858,21 @@ TEST_CASE("D7-AC4①: Bundle 字段宽度清单快照 + TLP 字节流 golden 载
 // ───────────────────────────────────────────────────────────────────────────
 
 namespace {
-struct TrackedEvent : public Event {
-    bool* destroyed;
-    int* processed;
-    TrackedEvent(bool* d, int* p) : destroyed(d), processed(p) {}
-    ~TrackedEvent() override { *destroyed = true; }
-    void process() override { ++*processed; }
-};
-}  // namespace
+    struct TrackedEvent : public Event {
+        bool* destroyed;
+        int* processed;
+        TrackedEvent(bool* d, int* p) : destroyed(d), processed(p) {
+        }
+        ~TrackedEvent() override {
+            *destroyed = true;
+        }
+        void process() override {
+            ++*processed;
+        }
+    };
+} // namespace
 
-TEST_CASE("V6-R3: EventQueue::run 处理事件后释放（Event 不泄漏 / F-14）",
-          "[tlm_unit][guard][r3]") {
+TEST_CASE("V6-R3: EventQueue::run 处理事件后释放（Event 不泄漏 / F-14）", "[tlm_unit][guard][r3]") {
     EventQueue eq;
     bool destroyed = false;
     int processed = 0;
@@ -1869,30 +1883,40 @@ TEST_CASE("V6-R3: EventQueue::run 处理事件后释放（Event 不泄漏 / F-14
 }
 
 namespace {
-struct V6ProbeEvent : public Event {
-    std::string log_name;
-    std::vector<std::string>* log;
-    int* destroyed;
-    V6ProbeEvent(std::string stable, uint8_t phase, uint64_t intra,
-                 std::vector<std::string>* l, int* d = nullptr)
-        : log_name(std::move(stable)), log(l), destroyed(d) {
-        stable_id = log_name;
-        phase_rank = phase;
-        intra_id = intra;
-    }
-    ~V6ProbeEvent() override { if (destroyed) ++*destroyed; }
-    void process() override { if (log) log->push_back(log_name); }
-};
+    struct V6ProbeEvent : public Event {
+        std::string log_name;
+        std::vector<std::string>* log;
+        int* destroyed;
+        V6ProbeEvent(std::string stable, uint8_t phase, uint64_t intra, std::vector<std::string>* l,
+                     int* d = nullptr)
+            : log_name(std::move(stable)), log(l), destroyed(d) {
+            stable_id = log_name;
+            phase_rank = phase;
+            intra_id = intra;
+        }
+        ~V6ProbeEvent() override {
+            if (destroyed)
+                ++*destroyed;
+        }
+        void process() override {
+            if (log)
+                log->push_back(log_name);
+        }
+    };
 
-uint64_t v6_seq_hash(const std::vector<std::string>& seq) {
-    uint64_t h = 1469598103934665603ULL;
-    for (const auto& s : seq) {
-        for (unsigned char c : s) { h ^= c; h *= 1099511628211ULL; }
-        h ^= 0xff; h *= 1099511628211ULL;
+    uint64_t v6_seq_hash(const std::vector<std::string>& seq) {
+        uint64_t h = 1469598103934665603ULL;
+        for (const auto& s : seq) {
+            for (unsigned char c : s) {
+                h ^= c;
+                h *= 1099511628211ULL;
+            }
+            h ^= 0xff;
+            h *= 1099511628211ULL;
+        }
+        return h;
     }
-    return h;
-}
-}  // namespace
+} // namespace
 
 TEST_CASE("V6-R2: 排序键确定性与插入序无关 + 重复 key / 匿名竞争 fail-loud",
           "[tlm_unit][guard][v6]") {
@@ -1935,9 +1959,8 @@ TEST_CASE("V6-R2: 排序键确定性与插入序无关 + 重复 key / 匿名竞�
     int destroyed = 0;
     EventQueue eq_dup;
     eq_dup.schedule(new V6ProbeEvent("dup", delivery, 0, nullptr, &destroyed), 0);
-    REQUIRE_THROWS_AS(
-        eq_dup.schedule(new V6ProbeEvent("dup", delivery, 0, nullptr, &destroyed), 0),
-        std::runtime_error);
+    REQUIRE_THROWS_AS(eq_dup.schedule(new V6ProbeEvent("dup", delivery, 0, nullptr, &destroyed), 0),
+                      std::runtime_error);
     REQUIRE(destroyed == 1);
     eq_dup.run(1);
     REQUIRE(destroyed == 2);
@@ -1952,8 +1975,7 @@ TEST_CASE("V6-R2: 排序键确定性与插入序无关 + 重复 key / 匿名竞�
     REQUIRE(eq_anon.pending_count() == 0);
 }
 
-TEST_CASE("V6-R3b: EventQueue 析构释放未处理事件（含 run 后计数归零）",
-          "[tlm_unit][guard][v6]") {
+TEST_CASE("V6-R3b: EventQueue 析构释放未处理事件（含 run 后计数归零）", "[tlm_unit][guard][v6]") {
     int destroyed = 0;
     {
         EventQueue eq;
@@ -1971,16 +1993,20 @@ TEST_CASE("V6-R3b: EventQueue 析构释放未处理事件（含 run 后计数归
 }
 
 namespace {
-std::vector<std::string>* g_v6_tick_log = nullptr;
-class V6TickOrderModule : public SimModule {
-public:
-    V6TickOrderModule(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
-    std::string get_module_type() const override { return "V6TickOrderModule"; }
-    void tick() override {
-        if (g_v6_tick_log) g_v6_tick_log->push_back(getStableId());
-    }
-};
-}  // namespace
+    std::vector<std::string>* g_v6_tick_log = nullptr;
+    class V6TickOrderModule : public SimModule {
+    public:
+        V6TickOrderModule(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "V6TickOrderModule";
+        }
+        void tick() override {
+            if (g_v6_tick_log)
+                g_v6_tick_log->push_back(getStableId());
+        }
+    };
+} // namespace
 
 TEST_CASE("V6-AC: 同配置两次运行事件 hash 相同 + 打乱 JSON modules 顺序结果不变",
           "[tlm_unit][guard][v6]") {
@@ -2019,15 +2045,15 @@ TEST_CASE("M4-T4.3/T4.4: codec 类型优先 + ingress 正反例", "[tlm_unit][co
     // T4.4 strict：缺 TxnBlock ⇒ 拒绝
     Packet* strict_pkt = PacketPool::get().acquire();
     strict_pkt->type = PKT_REQ;
-    REQUIRE_THROWS_AS(
-        tlm_unit::decode_external_request(strict_pkt, InboundMode::strict, unit.unitName(), tracker),
-        TlmUnitBoundaryError);
+    REQUIRE_THROWS_AS(tlm_unit::decode_external_request(strict_pkt, InboundMode::strict,
+                                                        unit.unitName(), tracker),
+                      TlmUnitBoundaryError);
 
     // T4.4 ingress：缺 handle ⇒ 自动分配 + 登记 + 写回 extension（保留 type_id/len）
     Packet* in_pkt = PacketPool::get().acquire();
     in_pkt->type = PKT_REQ;
     TxnBlock ingress_in{};
-    ingress_in.handle = 0;                       // 缺身份（ingress 自动分配）
+    ingress_in.handle = 0; // 缺身份（ingress 自动分配）
     ingress_in.sibling_total = 1;
     ingress_in.type_id = g_kernel_payload_type.id;
     ingress_in.len = 7;
@@ -2117,12 +2143,12 @@ TEST_CASE("V-4: 1 父 → 2 子乱序完成 ⇒ 恰好一个父完成；错误/�
     REQUIRE_THROWS_AS(tracker.assert_no_outstanding(), std::runtime_error);
 
     // 清理
-    for (uint64_t h : {parent, kids[0], kids[1], p2, k2[0], k2[1], p3}) tracker.remove(h);
+    for (uint64_t h : {parent, kids[0], kids[1], p2, k2[0], k2[1], p3})
+        tracker.remove(h);
     REQUIRE(tracker.ledger_size() == 0);
 }
 
-TEST_CASE("V-5: 嵌套拆分父只完成一次；嵌套 handle 逐位不变",
-          "[tlm_unit][tracker][v5]") {
+TEST_CASE("V-5: 嵌套拆分父只完成一次；嵌套 handle 逐位不变", "[tlm_unit][tracker][v5]") {
     auto& tracker = TransactionTracker::instance();
 #ifdef CPPTLM_TESTING
     tracker.clear_for_testing();
@@ -2149,12 +2175,12 @@ TEST_CASE("V-5: 嵌套拆分父只完成一次；嵌套 handle 逐位不变",
     REQUIRE(tracker.record(l2[0])->id.handle == l2[0]);
     REQUIRE(tracker.record(mid)->id.handle == mid);
 
-    for (uint64_t h : {root, mid, l2[0], l2[1]}) tracker.remove(h);
+    for (uint64_t h : {root, mid, l2[0], l2[1]})
+        tracker.remove(h);
     REQUIRE(tracker.ledger_size() == 0);
 }
 
-TEST_CASE("V-8/V-19: 10k 事务账本有界 + 池归零 + 三态水位",
-          "[tlm_unit][tracker][v8][v19]") {
+TEST_CASE("V-8/V-19: 10k 事务账本有界 + 池归零 + 三态水位", "[tlm_unit][tracker][v8][v19]") {
     auto& tracker = TransactionTracker::instance();
 #ifdef CPPTLM_TESTING
     tracker.clear_for_testing();
@@ -2182,8 +2208,7 @@ TEST_CASE("V-8/V-19: 10k 事务账本有界 + 池归零 + 三态水位",
     REQUIRE_NOTHROW(tracker.assert_no_outstanding());
 }
 
-TEST_CASE("V-11: TxnBoundary 机械拆分/重组且不含协议域状态",
-          "[tlm_unit][p3][v11]") {
+TEST_CASE("V-11: TxnBoundary 机械拆分/重组且不含协议域状态", "[tlm_unit][p3][v11]") {
     // 禁域状态契约（V-11）：非注释文本不得出现协议/缓存域记号
     const std::string src = strip_comments(read_repo_file("include/core/txn_boundary.hh"));
     REQUIRE_FALSE(src.empty());
@@ -2217,30 +2242,30 @@ TEST_CASE("V-11: TxnBoundary 机械拆分/重组且不含协议域状态",
     REQUIRE(parts[1].len == 5);
 
     // 乱序到达仍按 index 拼回
-    const std::vector<std::pair<uint8_t, std::vector<uint8_t>>> pieces = {
-        {1, {4, 5, 6, 7, 8}}, {0, {1, 2, 3}}};
+    const std::vector<std::pair<uint8_t, std::vector<uint8_t>>> pieces = {{1, {4, 5, 6, 7, 8}},
+                                                                          {0, {1, 2, 3}}};
     const auto merged = boundary.reassemble(pieces, 2);
     REQUIRE(merged == std::vector<uint8_t>({1, 2, 3, 4, 5, 6, 7, 8}));
     // 负例：数量不全 / 索引重复 ⇒ fail-loud
     REQUIRE_THROWS_AS(boundary.reassemble({{0, {1, 2, 3}}}, 2), std::runtime_error);
-    REQUIRE_THROWS_AS(
-        boundary.reassemble({{0, {1}}, {0, {2}}}, 2), std::runtime_error);
+    REQUIRE_THROWS_AS(boundary.reassemble({{0, {1}}, {0, {2}}}, 2), std::runtime_error);
     TransactionTracker::instance().remove(parent.handle);
 }
 
 namespace {
-EventQueue* g_v7_bad_eq = nullptr;
-class V7BadEqModule : public SimModule {
-public:
-    V7BadEqModule(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
-        event_queue = g_v7_bad_eq;
-    }
-    std::string get_module_type() const override { return "V7BadEqModule"; }
-};
-}  // namespace
+    EventQueue* g_v7_bad_eq = nullptr;
+    class V7BadEqModule : public SimModule {
+    public:
+        V7BadEqModule(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
+            event_queue = g_v7_bad_eq;
+        }
+        std::string get_module_type() const override {
+            return "V7BadEqModule";
+        }
+    };
+} // namespace
 
-TEST_CASE("V-7: 同树 event_queue 不一致 ⇒ 装配期 fail-loud；一致 ⇒ 正常",
-          "[tlm_unit][guard][v7]") {
+TEST_CASE("V-7: 同树 event_queue 不一致 ⇒ 装配期 fail-loud；一致 ⇒ 正常", "[tlm_unit][guard][v7]") {
     ModuleFactory::registerModule<V7BadEqModule>("V7BadEqModule");
     EventQueue eq;
     EventQueue other;

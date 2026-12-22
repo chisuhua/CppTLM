@@ -18,13 +18,13 @@
 #include "core/packet_pool.hh"
 #include "core/payload_type_registry.hh"
 #include "core/simple_port.hh"
-#include "core/tlm_unit_codec.hh"
 #include "core/tlm_unit.hh"
+#include "core/tlm_unit_codec.hh"
 #include "core/tlm_unit_error.hh"
 #include "core/tlm_unit_packet_port.hh"
 #include "core/tlm_unit_packet_shell.hh"
-#include "framework/transaction_tracker.hh"
 #include "ext/txn_block_ext.hh"
+#include "framework/transaction_tracker.hh"
 
 #include <cstdint>
 #include <cstdio>
@@ -49,8 +49,11 @@ namespace {
 
     class SelfTxnProbeUnit : public TlmUnit {
     public:
-        explicit SelfTxnProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-        std::string get_module_type() const override { return "SelfTxnProbeUnit"; }
+        explicit SelfTxnProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "SelfTxnProbeUnit";
+        }
     };
 
     /// 断言 f() 抛 TlmUnitBoundaryError，消息含 needle、且（可选）不含 forbidden
@@ -89,7 +92,8 @@ namespace {
         return pkt;
     }
 
-    tlm_unit::TxnBlock decode_req(Packet* pkt, tlm_unit::InboundMode mode = tlm_unit::InboundMode::strict) {
+    tlm_unit::TxnBlock decode_req(Packet* pkt,
+                                  tlm_unit::InboundMode mode = tlm_unit::InboundMode::strict) {
         return tlm_unit::decode_external_request(pkt, mode, "probe",
                                                  TransactionTracker::instance());
     }
@@ -152,7 +156,7 @@ int main() {
 
     // ── ③ AC-2 固定序：TxnBlock 身份（handle==0）先于 payload_type ──
     {
-        Packet* pkt = make_packet(PKT_REQ, /*handle=*/0, hole);   // handle 缺 + type 未注册
+        Packet* pkt = make_packet(PKT_REQ, /*handle=*/0, hole); // handle 缺 + type 未注册
         expect_throw([&] { decode_req(pkt); }, "缺失 TxnBlock", "payload_type",
                      "AC-2: handle==0 且 type_id 未注册 ⇒ 必须先报缺失 TxnBlock");
         PacketPool::get().release(pkt);
@@ -181,8 +185,8 @@ int main() {
             b = decode_req(pkt);
             ok = true;
         } catch (const TlmUnitBoundaryError& e) {
-            check(false, std::string("正例：已注册 type_id 应通过 codec 边界校验，实际抛=") +
-                             e.what());
+            check(false,
+                  std::string("正例：已注册 type_id 应通过 codec 边界校验，实际抛=") + e.what());
         }
         check(ok, "正例：decode_external_request 应通过");
         check(b.handle == 7 && b.type_id == registered && b.len == 8,
@@ -251,8 +255,7 @@ int main() {
                          "AC-3: 投递后由 codec 解码入口拒绝缺 TxnBlock");
             PacketPool::get().release(got);
         }
-        check(PacketPool::get().current_usage() == before,
-              "AC-3: 往返后池计数回到基线");
+        check(PacketPool::get().current_usage() == before, "AC-3: 往返后池计数回到基线");
 
         check(!in.recvReq(nullptr), "AC-3: recvReq(nullptr) 返回 false");
         check(!out.recvResp(nullptr), "AC-3: recvResp(nullptr) 返回 false");
@@ -308,8 +311,7 @@ int main() {
         }
         check(threw, "P5 AC-2: 未注册 payload_type 应被拒");
         check(!tracker.contains(1), "P5 AC-2: 拒绝后账本无幽灵项");
-        check(PacketPool::get().current_usage() == before_usage,
-              "P5 AC-2: 拒绝后池计数回基线");
+        check(PacketPool::get().current_usage() == before_usage, "P5 AC-2: 拒绝后池计数回基线");
     }
 
     // ── ⑨ I5（C3）：beginSelfTxn 未注册 type_id ⇒ fail-loud 且零副作用 ──

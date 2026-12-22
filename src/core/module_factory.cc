@@ -93,15 +93,19 @@
 using json = nlohmann::json;
 
 namespace {
-// 装配期「模块路径栈」（ADR-X.25 V25-7：嵌套 inline connections 引用祖先/根 ⇒ 硬错误）
-thread_local std::vector<std::string> g_assembly_module_path;
-struct AssemblyPathGuard {
-    explicit AssemblyPathGuard(const std::string& name) { g_assembly_module_path.push_back(name); }
-    ~AssemblyPathGuard() { g_assembly_module_path.pop_back(); }
-    AssemblyPathGuard(const AssemblyPathGuard&) = delete;
-    AssemblyPathGuard& operator=(const AssemblyPathGuard&) = delete;
-};
-}  // namespace
+    // 装配期「模块路径栈」（ADR-X.25 V25-7：嵌套 inline connections 引用祖先/根 ⇒ 硬错误）
+    thread_local std::vector<std::string> g_assembly_module_path;
+    struct AssemblyPathGuard {
+        explicit AssemblyPathGuard(const std::string& name) {
+            g_assembly_module_path.push_back(name);
+        }
+        ~AssemblyPathGuard() {
+            g_assembly_module_path.pop_back();
+        }
+        AssemblyPathGuard(const AssemblyPathGuard&) = delete;
+        AssemblyPathGuard& operator=(const AssemblyPathGuard&) = delete;
+    };
+} // namespace
 
 json processExtends(const json& config, int depth = 0);
 bool validate_nic_pe_connection(const std::string& src_type, unsigned src_port,
@@ -148,7 +152,8 @@ ModuleFactory::~ModuleFactory() {
 
 // ADR-X.25 D25-4：端口粒度顶点键辅助（路径 + 端口标签）
 static std::string tlm_sim_object_path(const SimObject* o) {
-    if (!o) return "?";
+    if (!o)
+        return "?";
     std::string path = o->getName();
     for (const SimObject* p = o->get_parent(); p != nullptr; p = p->get_parent()) {
         path = p->getName() + "." + path;
@@ -156,8 +161,10 @@ static std::string tlm_sim_object_path(const SimObject* o) {
     return path;
 }
 static std::string tlm_port_label(SimplePort* p) {
-    if (auto* mp = dynamic_cast<MasterPort*>(p)) return mp->getName();
-    if (auto* sp = dynamic_cast<SlavePort*>(p)) return sp->getName();
+    if (auto* mp = dynamic_cast<MasterPort*>(p))
+        return mp->getName();
+    if (auto* sp = dynamic_cast<SlavePort*>(p))
+        return sp->getName();
     return "?";
 }
 static std::string tlm_port_label_of(SimplePort* p) {
@@ -165,8 +172,7 @@ static std::string tlm_port_label_of(SimplePort* p) {
     SimObject* o = p ? p->getOwner() : nullptr;
     if (o) {
         const std::string& on = o->getName();
-        if (n.size() > on.size() + 1 && n.compare(0, on.size(), on) == 0 &&
-            n[on.size()] == '.') {
+        if (n.size() > on.size() + 1 && n.compare(0, on.size(), on) == 0 && n[on.size()] == '.') {
             return n.substr(on.size() + 1);
         }
     }
@@ -204,7 +210,7 @@ std::optional<std::vector<int>> ModuleFactory::detect_cycle(const std::vector<Cy
     std::sort(nodes.begin(), nodes.end());
     nodes.erase(std::unique(nodes.begin(), nodes.end()), nodes.end());
 
-    std::unordered_map<int, int> color;   // 0=未访问 1=在栈 2=已完成
+    std::unordered_map<int, int> color; // 0=未访问 1=在栈 2=已完成
     std::vector<int> stack;
     std::optional<std::vector<int>> result;
 
@@ -221,7 +227,8 @@ std::optional<std::vector<int>> ModuleFactory::detect_cycle(const std::vector<Cy
                     result = cycle;
                     return true;
                 }
-                if (color[v] == 0 && dfs(v)) return true;
+                if (color[v] == 0 && dfs(v))
+                    return true;
             }
         }
         stack.pop_back();
@@ -230,7 +237,8 @@ std::optional<std::vector<int>> ModuleFactory::detect_cycle(const std::vector<Cy
     };
 
     for (int n : nodes) {
-        if (color[n] == 0 && dfs(n)) break;
+        if (color[n] == 0 && dfs(n))
+            break;
     }
     return result;
 }
@@ -243,7 +251,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
         ctx_ = std::make_shared<AssemblyContext>();
         owns_context_ = true;
     }
-    if (owns_context_) ctx_->clearEdges();   // 根新装配：清上一轮全树边（ADR-X.25 D25-4）
+    if (owns_context_)
+        ctx_->clearEdges(); // 根新装配：清上一轮全树边（ADR-X.25 D25-4）
     // 上一轮装配期产物不得残留：失败/二次装配后 port_pairs_ 会引用已析构模块端口
     // ⇒ Step 7d 跨平面守卫 / 环检测遍历即悬空（ADR-X.25 #2：「二次装配无残留边」）
     port_pairs_.clear();
@@ -264,16 +273,18 @@ bool ModuleFactory::instantiateAll(const json& config) {
         ModuleGroup::Scope prev;
         AssemblyContext::OwnerSnapshot snapshot;
         bool committed = false;
-        AssemblyScope(AssemblyContext* c, AssemblyContext::OwnerId o,
-                      AssemblyContext::Generation g, AssemblyContext::OwnerSnapshot&& s)
+        AssemblyScope(AssemblyContext* c, AssemblyContext::OwnerId o, AssemblyContext::Generation g,
+                      AssemblyContext::OwnerSnapshot&& s)
             : ctx(c), owner(o), gen(g), prev(ModuleGroup::swapScope({c, o, g})),
-              snapshot(std::move(s)) {}
+              snapshot(std::move(s)) {
+        }
         // ⚠️ `noexcept`：本析构可能在异常栈展开中执行 ⇒ 恢复失败不得逃出（否则 std::terminate）。
         ~AssemblyScope() noexcept {
             // ① ambient 最前复位：即便后续降级，也不得让装配期 scope 泄漏到下一次装配。
             ModuleGroup::swapScope(prev);
             // ② 已提交 ⇒ 快照只丢弃（⛔ 绝不 deref：旧批对象已随 `:2375` 的 move-assign 析构）。
-            if (committed) return;
+            if (committed)
+                return;
             // ③ 本代整批撤销（现状不变）。
             ctx->eraseGeneration(owner, gen);
             // ④ 恢复上一代（快照内的 `gen_old`）；失败 ⇒ 降级为今日 S1 形态并告警。
@@ -791,10 +802,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
         // ① 类型判定（TlmUnit 端点）
         if (dynamic_cast<TlmUnit*>(it->second) != nullptr) {
             // 附加守卫（PPR-03）：纯数字标签 ⇒ 硬错误（⛔ 不解释为 Step 7b 端口索引）
-            if (is_all_digits(port_name)) return -1;
+            if (is_all_digits(port_name))
+                return -1;
             // ② 自身 PortManager 标签（L1：业务单元声明并注册的 Packet 端口）
             //    ⚠️ 端口级类型判定（AC-8）：L1 端点必须是 TlmUnitPacketPort*，裸端口 ⇒ 硬错误。
-            //    落在**端点分类阶段**（⛔ 不能只在环检测的图构造处判 —— 另一端非 TlmUnit 时不进图）。
+            //    落在**端点分类阶段**（⛔ 不能只在环检测的图构造处判 —— 另一端非 TlmUnit
+            //    时不进图）。
             auto& tlm_pm = it->second->getPortManager();
             if (auto* dp = tlm_pm.getDownstreamPort(port_name)) {
                 if (!dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(dp)) {
@@ -856,9 +869,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
 
     // ── 端口类型判定（唯一实现；Step 7c 分流 / 7d 平面守卫 / 环检测共用）──
     auto is_tlm_pkt_port = [](SimplePort* p) {
-        return p != nullptr &&
-               (dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(p) != nullptr ||
-                dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(p) != nullptr);
+        return p != nullptr && (dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(p) != nullptr ||
+                                dynamic_cast<cpptlm::TlmUnitPacketPortTarget*>(p) != nullptr);
     };
 
     // ── 唯一递归端点解析器（ADR-X.25 D25-4；TlmUnit Packet 平面）──
@@ -867,9 +879,10 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //    路径：`a.b.c.label`，逐段经 SimModule::getInternalInstance 下钻，末段为端口
     //    标签；`outputs`/`inputs` 别名经 `findInternalPath` 递归解析（深度上限）。
     struct DeepTlmResolved {
-        bool applicable = false;   // 首段是本层 TlmUnit ⇒ 归 TlmUnit 平面处理
+        bool applicable = false; // 首段是本层 TlmUnit ⇒ 归 TlmUnit 平面处理
         bool ok = false;
-        bool used_alias = false;   // 经 outputs/inputs 别名解析（Step 6 留给 Step 7c 以保 layer_source）
+        bool used_alias =
+            false; // 经 outputs/inputs 别名解析（Step 6 留给 Step 7c 以保 layer_source）
         std::string error;
         cpptlm::TlmUnitPacketPortInitiator* initiator = nullptr;
         cpptlm::TlmUnitPacketPortTarget* target = nullptr;
@@ -893,22 +906,25 @@ bool ModuleFactory::instantiateAll(const json& config) {
         return out;
     };
     auto tlm_lookup_child = [&](SimObject* parent, const std::string& name) -> SimObject* {
-        if (name.empty()) return nullptr;
+        if (name.empty())
+            return nullptr;
         if (parent == nullptr) {
             auto it = object_instances.find(name);
             return it != object_instances.end() ? it->second.get() : nullptr;
         }
         auto* sm = dynamic_cast<SimModule*>(parent);
-        if (!sm) return nullptr;
+        if (!sm)
+            return nullptr;
         return sm->getInternalInstance(name);
     };
     struct TlmResolveCtx {
         SimplePort* port = nullptr;
         SimObject* owner = nullptr;
     };
-    std::function<TlmResolveCtx(SimObject*, const std::string&, int, std::string&, bool&)> tlm_resolve_rel;
-    tlm_resolve_rel = [&](SimObject* base, const std::string& rel, int depth,
-                          std::string& err, bool& used_alias) -> TlmResolveCtx {
+    std::function<TlmResolveCtx(SimObject*, const std::string&, int, std::string&, bool&)>
+        tlm_resolve_rel;
+    tlm_resolve_rel = [&](SimObject* base, const std::string& rel, int depth, std::string& err,
+                          bool& used_alias) -> TlmResolveCtx {
         TlmResolveCtx out;
         if (depth > kMaxTlmResolveDepth) {
             err = "TlmUnit 端点解析超过深度上限（别名循环？）: " + rel;
@@ -939,8 +955,10 @@ bool ModuleFactory::instantiateAll(const json& config) {
             return out;
         }
         SimplePort* found = nullptr;
-        if (auto* dp = sm->getPortManager().getDownstreamPort(label)) found = dp;
-        else if (auto* up = sm->getPortManager().getUpstreamPort(label)) found = up;
+        if (auto* dp = sm->getPortManager().getDownstreamPort(label))
+            found = dp;
+        else if (auto* up = sm->getPortManager().getUpstreamPort(label))
+            found = up;
         if (found) {
             out.port = found;
             out.owner = cur;
@@ -959,9 +977,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
     auto deep_resolve_tlm = [&](const std::string& full) -> DeepTlmResolved {
         DeepTlmResolved out;
         auto segs = tlm_split_dots(full);
-        if (segs.size() < 2) return out;
+        if (segs.size() < 2)
+            return out;
         SimObject* first = tlm_lookup_child(nullptr, segs[0]);
-        if (!first || dynamic_cast<TlmUnit*>(first) == nullptr) return out;
+        if (!first || dynamic_cast<TlmUnit*>(first) == nullptr)
+            return out;
         out.applicable = true;
         const std::string rel = full.substr(segs[0].size() + 1);
         std::string err;
@@ -969,8 +989,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
         TlmResolveCtx rc = tlm_resolve_rel(first, rel, 0, err, used_alias);
         out.used_alias = used_alias;
         if (!rc.port) {
-            out.error = err.empty() ? ("TlmUnit 端点未解析: " + full)
-                                    : (err + " (" + full + ")");
+            out.error = err.empty() ? ("TlmUnit 端点未解析: " + full) : (err + " (" + full + ")");
             return out;
         }
         out.owner = rc.owner;
@@ -1001,7 +1020,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //    `ExposeShellUnit` 的 `outputs`→`leaf2.pkt_in`（Target/upstream）会误红。
     auto resolve_exposed_any_role = [](SimModule* container,
                                        const std::string& internal_path) -> SimplePort* {
-        if (!container) return nullptr;
+        if (!container)
+            return nullptr;
         if (auto* mp = container->getInternalOutputPort(internal_path)) {
             return static_cast<SimplePort*>(mp);
         }
@@ -1016,7 +1036,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //    ⚠️ 每层 factory 各查本层 module_instances ⇒ 嵌套逐层覆盖。
     for (const auto& kv : module_instances) {
         auto* unit = dynamic_cast<TlmUnit*>(kv.second);
-        if (!unit) continue;
+        if (!unit)
+            continue;
         auto check_exposed = [&](const std::vector<ExposedPortConfig>& cfgs, const char* dir) {
             for (const auto& cfg : cfgs) {
                 // 递归解析（ADR-X.25 D25-4）：允许多层别名指向孙层 TlmUnit Packet 端口
@@ -1054,14 +1075,15 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //    顶层 factory ⇒ Step 6/7b 是顶层装配接线、Step 7c 是 exposed（L2 + 外层）。
     //    ⛔ 用途**仅限诊断与 D3b 判定**（不改变任何既有连接语义）。
     auto layer_source = [&](bool exposed_path) {
-        return host_ != nullptr ? BindSource::kInnerAssembly
-                                : (exposed_path ? BindSource::kOuterExposed
-                                                : BindSource::kTopLevelAssembly);
+        return host_ != nullptr
+                   ? BindSource::kInnerAssembly
+                   : (exposed_path ? BindSource::kOuterExposed : BindSource::kTopLevelAssembly);
     };
 
     /// 端口既有绑定的可读描述（来源 + 对端）—— D3b 的「来源可判定」证据
     auto describe_bind = [](SimplePort* p) -> std::string {
-        if (!p || !p->isBound()) return "未绑定";
+        if (!p || !p->isBound())
+            return "未绑定";
         std::string s = "已绑定(source=";
         s += bind_source_name(p->bindSource());
         s += ", peer=";
@@ -1101,9 +1123,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
         }
         std::function<void(const SimModule*, const std::string&)> collect =
             [&](const SimModule* m, const std::string& root) {
-                if (!m) return;
+                if (!m)
+                    return;
                 for (const auto& [n, obj] : m->getInternalFactory().getAllInstances()) {
-                    if (!obj) continue;
+                    if (!obj)
+                        continue;
                     auto it = owner_of.find(n);
                     if (it != owner_of.end()) {
                         // 同名出现在**不同**来源 ⇒ 歧义（登记，不在此处报错）
@@ -1112,10 +1136,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         }
                         // ⚠️ **同名不阻断子树遍历**（ADR-X.22 2026-12-11 候选集 SU「裁决一」T1）：
                         //    同名模块的子树内、只在一侧出现的实例名**也必须**进入候选集
-                        //    ⇒ 否则「装配树内全部实例名」的契约是假契约（main spec :195 强于实现）。
-                        //    实测依据：剪枝是**逐层**发生的 ⇒ 被剪的是「第二个遇到的同名模块」
-                        //    ⇒ 它的**整个子树内容丢失**（该子树内的名字连 owner_of 都进不去）。
-                        //    ⛔ 不引入 visited：按名 visited 会合并同名不同对象并重造本缺口；
+                        //    ⇒ 否则「装配树内全部实例名」的契约是假契约（main spec :195
+                        //    强于实现）。 实测依据：剪枝是**逐层**发生的 ⇒
+                        //    被剪的是「第二个遇到的同名模块」 ⇒
+                        //    它的**整个子树内容丢失**（该子树内的名字连 owner_of 都进不去）。 ⛔
+                        //    不引入 visited：按名 visited 会合并同名不同对象并重造本缺口；
                         //       全局按指针 visited 会漏掉第二条来源路径 ⇒ 隐藏跨来源歧义。
                         if (auto* sub2 = dynamic_cast<const SimModule*>(obj.get())) {
                             collect(sub2, root);
@@ -1137,7 +1162,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
     auto endpoint_is_tlm_packet = [&](const std::string& full) -> bool {
         // TlmUnit 根路径（含任意深度/别名）：统一交唯一递归解析器判定
         DeepTlmResolved deep = deep_resolve_tlm(full);
-        if (deep.applicable) return deep.ok;
+        if (deep.applicable)
+            return deep.ok;
         SimModule* container = nullptr;
         std::string internal_path, peer_module, peer_port;
         // ⚠️ `report=false` ⇒ 纯类型探测（⛔ 不打印 ⇒ 既有报错存在性不变，AC-6b）
@@ -1145,10 +1171,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
             classify_endpoint(full, container, internal_path, peer_module, peer_port, false);
         // 硬错误端点（未解析）⇒ **不**走 Packet 平面的 latency 判定
         //    （该连接已由 Step 6 / Step 7c 报硬错误；此处再叠加 latency 报错属噪声）。
-        if (kind < 0) return false;
+        if (kind < 0)
+            return false;
         auto as_tlm = [&](const std::string& name) -> bool {
             auto it = module_instances.find(name);
-            if (it == module_instances.end() || !it->second) return false;
+            if (it == module_instances.end() || !it->second)
+                return false;
             return dynamic_cast<TlmUnit*>(it->second) != nullptr;
         };
         if (kind == 0) {
@@ -1156,14 +1184,16 @@ bool ModuleFactory::instantiateAll(const json& config) {
             return as_tlm(m);
         }
         // kind == 2 ⇒ TlmUnit **自身**端口（L1）⇒ 必属 Packet 平面
-        if (kind == 2) return true;
+        if (kind == 2)
+            return true;
         // exposed（kind == 1）：解析内部端口 ⇒ owner 是 TlmUnit 或端口本身是 Packet 端口
         //    ⚠️ exposed 的 owner 可能是**嵌套**实例（不在本层 module_instances）⇒
         //    须经 container 解析（与 Step 7c 同一路径）。
         if (kind == 1 && container) {
             auto [owner, port] = parsePortSpec(internal_path);
             SimObject* obj = container->getInternalInstance(owner);
-            if (obj && dynamic_cast<TlmUnit*>(obj) != nullptr) return true;
+            if (obj && dynamic_cast<TlmUnit*>(obj) != nullptr)
+                return true;
             auto* mp = container->getInternalOutputPort(internal_path);
             auto* sp = container->getInternalInputPort(internal_path);
             return dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(mp) != nullptr ||
@@ -1179,7 +1209,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //    作用域限定：仅当模块部分**确实是 TlmUnit 实例**时直通 ⇒ 非 TlmUnit 零回归。
     auto is_tlm_unit_spec = [&](const std::string& spec) -> bool {
         auto [m, p] = parsePortSpec(spec);
-        if (p.empty()) return false;
+        if (p.empty())
+            return false;
         auto it = module_instances.find(m);
         return it != module_instances.end() && it->second &&
                dynamic_cast<TlmUnit*>(it->second) != nullptr;
@@ -1192,10 +1223,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
     {
         std::unordered_map<std::string, const SimModule*> seen_label;
         for (auto& [name, mod] : module_instances) {
-            if (!mod) continue;
+            if (!mod)
+                continue;
             std::unordered_set<std::string> local;
             auto check_label = [&](const std::string& lab) -> bool {
-                if (lab.empty()) return true;
+                if (lab.empty())
+                    return true;
                 if (!local.insert(lab).second) {
                     fail_hard("exposed external label 在同一模块内重复: " + name + "." + lab);
                     return false;
@@ -1215,9 +1248,11 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 return true;
             };
             for (const auto& c : mod->getOutputConfigs())
-                if (!check_label(c.external_label)) return false;
+                if (!check_label(c.external_label))
+                    return false;
             for (const auto& c : mod->getInputConfigs())
-                if (!check_label(c.external_label)) return false;
+                if (!check_label(c.external_label))
+                    return false;
         }
     }
 
@@ -1344,15 +1379,18 @@ bool ModuleFactory::instantiateAll(const json& config) {
             // ADR-X.25 planner 收窄（split §4.3）：嵌套 inline connections 引用祖先/根 ⇒ 硬错误
             auto names_ancestor = [&](const std::string& s) {
                 auto [m, p] = parsePortSpec(s);
-                if (m.empty() || m == host_->getName()) return false;
+                if (m.empty() || m == host_->getName())
+                    return false;
                 if (module_instances.find(m) != module_instances.end() ||
                     object_instances.find(m) != object_instances.end())
                     return false;
                 for (const auto& a : g_assembly_module_path) {
-                    if (a == m) return true;
+                    if (a == m)
+                        return true;
                 }
                 for (SimObject* a = host_->get_parent(); a != nullptr; a = a->get_parent()) {
-                    if (a->getName() == m) return true;
+                    if (a->getName() == m)
+                        return true;
                 }
                 return false;
             };
@@ -1453,7 +1491,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
                     src_port = src_deep.initiator;
                 }
             } else if (auto mod_it = module_instances.find(src_module_name);
-                mod_it != module_instances.end() && !src_port_name.empty()) {
+                       mod_it != module_instances.end() && !src_port_name.empty()) {
                 std::string internal_path = mod_it->second->findInternalPath(src_port_name);
                 if (!internal_path.empty()) {
                     auto [internal_owner, internal_port] = parsePortSpec(internal_path);
@@ -1510,7 +1548,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         obj_it->second.get(), {4}, {}, src_module_name);
                 }
             }
-            if (src_hard_fail) continue;
+            if (src_hard_fail)
+                continue;
 
             for (const std::string& dst_full : dst_names) {
                 auto [dst_module_name, dst_port_name] = parsePortSpec(dst_full);
@@ -1529,7 +1568,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         dst_port = dst_deep.target;
                     }
                 } else if (auto mod_it = module_instances.find(dst_module_name);
-                    mod_it != module_instances.end() && !dst_port_name.empty()) {
+                           mod_it != module_instances.end() && !dst_port_name.empty()) {
                     std::string internal_path = mod_it->second->findInternalPath(dst_port_name);
                     if (!internal_path.empty()) {
                         auto [internal_owner, internal_port] = parsePortSpec(internal_path);
@@ -1543,8 +1582,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         // ── L1（TlmUnit 自身 Packet 端口；ADR-X.22 D3 · F-2 fallback）──
                         if (is_all_digits(dst_port_name)) {
                             // PPR-03：纯数字标签 ⇒ 硬错误（⛔ 不解释为 Step 7b 端口索引）
-                            fail_hard("TlmUnit 端口标签不得为纯数字（⛔ 不作 ChStream 端口索引）: " +
-                                      dst_full);
+                            fail_hard(
+                                "TlmUnit 端口标签不得为纯数字（⛔ 不作 ChStream 端口索引）: " +
+                                dst_full);
                             dst_hard_fail = true;
                         } else {
                             dst_port = tlm->getPortManager().getUpstreamPort(dst_port_name);
@@ -1582,7 +1622,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             obj_it->second.get(), {4}, {}, dst_module_name);
                     }
                 }
-                if (dst_hard_fail) continue;
+                if (dst_hard_fail)
+                    continue;
 
                 if (src_port && dst_port) {
                     auto conn_key = std::make_pair(src_full, dst_full);
@@ -1596,11 +1637,12 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         if (src_bound || dst_bound) {
                             // ⛔ 两端侧别都进消息（AC-5：stderr 须同时含 `src` 与 `dst` 字面）
                             // ⚠️ 消息**带绑定来源**（ADR-X.22 D3b：⛔ 不得只用 isBound() 单布尔
-                            //    ⇒ 「壳自接（shell-hook）」与「外层双写（outer-exposed）」必须可区分）。
+                            //    ⇒
+                            //    「壳自接（shell-hook）」与「外层双写（outer-exposed）」必须可区分）。
                             fail_hard(std::string("端口已被绑定，拒绝静默覆盖既有 PortPair（src ") +
                                       (src_bound ? describe_bind(src_port) : "未绑定") + " / dst " +
-                                      (dst_bound ? describe_bind(dst_port) : "未绑定") + "）: " +
-                                      src_full + " -> " + dst_full);
+                                      (dst_bound ? describe_bind(dst_port) : "未绑定") +
+                                      "）: " + src_full + " -> " + dst_full);
                             continue; // 不建 pair / 不 setDelay / 不 insert processed
                         }
                         processed_connections.insert(conn_key);
@@ -1688,8 +1730,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 const auto u = pc.get<unsigned long long>();
                 if (u > max_ports) {
                     fail_hard("module '" + name + "' (type '" + type +
-                              "'): params.port_count=" + std::to_string(u) +
-                              " out of range [1, " + std::to_string(max_ports) + "]");
+                              "'): params.port_count=" + std::to_string(u) + " out of range [1, " +
+                              std::to_string(max_ports) + "]");
                     return false;
                 }
                 requested = static_cast<long long>(u);
@@ -1698,8 +1740,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
             } else {
                 bad_type = true;
             }
-            if (bad_type || requested < 1 ||
-                requested > static_cast<long long>(max_ports)) {
+            if (bad_type || requested < 1 || requested > static_cast<long long>(max_ports)) {
                 fail_hard("module '" + name + "' (type '" + type +
                           "'): invalid params.port_count (must be integer in [1, " +
                           std::to_string(max_ports) + "])");
@@ -1768,8 +1809,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 // 注意: 单端口模块的 port_manager 尚未创建, 直接调用 getPortManager()
                 // 触发 lazy-create; 多端口模块首次 mirror 后已存在, 后续调用复用同一实例.
                 auto& pm = ch_obj->getPortManager();
-                std::string mirror_suffix =
-                    (max_ports > 1) ? (std::string("[") + std::to_string(i) + "]") : std::string("");
+                std::string mirror_suffix = (max_ports > 1)
+                                                ? (std::string("[") + std::to_string(i) + "]")
+                                                : std::string("");
                 pm.mirrorExistingDownstreamPort("req_out" + mirror_suffix, req_out_vec[i]);
                 pm.mirrorExistingUpstreamPort("resp_in" + mirror_suffix, resp_in_vec[i]);
                 pm.mirrorExistingUpstreamPort("req_in" + mirror_suffix, req_in_vec[i]);
@@ -1998,7 +2040,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         //    有「生产层至多一处 `user:` 判定」判据 ⇒ 禁复制前缀判定。
                         bridge_ssp_id =
                             tlm::cep::ssp::user_protocol_version_target(inst->protocol_version);
-                        if (!bridge_ssp_id.empty()) cep_user_ssp_ids.insert(bridge_ssp_id);
+                        if (!bridge_ssp_id.empty())
+                            cep_user_ssp_ids.insert(bridge_ssp_id);
                         // 桥自带了 `protocol_id_` 且与族编号不符 ⇒ 判据函数会报红;
                         // 未自带 ⇒ 由装配期按族编号填入(避免人肉填错)。
                         if (bridge->protocol_id() == 0)
@@ -2088,8 +2131,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
                             } else {
                                 json ev_doc;
                                 std::string ev_err;
-                                if (!tlm::cep::detail::read_json_file(
-                                        ssp_eng->event_map_ref(), ev_doc, ev_err)) {
+                                if (!tlm::cep::detail::read_json_file(ssp_eng->event_map_ref(),
+                                                                      ev_doc, ev_err)) {
                                     std::fprintf(stderr,
                                                  "[ModuleFactory] [SSP-L3] event_map 不可读: %s "
                                                  "(module=%s)\n",
@@ -2130,8 +2173,10 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 //   必须由持有实例声明的装配方区分（per `design.md` D-2.5/D-2.6）。
                 for (const auto& [iname, iobj] : object_instances) {
                     auto* eng = dynamic_cast<tlm::cep::SspDrivenProtocolEngine*>(iobj.get());
-                    if (eng == nullptr) continue;
-                    if (injected_ssp_engines.count(eng) != 0) continue;
+                    if (eng == nullptr)
+                        continue;
+                    if (injected_ssp_engines.count(eng) != 0)
+                        continue;
                     if (cep_user_ssp_ids.count(eng->ssp_id()) != 0) {
                         // ① 声明了 user-defined SSP 却**未**被注入 ⇒ 接线错误 ⇒ 判红
                         eng->mark_not_injected();
@@ -2236,24 +2281,22 @@ bool ModuleFactory::instantiateAll(const json& config) {
         // （idx >= K）⇒ 装配期硬错误；未配置 port_count 的模块维持既有端口解析语义。
         {
             const bool src_idx_oob = instance_port_count_modules.count(src_name) &&
-                                     ch_adapters.count(src_name) &&
-                                     ch_req_out.count(src_name) &&
+                                     ch_adapters.count(src_name) && ch_req_out.count(src_name) &&
                                      ch_req_out[src_name].size() <= src_idx;
             const bool dst_idx_oob = instance_port_count_modules.count(dst_name) &&
-                                     ch_adapters.count(dst_name) &&
-                                     ch_req_in.count(dst_name) &&
+                                     ch_adapters.count(dst_name) && ch_req_in.count(dst_name) &&
                                      ch_req_in[dst_name].size() <= dst_idx;
             if (src_idx_oob) {
                 const std::size_t active = ch_req_out[src_name].size();
-                fail_hard("连接引用未激活的端口索引: " + src_full + " -> " + dst_full +
-                          "（模块 '" + src_name + "' req_out 仅 " + std::to_string(active) +
+                fail_hard("连接引用未激活的端口索引: " + src_full + " -> " + dst_full + "（模块 '" +
+                          src_name + "' req_out 仅 " + std::to_string(active) +
                           " 个激活端口，索引 " + std::to_string(src_idx) + " 越界）");
                 continue;
             }
             if (dst_idx_oob) {
                 const std::size_t active = ch_req_in[dst_name].size();
-                fail_hard("连接引用未激活的端口索引: " + src_full + " -> " + dst_full +
-                          "（模块 '" + dst_name + "' req_in 仅 " + std::to_string(active) +
+                fail_hard("连接引用未激活的端口索引: " + src_full + " -> " + dst_full + "（模块 '" +
+                          dst_name + "' req_in 仅 " + std::to_string(active) +
                           " 个激活端口，索引 " + std::to_string(dst_idx) + " 越界）");
                 continue;
             }
@@ -2276,10 +2319,9 @@ bool ModuleFactory::instantiateAll(const json& config) {
         ChStreamTargetPtr dst_req_port = ch_req_in[dst_name][dst_idx];
         ChStreamInitiatorPtr dst_resp_port = nullptr;
         ChStreamTargetPtr src_resp_port = nullptr;
-        const bool has_resp_leg = ch_resp_out.count(dst_name) &&
-                                  ch_resp_out[dst_name].size() > dst_idx &&
-                                  ch_resp_in.count(src_name) &&
-                                  ch_resp_in[src_name].size() > src_idx;
+        const bool has_resp_leg =
+            ch_resp_out.count(dst_name) && ch_resp_out[dst_name].size() > dst_idx &&
+            ch_resp_in.count(src_name) && ch_resp_in[src_name].size() > src_idx;
         if (has_resp_leg) {
             dst_resp_port = ch_resp_out[dst_name][dst_idx];
             src_resp_port = ch_resp_in[src_name][src_idx];
@@ -2292,17 +2334,15 @@ bool ModuleFactory::instantiateAll(const json& config) {
             fail_hard(std::string("ChStream 端口已被绑定，拒绝静默覆盖既有 PortPair（src ") +
                       (src_req_bound ? describe_bind(src_req_port) : "未绑定") + " / dst " +
                       (dst_req_bound ? describe_bind(dst_req_port) : "未绑定") +
-                      (resp_bound ? " / resp 已绑定" : "") + "）: " + src_full + " -> " +
-                      dst_full);
+                      (resp_bound ? " / resp 已绑定" : "") + "）: " + src_full + " -> " + dst_full);
             continue;
         }
 
         processed_connections.insert(conn_key);
 
         // 请求路径: src → dst
-        port_pairs_.push_back(std::make_unique<PortPair>(src_req_port,
-                                                         dst_req_port,
-                                                         layer_source(false)));
+        port_pairs_.push_back(
+            std::make_unique<PortPair>(src_req_port, dst_req_port, layer_source(false)));
         src_req_port->setDelay(latency);
         DPRINTF(CONN, "[ChStream] Connected %s.req_out[%u] -> %s.req_in[%u] (latency=%d)\n",
                 src_name.c_str(), src_idx, dst_name.c_str(), dst_idx, latency);
@@ -2312,9 +2352,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
         // 旧代码 `count(dst_name) > dst_idx` 在 dst_idx >= 1 时永远 false,
         // 导致 xbar.resp_out[1/2/3] 永远没绑到 cpu1/2/3.resp_in,响应被丢弃。
         if (has_resp_leg) {
-            port_pairs_.push_back(std::make_unique<PortPair>(dst_resp_port,
-                                                             src_resp_port,
-                                                             layer_source(false)));
+            port_pairs_.push_back(
+                std::make_unique<PortPair>(dst_resp_port, src_resp_port, layer_source(false)));
             dst_resp_port->setDelay(latency);
             DPRINTF(CONN, "[ChStream] Connected %s.resp_out[%u] -> %s.resp_in[%u] (latency=%d)\n",
                     dst_name.c_str(), dst_idx, src_name.c_str(), src_idx, latency);
@@ -2403,13 +2442,15 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 auto depth_of = [](const std::string& p) {
                     size_t d = 0;
                     for (char c : p) {
-                        if (c == '.') ++d;
+                        if (c == '.')
+                            ++d;
                     }
                     return d;
                 };
                 auto exposed_owner_is_tlm = [&](int kind, SimModule* container,
                                                 const std::string& internal_path) -> bool {
-                    if (kind != 1 || !container) return false;
+                    if (kind != 1 || !container)
+                        return false;
                     auto [owner, port] = parsePortSpec(internal_path);
                     SimObject* obj = container->getInternalInstance(owner);
                     return obj != nullptr && dynamic_cast<TlmUnit*>(obj) != nullptr;
@@ -2451,26 +2492,26 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 }
 
                 // 端点 → 实际端口（TlmUnit Packet 接线用）
-                auto tlm_pkt_port = [&](int kind, SimModule* container,
-                                        const std::string& internal_path,
-                                        const std::string& peer_module,
-                                        const std::string& peer_port,
-                                        bool want_master) -> SimplePort* {
+                auto tlm_pkt_port =
+                    [&](int kind, SimModule* container, const std::string& internal_path,
+                        const std::string& peer_module, const std::string& peer_port,
+                        bool want_master) -> SimplePort* {
                     if (kind == 2) {
                         auto mit = module_instances.find(peer_module);
-                        if (mit == module_instances.end() || !mit->second) return nullptr;
-                        if (dynamic_cast<TlmUnit*>(mit->second) == nullptr) return nullptr;
+                        if (mit == module_instances.end() || !mit->second)
+                            return nullptr;
+                        if (dynamic_cast<TlmUnit*>(mit->second) == nullptr)
+                            return nullptr;
                         auto& pm = mit->second->getPortManager();
                         return want_master
                                    ? static_cast<SimplePort*>(pm.getDownstreamPort(peer_port))
                                    : static_cast<SimplePort*>(pm.getUpstreamPort(peer_port));
                     }
                     if (kind == 1 && container) {
-                        return want_master
-                                   ? static_cast<SimplePort*>(
-                                         container->getInternalOutputPort(internal_path))
-                                   : static_cast<SimplePort*>(
-                                         container->getInternalInputPort(internal_path));
+                        return want_master ? static_cast<SimplePort*>(
+                                                 container->getInternalOutputPort(internal_path))
+                                           : static_cast<SimplePort*>(
+                                                 container->getInternalInputPort(internal_path));
                     }
                     return nullptr;
                 };
@@ -2666,8 +2707,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
             }
 
             processed_connections.insert(conn_key);
-            port_pairs_.push_back(
-                std::make_unique<PortPair>(master, slave, layer_source(true)));
+            port_pairs_.push_back(std::make_unique<PortPair>(master, slave, layer_source(true)));
             const int latency = conn.value("latency", 0);
             master->setDelay(latency);
             DPRINTF(CONN, "[Exposed] Connected %s <-> %s (latency=%d)\n", src_full.c_str(),
@@ -2687,7 +2727,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
     {
         // ── 跨平面守卫：任一端是 TlmUnitPacketPort ⇒ 另一端也必须是 ──
         for (auto& pp : port_pairs_) {
-            if (!pp) continue;
+            if (!pp)
+                continue;
             const bool a = is_tlm_pkt_port(pp->side_a);
             const bool b = is_tlm_pkt_port(pp->side_b);
             if (a != b) {
@@ -2741,7 +2782,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 }
             }
         } catch (const std::exception& e) {
-            SimplePort::s_bind_guard = false;   // 异常路径也须复位（⛔ 不得泄漏到后续装配）
+            SimplePort::s_bind_guard = false; // 异常路径也须复位（⛔ 不得泄漏到后续装配）
             // 失败撤销由 `AssemblyScope` 按 (owner, gen) 整批完成（ADR-X.24 D2 清理点 2）
             // —— ⛔ 不再单名点摘（F-11）。
             fail_hard("TlmUnit on_assembled 失败: " + name + " : " + e.what());
@@ -2759,7 +2800,8 @@ bool ModuleFactory::instantiateAll(const json& config) {
         std::vector<std::string> id_node;
         auto id_of = [&](const std::string& k) {
             auto it = node_id.find(k);
-            if (it != node_id.end()) return it->second;
+            if (it != node_id.end())
+                return it->second;
             int id = static_cast<int>(id_node.size());
             node_id[k] = id;
             id_node.push_back(k);
@@ -2770,23 +2812,27 @@ bool ModuleFactory::instantiateAll(const json& config) {
         };
         auto emit_edge = [&](SimObject* fo, const std::string& fl, SimObject* to,
                              const std::string& tl, bool is_request) {
-            if (!fo || !to) return;
+            if (!fo || !to)
+                return;
             auto& bucket = is_request ? req_edges : resp_edges;
             bucket.push_back({id_of(key_of(fo, fl)), id_of(key_of(to, tl))});
-            ctx_->addEdge(owner_id_, gen,
-                          AssemblyContext::StoredEdge{fo, fl, to, tl, is_request});
+            ctx_->addEdge(owner_id_, gen, AssemblyContext::StoredEdge{fo, fl, to, tl, is_request});
         };
 
         for (auto& pp : port_pairs_) {
-            if (!pp) continue;
+            if (!pp)
+                continue;
             auto* fp = static_cast<SimplePort*>(pp->side_a);
             auto* tp = static_cast<SimplePort*>(pp->side_b);
-            if (!fp || !tp) continue;
+            if (!fp || !tp)
+                continue;
             SimObject* fo = fp->getOwner();
             SimObject* to = tp->getOwner();
-            if (!fo || !to) continue;
+            if (!fo || !to)
+                continue;
             auto* initiator = dynamic_cast<cpptlm::TlmUnitPacketPortInitiator*>(pp->side_a);
-            if (!initiator) continue;   // 非 TlmUnit Packet 起端不入图
+            if (!initiator)
+                continue; // 非 TlmUnit Packet 起端不入图
 
             if (initiator->mode() == cpptlm::PortDeclMode::Unset) {
                 fail_hard("TlmUnit Packet 端口缺方向属性（装配期硬错误）");
@@ -2806,8 +2852,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
                     fail_hard("TlmUnit Packet 端口缺方向属性（装配期硬错误）");
                     return false;
                 }
-                const bool is_req =
-                    (*initiator->direction() == cpptlm::PacketDirection::Request);
+                const bool is_req = (*initiator->direction() == cpptlm::PacketDirection::Request);
                 emit_edge(fo, fl, to, tl, is_req);
             }
         }
@@ -2815,12 +2860,15 @@ bool ModuleFactory::instantiateAll(const json& config) {
         // C++ 逻辑转发边（基类 helper 登记；in→out Request 桶，out→in Response 桶）
         for (auto& [name, obj_ptr] : object_instances) {
             auto* unit = dynamic_cast<TlmUnit*>(obj_ptr.get());
-            if (!unit) continue;
+            if (!unit)
+                continue;
             for (const auto& le : unit->logicEdges()) {
-                if (!le.in_port || !le.out_port) continue;
+                if (!le.in_port || !le.out_port)
+                    continue;
                 SimObject* a = le.in_port->getOwner();
                 SimObject* b = le.out_port->getOwner();
-                if (!a || !b) continue;
+                if (!a || !b)
+                    continue;
                 const std::string al = tlm_port_label_of(le.in_port);
                 const std::string bl = tlm_port_label_of(le.out_port);
                 emit_edge(a, al, b, bl, true);
@@ -2833,17 +2881,20 @@ bool ModuleFactory::instantiateAll(const json& config) {
         bool cycle_found = false;
         for (auto* bucket : {&req_edges, &resp_edges}) {
             auto cycle = detect_cycle(*bucket);
-            if (!cycle) continue;
+            if (!cycle)
+                continue;
             std::string path;
             for (size_t i = 0; i < cycle->size(); ++i) {
-                if (i) path += " -> ";
+                if (i)
+                    path += " -> ";
                 path += id_node[(*cycle)[i]];
             }
             const char* dir = (bucket == &req_edges) ? "Request" : "Response";
             fail_hard(std::string("TlmUnit 装配期检测到环（") + dir + "）: " + path);
             cycle_found = true;
         }
-        if (cycle_found) return false;
+        if (cycle_found)
+            return false;
 
         // 根 factory（自建装配域）：全树汇总判环（跨层环由根级收口）
         if (owns_context_) {
@@ -2852,14 +2903,16 @@ bool ModuleFactory::instantiateAll(const json& config) {
             std::vector<std::string> r_names;
             auto rid = [&](const std::string& k) {
                 auto it = r_id.find(k);
-                if (it != r_id.end()) return it->second;
+                if (it != r_id.end())
+                    return it->second;
                 int id = static_cast<int>(r_names.size());
                 r_id[k] = id;
                 r_names.push_back(k);
                 return id;
             };
             for (const auto& e : ctx_->allEdges()) {
-                if (!e.from_owner || !e.to_owner) continue;
+                if (!e.from_owner || !e.to_owner)
+                    continue;
                 const std::string kf = key_of(e.from_owner, e.from_port);
                 const std::string kt = key_of(e.to_owner, e.to_port);
                 (e.request ? r_req : r_resp).push_back({rid(kf), rid(kt)});
@@ -2867,17 +2920,20 @@ bool ModuleFactory::instantiateAll(const json& config) {
             bool cross_found = false;
             for (auto* bucket : {&r_req, &r_resp}) {
                 auto cycle = detect_cycle(*bucket);
-                if (!cycle) continue;
+                if (!cycle)
+                    continue;
                 std::string path;
                 for (size_t i = 0; i < cycle->size(); ++i) {
-                    if (i) path += " -> ";
+                    if (i)
+                        path += " -> ";
                     path += r_names[(*cycle)[i]];
                 }
                 const char* dir = (bucket == &r_req) ? "Request" : "Response";
                 fail_hard(std::string("TlmUnit 装配期检测到环（跨层 ") + dir + "）: " + path);
                 cross_found = true;
             }
-            if (cross_found) return false;
+            if (cross_found)
+                return false;
         }
     }
 
@@ -2909,16 +2965,17 @@ std::vector<std::string> ModuleFactory::resolveGroup(const std::string& group_re
     // 与 `ModuleGroup::resolve` 的输出**集合**等价（字面成员不去重）；
     // ⚠️ **顺序**不同：wildcard 展开序由旧实现的 `unordered_map` 遍历序改为
     //    `(owner, generation, name)` 升序（确定性）。
-    if (!ModuleGroup::isGroupReference(group_ref) || !ctx_) return {};
+    if (!ModuleGroup::isGroupReference(group_ref) || !ctx_)
+        return {};
     const std::string name = ModuleGroup::extractGroupName(group_ref);
     auto members = ctx_->groupMembers(name);
-    if (members.empty()) return {};
+    if (members.empty())
+        return {};
     auto instance_names = ctx_->registeredInstanceNames();
 
     std::vector<std::string> resolved;
     for (const auto& pattern : members) {
-        if (pattern.find('*') != std::string::npos ||
-            pattern.find('?') != std::string::npos) {
+        if (pattern.find('*') != std::string::npos || pattern.find('?') != std::string::npos) {
             for (const auto& inst_name : instance_names) {
                 if (Wildcard::match(pattern, inst_name)) {
                     resolved.push_back(inst_name);

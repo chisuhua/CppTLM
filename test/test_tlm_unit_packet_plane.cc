@@ -23,6 +23,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -31,7 +32,6 @@
 #include <iterator>
 #include <memory>
 #include <string>
-#include <unistd.h>
 #include <vector>
 
 using json = nlohmann::json;
@@ -39,155 +39,167 @@ using namespace cpptlm;
 
 namespace {
 
-// ───────────────────────────────────────────────────────────────────────────
-// M5：测试 payload 类型的**静态注册**
-//
-// ⚠️ 必须是**静态初始化**（对象构造在动态初始化期 ⇒ 早于 main ⇒ 早于 A-7 把注册表填满 256）。
-//    ⛔ 不用函数内 static / TEST_CASE 内首次调用：A-7 若先跑，运行期 register_type 会抛容量耗尽。
-// ⚠️ 匿名 namespace = 内部链接 ⇒ 每 TU 一份；register_type 同名幂等 ⇒ 拿到同一 id。
-// ───────────────────────────────────────────────────────────────────────────
-struct M5TestPayloadTypeRegistrar {
-    std::uint8_t id =
-        payload_type_registry::instance().register_type("tlm_unit.test.payload");
-};
-const M5TestPayloadTypeRegistrar g_m5_payload_type;
+    // ───────────────────────────────────────────────────────────────────────────
+    // M5：测试 payload 类型的**静态注册**
+    //
+    // ⚠️ 必须是**静态初始化**（对象构造在动态初始化期 ⇒ 早于 main ⇒ 早于 A-7 把注册表填满 256）。
+    //    ⛔ 不用函数内 static / TEST_CASE 内首次调用：A-7 若先跑，运行期 register_type
+    //    会抛容量耗尽。
+    // ⚠️ 匿名 namespace = 内部链接 ⇒ 每 TU 一份；register_type 同名幂等 ⇒ 拿到同一 id。
+    // ───────────────────────────────────────────────────────────────────────────
+    struct M5TestPayloadTypeRegistrar {
+        std::uint8_t id = payload_type_registry::instance().register_type("tlm_unit.test.payload");
+    };
+    const M5TestPayloadTypeRegistrar g_m5_payload_type;
 
-}  // namespace
+} // namespace
 
 namespace {
 
-// ───────────────────────────────────────────────────────────────────────────
-// 测试替身
-// ───────────────────────────────────────────────────────────────────────────
+    // ───────────────────────────────────────────────────────────────────────────
+    // 测试替身
+    // ───────────────────────────────────────────────────────────────────────────
 
-/// 最小 TlmUnit 派生类：**构造期**注册自身 Packet 端口（ADR-X.22 D1 注册时机）
-class TlmUnitProbe : public TlmUnit {
-public:
-    explicit TlmUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        out_ = new TlmUnitPacketPortInitiator(n + ".pkt_out", eq, this, n, PacketDirection::Request);
-        in_ = new TlmUnitPacketPortTarget(n + ".pkt_in", eq, this, n);
-        auto& pm = getPortManager();
-        pm.mirrorExistingDownstreamPort("pkt_out", out_);
-        pm.mirrorExistingUpstreamPort("pkt_in", in_);
-        registerLogicEdge(in_, out_);   // ADR-X.25 端口粒度判环：内部转发边
+    /// 最小 TlmUnit 派生类：**构造期**注册自身 Packet 端口（ADR-X.22 D1 注册时机）
+    class TlmUnitProbe : public TlmUnit {
+    public:
+        explicit TlmUnitProbe(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            out_ = new TlmUnitPacketPortInitiator(n + ".pkt_out", eq, this, n,
+                                                  PacketDirection::Request);
+            in_ = new TlmUnitPacketPortTarget(n + ".pkt_in", eq, this, n);
+            auto& pm = getPortManager();
+            pm.mirrorExistingDownstreamPort("pkt_out", out_);
+            pm.mirrorExistingUpstreamPort("pkt_in", in_);
+            registerLogicEdge(in_, out_); // ADR-X.25 端口粒度判环：内部转发边
+        }
+        ~TlmUnitProbe() override {
+            // mirror 端口**非拥有**（PortManager 不析构它们）⇒ 由本类负责回收
+            delete out_;
+            delete in_;
+        }
+
+        std::string get_module_type() const override {
+            return "TlmUnitProbe";
+        }
+
+    private:
+        TlmUnitPacketPortInitiator* out_ = nullptr;
+        TlmUnitPacketPortTarget* in_ = nullptr;
+    };
+
+    /// 宿主 SimModule：只用基类的**内联 modules** 能力（不覆写任何装配逻辑）
+    class HostProbe : public SimModule {
+    public:
+        HostProbe(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "HostProbe";
+        }
+    };
+
+    /// legacy 对端：构造期触发 PortManager lazy-create ⇒ resolver 能建 legacy 端口
+    class LegacyPeer : public SimObject {
+    public:
+        LegacyPeer(const std::string& n, EventQueue* eq) : SimObject(n, eq) {
+            getPortManager();
+        }
+        void tick() override {
+        }
+        std::string get_module_type() const override {
+            return "LegacyPeer";
+        }
+    };
+
+    bool g_registered = false;
+    void ensure_registered() {
+        if (!g_registered) {
+            // SimModule 集中注册（`chstream_register.hh` 尾部自动 include modules_cluster.hh）
+            // + ChStream 对端（RouterTLM）—— 生产 `main.cpp` 的 REGISTER_ALL 同口径
+            ModuleFactory::registerObject<::tlm::RouterTLM>("RouterTLM");
+            ModuleFactory::registerModule<TlmUnitProbe>("TlmUnitProbe");
+            ModuleFactory::registerModule<HostProbe>("HostProbe");
+            ModuleFactory::registerObject<LegacyPeer>("LegacyPeer");
+            g_registered = true;
+        }
     }
-    ~TlmUnitProbe() override {
-        // mirror 端口**非拥有**（PortManager 不析构它们）⇒ 由本类负责回收
-        delete out_;
-        delete in_;
+
+    // ───────────────────────────────────────────────────────────────────────────
+    // 工具
+    // ───────────────────────────────────────────────────────────────────────────
+
+    std::string tmp_dir() {
+        if (std::filesystem::exists("/tmp/opencode"))
+            return "/tmp/opencode";
+        return "/tmp";
     }
 
-    std::string get_module_type() const override { return "TlmUnitProbe"; }
+    /// 捕获 stderr 文本（判据要求「stderr 含关键字」）
+    std::string capture_stderr(const std::function<void()>& fn) {
+        std::fflush(stderr);
+        const int saved = dup(fileno(stderr));
+        std::string tmpl = tmp_dir() + "/cpptlm_pprXXXXXX";
+        std::vector<char> buf(tmpl.begin(), tmpl.end());
+        buf.push_back('\0');
+        const int fd = mkstemp(buf.data());
+        dup2(fd, fileno(stderr));
 
-private:
-    TlmUnitPacketPortInitiator* out_ = nullptr;
-    TlmUnitPacketPortTarget* in_ = nullptr;
-};
+        fn();
 
-/// 宿主 SimModule：只用基类的**内联 modules** 能力（不覆写任何装配逻辑）
-class HostProbe : public SimModule {
-public:
-    HostProbe(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
-    std::string get_module_type() const override { return "HostProbe"; }
-};
+        std::fflush(stderr);
+        dup2(saved, fileno(stderr));
+        close(saved);
+        close(fd);
 
-/// legacy 对端：构造期触发 PortManager lazy-create ⇒ resolver 能建 legacy 端口
-class LegacyPeer : public SimObject {
-public:
-    LegacyPeer(const std::string& n, EventQueue* eq) : SimObject(n, eq) { getPortManager(); }
-    void tick() override {}
-    std::string get_module_type() const override { return "LegacyPeer"; }
-};
-
-bool g_registered = false;
-void ensure_registered() {
-    if (!g_registered) {
-        // SimModule 集中注册（`chstream_register.hh` 尾部自动 include modules_cluster.hh）
-        // + ChStream 对端（RouterTLM）—— 生产 `main.cpp` 的 REGISTER_ALL 同口径
-        ModuleFactory::registerObject<::tlm::RouterTLM>("RouterTLM");
-        ModuleFactory::registerModule<TlmUnitProbe>("TlmUnitProbe");
-        ModuleFactory::registerModule<HostProbe>("HostProbe");
-        ModuleFactory::registerObject<LegacyPeer>("LegacyPeer");
-        g_registered = true;
+        std::ifstream f(buf.data());
+        std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+        std::remove(buf.data());
+        return text;
     }
-}
 
-// ───────────────────────────────────────────────────────────────────────────
-// 工具
-// ───────────────────────────────────────────────────────────────────────────
+    /// 装配一次并捕获 stderr
+    struct FactoryRun {
+        bool ok = false;
+        std::string stderr_text;
+    };
 
-std::string tmp_dir() {
-    if (std::filesystem::exists("/tmp/opencode")) return "/tmp/opencode";
-    return "/tmp";
-}
-
-/// 捕获 stderr 文本（判据要求「stderr 含关键字」）
-std::string capture_stderr(const std::function<void()>& fn) {
-    std::fflush(stderr);
-    const int saved = dup(fileno(stderr));
-    std::string tmpl = tmp_dir() + "/cpptlm_pprXXXXXX";
-    std::vector<char> buf(tmpl.begin(), tmpl.end());
-    buf.push_back('\0');
-    const int fd = mkstemp(buf.data());
-    dup2(fd, fileno(stderr));
-
-    fn();
-
-    std::fflush(stderr);
-    dup2(saved, fileno(stderr));
-    close(saved);
-    close(fd);
-
-    std::ifstream f(buf.data());
-    std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-    std::remove(buf.data());
-    return text;
-}
-
-/// 装配一次并捕获 stderr
-struct FactoryRun {
-    bool ok = false;
-    std::string stderr_text;
-};
-
-FactoryRun run_factory(const json& cfg) {
-    ensure_registered();
-    FactoryRun r;
-    EventQueue eq;
-    r.stderr_text = capture_stderr([&] {
-        ModuleFactory factory(&eq);
-        r.ok = factory.instantiateAll(cfg);
-    });
-    return r;
-}
-
-/// 一个已注册 Packet 端口的 TlmUnit
-json tlm_unit_cfg(const char* name) {
-    return json{{"name", name}, {"type", "TlmUnitProbe"}};
-}
-
-/// legacy 对端模块条目
-json legacy_cfg(const char* name) {
-    return json{{"name", name}, {"type", "LegacyPeer"}};
-}
-
-/// 宿主 + 内联 TlmUnit 子模块 + exposed 标签
-json host_with_exposed(const char* host, const char* child, const char* internal,
-                       const char* external, bool as_output) {
-    json h{{"name", host},
-           {"type", "HostProbe"},
-           {"modules", json::array({tlm_unit_cfg(child)})},
-           {"connections", json::array()}};
-    json entry{{"internal", std::string(internal)}, {"external", std::string(external)}};
-    if (as_output) {
-        h["outputs"] = json::array({entry});
-    } else {
-        h["inputs"] = json::array({entry});
+    FactoryRun run_factory(const json& cfg) {
+        ensure_registered();
+        FactoryRun r;
+        EventQueue eq;
+        r.stderr_text = capture_stderr([&] {
+            ModuleFactory factory(&eq);
+            r.ok = factory.instantiateAll(cfg);
+        });
+        return r;
     }
-    return h;
-}
 
-}  // namespace
+    /// 一个已注册 Packet 端口的 TlmUnit
+    json tlm_unit_cfg(const char* name) {
+        return json{{"name", name}, {"type", "TlmUnitProbe"}};
+    }
+
+    /// legacy 对端模块条目
+    json legacy_cfg(const char* name) {
+        return json{{"name", name}, {"type", "LegacyPeer"}};
+    }
+
+    /// 宿主 + 内联 TlmUnit 子模块 + exposed 标签
+    json host_with_exposed(const char* host, const char* child, const char* internal,
+                           const char* external, bool as_output) {
+        json h{{"name", host},
+               {"type", "HostProbe"},
+               {"modules", json::array({tlm_unit_cfg(child)})},
+               {"connections", json::array()}};
+        json entry{{"internal", std::string(internal)}, {"external", std::string(external)}};
+        if (as_output) {
+            h["outputs"] = json::array({entry});
+        } else {
+            h["inputs"] = json::array({entry});
+        }
+        return h;
+    }
+
+} // namespace
 
 // ===========================================================================
 // PPR-02 / PPR-03：端口族与边界校验
@@ -226,7 +238,7 @@ TEST_CASE("PPR-03: 端口只投递 + 所有权 —— 不做边界校验（M4 T4
     pkt2->type = PKT_REQ;
     tlm_unit::TxnBlock tb{};
     tb.handle = 7;
-    tb.type_id = g_m5_payload_type.id;   // M5: 显式已注册类型（⛔ 不依赖 0 恰好被占用）
+    tb.type_id = g_m5_payload_type.id; // M5: 显式已注册类型（⛔ 不依赖 0 恰好被占用）
     tlm_unit::replace_txn_block(*pkt2->payload, tb);
     REQUIRE_THROWS_WITH(out.send(pkt2), Catch::Matchers::ContainsSubstring("send 失败"));
     REQUIRE(PacketPool::get().current_usage() == before);
@@ -249,7 +261,7 @@ TEST_CASE("PPR-02: target 出向同样只投递（M4 T4.1）", "[tlm_unit][packe
     pkt2->type = PKT_RESP;
     tlm_unit::TxnBlock tb{};
     tb.handle = 9;
-    tb.type_id = g_m5_payload_type.id;   // M5: 显式已注册类型
+    tb.type_id = g_m5_payload_type.id; // M5: 显式已注册类型
     tlm_unit::replace_txn_block(*pkt2->payload, tb);
     REQUIRE_THROWS_WITH(in.send(pkt2), Catch::Matchers::ContainsSubstring("send 失败"));
     REQUIRE(PacketPool::get().current_usage() == before);
@@ -282,7 +294,7 @@ TEST_CASE("PPR-02: 入向入队与所有权移交", "[tlm_unit][packet-plane]") 
     pkt->type = PKT_REQ;
     tlm_unit::TxnBlock tb{};
     tb.handle = 3;
-    tb.type_id = g_m5_payload_type.id;   // M5: 显式已注册类型
+    tb.type_id = g_m5_payload_type.id; // M5: 显式已注册类型
     tlm_unit::replace_txn_block(*pkt->payload, tb);
 
     REQUIRE(in.recvReq(pkt));
@@ -335,7 +347,7 @@ TEST_CASE("PPR-05: 非 TlmUnit 端点未解析 ⇒ 既有 WARN+continue（零回
                         })},
     };
     const auto r = run_factory(cfg);
-    REQUIRE(r.ok);   // 未解析端点不致命（既有语义）
+    REQUIRE(r.ok); // 未解析端点不致命（既有语义）
 }
 
 // ===========================================================================
@@ -344,13 +356,13 @@ TEST_CASE("PPR-05: 非 TlmUnit 端点未解析 ⇒ 既有 WARN+continue（零回
 
 TEST_CASE("PPR-06: TlmUnit ↔ ChStream 跨平面直连被拒", "[tlm_unit][packet-plane]") {
     json cfg{
-        {"modules", json::array({
-                            tlm_unit_cfg("unitA"),
-                            json{{"name", "router"},
-                                 {"type", "RouterTLM"},
-                                 {"params", {{"node_x", 0}, {"node_y", 0}, {"mesh_x", 2},
-                                             {"mesh_y", 2}}}},
-                        })},
+        {"modules",
+         json::array({
+             tlm_unit_cfg("unitA"),
+             json{{"name", "router"},
+                  {"type", "RouterTLM"},
+                  {"params", {{"node_x", 0}, {"node_y", 0}, {"mesh_x", 2}, {"mesh_y", 2}}}},
+         })},
         {"connections", json::array({
                             json{{"src", "unitA.pkt_out"}, {"dst", "router.1"}},
                         })},
@@ -392,16 +404,14 @@ TEST_CASE("PPR-08: 去重副本不能逃逸 latency 检查", "[tlm_unit][packet-
 TEST_CASE("PPR-08 (exposed 形态): 去重副本不能逃逸 latency 检查", "[tlm_unit][packet-plane]") {
     // AC-5 钉死的**成功路径形态** = exposed ↔ exposed ⇒ 变异判据同样在该形态下取证
     json cfg{
-        {"modules",
-         json::array({
-             host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
-             host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_b", false),
-         })},
-        {"connections",
-         json::array({
-             json{{"src", "hostA.ext_a"}, {"dst", "hostB.ext_b"}, {"latency", 0}},
-             json{{"src", "hostA.ext_a"}, {"dst", "hostB.ext_b"}, {"latency", 5}},
-         })},
+        {"modules", json::array({
+                        host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
+                        host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_b", false),
+                    })},
+        {"connections", json::array({
+                            json{{"src", "hostA.ext_a"}, {"dst", "hostB.ext_b"}, {"latency", 0}},
+                            json{{"src", "hostA.ext_a"}, {"dst", "hostB.ext_b"}, {"latency", 5}},
+                        })},
     };
     const auto r = run_factory(cfg);
     REQUIRE_FALSE(r.ok);
@@ -428,11 +438,10 @@ TEST_CASE("PPR-11: exposed ↔ exposed（TlmUnit Packet 端口）装配成功且
           "[tlm_unit][packet-plane]") {
     ensure_registered();
     json cfg{
-        {"modules",
-         json::array({
-             host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
-             host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_b", false),
-         })},
+        {"modules", json::array({
+                        host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
+                        host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_b", false),
+                    })},
         {"connections", json::array({
                             json{{"src", "hostA.ext_a"}, {"dst", "hostB.ext_b"}},
                         })},
@@ -460,15 +469,13 @@ TEST_CASE("PPR-11: exposed ↔ exposed（TlmUnit Packet 端口）装配成功且
 
 // ── V-3f：混合形态 exposed 子 TlmUnit 端口 ↔ 兄弟顶层 TlmUnit（非 exposed 对端）──
 // 原有成功主证据 PPR-11 只覆盖 exposed ↔ exposed；本 case 补 hostA.ext_a → unitB.pkt_in。
-TEST_CASE("V-3f: 混合形态 hostA.ext_a → unitB.pkt_in 装配成功",
-          "[tlm_unit][packet-plane][v3f]") {
+TEST_CASE("V-3f: 混合形态 hostA.ext_a → unitB.pkt_in 装配成功", "[tlm_unit][packet-plane][v3f]") {
     ensure_registered();
     json cfg{
-        {"modules",
-         json::array({
-             host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
-             tlm_unit_cfg("unitB"),
-         })},
+        {"modules", json::array({
+                        host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
+                        tlm_unit_cfg("unitB"),
+                    })},
         {"connections", json::array({
                             json{{"src", "hostA.ext_a"}, {"dst", "unitB.pkt_in"}},
                         })},
@@ -494,11 +501,10 @@ TEST_CASE("V-3f: 混合形态 hostA.ext_a → unitB.pkt_in 装配成功",
 
 TEST_CASE("PPR-12: exposed 引用深度超限 ⇒ 硬错误含「层数上限」", "[tlm_unit][packet-plane]") {
     json cfg{
-        {"modules",
-         json::array({
-             host_with_exposed("hostA", "unitA", "unitA.mid.pkt_out", "ext_a", true),
-             host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_b", false),
-         })},
+        {"modules", json::array({
+                        host_with_exposed("hostA", "unitA", "unitA.mid.pkt_out", "ext_a", true),
+                        host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_b", false),
+                    })},
         {"connections", json::array({
                             json{{"src", "hostA.ext_a"}, {"dst", "hostB.ext_b"}},
                         })},
@@ -543,11 +549,10 @@ TEST_CASE("PPR-14: 嵌套层内环 ⇒ 每层各自检测（外层亦失败）",
     json inner_host{{"name", "host"},
                     {"type", "HostProbe"},
                     {"modules", json::array({tlm_unit_cfg("u1"), tlm_unit_cfg("u2")})},
-                    {"connections",
-                     json::array({
-                         json{{"src", "u1.pkt_out"}, {"dst", "u2.pkt_in"}},
-                         json{{"src", "u2.pkt_out"}, {"dst", "u1.pkt_in"}},
-                     })}};
+                    {"connections", json::array({
+                                        json{{"src", "u1.pkt_out"}, {"dst", "u2.pkt_in"}},
+                                        json{{"src", "u2.pkt_out"}, {"dst", "u1.pkt_in"}},
+                                    })}};
     json cfg{{"modules", json::array({inner_host})}, {"connections", json::array()}};
     const auto r = run_factory(cfg);
     REQUIRE_FALSE(r.ok);
@@ -578,11 +583,10 @@ TEST_CASE("PPR-15: group 含 TlmUnit 实例 ⇒ 硬错误且不建默认端口",
 TEST_CASE("AC-6b: 非 TlmUnit 的 exposed 标签拼写错误 ⇒ 仍然报错（存在性不变）",
           "[tlm_unit][packet-plane]") {
     json cfg{
-        {"modules",
-         json::array({
-             host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_ok", true),
-             host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_ok_b", false),
-         })},
+        {"modules", json::array({
+                        host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_ok", true),
+                        host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_ok_b", false),
+                    })},
         {"connections", json::array({
                             json{{"src", "hostA.ext_typo"}, {"dst", "hostB.ext_ok_b"}},
                         })},
@@ -607,15 +611,14 @@ TEST_CASE("AC-14: 同一 TlmUnit 连接在 Step 5 / Step 6 / Step 7c 三点判�
                         })},
     };
     const auto l1 = run_factory(l1_cfg);
-    REQUIRE(l1.ok);   // ⇒ Step 5 的类型探测未把该连接误判为「标签未声明」
+    REQUIRE(l1.ok); // ⇒ Step 5 的类型探测未把该连接误判为「标签未声明」
 
     // ② exposed 形态 —— Step 7c 解析（mirror 端口此时已存在）
     json exposed_cfg{
-        {"modules",
-         json::array({
-             host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
-             host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_b", false),
-         })},
+        {"modules", json::array({
+                        host_with_exposed("hostA", "unitA", "unitA.pkt_out", "ext_a", true),
+                        host_with_exposed("hostB", "unitB", "unitB.pkt_in", "ext_b", false),
+                    })},
         {"connections", json::array({
                             json{{"src", "hostA.ext_a"}, {"dst", "hostB.ext_b"}, {"latency", 0}},
                         })},
@@ -674,12 +677,12 @@ TEST_CASE("PPR-09: 跨边界往返 ⇒ 池计数归零且 TxnBlock 逐字段相�
     tb.sibling_index = 2;
     tb.sibling_total = 4;
     tb.completion = 1;
-    tb.type_id = g_m5_payload_type.id;   // M5: 原为固定 7（从未注册）—— 改为已注册类型
+    tb.type_id = g_m5_payload_type.id; // M5: 原为固定 7（从未注册）—— 改为已注册类型
     tb.len = 64;
     tb.flags = 0;
     tlm_unit::replace_txn_block(*pkt->payload, tb);
 
-    out.send(pkt);   // 消费原包：副本在对端，原包已释放
+    out.send(pkt); // 消费原包：副本在对端，原包已释放
     REQUIRE(PacketPool::get().current_usage() == before + 1);
 
     Packet* got = in.drainRequest();
@@ -698,16 +701,18 @@ TEST_CASE("PPR-09: 跨边界往返 ⇒ 池计数归零且 TxnBlock 逐字段相�
     REQUIRE(PacketPool::get().current_usage() == before);
 }
 
-TEST_CASE("PPR-10: send 返回 false ⇒ 抛 TlmUnitBoundaryError 且不泄漏", "[tlm_unit][packet-plane]") {
+TEST_CASE("PPR-10: send 返回 false ⇒ 抛 TlmUnitBoundaryError 且不泄漏",
+          "[tlm_unit][packet-plane]") {
     EventQueue eq;
-    TlmUnitPacketPortInitiator lonely("pkt_out", &eq, nullptr, "u0", PacketDirection::Request);   // 未绑定 ⇒ send 失败
+    TlmUnitPacketPortInitiator lonely("pkt_out", &eq, nullptr, "u0",
+                                      PacketDirection::Request); // 未绑定 ⇒ send 失败
 
     const size_t before = PacketPool::get().current_usage();
     Packet* pkt = PacketPool::get().acquire();
     pkt->type = PKT_REQ;
     tlm_unit::TxnBlock tb{};
     tb.handle = 5;
-    tb.type_id = g_m5_payload_type.id;   // M5: 显式已注册类型
+    tb.type_id = g_m5_payload_type.id; // M5: 显式已注册类型
     tlm_unit::replace_txn_block(*pkt->payload, tb);
 
     REQUIRE_THROWS_AS(lonely.send(pkt), TlmUnitBoundaryError);
@@ -726,7 +731,7 @@ TEST_CASE("M5-AC1: 已注册 payload_type 的出向请求正常发出",
     EventQueue eq;
     TlmUnitPacketPortInitiator out("pkt_out", &eq, nullptr, "u1", PacketDirection::Request);
     TlmUnitPacketPortTarget in("pkt_in", &eq, nullptr, "u1");
-    PortPair pair(&out, &in);   // ⛔ 未绑定 ⇒ send 必抛「send 失败」（PPR-10）
+    PortPair pair(&out, &in); // ⛔ 未绑定 ⇒ send 必抛「send 失败」（PPR-10）
 
     const size_t before = PacketPool::get().current_usage();
 
@@ -737,7 +742,7 @@ TEST_CASE("M5-AC1: 已注册 payload_type 的出向请求正常发出",
     tb.type_id = g_m5_payload_type.id;
     tlm_unit::replace_txn_block(*pkt->payload, tb);
 
-    REQUIRE_NOTHROW(out.send(pkt));   // 消费原包
+    REQUIRE_NOTHROW(out.send(pkt)); // 消费原包
     Packet* got = in.drainRequest();
     REQUIRE(got != nullptr);
     REQUIRE(tlm_unit::get_txn_block(*got->payload).type_id == g_m5_payload_type.id);
@@ -753,32 +758,38 @@ TEST_CASE("M5-AC1: 已注册 payload_type 的出向请求正常发出",
 
 namespace {
 
-class ResetProbeUnit : public TlmUnit {
-public:
-    explicit ResetProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
-    }
-    std::string get_module_type() const override { return "ResetProbeUnit"; }
-    cpptlm::TlmUnitPacketPortTarget* inPort() { return in_.get(); }
-    cpptlm::TlmUnitPacketPortInitiator* outPort() { return out_.get(); }
+    class ResetProbeUnit : public TlmUnit {
+    public:
+        explicit ResetProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+            out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
+            getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+        }
+        std::string get_module_type() const override {
+            return "ResetProbeUnit";
+        }
+        cpptlm::TlmUnitPacketPortTarget* inPort() {
+            return in_.get();
+        }
+        cpptlm::TlmUnitPacketPortInitiator* outPort() {
+            return out_.get();
+        }
 
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
-};
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+    };
 
-}  // namespace
+} // namespace
 
 TEST_CASE("RESET-01: clearPending 释放入向队列 / 幂等 / 析构兜底",
           "[tlm_unit][packet-plane][x25-reset]") {
     EventQueue eq;
     const std::size_t pool_base = PacketPool::get().current_usage();
-    auto* out = new cpptlm::TlmUnitPacketPortInitiator(
-        "u.pkt_out", &eq, nullptr, "u", PacketDirection::Request);
+    auto* out = new cpptlm::TlmUnitPacketPortInitiator("u.pkt_out", &eq, nullptr, "u",
+                                                       PacketDirection::Request);
     REQUIRE(out->clearPending() == 0);
     for (int i = 0; i < 3; ++i) {
         Packet* p = PacketPool::get().acquire();

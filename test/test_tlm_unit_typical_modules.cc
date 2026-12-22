@@ -25,82 +25,94 @@ using namespace tlm_unit_examples;
 
 namespace {
 
-/// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；A-7 填满容量前可见）
-struct TypicalModulesTestPayloadTypeRegistrar {
-    std::uint8_t id =
-        payload_type_registry::instance().register_type("tlm_unit.typical_modules.test.payload");
-};
-const TypicalModulesTestPayloadTypeRegistrar g_typical_modules_test_payload_type;
+    /// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；A-7 填满容量前可见）
+    struct TypicalModulesTestPayloadTypeRegistrar {
+        std::uint8_t id = payload_type_registry::instance().register_type(
+            "tlm_unit.typical_modules.test.payload");
+    };
+    const TypicalModulesTestPayloadTypeRegistrar g_typical_modules_test_payload_type;
 
-class BankHostUnit : public TlmUnit {
-public:
-    explicit BankHostUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    std::string get_module_type() const override { return "BankHostUnit"; }
-};
+    class BankHostUnit : public TlmUnit {
+    public:
+        explicit BankHostUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "BankHostUnit";
+        }
+    };
 
-class PlainPeerUnit : public TlmUnit {
-public:
-    explicit PlainPeerUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
-        getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
+    class PlainPeerUnit : public TlmUnit {
+    public:
+        explicit PlainPeerUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            in_ = std::make_unique<cpptlm::TlmUnitPacketPortTarget>(n + ".pkt_in", eq, this, n);
+            getPortManager().mirrorExistingUpstreamPort("pkt_in", in_.get());
+        }
+        std::string get_module_type() const override {
+            return "PlainPeerUnit";
+        }
+
+        cpptlm::TlmUnitPacketPortTarget* inPort() {
+            return in_.get();
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
+    };
+
+    /// 手动驱动请求的发起单元（逐字段断言用；不自动发请求）
+    class ProbeRequesterUnit : public TlmUnit {
+    public:
+        explicit ProbeRequesterUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
+                n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
+            getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+        }
+        std::string get_module_type() const override {
+            return "ProbeRequesterUnit";
+        }
+        cpptlm::TlmUnitPacketPortInitiator* outPort() {
+            return out_.get();
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+    };
+
+    Packet* make_req_packet(uint64_t handle, uint64_t addr, const std::array<uint8_t, 8>& data,
+                            CmdType cmd) {
+        Packet* p = PacketPool::get().acquire();
+        p->type = PKT_REQ;
+        p->cmd = cmd;
+        p->payload->set_data_length(8);
+        p->payload->set_address(addr);
+        std::memcpy(p->payload->get_data_ptr(), data.data(), 8);
+        tlm_unit::TxnBlock b{};
+        b.handle = handle;
+        b.sibling_total = 1;
+        b.len = 8;
+        tlm_unit::replace_txn_block(*p->payload, b);
+        return p;
     }
-    std::string get_module_type() const override { return "PlainPeerUnit"; }
 
-    cpptlm::TlmUnitPacketPortTarget* inPort() { return in_.get(); }
-
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
-};
-
-/// 手动驱动请求的发起单元（逐字段断言用；不自动发请求）
-class ProbeRequesterUnit : public TlmUnit {
-public:
-    explicit ProbeRequesterUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        out_ = std::make_unique<cpptlm::TlmUnitPacketPortInitiator>(
-            n + ".pkt_out", eq, this, n, cpptlm::TlmUnitPacketPortInitiator::CanonicalTag{});
-        getPortManager().mirrorExistingDownstreamPort("pkt_out", out_.get());
+    void register_types() {
+        static bool once = false;
+        if (once)
+            return;
+        ModuleFactory::registerModule<PassThroughUnit>("PassThroughUnit");
+        ModuleFactory::registerModule<TransformUnit>("TransformUnit");
+        ModuleFactory::registerModule<MemoryUnit>("MemoryUnit");
+        ModuleFactory::registerModule<SplitterUnit>("SplitterUnit");
+        ModuleFactory::registerModule<MergerUnit>("MergerUnit");
+        ModuleFactory::registerModule<CrossbarUnit>("CrossbarUnit");
+        ModuleFactory::registerModule<SpontaneousCounterUnit>("SpontaneousCounterUnit");
+        ModuleFactory::registerModule<WriteThenReadUnit>("WriteThenReadUnit");
+        ModuleFactory::registerModule<BankHostUnit>("BankHostUnit");
+        ModuleFactory::registerModule<PlainPeerUnit>("PlainPeerUnit");
+        ModuleFactory::registerModule<ProbeRequesterUnit>("ProbeRequesterUnit");
+        once = true;
     }
-    std::string get_module_type() const override { return "ProbeRequesterUnit"; }
-    cpptlm::TlmUnitPacketPortInitiator* outPort() { return out_.get(); }
 
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
-};
-
-Packet* make_req_packet(uint64_t handle, uint64_t addr, const std::array<uint8_t, 8>& data,
-                        CmdType cmd) {
-    Packet* p = PacketPool::get().acquire();
-    p->type = PKT_REQ;
-    p->cmd = cmd;
-    p->payload->set_data_length(8);
-    p->payload->set_address(addr);
-    std::memcpy(p->payload->get_data_ptr(), data.data(), 8);
-    tlm_unit::TxnBlock b{};
-    b.handle = handle;
-    b.sibling_total = 1;
-    b.len = 8;
-    tlm_unit::replace_txn_block(*p->payload, b);
-    return p;
-}
-
-void register_types() {
-    static bool once = false;
-    if (once) return;
-    ModuleFactory::registerModule<PassThroughUnit>("PassThroughUnit");
-    ModuleFactory::registerModule<TransformUnit>("TransformUnit");
-    ModuleFactory::registerModule<MemoryUnit>("MemoryUnit");
-    ModuleFactory::registerModule<SplitterUnit>("SplitterUnit");
-    ModuleFactory::registerModule<MergerUnit>("MergerUnit");
-    ModuleFactory::registerModule<CrossbarUnit>("CrossbarUnit");
-    ModuleFactory::registerModule<SpontaneousCounterUnit>("SpontaneousCounterUnit");
-    ModuleFactory::registerModule<WriteThenReadUnit>("WriteThenReadUnit");
-    ModuleFactory::registerModule<BankHostUnit>("BankHostUnit");
-    ModuleFactory::registerModule<PlainPeerUnit>("PlainPeerUnit");
-    ModuleFactory::registerModule<ProbeRequesterUnit>("ProbeRequesterUnit");
-    once = true;
-}
-
-}  // namespace
+} // namespace
 
 TEST_CASE("ADR25-V25-11/16: L0 透传/变换 + 端到端最小读写链（发生→透传→内存接收）",
           "[tlm_unit][typical-modules][x25-typical]") {
@@ -110,14 +122,14 @@ TEST_CASE("ADR25-V25-11/16: L0 透传/变换 + 端到端最小读写链（发生
         ModuleFactory factory(&eq);
         REQUIRE(factory.instantiateAll(json{
             {"modules", json::array({
-                json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
-                json{{"name", "pt"}, {"type", pt_type}},
-                json{{"name", "mem"}, {"type", "MemoryUnit"}},
-            })},
+                            json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+                            json{{"name", "pt"}, {"type", pt_type}},
+                            json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                        })},
             {"connections", json::array({
-                json{{"src", "req.pkt_out"}, {"dst", "pt.pkt_in"}},
-                json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
-            })},
+                                json{{"src", "req.pkt_out"}, {"dst", "pt.pkt_in"}},
+                                json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
+                            })},
         }));
         auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
         auto* pt = dynamic_cast<TlmUnit*>(factory.getInstance("pt"));
@@ -143,16 +155,16 @@ TEST_CASE("ADR25-V25-12: L1 分流/汇合模块（requester→merger→splitter�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "mg"}, {"type", "MergerUnit"}},
-            json{{"name", "sp"}, {"type", "SplitterUnit"}},
-            json{{"name", "mem"}, {"type", "MemoryUnit"}},
-        })},
+                        json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "mg"}, {"type", "MergerUnit"}},
+                        json{{"name", "sp"}, {"type", "SplitterUnit"}},
+                        json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req.pkt_out"}, {"dst", "mg.pkt_in[0]"}},
-            json{{"src", "mg.pkt_out"}, {"dst", "sp.pkt_in"}},
-            json{{"src", "sp.pkt_out[0]"}, {"dst", "mem.pkt_in"}},
-        })},
+                            json{{"src", "req.pkt_out"}, {"dst", "mg.pkt_in[0]"}},
+                            json{{"src", "mg.pkt_out"}, {"dst", "sp.pkt_in"}},
+                            json{{"src", "sp.pkt_out[0]"}, {"dst", "mem.pkt_in"}},
+                        })},
     }));
     auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
     auto* mg = dynamic_cast<MergerUnit*>(factory.getInstance("mg"));
@@ -179,18 +191,18 @@ TEST_CASE("ADR25-V25-13/17: L2 仲裁/交叉开关 + 多入口并发读写拓扑
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "xbar"}, {"type", "CrossbarUnit"}},
-            json{{"name", "mem0"}, {"type", "MemoryUnit"}},
-            json{{"name", "mem1"}, {"type", "MemoryUnit"}},
-        })},
+                        json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "xbar"}, {"type", "CrossbarUnit"}},
+                        json{{"name", "mem0"}, {"type", "MemoryUnit"}},
+                        json{{"name", "mem1"}, {"type", "MemoryUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req1.pkt_out"}, {"dst", "xbar.pkt_in[0]"}},
-            json{{"src", "req2.pkt_out"}, {"dst", "xbar.pkt_in[1]"}},
-            json{{"src", "xbar.pkt_out[0]"}, {"dst", "mem0.pkt_in"}},
-            json{{"src", "xbar.pkt_out[1]"}, {"dst", "mem1.pkt_in"}},
-        })},
+                            json{{"src", "req1.pkt_out"}, {"dst", "xbar.pkt_in[0]"}},
+                            json{{"src", "req2.pkt_out"}, {"dst", "xbar.pkt_in[1]"}},
+                            json{{"src", "xbar.pkt_out[0]"}, {"dst", "mem0.pkt_in"}},
+                            json{{"src", "xbar.pkt_out[1]"}, {"dst", "mem1.pkt_in"}},
+                        })},
     }));
     auto* r1 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req1"));
     auto* r2 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req2"));
@@ -224,9 +236,9 @@ TEST_CASE("ADR25-V25-14: L2 有状态服务（tick 驱动自发事务 + 响应�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "sp"}, {"type", "SpontaneousCounterUnit"}},
-            json{{"name", "mem"}, {"type", "MemoryUnit"}},
-        })},
+                        json{{"name", "sp"}, {"type", "SpontaneousCounterUnit"}},
+                        json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                    })},
         {"connections", json::array({json{{"src", "sp.pkt_out"}, {"dst", "mem.pkt_in"}}})},
     }));
     auto* sp = dynamic_cast<SpontaneousCounterUnit*>(factory.getInstance("sp"));
@@ -248,29 +260,31 @@ TEST_CASE("ADR25-V25-15/18: L3 层次化多 bank（含嵌套 pass-through+memory
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "bank1"}, {"type", "BankHostUnit"},
-                 {"modules", json::array({
-                     json{{"name", "pt"}, {"type", "PassThroughUnit"}},
-                     json{{"name", "mem"}, {"type", "MemoryUnit"}},
-                 })},
-                 {"connections", json::array({
-                     json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
-                 })}},
-            json{{"name", "bank2"}, {"type", "BankHostUnit"},
-                 {"modules", json::array({
-                     json{{"name", "pt"}, {"type", "PassThroughUnit"}},
-                     json{{"name", "mem"}, {"type", "MemoryUnit"}},
-                 })},
-                 {"connections", json::array({
-                     json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
-                 })}},
-        })},
+                        json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "bank1"},
+                             {"type", "BankHostUnit"},
+                             {"modules", json::array({
+                                             json{{"name", "pt"}, {"type", "PassThroughUnit"}},
+                                             json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                                         })},
+                             {"connections", json::array({
+                                                 json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
+                                             })}},
+                        json{{"name", "bank2"},
+                             {"type", "BankHostUnit"},
+                             {"modules", json::array({
+                                             json{{"name", "pt"}, {"type", "PassThroughUnit"}},
+                                             json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                                         })},
+                             {"connections", json::array({
+                                                 json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
+                                             })}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req1.pkt_out"}, {"dst", "bank1.pt.pkt_in"}},
-            json{{"src", "req2.pkt_out"}, {"dst", "bank2.pt.pkt_in"}},
-        })},
+                            json{{"src", "req1.pkt_out"}, {"dst", "bank1.pt.pkt_in"}},
+                            json{{"src", "req2.pkt_out"}, {"dst", "bank2.pt.pkt_in"}},
+                        })},
     }));
     auto* r1 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req1"));
     auto* r2 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req2"));
@@ -302,18 +316,18 @@ TEST_CASE("ADR25-V25-17: 多入口并发读写 + 延迟响应乱序（crossbar �
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "xbar"}, {"type", "CrossbarUnit"}},
-            json{{"name", "mem0"}, {"type", "MemoryUnit"}},
-            json{{"name", "mem1"}, {"type", "MemoryUnit"}},
-        })},
+                        json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "xbar"}, {"type", "CrossbarUnit"}},
+                        json{{"name", "mem0"}, {"type", "MemoryUnit"}},
+                        json{{"name", "mem1"}, {"type", "MemoryUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req1.pkt_out"}, {"dst", "xbar.pkt_in[0]"}},
-            json{{"src", "req2.pkt_out"}, {"dst", "xbar.pkt_in[1]"}},
-            json{{"src", "xbar.pkt_out[0]"}, {"dst", "mem0.pkt_in"}},
-            json{{"src", "xbar.pkt_out[1]"}, {"dst", "mem1.pkt_in"}},
-        })},
+                            json{{"src", "req1.pkt_out"}, {"dst", "xbar.pkt_in[0]"}},
+                            json{{"src", "req2.pkt_out"}, {"dst", "xbar.pkt_in[1]"}},
+                            json{{"src", "xbar.pkt_out[0]"}, {"dst", "mem0.pkt_in"}},
+                            json{{"src", "xbar.pkt_out[1]"}, {"dst", "mem1.pkt_in"}},
+                        })},
     }));
     auto* r1 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req1"));
     auto* r2 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req2"));
@@ -325,8 +339,8 @@ TEST_CASE("ADR25-V25-17: 多入口并发读写 + 延迟响应乱序（crossbar �
     REQUIRE(xb != nullptr);
     REQUIRE(m0 != nullptr);
     REQUIRE(m1 != nullptr);
-    r1->set_target(0x40, 0x11);   // even -> mem0 (slow)
-    r2->set_target(0x41, 0x22);   // odd  -> mem1 (fast)
+    r1->set_target(0x40, 0x11); // even -> mem0 (slow)
+    r2->set_target(0x41, 0x22); // odd  -> mem1 (fast)
     m0->set_response_delay(3);
     m1->set_response_delay(0);
     for (int i = 0; i < 800 && !(r1->done() && r2->done()); ++i) {
@@ -351,20 +365,20 @@ TEST_CASE("ADR25-V25-16: 同 tick 调用栈立即回响应（重入投递）",
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "mem"}, {"type", "MemoryUnit"}},
-        })},
+                        json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
-        })},
+                            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
+                        })},
     }));
     auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
     auto* mem = dynamic_cast<MemoryUnit*>(factory.getInstance("mem"));
     REQUIRE(req != nullptr);
     REQUIRE(mem != nullptr);
-    req->tick();   // 发出写请求（入 mem 端口队列）
+    req->tick(); // 发出写请求（入 mem 端口队列）
     REQUIRE_FALSE(req->outPort()->hasResponse());
-    mem->tick();   // 同 tick 调用栈内处理并回响应（同步投递到 req 端口入向队列）
+    mem->tick(); // 同 tick 调用栈内处理并回响应（同步投递到 req 端口入向队列）
     REQUIRE(req->outPort()->hasResponse());
     for (int i = 0; i < 100 && !req->done(); ++i) {
         req->tick();
@@ -382,12 +396,12 @@ TEST_CASE("ADR25-V25-12: Merger 同 handle 在途冲突 fail-loud",
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "mg"}, {"type", "MergerUnit"}},
-            json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
-        })},
+                        json{{"name", "mg"}, {"type", "MergerUnit"}},
+                        json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "mg.pkt_out"}, {"dst", "peer.pkt_in"}},
-        })},
+                            json{{"src", "mg.pkt_out"}, {"dst", "peer.pkt_in"}},
+                        })},
     }));
     auto* mg = dynamic_cast<MergerUnit*>(factory.getInstance("mg"));
     auto* peer = dynamic_cast<PlainPeerUnit*>(factory.getInstance("peer"));
@@ -409,7 +423,8 @@ TEST_CASE("ADR25-V25-12: Merger 同 handle 在途冲突 fail-loud",
     REQUIRE_THROWS_AS(mg->tick(), TlmUnitBoundaryError);
     while (peer->inPort()->hasRequest()) {
         Packet* p = peer->inPort()->drainRequest();
-        if (p) PacketPool::get().release(p);
+        if (p)
+            PacketPool::get().release(p);
     }
     REQUIRE(PacketPool::get().current_usage() == pool_base);
 }
@@ -454,15 +469,15 @@ TEST_CASE("ADR25-V25-18: 层次化多 bank（蓝图 bank + 同类 inline bank + 
     };
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
-            bank_cfg("bank1", "IN1", true),
-            bank_cfg("bank2", "IN2", false),
-        })},
+                        json{{"name", "req1"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "req2"}, {"type", "WriteThenReadUnit"}},
+                        bank_cfg("bank1", "IN1", true),
+                        bank_cfg("bank2", "IN2", false),
+                    })},
         {"connections", json::array({
-            json{{"src", "req1.pkt_out"}, {"dst", "bank1.IN1"}},
-            json{{"src", "req2.pkt_out"}, {"dst", "bank2.IN2"}},
-        })},
+                            json{{"src", "req1.pkt_out"}, {"dst", "bank1.IN1"}},
+                            json{{"src", "req2.pkt_out"}, {"dst", "bank2.IN2"}},
+                        })},
     }));
     auto* r1 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req1"));
     auto* r2 = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req2"));
@@ -508,14 +523,14 @@ TEST_CASE("ADR25-V25-11: PassThrough 透传 / Transform address += 0x10 逐字�
         ModuleFactory factory(&eq);
         REQUIRE(factory.instantiateAll(json{
             {"modules", json::array({
-                json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
-                json{{"name", "pt"}, {"type", pt_type}},
-                json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
-            })},
+                            json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
+                            json{{"name", "pt"}, {"type", pt_type}},
+                            json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+                        })},
             {"connections", json::array({
-                json{{"src", "req.pkt_out"}, {"dst", "pt.pkt_in"}},
-                json{{"src", "pt.pkt_out"}, {"dst", "peer.pkt_in"}},
-            })},
+                                json{{"src", "req.pkt_out"}, {"dst", "pt.pkt_in"}},
+                                json{{"src", "pt.pkt_out"}, {"dst", "peer.pkt_in"}},
+                            })},
         }));
         auto* req = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("req"));
         auto* pt = dynamic_cast<TlmUnit*>(factory.getInstance("pt"));
@@ -533,8 +548,7 @@ TEST_CASE("ADR25-V25-11: PassThrough 透传 / Transform address += 0x10 逐字�
         REQUIRE(got != nullptr);
         REQUIRE(got->type == PKT_REQ);
         REQUIRE(got->cmd == CMD_WRITE);
-        const uint64_t expected_addr =
-            std::string(pt_type) == "TransformUnit" ? 0x50ULL : 0x40ULL;
+        const uint64_t expected_addr = std::string(pt_type) == "TransformUnit" ? 0x50ULL : 0x40ULL;
         REQUIRE(got->payload->get_address() == expected_addr);
         REQUIRE(got->payload->get_data_length() == 8);
         REQUIRE(std::memcmp(got->payload->get_data_ptr(), wdata.data(), 8) == 0);
@@ -565,12 +579,12 @@ TEST_CASE("ADR25-V25-11: MemoryUnit 写存/读回逐字节 + 未写地址返回�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
-            json{{"name", "mem"}, {"type", "MemoryUnit"}},
-        })},
+                        json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
+                        json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
-        })},
+                            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
+                        })},
     }));
     auto* req = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("req"));
     auto* mem = dynamic_cast<MemoryUnit*>(factory.getInstance("mem"));
@@ -628,16 +642,16 @@ TEST_CASE("ADR25-V25-12: Splitter 按 address bit0 分流 + 多路响应无串�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
-            json{{"name", "sp"}, {"type", "SplitterUnit"}},
-            json{{"name", "p0"}, {"type", "PlainPeerUnit"}},
-            json{{"name", "p1"}, {"type", "PlainPeerUnit"}},
-        })},
+                        json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
+                        json{{"name", "sp"}, {"type", "SplitterUnit"}},
+                        json{{"name", "p0"}, {"type", "PlainPeerUnit"}},
+                        json{{"name", "p1"}, {"type", "PlainPeerUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req.pkt_out"}, {"dst", "sp.pkt_in"}},
-            json{{"src", "sp.pkt_out[0]"}, {"dst", "p0.pkt_in"}},
-            json{{"src", "sp.pkt_out[1]"}, {"dst", "p1.pkt_in"}},
-        })},
+                            json{{"src", "req.pkt_out"}, {"dst", "sp.pkt_in"}},
+                            json{{"src", "sp.pkt_out[0]"}, {"dst", "p0.pkt_in"}},
+                            json{{"src", "sp.pkt_out[1]"}, {"dst", "p1.pkt_in"}},
+                        })},
     }));
     auto* req = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("req"));
     auto* sp = dynamic_cast<SplitterUnit*>(factory.getInstance("sp"));
@@ -672,10 +686,10 @@ TEST_CASE("ADR25-V25-12: Splitter 按 address bit0 分流 + 多路响应无串�
     REQUIRE_FALSE(p1->inPort()->hasRequest());
 
     // 逆序回响应：p1 先回（handle 9102），p0 后回（handle 9101）
-    p1->inPort()->send(make_response_packet(tlm_unit::get_txn_block(*got1->payload), CMD_WRITE,
-                                            rOdd.data(), 8));
-    p0->inPort()->send(make_response_packet(tlm_unit::get_txn_block(*got0->payload), CMD_WRITE,
-                                            rEven.data(), 8));
+    p1->inPort()->send(
+        make_response_packet(tlm_unit::get_txn_block(*got1->payload), CMD_WRITE, rOdd.data(), 8));
+    p0->inPort()->send(
+        make_response_packet(tlm_unit::get_txn_block(*got0->payload), CMD_WRITE, rEven.data(), 8));
     PacketPool::get().release(got0);
     PacketPool::get().release(got1);
     sp->tick();
@@ -713,16 +727,16 @@ TEST_CASE("ADR25-V25-12: Merger 按 handle 回正确来源 + 汇合回程无串�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "r0"}, {"type", "ProbeRequesterUnit"}},
-            json{{"name", "r1"}, {"type", "ProbeRequesterUnit"}},
-            json{{"name", "mg"}, {"type", "MergerUnit"}},
-            json{{"name", "sink"}, {"type", "PlainPeerUnit"}},
-        })},
+                        json{{"name", "r0"}, {"type", "ProbeRequesterUnit"}},
+                        json{{"name", "r1"}, {"type", "ProbeRequesterUnit"}},
+                        json{{"name", "mg"}, {"type", "MergerUnit"}},
+                        json{{"name", "sink"}, {"type", "PlainPeerUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "r0.pkt_out"}, {"dst", "mg.pkt_in[0]"}},
-            json{{"src", "r1.pkt_out"}, {"dst", "mg.pkt_in[1]"}},
-            json{{"src", "mg.pkt_out"}, {"dst", "sink.pkt_in"}},
-        })},
+                            json{{"src", "r0.pkt_out"}, {"dst", "mg.pkt_in[0]"}},
+                            json{{"src", "r1.pkt_out"}, {"dst", "mg.pkt_in[1]"}},
+                            json{{"src", "mg.pkt_out"}, {"dst", "sink.pkt_in"}},
+                        })},
     }));
     auto* r0 = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("r0"));
     auto* r1 = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("r1"));
@@ -755,10 +769,10 @@ TEST_CASE("ADR25-V25-12: Merger 按 handle 回正确来源 + 汇合回程无串�
     REQUIRE(s1->payload->get_address() == 0x21);
 
     // 逆序回响应：9202 先回，9201 后回
-    sink->inPort()->send(make_response_packet(tlm_unit::get_txn_block(*s1->payload), CMD_WRITE,
-                                              rsp1.data(), 8));
-    sink->inPort()->send(make_response_packet(tlm_unit::get_txn_block(*s0->payload), CMD_WRITE,
-                                              rsp0.data(), 8));
+    sink->inPort()->send(
+        make_response_packet(tlm_unit::get_txn_block(*s1->payload), CMD_WRITE, rsp1.data(), 8));
+    sink->inPort()->send(
+        make_response_packet(tlm_unit::get_txn_block(*s0->payload), CMD_WRITE, rsp0.data(), 8));
     PacketPool::get().release(s0);
     PacketPool::get().release(s1);
     mg->tick();
@@ -795,18 +809,18 @@ TEST_CASE("ADR25-V25-13: Crossbar 按 address 路由 + 按 handle 回正确上�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "r0"}, {"type", "ProbeRequesterUnit"}},
-            json{{"name", "r1"}, {"type", "ProbeRequesterUnit"}},
-            json{{"name", "xb"}, {"type", "CrossbarUnit"}},
-            json{{"name", "p0"}, {"type", "PlainPeerUnit"}},
-            json{{"name", "p1"}, {"type", "PlainPeerUnit"}},
-        })},
+                        json{{"name", "r0"}, {"type", "ProbeRequesterUnit"}},
+                        json{{"name", "r1"}, {"type", "ProbeRequesterUnit"}},
+                        json{{"name", "xb"}, {"type", "CrossbarUnit"}},
+                        json{{"name", "p0"}, {"type", "PlainPeerUnit"}},
+                        json{{"name", "p1"}, {"type", "PlainPeerUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "r0.pkt_out"}, {"dst", "xb.pkt_in[0]"}},
-            json{{"src", "r1.pkt_out"}, {"dst", "xb.pkt_in[1]"}},
-            json{{"src", "xb.pkt_out[0]"}, {"dst", "p0.pkt_in"}},
-            json{{"src", "xb.pkt_out[1]"}, {"dst", "p1.pkt_in"}},
-        })},
+                            json{{"src", "r0.pkt_out"}, {"dst", "xb.pkt_in[0]"}},
+                            json{{"src", "r1.pkt_out"}, {"dst", "xb.pkt_in[1]"}},
+                            json{{"src", "xb.pkt_out[0]"}, {"dst", "p0.pkt_in"}},
+                            json{{"src", "xb.pkt_out[1]"}, {"dst", "p1.pkt_in"}},
+                        })},
     }));
     auto* r0 = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("r0"));
     auto* r1 = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("r1"));
@@ -843,10 +857,10 @@ TEST_CASE("ADR25-V25-13: Crossbar 按 address 路由 + 按 handle 回正确上�
     REQUIRE_FALSE(p0->inPort()->hasRequest());
     REQUIRE_FALSE(p1->inPort()->hasRequest());
 
-    p0->inPort()->send(make_response_packet(tlm_unit::get_txn_block(*got_p0->payload), CMD_WRITE,
-                                            rsp0.data(), 8));
-    p1->inPort()->send(make_response_packet(tlm_unit::get_txn_block(*got_p1->payload), CMD_WRITE,
-                                            rsp1.data(), 8));
+    p0->inPort()->send(
+        make_response_packet(tlm_unit::get_txn_block(*got_p0->payload), CMD_WRITE, rsp0.data(), 8));
+    p1->inPort()->send(
+        make_response_packet(tlm_unit::get_txn_block(*got_p1->payload), CMD_WRITE, rsp1.data(), 8));
     PacketPool::get().release(got_p0);
     PacketPool::get().release(got_p1);
     xb->tick();
@@ -888,12 +902,12 @@ TEST_CASE("RESET-04: MemoryUnit 在途延迟响应 reset → 不泄漏/不投递
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
-            json{{"name", "mem"}, {"type", "MemoryUnit"}},
-        })},
+                        json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
+                        json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
-        })},
+                            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
+                        })},
     }));
     auto* req = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("req"));
     auto* mem = dynamic_cast<MemoryUnit*>(factory.getInstance("mem"));
@@ -906,7 +920,8 @@ TEST_CASE("RESET-04: MemoryUnit 在途延迟响应 reset → 不泄漏/不投递
     REQUIRE_FALSE(req->outPort()->hasResponse());
     mem->reset(ResetConfig(/*hier=*/true));
     REQUIRE(PacketPool::get().current_usage() == pool_base);
-    for (int i = 0; i < 10; ++i) mem->tick();
+    for (int i = 0; i < 10; ++i)
+        mem->tick();
     REQUIRE_FALSE(req->outPort()->hasResponse());
 }
 
@@ -928,19 +943,19 @@ TEST_CASE("RESET-04b: WriteThenReadUnit 在途 reset → 账本/池回基线",
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "mem"}, {"type", "MemoryUnit"}},
-        })},
+                        json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
-        })},
+                            json{{"src", "req.pkt_out"}, {"dst", "mem.pkt_in"}},
+                        })},
     }));
     auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
     auto* mem = dynamic_cast<MemoryUnit*>(factory.getInstance("mem"));
     REQUIRE(req != nullptr);
     REQUIRE(mem != nullptr);
     mem->set_response_delay(5);
-    req->tick();   // SendWrite -> 发写请求（handle 入账本 + 本地表）
+    req->tick(); // SendWrite -> 发写请求（handle 入账本 + 本地表）
     REQUIRE(tracker.ledger_size() == txn_base + 1);
     REQUIRE(req->localTxnCount() == 1);
     req->reset(ResetConfig(/*hier=*/true));
@@ -961,18 +976,18 @@ TEST_CASE("RESET-04d: WriteThenReadUnit 旧响应不误推阶段（阶段守卫�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
-            json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
-        })},
+                        json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "req.pkt_out"}, {"dst", "peer.pkt_in"}},
-        })},
+                            json{{"src", "req.pkt_out"}, {"dst", "peer.pkt_in"}},
+                        })},
     }));
     auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
     auto* peer = dynamic_cast<PlainPeerUnit*>(factory.getInstance("peer"));
     REQUIRE(req != nullptr);
     REQUIRE(peer != nullptr);
-    req->tick();   // 发写请求 -> peer.pkt_in 队列
+    req->tick(); // 发写请求 -> peer.pkt_in 队列
     REQUIRE(peer->inPort()->hasRequest());
     Packet* old_req = peer->inPort()->drainRequest();
     REQUIRE(old_req != nullptr);
@@ -981,14 +996,14 @@ TEST_CASE("RESET-04d: WriteThenReadUnit 旧响应不误推阶段（阶段守卫�
     Packet* old_rsp = make_response_packet(old_block, CMD_WRITE, nullptr, 0);
     req->reset(ResetConfig(/*hier=*/true));
     REQUIRE(tracker.ledger_size() == txn_base);
-    peer->inPort()->send(old_rsp);   // 旧 handle 响应进入 req.out_ 入向队列
-    req->tick();   // stage SendWrite -> 发新写请求（新 handle）
+    peer->inPort()->send(old_rsp); // 旧 handle 响应进入 req.out_ 入向队列
+    req->tick();                   // stage SendWrite -> 发新写请求（新 handle）
     REQUIRE(peer->inPort()->hasRequest());
     Packet* new_req = peer->inPort()->drainRequest();
     REQUIRE(new_req != nullptr);
     const auto new_block = tlm_unit::get_txn_block(*new_req->payload);
     REQUIRE(new_block.handle != old_block.handle);
-    req->tick();   // WaitWriteResp：先消费旧响应 -> 守卫不推进阶段
+    req->tick(); // WaitWriteResp：先消费旧响应 -> 守卫不推进阶段
     REQUIRE(req->localTxnCount() == 1);
     REQUIRE(req->hasActiveLocalTxn(new_block.handle));
     REQUIRE_FALSE(req->done());
@@ -1004,20 +1019,20 @@ TEST_CASE("RESET-04e: Merger/Crossbar route_ 随 reset 清空（同 handle 复�
     register_types();
     for (const char* kind : {"MergerUnit", "CrossbarUnit"}) {
         const std::size_t pool_base = PacketPool::get().current_usage();
-        const std::string sw_out = (std::string(kind) == "MergerUnit") ? "sw.pkt_out"
-                                                                      : "sw.pkt_out[0]";
+        const std::string sw_out =
+            (std::string(kind) == "MergerUnit") ? "sw.pkt_out" : "sw.pkt_out[0]";
         EventQueue eq;
         ModuleFactory factory(&eq);
         REQUIRE(factory.instantiateAll(json{
             {"modules", json::array({
-                json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
-                json{{"name", "sw"}, {"type", kind}},
-                json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
-            })},
+                            json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
+                            json{{"name", "sw"}, {"type", kind}},
+                            json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+                        })},
             {"connections", json::array({
-                json{{"src", "req.pkt_out"}, {"dst", "sw.pkt_in[0]"}},
-                json{{"src", sw_out}, {"dst", "peer.pkt_in"}},
-            })},
+                                json{{"src", "req.pkt_out"}, {"dst", "sw.pkt_in[0]"}},
+                                json{{"src", sw_out}, {"dst", "peer.pkt_in"}},
+                            })},
         }));
         auto* req = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("req"));
         auto* sw = dynamic_cast<TlmUnit*>(factory.getInstance("sw"));
@@ -1034,7 +1049,7 @@ TEST_CASE("RESET-04e: Merger/Crossbar route_ 随 reset 清空（同 handle 复�
         }
         sw->reset(ResetConfig(/*hier=*/true));
         req->outPort()->send(make_req_packet(9601, 0x10, d, CMD_READ));
-        sw->tick();   // route_ 若未清空 ⇒ 抛同 handle 冲突
+        sw->tick(); // route_ 若未清空 ⇒ 抛同 handle 冲突
         REQUIRE(peer->inPort()->hasRequest());
         Packet* p2 = peer->inPort()->drainRequest();
         REQUIRE(p2 != nullptr);
@@ -1054,12 +1069,12 @@ TEST_CASE("RESET-04f: SpontaneousCounterUnit 在途 reset → 计数/账本回�
     ModuleFactory factory(&eq);
     REQUIRE(factory.instantiateAll(json{
         {"modules", json::array({
-            json{{"name", "sp"}, {"type", "SpontaneousCounterUnit"}},
-            json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
-        })},
+                        json{{"name", "sp"}, {"type", "SpontaneousCounterUnit"}},
+                        json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "sp.pkt_out"}, {"dst", "peer.pkt_in"}},
-        })},
+                            json{{"src", "sp.pkt_out"}, {"dst", "peer.pkt_in"}},
+                        })},
     }));
     auto* sp = dynamic_cast<SpontaneousCounterUnit*>(factory.getInstance("sp"));
     auto* peer = dynamic_cast<PlainPeerUnit*>(factory.getInstance("peer"));

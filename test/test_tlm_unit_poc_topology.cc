@@ -32,32 +32,39 @@
 
 namespace {
 
-/// 发起端的请求序列（确定性；⛔ 无随机）
-std::vector<poc::PocReqSpec> make_write_then_read(uint64_t addr, uint64_t value) {
-    return {poc::PocReqSpec{addr, 8, true, value}, poc::PocReqSpec{addr, 8, false, 0}};
-}
+    /// 发起端的请求序列（确定性；⛔ 无随机）
+    std::vector<poc::PocReqSpec> make_write_then_read(uint64_t addr, uint64_t value) {
+        return {poc::PocReqSpec{addr, 8, true, value}, poc::PocReqSpec{addr, 8, false, 0}};
+    }
 
-/// 8 字段逐字段相等
-bool blocks_equal(const tlm_unit::TxnBlock& a, const tlm_unit::TxnBlock& b) {
-    return a.handle == b.handle && a.parent == b.parent &&
-           a.sibling_index == b.sibling_index && a.sibling_total == b.sibling_total &&
-           a.completion == b.completion && a.type_id == b.type_id &&
-           a.len == b.len && a.flags == b.flags;
-}
+    /// 8 字段逐字段相等
+    bool blocks_equal(const tlm_unit::TxnBlock& a, const tlm_unit::TxnBlock& b) {
+        return a.handle == b.handle && a.parent == b.parent && a.sibling_index == b.sibling_index &&
+               a.sibling_total == b.sibling_total && a.completion == b.completion &&
+               a.type_id == b.type_id && a.len == b.len && a.flags == b.flags;
+    }
 
-/// AC-POC-02 探针端口：**空转拍**（未绑定）⇒ `send` 返 false **不得**抛。
-/// ⚠️ ⛔ 不能用 core `TlmUnitPacketPortInitiator`（其 `send` **恒消费**并抛 ⇒ 语义不符：
-///    「空转 false」与「不可投递」必须互斥 —— 这是 AC-POC-02 的判别力所在）。
-class ProbeOutPort : public MasterPort {
-public:
-    explicit ProbeOutPort(const std::string& n) : MasterPort(n) {}
-    bool recvResp(Packet*) override { return true; }
-    void tick() override {}
-    uint64_t getCurrentCycle() const override { return 0; }
-    SimObject* getOwner() override { return nullptr; }
-};
+    /// AC-POC-02 探针端口：**空转拍**（未绑定）⇒ `send` 返 false **不得**抛。
+    /// ⚠️ ⛔ 不能用 core `TlmUnitPacketPortInitiator`（其 `send` **恒消费**并抛 ⇒ 语义不符：
+    ///    「空转 false」与「不可投递」必须互斥 —— 这是 AC-POC-02 的判别力所在）。
+    class ProbeOutPort : public MasterPort {
+    public:
+        explicit ProbeOutPort(const std::string& n) : MasterPort(n) {
+        }
+        bool recvResp(Packet*) override {
+            return true;
+        }
+        void tick() override {
+        }
+        uint64_t getCurrentCycle() const override {
+            return 0;
+        }
+        SimObject* getOwner() override {
+            return nullptr;
+        }
+    };
 
-}  // namespace
+} // namespace
 
 // ────────────────────────────────────────────────────────────────────────────
 // P0b / P6 — 冒烟层与形态覆盖
@@ -79,8 +86,7 @@ TEST_CASE("P-1.0/P-5.2/P-6.3: 形态 C 冒烟 —— 裸壳父子层级递归正
     REQUIRE(topo.bare_parent()->onTickCalls() == kTicks);
     // ③ 装配路径可定位（`add_child` ⇒ parent 链）
     REQUIRE(topo.bare_parent()->unitName() == "poc.bare.parent");
-    REQUIRE(topo.bare_units().front()->unitName() ==
-            "poc.bare.parent.poc.bare.0");
+    REQUIRE(topo.bare_units().front()->unitName() == "poc.bare.parent.poc.bare.0");
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -149,8 +155,7 @@ TEST_CASE("P-1.2 反向: 不注入 backing ⇒ 读回 0xDEADBEEF ⇒ 判据失�
     REQUIRE(PacketPool::get().current_usage() == pool_before);
 }
 
-TEST_CASE("P-1.4/P-1.5/P-1.6/P-1.7/P-1.8: 身份跨 3 单元逐字段不变",
-          "[tlm_unit][poc][poc_s04]") {
+TEST_CASE("P-1.4/P-1.5/P-1.6/P-1.7/P-1.8: 身份跨 3 单元逐字段不变", "[tlm_unit][poc][poc_s04]") {
     EventQueue eq;
     poc::PocTopology topo(&eq);
     topo.build_form_a();
@@ -201,7 +206,8 @@ TEST_CASE("P-2.4/I3: 叶子写私有小 handle ⇒ 出壳后 == 全局 handle", 
     topo.memory()->set_backing_view(backing, sizeof(backing));
     // ⚠️ 先用掉若干全局句柄 ⇒ 保证「全局 handle」与叶子的**私有小 handle(1)** 必然不同
     //    （单跑本用例时全局计数器从 1 起，会与私有 1 巧合相等 ⇒ 覆写不可见）
-    for (int i = 0; i < 5; ++i) TransactionTracker::instance().allocate_handle();
+    for (int i = 0; i < 5; ++i)
+        TransactionTracker::instance().allocate_handle();
     topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
 
     topo.tick(12);
@@ -209,7 +215,7 @@ TEST_CASE("P-2.4/I3: 叶子写私有小 handle ⇒ 出壳后 == 全局 handle", 
     const auto& created = topo.traffic_gen()->created_blocks();
     REQUIRE(created.size() == 1);
     // 叶子写的是**模块私有小 handle**（1, 2, …）⇒ 出壳后必须 == 全局 handle（> 5）
-    REQUIRE(created[0].handle > 5);   // 全局句柄 ≠ 私有小 id
+    REQUIRE(created[0].handle > 5); // 全局句柄 ≠ 私有小 id
     // M / C 观测到的正是**被覆写后**的全局句柄
     REQUIRE(topo.passthrough()->observed_request_blocks().front().handle == created[0].handle);
     REQUIRE(topo.memory()->observed_request_blocks().front().handle == created[0].handle);
@@ -242,7 +248,7 @@ TEST_CASE("P-6.1: 形态 B 拓扑例 —— 身份与边界语义同样成立", 
 
 TEST_CASE("P-6.2/P-6.2a: 多入一出汇聚 —— 歧义探针（当前仅检出歧义分支为绿）+ 结论机器可读登记",
           "[tlm_unit][poc][poc_s07]") {
-    const size_t pool_before = PacketPool::get().current_usage();   // T7.2
+    const size_t pool_before = PacketPool::get().current_usage(); // T7.2
     {
         EventQueue eq;
         poc::PocTopology topo(&eq);
@@ -281,28 +287,28 @@ TEST_CASE("P-6.2/P-6.2a: 多入一出汇聚 —— 歧义探针（当前仅检�
 
 namespace {
 
-Packet* make_request_packet(uint64_t handle, uint64_t addr, uint64_t value, bool is_write) {
-    Packet* p = PacketPool::get().acquire();
-    p->type = PKT_REQ;
-    poc::PocWire w{};
-    w.address = addr;
-    w.value = value;
-    w.is_write = is_write ? 1 : 0;
-    poc::write_wire(p, w);
-    tlm_unit::TxnBlock b{};
-    b.handle = handle;
-    b.parent = 0;
-    b.sibling_index = 0;
-    b.sibling_total = 1;
-    b.completion = 0;
-    b.type_id = poc::poc_payload_type_id();
-    b.len = 8;
-    b.flags = 0;
-    tlm_unit::replace_txn_block(*p->payload, b);
-    return p;
-}
+    Packet* make_request_packet(uint64_t handle, uint64_t addr, uint64_t value, bool is_write) {
+        Packet* p = PacketPool::get().acquire();
+        p->type = PKT_REQ;
+        poc::PocWire w{};
+        w.address = addr;
+        w.value = value;
+        w.is_write = is_write ? 1 : 0;
+        poc::write_wire(p, w);
+        tlm_unit::TxnBlock b{};
+        b.handle = handle;
+        b.parent = 0;
+        b.sibling_index = 0;
+        b.sibling_total = 1;
+        b.completion = 0;
+        b.type_id = poc::poc_payload_type_id();
+        b.len = 8;
+        b.flags = 0;
+        tlm_unit::replace_txn_block(*p->payload, b);
+        return p;
+    }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("P-0.1/P-0.2/P-0.3/P-0.5: codec 出向路径 / 双向方向校验 / cmd 保全",
           "[tlm_unit][poc][poc_s08]") {
@@ -329,8 +335,8 @@ TEST_CASE("P-0.1/P-0.2/P-0.3/P-0.5: codec 出向路径 / 双向方向校验 / cm
     REQUIRE(tlm_unit::get_txn_block(*req->payload).handle == h);
 
     // ── P-0.2 正向：`PKT_REQ` 进请求解码**不抛**
-    REQUIRE_NOTHROW(tlm_unit::decode_external_request(
-        req, tlm_unit::InboundMode::strict, "p0u", tracker));
+    REQUIRE_NOTHROW(
+        tlm_unit::decode_external_request(req, tlm_unit::InboundMode::strict, "p0u", tracker));
 
     // ── P-0.3（D3b）：出向响应 ⇒ `type == PKT_RESP`；且能进响应解码**不抛**
     Packet* resp = PacketPool::get().acquire();
@@ -348,10 +354,9 @@ TEST_CASE("P-0.1/P-0.2/P-0.3/P-0.5: codec 出向路径 / 双向方向校验 / cm
 
     // ── AC-X18-V18：**非事务类型包**的消息分类正确
     Packet* credit = PacketPool::get().acquire();
-    credit->type = PKT_CREDIT_RETURN;   // credit 包**本就有意不带 payload 内容**
+    credit->type = PKT_CREDIT_RETURN; // credit 包**本就有意不带 payload 内容**
     try {
-        tlm_unit::decode_external_request(credit, tlm_unit::InboundMode::strict, "p0u",
-                                          tracker);
+        tlm_unit::decode_external_request(credit, tlm_unit::InboundMode::strict, "p0u", tracker);
         FAIL("credit 包必须被拒");
     } catch (const TlmUnitBoundaryError& e) {
         const std::string msg = e.what();
@@ -390,8 +395,7 @@ TEST_CASE("P-0.3/P-5.4/P-5.4b + AC-X18-V8/V8b: 通道分槽 + 状态机 + 回声
     tlm_unit::TxnBlock req2{};
     req2.handle = 101;
     req2.sibling_total = 1;
-    REQUIRE_THROWS_WITH(so.begin(req2, "sh"),
-                        Catch::Matchers::ContainsSubstring("同一配对通道"));
+    REQUIRE_THROWS_WITH(so.begin(req2, "sh"), Catch::Matchers::ContainsSubstring("同一配对通道"));
     tlm_unit::TxnBlock rsp2{};
     rsp2.handle = 201;
     rsp2.sibling_total = 1;
@@ -404,10 +408,10 @@ TEST_CASE("P-0.3/P-5.4/P-5.4b + AC-X18-V8/V8b: 通道分槽 + 状态机 + 回声
     const tlm_unit::TxnBlock out1 = so.complete_from_leaf("sh", bundle);
     REQUIRE(out1.handle == 200);
     REQUIRE_FALSE(so.response_awaiting());
-    REQUIRE(so.request_awaiting());   // REQ 仍在途 ⇒ 判别力转移成立
+    REQUIRE(so.request_awaiting()); // REQ 仍在途 ⇒ 判别力转移成立
 
     // ④ AC-X18-V8b 第 3 例：回声为 0 且**两条通道同时在途** ⇒ **歧义 ⇒ fail-loud**
-    so.begin_response(rsp, CMD_WRITE, "sh");   // 重新 arm RSP
+    so.begin_response(rsp, CMD_WRITE, "sh"); // 重新 arm RSP
     bundles::CacheRespBundle zero{};
     REQUIRE_THROWS_WITH(so.complete_from_leaf("sh", zero),
                         Catch::Matchers::ContainsSubstring("歧义"));
@@ -456,49 +460,57 @@ TEST_CASE("P-0.3/P-5.4/P-5.4b + AC-X18-V8/V8b: 通道分槽 + 状态机 + 回声
         rsp_blk.handle = 222;
         rsp_blk.sibling_total = 1;
 
-        for (int event = 1; event <= 5; ++event) {           // E1..E5
-            for (int leg = 0; leg < 2; ++leg) {              // 0=REQ, 1=RSP
-                for (int state = 0; state < 2; ++state) {    // 0=idle, 1=awaiting
+        for (int event = 1; event <= 5; ++event) {        // E1..E5
+            for (int leg = 0; leg < 2; ++leg) {           // 0=REQ, 1=RSP
+                for (int state = 0; state < 2; ++state) { // 0=idle, 1=awaiting
                     ShellOutstanding t;
                     // 按 (leg,state) 预置：选中的腿 → awaiting，另一腿 idle
                     if (state == 1) {
-                        if (leg == 0) t.begin(req_blk, CMD_READ, "t");
-                        else t.begin_response(rsp_blk, CMD_WRITE, "t");
+                        if (leg == 0)
+                            t.begin(req_blk, CMD_READ, "t");
+                        else
+                            t.begin_response(rsp_blk, CMD_WRITE, "t");
                     }
                     // 期望：该事件在 (目标腿, 状态) 下的处置
                     bool expect_throw = false;
                     switch (event) {
-                        case 1:   // E1 arms REQ ⇒ 仅当 REQ 已 awaiting 抛
-                            expect_throw = (leg == 0 && state == 1);
-                            break;
-                        case 2:   // E2 completes REQ ⇒ 仅当 REQ awaiting 时不抛
-                            expect_throw = (leg == 0 ? state == 0 : true);
-                            break;
-                        case 3:   // E3 arms RSP ⇒ 仅当 RSP 已 awaiting 抛
-                            expect_throw = (leg == 1 && state == 1);
-                            break;
-                        case 4:   // E4 解回声 ⇒ 无在途才抛（选中腿 awaiting ⇒ 不抛）
-                            expect_throw = (state == 0);
-                            break;
-                        case 5:   // E5 = 出向半 ⇒ 恒 no-op
-                            expect_throw = false;
-                            break;
+                    case 1: // E1 arms REQ ⇒ 仅当 REQ 已 awaiting 抛
+                        expect_throw = (leg == 0 && state == 1);
+                        break;
+                    case 2: // E2 completes REQ ⇒ 仅当 REQ awaiting 时不抛
+                        expect_throw = (leg == 0 ? state == 0 : true);
+                        break;
+                    case 3: // E3 arms RSP ⇒ 仅当 RSP 已 awaiting 抛
+                        expect_throw = (leg == 1 && state == 1);
+                        break;
+                    case 4: // E4 解回声 ⇒ 无在途才抛（选中腿 awaiting ⇒ 不抛）
+                        expect_throw = (state == 0);
+                        break;
+                    case 5: // E5 = 出向半 ⇒ 恒 no-op
+                        expect_throw = false;
+                        break;
                     }
                     bool threw = false;
                     try {
                         switch (event) {
-                            case 1: t.begin(req_blk, CMD_READ, "t"); break;
-                            case 2: t.complete_request(req_blk, "t"); break;
-                            case 3: t.begin_response(rsp_blk, CMD_WRITE, "t"); break;
-                            case 4: {
-                                bundles::CacheRespBundle echo{};
-                                tlm_unit::from_block(leg == 0 ? req_blk : rsp_blk, echo);
-                                t.complete_from_leaf("t", echo);
-                                break;
-                            }
-                            case 5: {   // no-op：不改状态
-                                break;
-                            }
+                        case 1:
+                            t.begin(req_blk, CMD_READ, "t");
+                            break;
+                        case 2:
+                            t.complete_request(req_blk, "t");
+                            break;
+                        case 3:
+                            t.begin_response(rsp_blk, CMD_WRITE, "t");
+                            break;
+                        case 4: {
+                            bundles::CacheRespBundle echo{};
+                            tlm_unit::from_block(leg == 0 ? req_blk : rsp_blk, echo);
+                            t.complete_from_leaf("t", echo);
+                            break;
+                        }
+                        case 5: { // no-op：不改状态
+                            break;
+                        }
                         }
                     } catch (...) {
                         threw = true;
@@ -589,7 +601,7 @@ TEST_CASE("P-2.3/AC-POC-02/AC-X18-V19: send==false 的两种来源互斥（seria
     } catch (...) {
         threw = true;
     }
-    REQUIRE_FALSE(threw);        // 空转 false 不是「不可投递」⇒ 不得抛
+    REQUIRE_FALSE(threw); // 空转 false 不是「不可投递」⇒ 不得抛
     REQUIRE_FALSE(sent);
     REQUIRE_FALSE(out.valid());
     REQUIRE(pool.current_usage() == before);
@@ -602,7 +614,7 @@ TEST_CASE("P-4.4/P-3.5/P-3.6/AC-X18-V7/V17-7: 链路断开 ⇒ fail-loud 且释�
           "[tlm_unit][poc][poc_s12]") {
     EventQueue eq;
     poc::PocTopology topo(&eq);
-    topo.build_isolated_pair(/*bind=*/false);   // A 的出向端口**未绑定**
+    topo.build_isolated_pair(/*bind=*/false); // A 的出向端口**未绑定**
 
     const size_t usage_before = PacketPool::get().current_usage();
     uint8_t backing[256] = {0};
@@ -667,19 +679,18 @@ TEST_CASE("P-4.5/AC-POC-04/V17-22: 二次 PortPair 绑定 ⇒ 当场抛（PoC �
 // ────────────────────────────────────────────────────────────────────────────
 
 namespace {
-Packet* make_typed_packet(PacketType type, const tlm_unit::TxnBlock& b, const poc::PocWire& w,
-                          CmdType cmd) {
-    Packet* pkt = PacketPool::get().acquire();
-    pkt->type = type;
-    pkt->cmd = cmd;
-    poc::write_wire(pkt, w);
-    tlm_unit::replace_txn_block(*pkt->payload, b);
-    return pkt;
-}
-}  // namespace
+    Packet* make_typed_packet(PacketType type, const tlm_unit::TxnBlock& b, const poc::PocWire& w,
+                              CmdType cmd) {
+        Packet* pkt = PacketPool::get().acquire();
+        pkt->type = type;
+        pkt->cmd = cmd;
+        poc::write_wire(pkt, w);
+        tlm_unit::replace_txn_block(*pkt->payload, b);
+        return pkt;
+    }
+} // namespace
 
-TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
-          "[tlm_unit][poc][poc_s14]") {
+TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径", "[tlm_unit][poc][poc_s14]") {
     EventQueue eq;
     poc::PocTopology topo(&eq);
     topo.build_form_a();
@@ -687,7 +698,7 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
 
     // ── P-4.1：缺身份的请求 ⇒ 抛且消息含**中间单元装配路径** ──
     {
-        Packet* raw = PacketPool::get().acquire();   // 无 TxnBlock（handle == 0）
+        Packet* raw = PacketPool::get().acquire(); // 无 TxnBlock（handle == 0）
         raw->type = PKT_REQ;
         // M4 T4.1：端口只投递（入队即转移所有权）⇒ 校验在单元 tick 的 drain 点（codec 入口）
         REQUIRE_NOTHROW(topo.passthrough()->ext_req_in()->recvReq(raw));
@@ -705,7 +716,7 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
     // ── P-1.10：未发出的响应（handle >= next_issued）⇒ 收包点当场抛 ──
     {
         tlm_unit::TxnBlock b{};
-        b.handle = tracker.next_issued() + 1000;   // Unknown
+        b.handle = tracker.next_issued() + 1000; // Unknown
         b.sibling_total = 1;
         b.type_id = poc::poc_payload_type_id();
         b.len = 8;
@@ -727,7 +738,7 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
     // ── P-4.2：合法迟到（handle < next_issued 且不在账本）⇒ **不抛** ──
     {
         const uint64_t late = tracker.create_transaction("late", "READ");
-        tracker.remove(late);   // 已移出账本，但 handle < next_issued ⇒ Late
+        tracker.remove(late); // 已移出账本，但 handle < next_issued ⇒ Late
         tlm_unit::TxnBlock b{};
         b.handle = late;
         b.sibling_total = 1;
@@ -763,7 +774,7 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
     // ── AC-POC-01：池里**未打标**包默认 type == PKT_REQ ⇒ 进响应解码必抛 ──
     {
         Packet* fresh = PacketPool::get().acquire();
-        REQUIRE(fresh->type == PKT_REQ);   // `Packet::reset()` 的默认方向
+        REQUIRE(fresh->type == PKT_REQ); // `Packet::reset()` 的默认方向
         REQUIRE_THROWS_AS(tlm_unit::decode_external_response(fresh, "probe", tracker),
                           TlmUnitBoundaryError);
         PacketPool::get().release(fresh);
@@ -779,7 +790,7 @@ TEST_CASE("P-4.1/P-1.10/P-4.2/P-4.3: 边界 fail-loud 的四条错误路径",
         tracker.upsert(b);
         Packet* req = make_typed_packet(PKT_REQ, b, poc::PocWire{0x40, 8, 0, 1}, CMD_WRITE);
         Packet* clone = req->clone_for_split();
-        REQUIRE(clone->type == PKT_REQ);   // clone 继承 type
+        REQUIRE(clone->type == PKT_REQ); // clone 继承 type
         REQUIRE_THROWS_AS(tlm_unit::decode_external_response(clone, "probe", tracker),
                           TlmUnitBoundaryError);
         PacketPool::get().release(req);
@@ -852,8 +863,7 @@ TEST_CASE("P-5.7/P-5.8/V17-15: 看门狗当场报错 + 只读 backing 对拍必�
         topo.memory()->set_backing_view(backing, sizeof(backing));
         topo.memory()->set_mutate_read_only(true);
         topo.traffic_gen()->configure(make_write_then_read(0x40, 0xABCD));
-        REQUIRE_THROWS_WITH(topo.tick(12),
-                            Catch::Matchers::ContainsSubstring("写后读回对拍失败"));
+        REQUIRE_THROWS_WITH(topo.tick(12), Catch::Matchers::ContainsSubstring("写后读回对拍失败"));
     }
 }
 
@@ -876,7 +886,7 @@ TEST_CASE("AC-X18-V5/V6: 单链路只分配一次 + REASSEMBLE 原样透传（�
         const uint64_t before = tracker.next_issued();
         topo.tick(12);
         const uint64_t after = tracker.next_issued();
-        REQUIRE(after - before == 1);   // 只有发起端分配了一次
+        REQUIRE(after - before == 1); // 只有发起端分配了一次
     }
 
     // ── AC-X18-V6：合成 fixture `completion=REASSEMBLE ∧ sibling_total=2` 原样透传 ──
@@ -893,12 +903,12 @@ TEST_CASE("AC-X18-V5/V6: 单链路只分配一次 + REASSEMBLE 原样透传（�
         so.begin(in, CMD_READ, "m");
 
         bundles::CacheReqBundle echo{};
-        tlm_unit::from_block(in, echo);   // 叶子原样回交（未改任何字段）
+        tlm_unit::from_block(in, echo); // 叶子原样回交（未改任何字段）
         const tlm_unit::TxnBlock out = so.complete_request(tlm_unit::to_block(echo), "m");
         REQUIRE(out.completion == static_cast<uint8_t>(tlm_unit::Completion::REASSEMBLE));
         REQUIRE(out.sibling_total == 2);
         REQUIRE(out.sibling_index == 0);
-        REQUIRE(blocks_equal(out, in));   // 除 handle 外 7 字段也逐位相等
+        REQUIRE(blocks_equal(out, in)); // 除 handle 外 7 字段也逐位相等
     }
 
     // ── AC-X18-V6③：非法 completion（∉{0,1,2}）⇒ 抛（**校验但不修正**）──
@@ -906,10 +916,9 @@ TEST_CASE("AC-X18-V5/V6: 单链路只分配一次 + REASSEMBLE 原样透传（�
         tlm_unit::TxnBlock bad{};
         bad.handle = tracker.allocate_handle();
         bad.sibling_total = 1;
-        bad.completion = 5;   // 非法
+        bad.completion = 5; // 非法
         Packet* pkt = PacketPool::get().acquire();
-        REQUIRE_THROWS_AS(tlm_unit::encode_external_request(*pkt, bad, "m"),
-                          TlmUnitBoundaryError);
+        REQUIRE_THROWS_AS(tlm_unit::encode_external_request(*pkt, bad, "m"), TlmUnitBoundaryError);
         PacketPool::get().release(pkt);
     }
 }
@@ -939,7 +948,10 @@ TEST_CASE("P-1.4/P-1.6 变异判别力: 中间单元重分配 handle / 改写 pa
         topo.passthrough()->set_mutate_reallocate_handle(true);
         topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
         // 重分配 ⇒ 响应回声不匹配 ⇒ 抛出（此处只取「属性已破坏」的证据）
-        try { topo.tick(12); } catch (...) {}
+        try {
+            topo.tick(12);
+        } catch (...) {
+        }
         if (!topo.memory()->observed_request_blocks().empty()) {
             REQUIRE(topo.memory()->observed_request_blocks().at(0).handle !=
                     topo.traffic_gen()->created_blocks().at(0).handle);
@@ -954,7 +966,10 @@ TEST_CASE("P-1.4/P-1.6 变异判别力: 中间单元重分配 handle / 改写 pa
         topo.memory()->set_backing_view(backing, sizeof(backing));
         topo.passthrough()->set_mutate_parent_to_self(true);
         topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
-        try { topo.tick(12); } catch (...) {}
+        try {
+            topo.tick(12);
+        } catch (...) {
+        }
         REQUIRE_FALSE(topo.memory()->observed_request_blocks().empty());
         REQUIRE(topo.memory()->observed_request_blocks().at(0).parent != 0);
     }
@@ -966,7 +981,7 @@ TEST_CASE("P-1.4/P-1.6 变异判别力: 中间单元重分配 handle / 改写 pa
 
 TEST_CASE("P-6.2/P-6.2b: 多入一出汇聚 ⇒ 检测**承重**（特定检查真的响）",
           "[tlm_unit][poc][poc_s19]") {
-    const size_t pool_before = PacketPool::get().current_usage();   // T7.2
+    const size_t pool_before = PacketPool::get().current_usage(); // T7.2
     {
         EventQueue eq;
         poc::PocTopology topo(&eq);
@@ -980,8 +995,7 @@ TEST_CASE("P-6.2/P-6.2b: 多入一出汇聚 ⇒ 检测**承重**（特定检查�
         //    也不做「按 handle 反查入向端口」——多入向歧义由**同一配对通道第二笔在途**
         //    的检查暴露（`ADR-X.18` D4/D5）。P-6.2b 的判别力 = **该特定检查真的响**
         //    （⛔ 不是「删核心检查」—— 删它属 core 写集、越出本 change）。
-        REQUIRE_THROWS_WITH(topo.tick(12),
-                            Catch::Matchers::ContainsSubstring("同一配对通道"));
+        REQUIRE_THROWS_WITH(topo.tick(12), Catch::Matchers::ContainsSubstring("同一配对通道"));
     }
     // ⚠️ **T7.2 teardown 归零**：多入向 + 异常路径 ⇒ 池须回到场景前水位
     REQUIRE(PacketPool::get().current_usage() == pool_before);
@@ -991,8 +1005,7 @@ TEST_CASE("P-6.2/P-6.2b: 多入一出汇聚 ⇒ 检测**承重**（特定检查�
 // P3 — 所有权 / 深拷贝 / 无二次释放（P-3.1 / P-3.2 / P-3.3 / P-3.4）
 // ────────────────────────────────────────────────────────────────────────────
 
-TEST_CASE("P-3.1/P-3.2/P-3.3/P-3.4: 池归零 + 入站即拷贝 + 无二次释放",
-          "[tlm_unit][poc][poc_s20]") {
+TEST_CASE("P-3.1/P-3.2/P-3.3/P-3.4: 池归零 + 入站即拷贝 + 无二次释放", "[tlm_unit][poc][poc_s20]") {
     auto& tracker = TransactionTracker::instance();
     const size_t baseline = PacketPool::get().current_usage();
 
@@ -1019,8 +1032,7 @@ TEST_CASE("P-3.1/P-3.2/P-3.3/P-3.4: 池归零 + 入站即拷贝 + 无二次释�
         tracker.upsert(b);
         Packet* pkt = make_typed_packet(PKT_REQ, b, poc::PocWire{0x40, 8, 0x11, 1}, CMD_WRITE);
         const tlm_unit::TxnBlock copied =
-            tlm_unit::decode_external_request(pkt, tlm_unit::InboundMode::strict, "probe",
-                                               tracker);
+            tlm_unit::decode_external_request(pkt, tlm_unit::InboundMode::strict, "probe", tracker);
         PacketPool::get().release(pkt);
         // 包已回收，值拷贝仍完整可读（无 UAF —— ASan 面）
         REQUIRE(copied.handle == b.handle);
@@ -1046,10 +1058,10 @@ TEST_CASE("P-2.4 反向/AC-POC-03: 回声不匹配 ⇒ 记号点抛；方向分�
         topo.build_form_a();
         uint8_t backing[256] = {0};
         topo.memory()->set_backing_view(backing, sizeof(backing));
-        topo.memory()->set_mutate_unexpected_handle(TransactionTracker::instance().next_issued() + 7);
+        topo.memory()->set_mutate_unexpected_handle(TransactionTracker::instance().next_issued() +
+                                                    7);
         topo.traffic_gen()->configure({poc::PocReqSpec{0x40, 8, false, 0}});
-        REQUIRE_THROWS_WITH(topo.tick(12),
-                            Catch::Matchers::ContainsSubstring("回声不匹配"));
+        REQUIRE_THROWS_WITH(topo.tick(12), Catch::Matchers::ContainsSubstring("回声不匹配"));
     }
     // AC-POC-03：方向分派正确（请求落 req_in、响应落 resp_in）+ 每方向每拍只 flush 一次
     {
@@ -1061,8 +1073,8 @@ TEST_CASE("P-2.4 反向/AC-POC-03: 回声不匹配 ⇒ 记号点抛；方向分�
         topo.traffic_gen()->configure(make_write_then_read(0x40, 0x99));
         topo.tick(12);
         auto* fwd = topo.passthrough()->forward_leaf();
-        REQUIRE(fwd->forwarded_requests() == 2);    // 两笔请求各落 req_in
-        REQUIRE(fwd->forwarded_responses() == 2);   // 两笔响应各落 resp_in
+        REQUIRE(fwd->forwarded_requests() == 2);  // 两笔请求各落 req_in
+        REQUIRE(fwd->forwarded_responses() == 2); // 两笔响应各落 resp_in
         // 每方向每拍只 flush 一次：tick 后出向 valid 必为 false（不会重复 flush）
         REQUIRE_FALSE(fwd->req_out().valid());
         REQUIRE_FALSE(fwd->resp_out().valid());
@@ -1073,7 +1085,8 @@ TEST_CASE("P-2.4 反向/AC-POC-03: 回声不匹配 ⇒ 记号点抛；方向分�
 // P5 — 观察项（P-5.6：不作判据，只登记取证）
 // ────────────────────────────────────────────────────────────────────────────
 
-TEST_CASE("P-5.6: 观察项 —— tick 驱动的 TickEvent 泄漏（⛔ 不作判据）", "[tlm_unit][poc][poc_s22]") {
+TEST_CASE("P-5.6: 观察项 —— tick 驱动的 TickEvent 泄漏（⛔ 不作判据）",
+          "[tlm_unit][poc][poc_s22]") {
     EventQueue eq;
     poc::PocTopology topo(&eq);
     topo.build_form_c();
@@ -1082,6 +1095,6 @@ TEST_CASE("P-5.6: 观察项 —— tick 驱动的 TickEvent 泄漏（⛔ 不作�
     // ⟢ 观察项：2026-12-15 起 EventQueue::run 处理完即 delete Event ⇒ 每拍 TickEvent
     //    泄漏已消除（由 `[tlm_unit][guard][r3]` 用例守）；R2 排序键仍属 P4 规划。
     WARN("P-5.6 观察项：tick 驱动 " << kTicks
-                                     << " 拍 —— EventQueue 事件泄漏已由 R3 修复闭合"
-                                        "（仍是观察项、不作判据；R2 排序键未实施）");
+                                    << " 拍 —— EventQueue 事件泄漏已由 R3 修复闭合"
+                                       "（仍是观察项、不作判据；R2 排序键未实施）");
 }

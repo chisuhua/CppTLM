@@ -7,11 +7,11 @@
 #include "chstream_register.hh"
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "core/param_errors.hh"
 #include "core/packet.hh"
 #include "core/packet_pool.hh"
-#include "core/simple_port.hh"
+#include "core/param_errors.hh"
 #include "core/sim_module.hh"
+#include "core/simple_port.hh"
 #include "tlm/cep/cep_mesh_interconnect.hh"
 #include "tlm/cluster/apu_soc.hh"
 #include "tlm/cluster/compute_cluster.hh"
@@ -23,6 +23,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <unistd.h>
 #include <algorithm>
 #include <cstdio>
 #include <filesystem>
@@ -33,7 +34,6 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
-#include <unistd.h>
 #include <vector>
 
 using json = nlohmann::json;
@@ -46,9 +46,9 @@ namespace {
         fs::path path;
         TempJson(const std::string& tag, const json& content) {
             static int counter = 0;
-            path = fs::temp_directory_path() /
-                   ("cpptlm_d5_blueprint_" + std::to_string(::getpid()) + "_" + tag + "_" +
-                    std::to_string(counter++) + ".json");
+            path =
+                fs::temp_directory_path() / ("cpptlm_d5_blueprint_" + std::to_string(::getpid()) +
+                                             "_" + tag + "_" + std::to_string(counter++) + ".json");
             std::ofstream out(path, std::ios::binary | std::ios::trunc);
             out << content.dump();
         }
@@ -58,7 +58,9 @@ namespace {
         }
         TempJson(const TempJson&) = delete;
         TempJson& operator=(const TempJson&) = delete;
-        std::string str() const { return path.string(); }
+        std::string str() const {
+            return path.string();
+        }
     };
 
     std::string source_path(const std::string& rel) {
@@ -99,7 +101,8 @@ namespace {
         std::string type;
         std::optional<std::string> previous;
         explicit BlueprintGuard(std::string t)
-            : type(std::move(t)), previous(ModuleFactory::getBlueprint(type)) {}
+            : type(std::move(t)), previous(ModuleFactory::getBlueprint(type)) {
+        }
         ~BlueprintGuard() {
             ModuleFactory::unregisterBlueprint(type);
             if (previous.has_value()) {
@@ -116,15 +119,19 @@ namespace {
     /// 测试夹具类型注册 RAII（不进生产注册头；析构注销）。
     struct ModuleTypeGuard {
         std::string type;
-        explicit ModuleTypeGuard(std::string t) : type(std::move(t)) {}
-        ~ModuleTypeGuard() { ModuleFactory::unregisterModule(type); }
+        explicit ModuleTypeGuard(std::string t) : type(std::move(t)) {
+        }
+        ~ModuleTypeGuard() {
+            ModuleFactory::unregisterModule(type);
+        }
         ModuleTypeGuard(const ModuleTypeGuard&) = delete;
         ModuleTypeGuard& operator=(const ModuleTypeGuard&) = delete;
     };
 
     void ensure_prod_registered() {
         static bool once = false;
-        if (once) return;
+        if (once)
+            return;
         REGISTER_ALL
         once = true;
     }
@@ -132,19 +139,30 @@ namespace {
     /// 测试夹具：带可观测状态的生产路径内部叶（不注册进生产头）。
     class D5StatefulProbe : public SimModule {
     public:
-        explicit D5StatefulProbe(const std::string& n, EventQueue* eq) : SimModule(n, eq) {}
-        std::string get_module_type() const override { return "D5StatefulProbe"; }
+        explicit D5StatefulProbe(const std::string& n, EventQueue* eq) : SimModule(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "D5StatefulProbe";
+        }
         int value = 0;
     };
 
     /// 测试夹具：捕获输出端口（MasterPort），挂到 PortManager 供 exposed 接线。
     class D5CaptureMasterPort : public MasterPort {
     public:
-        explicit D5CaptureMasterPort(const std::string& n) : MasterPort(n) {}
-        bool recvResp(Packet*) override { return true; }
-        void tick() override {}
-        uint64_t getCurrentCycle() const override { return 0; }
-        SimObject* getOwner() override { return nullptr; }
+        explicit D5CaptureMasterPort(const std::string& n) : MasterPort(n) {
+        }
+        bool recvResp(Packet*) override {
+            return true;
+        }
+        void tick() override {
+        }
+        uint64_t getCurrentCycle() const override {
+            return 0;
+        }
+        SimObject* getOwner() override {
+            return nullptr;
+        }
     };
 
     class D5PortLeaf : public SimModule {
@@ -153,8 +171,12 @@ namespace {
             : SimModule(n, eq), out_(std::make_unique<D5CaptureMasterPort>("req_out")) {
             getPortManager().mirrorExistingDownstreamPort("req_out", out_.get());
         }
-        std::string get_module_type() const override { return "D5PortLeaf"; }
-        MasterPort* req_out() { return out_.get(); }
+        std::string get_module_type() const override {
+            return "D5PortLeaf";
+        }
+        MasterPort* req_out() {
+            return out_.get();
+        }
 
     private:
         std::unique_ptr<D5CaptureMasterPort> out_;
@@ -162,14 +184,16 @@ namespace {
 
     json one_module(const std::string& name, const std::string& type, json params = nullptr) {
         json m{{"name", name}, {"type", type}};
-        if (!params.is_null()) m["params"] = std::move(params);
+        if (!params.is_null())
+            m["params"] = std::move(params);
         return json{{"modules", json::array({m})}, {"connections", json::array()}};
     }
 
     json minimal_blueprint(const std::vector<json>& modules) {
         json j;
         j["modules"] = json::array();
-        for (const auto& m : modules) j["modules"].push_back(m);
+        for (const auto& m : modules)
+            j["modules"].push_back(m);
         j["connections"] = json::array();
         return j;
     }
@@ -179,13 +203,15 @@ namespace {
 // ---------------------------------------------------------------------------
 // AC-1: resolve helper 全象限 + registry API 边界
 // ---------------------------------------------------------------------------
-TEST_CASE("D5 AC-1: resolve_blueprint_path precedence", "[tlm_unit][blueprint][blueprint_registry]") {
+TEST_CASE("D5 AC-1: resolve_blueprint_path precedence",
+          "[tlm_unit][blueprint][blueprint_registry]") {
     using cpptlm::blueprint::resolve_blueprint_path;
     REQUIRE(resolve_blueprint_path(true, "explicit.json", std::optional<std::string>("def.json")) ==
             std::optional<std::string>("explicit.json"));
     REQUIRE(resolve_blueprint_path(true, "explicit.json", std::nullopt) ==
             std::optional<std::string>("explicit.json"));
-    REQUIRE_FALSE(resolve_blueprint_path(true, "", std::optional<std::string>("def.json")).has_value());
+    REQUIRE_FALSE(
+        resolve_blueprint_path(true, "", std::optional<std::string>("def.json")).has_value());
     REQUIRE_FALSE(resolve_blueprint_path(true, "", std::nullopt).has_value());
     REQUIRE(resolve_blueprint_path(false, "", std::optional<std::string>("def.json")) ==
             std::optional<std::string>("def.json"));
@@ -341,8 +367,8 @@ TEST_CASE("D5 AC-2: set_config reset, invalid template and missing default file"
     REQUIRE_THROWS_AS(bad.set_config({{"template", 123}}), cpptlm::ParamValidationError);
 
     // 默认路径不存在：根装配失败且错误含路径；失败后 registry 不变，后续合法实例可装配
-    const std::string missing = "/tmp/opencode/cpptlm_d5_missing_" + std::to_string(::getpid()) +
-                                ".json";
+    const std::string missing =
+        "/tmp/opencode/cpptlm_d5_missing_" + std::to_string(::getpid()) + ".json";
     BlueprintGuard missing_guard("CepMeshInterconnect");
     ModuleFactory::unregisterBlueprint("CepMeshInterconnect");
     ModuleFactory::registerBlueprint("CepMeshInterconnect", missing);
@@ -364,8 +390,9 @@ TEST_CASE("D5 AC-2: set_config reset, invalid template and missing default file"
     REQUIRE(factory3.instantiateAll(one_module("m", "CepMeshInterconnect")));
 }
 
-TEST_CASE("D5 AC-2: non-consumer containers reject template and ApuSoC registration is not consumed",
-          "[tlm_unit][blueprint][blueprint_registry]") {
+TEST_CASE(
+    "D5 AC-2: non-consumer containers reject template and ApuSoC registration is not consumed",
+    "[tlm_unit][blueprint][blueprint_registry]") {
     ensure_prod_registered();
     const std::string bp = source_path("configs/interconnect/cep_mesh_1x2.json");
 
@@ -374,8 +401,7 @@ TEST_CASE("D5 AC-2: non-consumer containers reject template and ApuSoC registrat
         ModuleFactory factory(&eq);
         bool ok = true;
         capture_stderr([&] {
-            ok = factory.instantiateAll(
-                one_module("cc", "ComputeCluster", json{{"template", bp}}));
+            ok = factory.instantiateAll(one_module("cc", "ComputeCluster", json{{"template", bp}}));
         });
         REQUIRE_FALSE(ok);
     }
@@ -415,18 +441,17 @@ TEST_CASE("D5 AC-3: CepMeshInterconnect two instances from one type default are 
     ModuleFactory::unregisterModule("D5StatefulProbe");
     ModuleFactory::registerModule<D5StatefulProbe>("D5StatefulProbe");
 
-    TempJson bp("stateful", minimal_blueprint({json{{"name", "probe"},
-                                                    {"type", "D5StatefulProbe"},
-                                                    {"params", json::object()}}}));
+    TempJson bp("stateful",
+                minimal_blueprint({json{
+                    {"name", "probe"}, {"type", "D5StatefulProbe"}, {"params", json::object()}}}));
     BlueprintGuard guard("CepMeshInterconnect");
     ModuleFactory::unregisterBlueprint("CepMeshInterconnect");
     ModuleFactory::registerBlueprint("CepMeshInterconnect", bp.str());
 
     EventQueue eq;
     ModuleFactory factory(&eq);
-    json cfg{{"modules",
-              json::array({json{{"name", "meshA"}, {"type", "CepMeshInterconnect"}},
-                           json{{"name", "meshB"}, {"type", "CepMeshInterconnect"}}})},
+    json cfg{{"modules", json::array({json{{"name", "meshA"}, {"type", "CepMeshInterconnect"}},
+                                      json{{"name", "meshB"}, {"type", "CepMeshInterconnect"}}})},
              {"connections", json::array()}};
     REQUIRE(factory.instantiateAll(cfg));
     auto* meshA = dynamic_cast<::tlm::cep::CepMeshInterconnect*>(factory.getInstance("meshA"));
@@ -458,8 +483,8 @@ TEST_CASE("D5 AC-3: ComputeCluster cu_count=2 copy semantics isolate inner objec
     const std::string bp = source_path("configs/templates/compute_unit_v1.json");
     EventQueue eq;
     ModuleFactory factory(&eq);
-    REQUIRE(factory.instantiateAll(one_module(
-        "cc", "ComputeCluster", json{{"cu_template", bp}, {"cu_count", 2}})));
+    REQUIRE(factory.instantiateAll(
+        one_module("cc", "ComputeCluster", json{{"cu_template", bp}, {"cu_count", 2}})));
     auto* cc = dynamic_cast<cpptlm::tlm::ComputeCluster*>(factory.getInstance("cc"));
     REQUIRE(cc != nullptr);
     auto* cu0 = dynamic_cast<cpptlm::tlm::ComputeCluster*>(cc->getInternalInstance("cu0"));
@@ -484,21 +509,21 @@ TEST_CASE("D5 AC-4: exposed ports on two instances bind to independent peers",
     ModuleFactory::unregisterModule("D5PortLeaf");
     ModuleFactory::registerModule<D5PortLeaf>("D5PortLeaf");
 
-    TempJson bp("port", minimal_blueprint({json{{"name", "leaf"},
-                                                 {"type", "D5PortLeaf"},
-                                                 {"params", json::object()}}}));
+    TempJson bp("port",
+                minimal_blueprint(
+                    {json{{"name", "leaf"}, {"type", "D5PortLeaf"}, {"params", json::object()}}}));
     BlueprintGuard guard("CepMeshInterconnect");
     ModuleFactory::unregisterBlueprint("CepMeshInterconnect");
     ModuleFactory::registerBlueprint("CepMeshInterconnect", bp.str());
 
-    json meshA{{"name", "meshA"},
-               {"type", "CepMeshInterconnect"},
-               {"outputs",
-                json::array({json{{"internal", "leaf.req_out"}, {"external", "a_req_out"}}})}};
-    json meshB{{"name", "meshB"},
-               {"type", "CepMeshInterconnect"},
-               {"outputs",
-                json::array({json{{"internal", "leaf.req_out"}, {"external", "b_req_out"}}})}};
+    json meshA{
+        {"name", "meshA"},
+        {"type", "CepMeshInterconnect"},
+        {"outputs", json::array({json{{"internal", "leaf.req_out"}, {"external", "a_req_out"}}})}};
+    json meshB{
+        {"name", "meshB"},
+        {"type", "CepMeshInterconnect"},
+        {"outputs", json::array({json{{"internal", "leaf.req_out"}, {"external", "b_req_out"}}})}};
     json peerA{{"name", "peerA"},
                {"type", "RouterTLM"},
                {"params", {{"node_x", 0}, {"node_y", 0}, {"mesh_x", 2}, {"mesh_y", 2}}}};
@@ -560,9 +585,9 @@ TEST_CASE("D5 AC-4: duplicate exposed external label across top-level is hard er
     ModuleTypeGuard type_guard("D5PortLeaf");
     ModuleFactory::unregisterModule("D5PortLeaf");
     ModuleFactory::registerModule<D5PortLeaf>("D5PortLeaf");
-    TempJson bp("port_dup", minimal_blueprint({json{{"name", "leaf"},
-                                                     {"type", "D5PortLeaf"},
-                                                     {"params", json::object()}}}));
+    TempJson bp("port_dup",
+                minimal_blueprint(
+                    {json{{"name", "leaf"}, {"type", "D5PortLeaf"}, {"params", json::object()}}}));
     BlueprintGuard guard("CepMeshInterconnect");
     ModuleFactory::unregisterBlueprint("CepMeshInterconnect");
     ModuleFactory::registerBlueprint("CepMeshInterconnect", bp.str());
@@ -613,8 +638,8 @@ TEST_CASE("D5 AC-5: R2 containers do not consume registry; existing behavior pre
         ModuleFactory::registerBlueprint("ComputeCluster", cu_bp);
         EventQueue eq;
         ModuleFactory factory(&eq);
-        REQUIRE(factory.instantiateAll(one_module(
-            "cc", "ComputeCluster", json{{"cu_template", cu_bp}, {"cu_count", 2}})));
+        REQUIRE(factory.instantiateAll(
+            one_module("cc", "ComputeCluster", json{{"cu_template", cu_bp}, {"cu_count", 2}})));
         auto* cc = dynamic_cast<cpptlm::tlm::ComputeCluster*>(factory.getInstance("cc"));
         REQUIRE(cc != nullptr);
         auto* cu0 = dynamic_cast<cpptlm::tlm::ComputeCluster*>(cc->getInternalInstance("cu0"));
@@ -645,10 +670,10 @@ TEST_CASE("D5 AC-5: R2 containers do not consume registry; existing behavior pre
         REQUIRE(gpc->getInternalInstance("tpc0") != nullptr);
         EventQueue eq2;
         ModuleFactory factory2(&eq2);
-        REQUIRE(factory2.instantiateAll(
-            one_module("gpu", "GpuCluster",
-                       json{{"gpc_count", 1}, {"tpc_per_gpc", 1}, {"cu_per_tpc", 1},
-                            {"cu_template", cu_bp}})));
+        REQUIRE(factory2.instantiateAll(one_module(
+            "gpu", "GpuCluster",
+            json{
+                {"gpc_count", 1}, {"tpc_per_gpc", 1}, {"cu_per_tpc", 1}, {"cu_template", cu_bp}})));
         auto* gpu = dynamic_cast<cpptlm::tlm::GpuCluster*>(factory2.getInstance("gpu"));
         REQUIRE(gpu != nullptr);
         REQUIRE(gpu->getInternalInstance("gpc0") != nullptr);
@@ -705,10 +730,10 @@ TEST_CASE("D5-GAP AC-1: ApuSoC explicit topologies win over registered default",
     ModuleFactory::unregisterBlueprint("ApuSoC");
     ModuleFactory::registerBlueprint("ApuSoC", default_bp);
 
-    json cpu_bp{{"modules", json::array({{{"name", "cpu"},
-                                          {"type", "CpuCluster"},
-                                          {"params", {{"num_cpus", 1}}}}})},
-                {"connections", json::array()}};
+    json cpu_bp{
+        {"modules",
+         json::array({{{"name", "cpu"}, {"type", "CpuCluster"}, {"params", {{"num_cpus", 1}}}}})},
+        {"connections", json::array()}};
     json gpu_bp{
         {"modules",
          json::array(
@@ -725,9 +750,8 @@ TEST_CASE("D5-GAP AC-1: ApuSoC explicit topologies win over registered default",
 
     EventQueue eq;
     ModuleFactory factory(&eq);
-    REQUIRE(factory.instantiateAll(
-        one_module("apu", "ApuSoC",
-                   json{{"cpu_topology", cpu.str()}, {"gpu_topology", gpu.str()}})));
+    REQUIRE(factory.instantiateAll(one_module(
+        "apu", "ApuSoC", json{{"cpu_topology", cpu.str()}, {"gpu_topology", gpu.str()}})));
     auto* apu = dynamic_cast<cpptlm::tlm::ApuSoC*>(factory.getInstance("apu"));
     REQUIRE(apu != nullptr);
 
@@ -760,15 +784,13 @@ TEST_CASE("D5-GAP AC-2: non-string template values throw even with registered de
     REQUIRE_THROWS_AS(mesh_null.set_config(json{{"template", json(nullptr)}}),
                       cpptlm::ParamValidationError);
     REQUIRE(mesh_null.template_path().empty());
-    REQUIRE(ModuleFactory::getBlueprint("CepMeshInterconnect") ==
-            std::optional<std::string>(bp1));
+    REQUIRE(ModuleFactory::getBlueprint("CepMeshInterconnect") == std::optional<std::string>(bp1));
 
     ::tlm::cep::CepMeshInterconnect mesh_obj("mesh_obj", &eq);
     REQUIRE_THROWS_AS(mesh_obj.set_config(json{{"template", json::object()}}),
                       cpptlm::ParamValidationError);
     REQUIRE(mesh_obj.template_path().empty());
-    REQUIRE(ModuleFactory::getBlueprint("CepMeshInterconnect") ==
-            std::optional<std::string>(bp1));
+    REQUIRE(ModuleFactory::getBlueprint("CepMeshInterconnect") == std::optional<std::string>(bp1));
 }
 
 // ---------------------------------------------------------------------------

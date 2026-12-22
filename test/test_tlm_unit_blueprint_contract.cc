@@ -130,11 +130,10 @@ namespace {
 
 TEST_CASE("blueprint base helper: load_blueprint + copy_blueprint_instances",
           "[tlm_unit][blueprint]") {
-    json bp_json = json{{"modules",
-                         json::array({
-                             {{"name", "a"}, {"type", "CacheTLM"}},
-                             {{"name", "b"}, {"type", "CacheTLM"}},
-                         })},
+    json bp_json = json{{"modules", json::array({
+                                        {{"name", "a"}, {"type", "CacheTLM"}},
+                                        {{"name", "b"}, {"type", "CacheTLM"}},
+                                    })},
                         {"connections", json::array()}};
     TempJson f("helper_valid", bp_json);
     const json bp = cpptlm::blueprint::load_blueprint(f.str());
@@ -167,9 +166,9 @@ TEST_CASE("ComputeCluster empty cu_template early-return and cu_count clamp pres
     EventQueue eq;
     auto cluster = std::make_unique<ComputeCluster>("c", &eq);
     cluster->set_config({{"cu_count", 100}});
-    REQUIRE(cluster->cu_count() == 64);   // 上界钳位保持
+    REQUIRE(cluster->cu_count() == 64); // 上界钳位保持
     cluster->set_config({{"cu_count", 0}});
-    REQUIRE(cluster->cu_count() == 1);    // 下界钳位保持
+    REQUIRE(cluster->cu_count() == 1); // 下界钳位保持
     // 无 cu_template（子 ComputeCluster 形态）⇒ 早退，不装配 cu* 实例
     REQUIRE_NOTHROW(cluster->simulate_instantiate(json::object()));
     REQUIRE(cluster->getInternalInstance("cu0") == nullptr);
