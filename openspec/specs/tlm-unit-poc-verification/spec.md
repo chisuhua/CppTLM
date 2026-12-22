@@ -3,7 +3,7 @@
 ## Purpose
 把「TlmUnit 事务边界在**多单元拓扑**上成立」固化成**可执行且可证伪**的回归契约：45 条判据逐条有唯一判据、每条配变异与反向断言、全部注册 ctest，并以**红绿分离**保证「判定结论为红」不阻塞归档。
 
-**上游决策**：`docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md`（Proposed · D1~D8）。
+**上游决策**：`docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md`（Accepted · D1~D8）。
 **判据来源**：`docs/architecture/17-tlm-unit-poc-verification.md` §6（45 条 P 判据，AC 编号 = P 编号）。
 **实施形态**：`openspec/changes/cpptlm-tlm-unit-poc/{design.md,tasks.md}`。
 

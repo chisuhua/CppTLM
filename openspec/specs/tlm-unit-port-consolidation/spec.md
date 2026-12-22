@@ -3,8 +3,8 @@
 ## Purpose
 定义 `TlmUnit` **外部 Packet 平面**的**所有权单一真源**契约：入向原包由接收方用统一 RAII 守卫释放（所有权在**入队成功时**转移 —— 端口 `recvReq` 抛异常则该包未被接管）；出向 `send()` **恒消费**原包（成功 / 校验失败 / 投递失败全部路径）⇒ 调用方永不释放；并禁止出现第二套**外部 Packet 平面**端口实现（`include/poc/` 不得自建）。本能力把「端口类型 / 所有权语义 / 释放载体」三件事收敛到 `include/core/` 的单一实现，使生产代码与 PoC 共用同一契约。
 
-**上游决策**：`docs/adr/ADR-X.21-tlm-unit-packet-plane-contract.md`（Proposed · D5 所有权 / D4 时序口径；2026-12-06 `## Status Update` 登记「注册投递 ⇒ 所有权转移时点」细化）+ `docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md`（Proposed · 2026-12-06 `## Status Update` 登记「注册投递 ⇒ 成环为队列增长 / livelock」，**后果改写、义务不变**）。
-**实施形态**：`openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/{design.md,tasks.md}`（M1~M3；M4 边界单入口 / M5 `payload_type` / M6 小债为后续独立 change）。
+**上游决策**：`docs/adr/ADR-X.21-tlm-unit-packet-plane-contract.md`（Accepted · D5 所有权 / D4 时序口径；2026-12-06 `## Status Update` 登记「注册投递 ⇒ 所有权转移时点」细化）+ `docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md`（Accepted · 2026-12-06 `## Status Update` 登记「注册投递 ⇒ 成环为队列增长 / livelock」，**后果改写、义务不变**）。
+**实施形态**：`openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/{design.md,tasks.md}`（M1~M3）；M4 边界单入口（`cpptlm-tlm-unit-m4-boundary-single-entry`，2026-12-16 归档）与 M5 `payload_type`（`cpptlm-tlm-unit-payload-type-validation`，2026-12-08 归档）已落地；M6 小债按 2026-12-18 user 裁决 **deferral**（4 项小债显式接受，⛔ 非已实现）。
 
 ## Requirements
 
