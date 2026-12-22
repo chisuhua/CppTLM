@@ -261,3 +261,12 @@
 |---|---|---|---|
 | `cpptlm-tlm-unit-i12-tick-cache-probe`（待起草） | P3 | hardening I12 · `TlmUnit::tick` 排序缓存 / 队列深度探针（无性能预算/判据） | 2026-12-22 |
 | `cpptlm-tlm-unit-send-dedupe`（待起草） | P3 | hardening · `TlmUnitPacketPort*::send` 去重（可选微清理） | 2026-12-22 |
+
+## 2026-12-22 · TlmUnit 审计收口 CL-1 草案（1 份）
+
+> **来源**：2026-12-22 TlmUnit 全量审计残余 A1~A4；objective `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md` §5 row 1。
+> **性质**：🟢 已起草 · metis 1 轮已回填（见 improvement `## metis 结论`）· 待 user 批准。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-spec-and-test-alignment](improvements/cpptlm-tlm-unit-spec-and-test-alignment.md) | P1 | 审计 A1~A4（spec strict + stale Purpose 引用 + V17-13 假通过） | 2026-12-22 |

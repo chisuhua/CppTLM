@@ -138,7 +138,7 @@ CL-3  cpptlm-tlm-unit-doc-guide-agents-sync       P2（B6~B10 + D2 format）
 
 | # | change / 工件 | 优先级 | 状态 | 前置 | 判据来源 | AC 载体 | 证据指针 |
 |---|---|---|---|---|---|---|---|
-| 1 | `cpptlm-tlm-unit-spec-and-test-alignment` | P1 | ⏳ 待立项 | — | 审计 A1~A4 | 待起草 | `openspec/specs/tlm-unit-port-consolidation/spec.md:6-7,12-29` · `openspec/specs/tlm-unit-poc-verification/spec.md:6` · `test/test_tlm_unit_poc_verification.cc:385-392` |
+| 1 | `cpptlm-tlm-unit-spec-and-test-alignment` | P1 | 🟢 已起草（metis 1 轮已回填；待 user 批准） | — | 审计 A1~A4 | 有（AC-1~AC-6，见 `.rddf/improvements/cpptlm-tlm-unit-spec-and-test-alignment.md`） | `openspec/specs/tlm-unit-port-consolidation/spec.md:6-7,12-29` · `openspec/specs/tlm-unit-poc-verification/spec.md:6` · `test/test_tlm_unit_poc_verification.cc:385-392` |
 | 2 | `cpptlm-tlm-unit-nested-port-error-path` | P1 | ⏳ 待立项 | — | 审计 D1 | 待起草 | `include/core/tlm_unit.hh:229,240,252` · `include/core/tlm_unit_packet_port.hh:94,107,195,208` · `src/core/module_factory.cc:745-764` · `openspec/specs/tlm-unit-kernel/spec.md:50` |
 | 3 | `cpptlm-tlm-unit-doc-guide-agents-sync` | P2 | ⏳ 待立项 | 1/2 归档（口径同步） | 审计 B6~B10 + D2 | 待起草 | `docs/guide/TLM_UNIT_DEVELOPER_GUIDE.md:258` · `docs/guide/TLM_UNIT_EXAMPLES.md:7` · `docs/guide/README.md:20` · `include/core/AGENTS.md:3` · `src/core/AGENTS.md:3-9` · `docs/ONBOARDING.md` · `include/core/tlm_unit_packet_shell.hh:68-69` · `test/test_tlm_unit_{consistency,port_helper}.cc` |
 | 4 | D3 backlog 登记（I12 / `send` 去重） | P2 | ⏳ 待 planner | — | 审计 D3 | 无 change | `.rddf/improvements/cpptlm-tlm-unit-hardening.md:56,168,189-191` · `.rddf/improvement-suggestions.md` |
@@ -193,6 +193,7 @@ CL-3  cpptlm-tlm-unit-doc-guide-agents-sync       P2（B6~B10 + D2 format）
 | sprint-2026-12 | sprint-review | 新建 objective `objective-tlm-unit-audit-closeout`；旧 objective `objective-tlm-unit-assembly` 收口 `completed`（DoD-1b 达成 + rows 18~22 同步归档状态 + §3.1 ADR 状态同步） | — | 旧 objective 全部 DoD 达成；后续残余另立 objective 跟踪 |
 | sprint-2026-12 | sprint-review | C2/C3/C4 对账（本轮 planner）：`.planner-handoff.json` 清理已归档 proposals、`improvements/{reset,port-helper,p5-leaf-shell-pilot}` 状态改「已完成并归档」、`hardening.md` AC-1~AC-9 回填、旧 objective rows 18~22 与 §3.1 更新 | — | 归档后 planner 侧单写台账未同步（审计 C2~C4） |
 | sprint-2026-12 | scope-change | objective §5 新增 row 4（D3 backlog 登记）/ row 5（D4 V17-17/V17-21 裁决）/ row 6（C1 iteration 对账）为非 change 工件 | — | 审计项里非 change 性质的三项需要有跟踪位 |
+| sprint-2026-12 | go-decision | 起草 CL-1 `cpptlm-tlm-unit-spec-and-test-alignment` improvement（5 段 + AC-1~AC-6）→ metis 1 轮 gap 分析并逐条处置回填（P0 全采纳：A1 方案/delta 结构固定、模拟合并+归档后复验、SHALL 映射表、A2/A3 正向断言+M6 deferral、AC-4 解析规则+强制负例） | 状态 `🟢 已起草`（待 user 批准）；row 1 状态同步 | 来源 = 审计 A1~A4 / objective §5 row 1；metis 材料已落盘「## metis 结论」 |
 
 ---
 
