@@ -30,6 +30,12 @@
 | [`2026-10-31-cep-h7-parity-same-source-trace.md`](./2026-10-31-cep-h7-parity-same-source-trace.md) | 同源 trace |
 | [`2026-10-31-cep-h7-scope-qualified-conclusion.md`](./2026-10-31-cep-h7-scope-qualified-conclusion.md) | 带范围限定的结论 |
 
+### TlmUnit 验证
+
+| 文档 | 主题 |
+|------|------|
+| [`2026-12-20-tlm-unit-v25-verification.md`](./2026-12-20-tlm-unit-v25-verification.md) | TlmUnit V25-1~V25-18 验证索引（证据真源声明，不复制判据/证据全文） |
+
 ### 原始产物
 
 [`raw/`](./raw/) —— 实验原始 JSON 快照（`main_W{4096,8192,16384,32768,131072}.json`）。

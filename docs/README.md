@@ -69,7 +69,7 @@
 
 | 目录 | 内容 | 份数 | 入口 |
 |------|------|-----|------|
-| [`validation/`](./validation/) | 验证报告（CEP 实验 + 拓扑 oracle-pass + `raw/` 原始产物） | 18 | [`validation/README.md`](./validation/README.md) |
+| [`validation/`](./validation/) | 验证报告（CEP 实验 + 拓扑 oracle-pass + `raw/` 原始产物） | 19 | [`validation/README.md`](./validation/README.md) |
 | [`cross_repo/`](./cross_repo/) | 跨仓镜像文档（HSK-9 SM 重构 / HSK-10 TLP 线 / HSK-11~12 ABI 精简） | 5 | [`cross_repo/README.md`](./cross_repo/README.md) |
 
 ### 3.5 归档与占位

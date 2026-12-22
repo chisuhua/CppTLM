@@ -1,7 +1,7 @@
 # include/core/ — 核心框架
 
 **域**: 仿真框架核心基类与基础设施（23 文件）
-**作用**: SimObject 层次结构、ModuleFactory、Port 端口、ChStream 协议、插件加载
+**作用**: SimObject 层次结构、ModuleFactory、Port 端口、ChStream 协议、插件加载；TlmUnit 指南见 `docs/guide/TLM_UNIT_DEVELOPER_GUIDE.md` · `TLM_UNIT_EXAMPLES.md`
 
 ## 类层次结构
 
@@ -63,8 +63,7 @@ SimObject (基类 — 所有仿真模块)
 - helper 在壳侧（`include/core/tlm_unit_codec.hh` `reset()` 清 `last_completed_cmd_`）；配置 `configs/tlm_unit_leaf_shell_pilot.json`。
 | 壳→叶 ChStream 出向端口 | —（生产 `cpptlm::ChStreamInitiatorPort` 即可） | `poc::ShellOutletPort`（覆写 `recvResp` 释放+计数 / `getCurrentCycle` null 守卫） |
 
-⚠️ **平面不可混**：外部 Packet 平面（`TlmUnitPacketPort*`）与壳↔叶 ChStream 平面（`ChStream*Port`）是**两个平面**
-（`ADR-X.21` D3b）—— ChStream 包无 `TxnBlockExt` ⇒ ⛔ 壳→叶出向**不得**用 `TlmUnitPacketPortInitiator`。
+⚠️ **平面不可混**：外部 Packet 平面（`TlmUnitPacketPort*`）与壳↔叶 ChStream 平面（`ChStream*Port`）是两个平面（`ADR-X.21` D3b）—— ChStream 包无 `TxnBlockExt` ⇒ ⛔ 壳→叶出向不得用 `TlmUnitPacketPortInitiator`。
 
 ## 约定
 
@@ -77,7 +76,7 @@ SimObject (基类 — 所有仿真模块)
 
 `ModuleFactory` 维护两个独立的 `static unordered_map`：`getObjectRegistry()`（`SimObject*`）与 `getModuleRegistry()`（`SimModule*`）。
 这一「不对称」是**类型系统强制约束**（构造签名不兼容 · `registerModule<T>` 的 `static_assert` 边界 · `SimModule` 的 Layout 语义 · StreamAdapter 解耦），
-**非冗余、非历史遗留**。完整论证（逐条）见 `include/AGENTS.md` §注册宏体系 · 设计意图 3 与 `include/modules.hh` 文件头注释。
+非冗余。完整论证见 `include/AGENTS.md` §注册宏体系 · 设计意图 3 与 `include/modules.hh` 文件头。
 ⛔ 任何「统一为单注册表」的提议都会破坏类型安全与 Layout 语义。
 
 ## 注意事项
@@ -93,11 +92,11 @@ SimObject (基类 — 所有仿真模块)
 
 `include/core/ext/` 现**仅** `packet_pool.hh`。曾在此的 `cmd_exts.hh`（TLM 扩展宏 `GEMSC_TLM_EXTENSION_DEF`）已于 **2026-06-10 删除**（随之 `packet_to_payload.hh` / `payload_to_packet.hh` 也已移除）。
 
-⚠️ 因此「`core/ext/` 允许直接依赖 `tlm/` 层」这条旧规则**已失效** —— 该目录现已无任何跨层依赖；TLM 扩展宏统一走 `include/ext/`（见下）。
+⚠️ 因此「`core/ext/` 允许直接依赖 `tlm/` 层」这条旧规则**已失效** —— 该目录现已无任何跨层依赖；TLM 扩展宏统一走 `include/ext/`。
 
 ### ext/ 层依赖
 
-`include/ext/` 层（`transaction_context_ext.hh`、`error_context_ext.hh`、`mem_exts.hh`、`credit_stream.hh`）也直接依赖 `tlm/` 层——这些是 TLM 扩展的实现，按设计需要继承 `tlm::tlm_extension<T>`。
+`include/ext/` 层（`transaction_context_ext.hh`、`error_context_ext.hh`、`mem_exts.hh`、`credit_stream.hh`）直接依赖 `tlm/` 层——这些是 TLM 扩展的实现，按设计继承 `tlm::tlm_extension<T>`。
 
 ### core/packet.hh 的依赖链
 
@@ -122,7 +121,7 @@ core/packet.hh
 
 ⚠️ **第三条例外边（2026-12-06，M3 登记）**：`core/tlm_unit_shell_port.hh` → `framework/stream_adapter.hh`（`cpptlm::InputStreamAdapter<BundleT>`）——
 本文件**只做前向声明**（⛔ 不 `#include` framework）⇒ **不产生 include 级依赖边**；但默认模板参数**指名**了该 framework 类型 ⇒ 属**名义依赖**，按纪律登记于此。
-⚠️ 由此产生的**实例化约束**：`ShellInletPort<BundleT, AdapterT = cpptlm::InputStreamAdapter<BundleT>>` 的 `recvReq` 是**虚函数** ⇒ 类实例化即实例化其体 ⇒ **实例化点须能见到 `AdapterT` 的完整定义**（即须引 `framework/stream_adapter.hh`）。调用方自带 adapter 类型时可显式给出第二模板参数以解除该约束。
+⚠️ 由此产生的**实例化约束**：`ShellInletPort<BundleT, AdapterT = cpptlm::InputStreamAdapter<BundleT>>` 的 `recvReq` 是**虚函数** ⇒ 类实例化即实例化其体 ⇒ **实例化点须能见到 `AdapterT` 的完整定义**（即须引 `framework/stream_adapter.hh`）。调用方可显式给出第二模板参数解除该约束。
 
 - ⚠️ **第四条例外边（2026-12-10，`cpptlm-tlm-unit-json-assembly` 登记）**：`core/tlm_unit_packet_shell.hh` → `bundles/cache_bundles_tlm.hh` + `framework/stream_adapter.hh` + `framework/transaction_tracker.hh` —— 生产 `TlmUnit` 壳（ADR-X.22 D6）需在壳内做 Packet↔Bundle 编解码与身份 hop 记账，属边界 codec 例外；⛔ 不扩为一般规则。
 
