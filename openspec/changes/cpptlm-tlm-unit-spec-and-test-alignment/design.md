@@ -17,8 +17,9 @@
 | delta spec | `openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/specs/tlm-unit-port-consolidation/spec.md` | `## MODIFIED Requirements` · 仅 `tlm-unit-port-ownership-single-source`（A1） |
 | main spec（直改） | `openspec/specs/tlm-unit-port-consolidation/spec.md`（Purpose 两行）· `openspec/specs/tlm-unit-poc-verification/spec.md`（Purpose 一行） | A2/A3：Purpose 不属 requirement，delta 无法表达（先例 `assembly-surface-purpose-fix`） |
 | 测试 | `test/test_tlm_unit_poc_verification.cc`（仅 `V17-13` 块 + 注释/标题 + 局部解析 helper） | A4 |
+| 测试（scope 扩项） | `test/test_tlm_unit_kernel.cc`（仅 A-16 断言 + 相邻注释） | A5：同步批次1 `81b1c5af` doc02 §10 文案（2026-12-23 user 裁决） |
 
-**Out of Scope（⛔ 不碰）**：`docs/adr/**`、`docs/architecture/**`（doc17:537 历史判据文本保留）· `include/**`、`src/**` · 其它 main spec · 其它测试 · `TxnBlock` / 冻结面 4 头 / 23 ABI / `--list-types`。
+**Out of Scope（⛔ 不碰）**：`docs/adr/**`、`docs/architecture/**`（doc17:537 历史判据文本保留）· `include/**`、`src/**` · 其它 main spec · 其它测试（例外：A-16 断言同步按 2026-12-23 user 裁决纳入，见 §4.1）· `TxnBlock` / 冻结面 4 头 / 23 ABI / `--list-types`。
 
 ---
 
@@ -87,6 +88,14 @@
 
 ---
 
+## 4.1 A-16 既有回归修复（scope 扩项，2026-12-23 user 裁决）
+
+- **根因**：批次1 commit `81b1c5af` 将 `docs/architecture/02-transaction-architecture.md` §10 文案从 `Phase 1 契约层已实施 / 生产未接线` 同步为 `P1 契约层已实施（...）`；`test/test_tlm_unit_kernel.cc:877`（A-16）仍断言旧字面量 `Phase 1 契约层已实施` ⇒ HEAD 基线 `[tlm_unit]` 1 failed（主仓同失败）。
+- **修法（最小）**：仅把该断言同步为当前文案 `P1 契约层已实施`，并更新相邻注释；`TxnBlock` 断言保持不变；⛔ 不改 `docs/architecture/**`。
+- **验证**：`./build/bin/cpptlm_tests "[tlm_unit]" -r compact` 全绿（计数以实跑为准）。
+
+---
+
 ## 5. 回归面与门禁（AC-5）
 
 共享门禁真源 = `obj-tlm-unit-audit-closeout.md` §4 约束 6：
@@ -100,8 +109,8 @@
 
 ## 6. Diff 白名单（AC-6）
 
-- **归档前**：`openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/**`（proposal/design/tasks/.openspec.yaml/specs delta）+ `test/test_tlm_unit_poc_verification.cc` + 2 份 main spec 的 Purpose 两行（A2/A3 直改）；⛔ 无 `docs/adr/**`、`docs/architecture/**`、`include/**`、`src/**`、其它 main spec。
-- **归档后**：3 个最终文件（`openspec/specs/tlm-unit-port-consolidation/spec.md` · `openspec/specs/tlm-unit-poc-verification/spec.md` · `test/test_tlm_unit_poc_verification.cc`）+ 归档移动目录。
+- **归档前**：`openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/**`（proposal/design/tasks/.openspec.yaml/specs delta）+ `test/test_tlm_unit_poc_verification.cc` + `test/test_tlm_unit_kernel.cc`（仅 A-16 断言与相邻注释）+ 2 份 main spec 的 Purpose 两行（A2/A3 直改）；⛔ 无 `docs/adr/**`、`docs/architecture/**`、`include/**`、`src/**`、其它 main spec。
+- **归档后**：4 个最终文件（`openspec/specs/tlm-unit-port-consolidation/spec.md` · `openspec/specs/tlm-unit-poc-verification/spec.md` · `test/test_tlm_unit_poc_verification.cc` · `test/test_tlm_unit_kernel.cc`）+ 归档移动目录。
 
 ## 7. AC → Task 映射
 
@@ -111,3 +120,4 @@
 | Task 2（A2/A3 Purpose 直改 + 正负断言） | AC-2 / AC-3 |
 | Task 3（A4 V17-13 真断言 + 负例） | AC-4 |
 | Task 4（共享门禁 + 收口卫生） | AC-5 / AC-6 |
+| Task 5（A-16 既有回归修复 · scope 扩项） | AC-5 / AC-6 |

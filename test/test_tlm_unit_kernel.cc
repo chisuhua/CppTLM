@@ -873,8 +873,8 @@ TEST_CASE("A-16: 文档 P1 标记与 §10 交叉引用", "[tlm_unit][guard]") {
 
     const std::string txn_doc = read_repo_file("docs/architecture/02-transaction-architecture.md");
     REQUIRE_FALSE(txn_doc.empty());
-    // §10 必须交叉引用 Phase 1 且不作「全部已实施」的过强断言（生产未接线）
-    REQUIRE(txn_doc.find("Phase 1 契约层已实施") != std::string::npos);
+    // §10 必须交叉引用 P1 契约层（批次1 81b1c5af 起文案由「Phase 1」同步为「P1」）
+    REQUIRE(txn_doc.find("P1 契约层已实施") != std::string::npos);
     REQUIRE(txn_doc.find("TxnBlock") != std::string::npos);
 }
 

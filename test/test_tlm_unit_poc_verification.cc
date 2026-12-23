@@ -217,6 +217,63 @@ namespace {
         return out;
     }
 
+    // ────────────────────────────────────────────────────────────────────────────
+    // A4（V17-13）：ADR 状态词解析 —— 与 `scripts/docs/gen_adr_index.py` §7.1/§7.2 同语义
+    //   （仅本文件判据使用的局部 helper，不新增公共 helper）
+    //   · 精确 `## Status` 标题行之后的首个非空行（遇下一个 `## ` 标题止；
+    //     `## Status Update` 不算；缺段 / 段内无内容行 ⇒ ""）
+    //   · 封闭词表内**最后**命中词（后写者为准）；无命中 ⇒ ""
+    // ────────────────────────────────────────────────────────────────────────────
+
+    std::string adr_status_line_section(const std::string& text) {
+        std::istringstream in(text);
+        std::string line;
+        bool in_status = false;
+        while (std::getline(in, line)) {
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+            if (line == "## Status") { // 精确标题行（⛔ 不匹配 `## Status Update`）
+                in_status = true;
+                continue;
+            }
+            if (!in_status)
+                continue;
+            if (line.rfind("## ", 0) == 0)
+                return ""; // 下一章已开始仍无内容行
+            std::string trimmed = trim(line);
+            const std::size_t first = trimmed.find_first_not_of(" \t");
+            if (first == std::string::npos)
+                continue; // 空行
+            return trimmed.substr(first);
+        }
+        return "";
+    }
+
+    std::string adr_status_word_section(const std::string& text) {
+        const std::string line = adr_status_line_section(text);
+        if (line.empty())
+            return "";
+        // 封闭词表（顺序同 gen_adr_index.py::VOCAB）；取行内最后一个命中词
+        static const std::vector<std::string> vocab = {
+            "已签发", "已实施", "已确认", "Accepted", "Proposed",
+            "起草中", "部分实施", "提案", "待确认"};
+        bool found = false;
+        std::size_t best_pos = 0;
+        std::size_t best_idx = 0;
+        for (std::size_t i = 0; i < vocab.size(); ++i) {
+            const std::size_t pos = line.rfind(vocab[i]);
+            if (pos == std::string::npos)
+                continue;
+            // 位置大者胜；同位置取词表序大者（同 gen_adr_index.py::normalize 的排序）
+            if (!found || pos > best_pos || (pos == best_pos && i > best_idx)) {
+                found = true;
+                best_pos = pos;
+                best_idx = i;
+            }
+        }
+        return found ? vocab[best_idx] : "";
+    }
+
 } // namespace
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -382,13 +439,46 @@ TEST_CASE("V17-1/V17-2/V17-18: PoC 零注册 + 独立 target + 无直连", "[poc
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// V17-13 —— ADR-X.18 gate 已解除（Status == Proposed）
+// V17-13 —— ADR-X.18 状态为 Accepted（gate 已解除）
+//   ⚠️ 判据取 `## Status` 段首个非空行里的状态词（封闭词表最后命中词）。
+//      ADR 状态发生合法变更时须同步本判据；`docs/architecture/17-tlm-unit-poc-verification.md:537`
+//      的 V17-13 历史判据文本（Proposed 时期）保留不改。
 // ────────────────────────────────────────────────────────────────────────────
 
-TEST_CASE("V17-13: ADR-X.18 状态为 Proposed（gate 已解除）", "[poc_ledger]") {
+TEST_CASE("V17-13: ADR-X.18 状态为 Accepted（gate 已解除）", "[poc_ledger]") {
     const std::string adr = read_file("docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md");
-    // 状态行：`**Status**: Proposed` 或 `Status: Proposed`
-    REQUIRE(adr.find("Proposed") != std::string::npos);
+    REQUIRE_FALSE(adr_status_line_section(adr).empty());
+    const std::string status = adr_status_word_section(adr);
+    REQUIRE_FALSE(status.empty());
+    REQUIRE(status == "Accepted");
+
+    // 负例 1：把 Status 段行内最后的 Accepted 改为 Proposed ⇒ 判为 Proposed（防假绿）
+    {
+        const std::string status_line = adr_status_line_section(adr);
+        const std::size_t word_pos = status_line.rfind("Accepted");
+        REQUIRE(word_pos != std::string::npos);
+        std::string mutated_line = status_line;
+        mutated_line.replace(word_pos, std::string("Accepted").size(), "Proposed");
+        std::string mutated = adr;
+        const std::size_t line_pos = mutated.find(status_line);
+        REQUIRE(line_pos != std::string::npos);
+        mutated.replace(line_pos, status_line.size(), mutated_line);
+        REQUIRE(adr_status_word_section(mutated) == "Proposed");
+    }
+
+    // 负例 2：追加历史 `## Status Update`（含 Proposed/Accepted）⇒ 仍判 Accepted
+    {
+        const std::string with_history =
+            adr + "\n## Status Update\n\n- 历史：Proposed -> Accepted。\n";
+        REQUIRE(adr_status_word_section(with_history) == "Accepted");
+    }
+
+    // 缺失边界：缺 Status 段 / 段内无内容行 / 状态行无词表命中 ⇒ 空串
+    REQUIRE(adr_status_word_section("# ADR\n\n## Context\n") == "");
+    REQUIRE(adr_status_word_section("## Status\n\n## Context\n") == "");
+    REQUIRE(adr_status_word_section("## Status\n\n状态说明无词表命中\n") == "");
+    // `## Status Update` 不等于 `## Status`（⛔ 不得误判为状态段）
+    REQUIRE(adr_status_word_section("## Status Update\n\n- Proposed\n") == "");
 }
 
 // ────────────────────────────────────────────────────────────────────────────

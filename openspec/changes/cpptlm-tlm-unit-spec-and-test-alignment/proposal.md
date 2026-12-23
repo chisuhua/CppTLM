@@ -28,13 +28,14 @@
   - 解析器放**测试文件内局部静态小函数**（⛔ 不引入公共 helper / 新框架）；缺 `## Status`、段后无词、无状态词 ⇒ 测试**必须失败**（不得返回空串被忽略）；
   - **强制负例 fixture（两类都要）**：① 把读入文本的 `## Status` 首行末词替换为 `Proposed` ⇒ 断言判失败（证明不再假绿）；② 保留 `## Status Update` 历史段中含 `Proposed`/`Accepted` 的文本 ⇒ 判定结果不变（仍 `Accepted`）；
   - 用例标题与注释同步（`TEST_CASE` 名不再含「状态为 Proposed」；注释注明：ADR 未来状态合法变更时须同步更新本判据；`docs/architecture/17-tlm-unit-poc-verification.md:537` 的 V17-13 原文保留为**历史判据文本**，⛔ 不属本 change 写集、不改）；保持 `[poc_ledger]` 标签。
+- **A5（scope 扩项 · A-16 既有回归修复，2026-12-23 user 裁决）**：批次1（commit `81b1c5af`）已把 `docs/architecture/02-transaction-architecture.md` §10 文案从「Phase 1 契约层已实施」同步为「P1 契约层已实施」，但 `test/test_tlm_unit_kernel.cc:877`（A-16）仍断言旧文案 ⇒ `[tlm_unit]` 在 HEAD 基线 1 failed。**扩 scope**：仅把 A-16 断言与相邻注释同步到当前 doc02 §10 文案（⛔ 不改 `docs/architecture/**`），恢复共享门禁 `[tlm_unit]` 全绿。
 
 **Out of Scope**:
 
 - ⛔ 不改 ADR 正文 / `docs/adr/**`、`docs/architecture/**`（architect 写集；`doc17:537` 属历史判据文本，不在本 change 重写）。
 - ⛔ 不改生产代码（`include/**`、`src/**`）；D1（嵌套端口错误装配路径）归 CL-2，本 change 不碰。
 - ⛔ 不改其他 main spec（另 3 份已 strict valid）；不改 `tlm-unit-packet-plane/spec.md`；不改 `tlm-unit-kernel/spec.md`。
-- ⛔ 不修其他测试/文档残留（B6~B10 → CL-3；D2 格式债 → CL-3；D3/D4/C1 台账 → 非 change）。
+- ⛔ 不修其他测试/文档残留（B6~B10 → CL-3；D2 格式债 → CL-3；D3/D4/C1 台账 → 非 change；**例外**：A-16 断言同步按 2026-12-23 user 裁决纳入本 change，见 A5）。
 - ⛔ 不新增公共 API / 不改冻结面 4 头 / 23 ABI / `TxnBlock` 8 字段 / `tlm_unit_codec.hh` 身份语义 / `--list-types` 65。
 
 ## Capabilities
@@ -46,7 +47,7 @@
 
 ## Impact
 
-- **规格/测试面（归档后最终 3 文件）**：`openspec/specs/tlm-unit-port-consolidation/spec.md` · `openspec/specs/tlm-unit-poc-verification/spec.md` · `test/test_tlm_unit_poc_verification.cc`（仅 `V17-13` 块及注释/标题）。
+- **规格/测试面（归档后最终 4 文件）**：`openspec/specs/tlm-unit-port-consolidation/spec.md` · `openspec/specs/tlm-unit-poc-verification/spec.md` · `test/test_tlm_unit_poc_verification.cc`（仅 `V17-13` 块及注释/标题）· `test/test_tlm_unit_kernel.cc`（仅 A-16 断言与相邻注释）。
 - **归档前 change 载体**：`openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/{proposal.md,design.md,tasks.md,.openspec.yaml}` + `specs/tlm-unit-port-consolidation/spec.md`（+ `specs/tlm-unit-poc-verification/spec.md` 若 delta 可表达 Purpose；A3 的落法见 In Scope）。
 - **实现面**：无生产代码改动；无 API / 冻结面 / schema 变更。
 - **回归面**：共享门禁真源 = `obj-tlm-unit-audit-closeout.md` §4 约束 6（见 AC-5；本 improvement 不复制基线计数/字节数，避免双处漂移）。
@@ -74,6 +75,7 @@
 - [ ] **AC-5（共享门禁）**：真源 = `obj-tlm-unit-audit-closeout.md` §4 约束 6；至少实跑该条列出的全部门禁：`[tlm_unit]`（含 `[poc_ledger]`）· `[pcie]` · `[cep]` · `[dgpu_soc_timing]` · `[simmodule],[chstream],[phase6]` 全绿；Debug+ASan（`~[vram_ctrl]`，无 `ERROR: AddressSanitizer`、`port_manager.hh` 帧 0、LSan ≤ 基线）；冻结面 4 头 + 23 ABI + `TxnBlock` 8 字段 + `tlm_unit_codec.hh` 身份语义零 diff；`--list-types --json` count==65；文档三闸（`docs_index_consistency_check.sh` / `docs_sync_check.sh --strict` / `markdown_link_check.sh`）全过。⛔ 用例数/字节数只写「以实跑为准 + 基线见 objective」，不在此硬编码。
 - [ ] **AC-6（收口卫生 + diff 白名单）**：
   - 归档后复验 5 份 TlmUnit main spec strict valid（防 delta 合并引入新 >500 字符 requirement；已知 `test/CMakeLists.txt:438-440` 指出 `validate <change>` 不查 `MODIFIED` 长度）；
-  - **diff 白名单**：归档前 = `openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/**`（含 delta spec）+ `test/test_tlm_unit_poc_verification.cc`；归档后 = 上述 3 个最终文件（2 spec + 1 test）+ 归档移动目录；**禁止** `docs/adr/**`、`docs/architecture/**`、`include/**`、`src/**`、其它 main spec；
+  - **A-16 断言同步（2026-12-23 user 裁决扩 scope）**：`test/test_tlm_unit_kernel.cc:877` 断言 `docs/architecture/02-transaction-architecture.md` 含当前文案 `P1 契约层已实施`（非旧文案 `Phase 1 契约层已实施`）且 `[tlm_unit]` 全绿；
+  - **diff 白名单**：归档前 = `openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/**`（含 delta spec）+ `test/test_tlm_unit_poc_verification.cc` + `test/test_tlm_unit_kernel.cc`（仅 A-16 断言与相邻注释）；归档后 = 上述 4 个最终文件（2 spec + 2 test）+ 归档移动目录；**禁止** `docs/adr/**`、`docs/architecture/**`、`include/**`、`src/**`、其它 main spec；
   - 遗留清扫：无 TODO / 注释掉代码 / 临时日志 / skip 测试 / 未替换 mock。
 
