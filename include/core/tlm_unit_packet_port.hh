@@ -7,6 +7,13 @@
 //   - 边界校验唯一入口 = codec `decode_external_request` / `decode_external_response`
 //   - 与既有 MasterPort / SlavePort 语义一致（静态平移，不新增第三端口族）
 //
+// 错误取名（`TlmUnitBoundaryError` 的单元名，契约：装配路径 —— `tlm_unit_error.hh`）:
+//   - 错误路径动态取 `owner_->getStableId()`（根→叶 `.` 连接；与 `TlmUnit::unitName()`
+//     当前同口径），**不缓存**解析结果（re-parent 后会过期）；
+//   - `owner_ == nullptr` ⇒ 以构造期传入的 `unit_name_` 作 fallback；
+//   - `owner_` 只在 `send()` 错误分支解引用（`clearPending()` / `do_reset()` / 析构不解析），
+//     且成功路径不解析、不分配。
+//
 // 作者: CppTLM Team
 // 日期: 2026-12-04
 #ifndef CORE_TLM_UNIT_PACKET_PORT_HH
@@ -15,6 +22,7 @@
 #include "core/event_queue.hh"
 #include "core/master_port.hh"
 #include "core/packet_pool.hh"
+#include "core/sim_object.hh"
 #include "core/slave_port.hh"
 #include "core/tlm_unit_codec.hh"
 #include "core/tlm_unit_error.hh"
@@ -91,7 +99,7 @@ public:
     /// ① 一律以 `clone_for_split()` **副本**发出（原包不被对端触碰）
     /// ② 成功 ⇒ 副本所有权转移给对端；失败 ⇒ 副本由**发送方释放**
     bool send(Packet* pkt) override {
-        if (!pkt) throw TlmUnitBoundaryError(unit_name_, "send(nullptr)");   // 无对象可消费
+        if (!pkt) throw TlmUnitBoundaryError(errorUnitName(), "send(nullptr)");   // 无对象可消费
         Packet* copy = pkt->clone_for_split();
         PacketPool::get().release(pkt);       // 原包消费完毕（发送方释放）
         bool ok = false;
@@ -103,8 +111,8 @@ public:
         }
         if (!ok) {
             PacketPool::get().release(copy);
+            tlm_unit::check_send_result(false, errorUnitName());   // V-20 生产调用点（失败 fail-loud）
         }
-        tlm_unit::check_send_result(ok, unit_name_);   // V-20 生产调用点（失败 fail-loud）
         return true;
     }
 
@@ -150,6 +158,11 @@ protected:
           mode_(PortDeclMode::Both) {}
 
 private:
+    /// 错误取名（仅 `send()` 错误分支调用）：owner 非空 ⇒ owner 装配路径；否则 `unit_name_` fallback
+    std::string errorUnitName() const {
+        return owner_ != nullptr ? owner_->getStableId() : unit_name_;
+    }
+
     EventQueue* eq_;
     SimObject* owner_;
     std::string unit_name_;
@@ -192,7 +205,7 @@ public:
     /// 响应出向 —— 与 initiator 同口径：**消费** `pkt`、一律副本、失败释放 + fail-loud
     /// （消费契约见 `TlmUnitPacketPortInitiator::send`）
     bool send(Packet* pkt) override {
-        if (!pkt) throw TlmUnitBoundaryError(unit_name_, "send(nullptr)");
+        if (!pkt) throw TlmUnitBoundaryError(errorUnitName(), "send(nullptr)");
         Packet* copy = pkt->clone_for_split();
         PacketPool::get().release(pkt);       // 原包消费完毕（发送方释放）
         bool ok = false;
@@ -204,8 +217,8 @@ public:
         }
         if (!ok) {
             PacketPool::get().release(copy);
+            tlm_unit::check_send_result(false, errorUnitName());   // V-20 生产调用点（失败 fail-loud）
         }
-        tlm_unit::check_send_result(ok, unit_name_);   // V-20 生产调用点（失败 fail-loud）
         return true;
     }
 
@@ -226,6 +239,11 @@ public:
     }
 
 private:
+    /// 错误取名（仅 `send()` 错误分支调用）：owner 非空 ⇒ owner 装配路径；否则 `unit_name_` fallback
+    std::string errorUnitName() const {
+        return owner_ != nullptr ? owner_->getStableId() : unit_name_;
+    }
+
     EventQueue* eq_;
     SimObject* owner_;
     std::string unit_name_;

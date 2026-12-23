@@ -89,8 +89,23 @@ class NestedPortProbeUnit : public TlmUnit {
 
 **TDD 顺序**：先加测试（Task 1）→ 构建并实跑（**必红**，记录命令 + 失败断言原文）→ 改 `tlm_unit_packet_port.hh`（Task 2）→ 构建并实跑（绿）。
 
-- **修复前（红）**：见 tasks.md Task 1 记录（`./build/bin/cpptlm_tests "[nested-port-error]" -r compact` 失败输出）。
-- **修复后（绿）**：见 tasks.md Task 2/4 记录（同命令全绿；`[tlm_unit]` 全绿）。
+- **修复前（红）**：`./build/bin/cpptlm_tests "[nested-port-error]" -r compact`（2026-12-23，worktree，修复前代码）：
+  ```
+  test/test_tlm_unit_packet_plane.cc:913: failed: e1.unitName() == "box.inner" for: "inner" == "box.inner"
+  test/test_tlm_unit_packet_plane.cc:972: failed: ea.unitName() == "p1.dup" for: "dup" == "p1.dup"
+  test cases: 2 | 2 failed
+  assertions: 6 | 4 passed | 2 failed
+  ```
+  （实得 `[TlmUnit:inner]` / `unitName()=="inner"`、`"dup"` —— 证明负例在旧实现下必红）
+- **修复后（绿）**：`./build/bin/cpptlm_tests "[nested-port-error]" -r compact` → `All tests passed (29 assertions in 2 test cases)`；`./build/bin/cpptlm_tests "[tlm_unit]" -r compact` → `All tests passed (2771 assertions in 274 test cases)`。
+
+**builder 门禁实跑摘要**（2026-12-23，worktree，Release）：
+
+- `[pcie]` → `36777 assertions / 453 cases` 全绿；`[cep]` → `14414 assertions / 666 cases` 全绿（先补 gitignored `openspec/changes/archive/` 副本 —— worktree 缺该忽略目录，非本次引入）；`[dgpu_soc_timing]` → `12024 / 37` 全绿；`[simmodule],[chstream],[phase6]` → `443 / 102` 全绿。
+- `--list-types --json` count = 65；冻结面 4 头 / 23 ABI / `TxnBlock` 8 字段 / codec 身份语义零 diff（diff 仅本 change 白名单文件）。
+- 文档三闸（`docs_index_consistency_check.sh` / `docs_sync_check.sh --strict` / `markdown_link_check.sh --strict`）rc=0。
+- format：`./scripts/build/format.sh --check 2>&1 | grep '✗' | grep tlm_unit` 仅剩 CL-3 既有的 3 红（`consistency.cc` / `port_helper.cc` / `poc_verification.cc`）；本次新增代码已 `clang-format -style=file -i`，`test/test_tlm_unit_packet_plane.cc` 无新红。
+- Debug+ASan：交由 verifier（按 CL-1 先例用主仓 `build-asan` 临时同步法实跑并记入 verify 报告）。
 - G1 探针（2026-12-23）命令/输出（`box.inner` 旧报 `[TlmUnit:inner]`）与本次红→绿记录一并留档 verify 报告。
 
 ---

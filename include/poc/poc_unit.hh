@@ -183,9 +183,9 @@ public:
     ///    `TlmUnitPacketPortTarget`（`recvReq` ⇒ **入队**；单元在 `tick()` 开头
     ///    drain 后**按 `pkt->type` 分派**）；出向 2 端口为 `TlmUnitPacketPortInitiator`
     ///    （`send` **恒消费**原包）。
-    /// ⚠️ `owner = this` ⇒ 环检测（`getOwner() != nullptr`）对本单元端口生效。
-    /// ⚠️ `unit_name` **构造期冻结**（core 端口 API 不持有 `TlmUnit*`）⇒ 嵌套单元的
-    ///    边界错误消息**丢父链**（已登记偏差，见 handoff §11#3）。
+    /// ⚠️ `owner = this` ⇒ 环检测（`getOwner() != nullptr`）对本单元端口生效；
+    ///    端口层错误名也经 `owner` 动态取装配路径（`getStableId()`）⇒ 嵌套单元**不丢父链**。
+    /// ⚠️ `unit_name` 参数仅为 `owner == nullptr` 时的 fallback（`owner = this` 时被忽略）。
     explicit PocTlmUnit(const std::string& n, EventQueue* eq)
         : TlmUnit(n, eq), eq_(eq),
           ext_req_in_(new cpptlm::TlmUnitPacketPortTarget(n + ".req_in", eq, this, unitName())),

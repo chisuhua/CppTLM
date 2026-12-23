@@ -863,3 +863,140 @@ TEST_CASE("RESET-02c: cleanupRootSubtree 递归清理 4 层 + cleanupRootLocalTx
     REQUIRE_FALSE(tracker.contains(h));
     REQUIRE(u.localTxnCount() == 0);
 }
+
+// ───────────────────────────────────────────────────────────────────────────
+// 嵌套 TlmUnit 端口层错误名取装配路径（CL-2 / 审计 D1）
+// ───────────────────────────────────────────────────────────────────────────
+
+namespace {
+
+    class NestedPortProbeUnit : public TlmUnit {
+    public:
+        NestedPortProbeUnit(const std::string& n, EventQueue* eq)
+            : TlmUnit(n, eq), out_(new cpptlm::TlmUnitPacketPortInitiator(
+                                  n + ".pkt_out", eq, this, unitName(), PacketDirection::Request)),
+              in_(new cpptlm::TlmUnitPacketPortTarget(n + ".pkt_in", eq, this, unitName())) {
+        }
+        std::string get_module_type() const override {
+            return "NestedPortProbeUnit";
+        }
+        cpptlm::TlmUnitPacketPortInitiator* outPort() {
+            return out_.get();
+        }
+        cpptlm::TlmUnitPacketPortTarget* inPort() {
+            return in_.get();
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
+    };
+
+} // namespace
+
+TEST_CASE("NESTED-PORT-01: 嵌套 TlmUnit 端口层错误名取装配路径",
+          "[tlm_unit][packet-plane][nested-port-error]") {
+    EventQueue eq;
+    SimModule box("box", &eq);
+    NestedPortProbeUnit inner("inner", &eq);
+    // 夹具前提：端口在父链建立前构造（unit_name 快照仅为局部名）
+    REQUIRE(inner.unitName() == "inner");
+    box.add_child(&inner);
+    REQUIRE(inner.unitName() == "box.inner");
+
+    auto expect_boundary = [](auto&& fn) -> TlmUnitBoundaryError {
+        try {
+            fn();
+        } catch (const TlmUnitBoundaryError& e) {
+            return e;
+        }
+        FAIL("expected TlmUnitBoundaryError");
+        return TlmUnitBoundaryError("", "");
+    };
+
+    // Initiator / Target × send(nullptr)
+    const auto e1 = expect_boundary([&] { inner.outPort()->send(nullptr); });
+    REQUIRE(e1.unitName() == "box.inner");
+    REQUIRE(std::string(e1.what()) == "[TlmUnit:box.inner] send(nullptr)");
+
+    const auto e2 = expect_boundary([&] { inner.inPort()->send(nullptr); });
+    REQUIRE(e2.unitName() == "box.inner");
+    REQUIRE(std::string(e2.what()) == "[TlmUnit:box.inner] send(nullptr)");
+
+    // Initiator / Target × 发送失败（端口未绑定 ⇒ check_send_result false）
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    Packet* p1 = PacketPool::get().acquire();
+    p1->type = PKT_REQ;
+    const auto e3 = expect_boundary([&] { inner.outPort()->send(p1); });
+    REQUIRE(e3.unitName() == "box.inner");
+    REQUIRE(std::string(e3.what()) == "[TlmUnit:box.inner] send 失败（事务不得在链路上静默消失）");
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+
+    Packet* p2 = PacketPool::get().acquire();
+    p2->type = PKT_RESP;
+    const auto e4 = expect_boundary([&] { inner.inPort()->send(p2); });
+    REQUIRE(e4.unitName() == "box.inner");
+    REQUIRE(std::string(e4.what()) == "[TlmUnit:box.inner] send 失败（事务不得在链路上静默消失）");
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+
+    // 正向配套：顶层（无父）单元错误名 == 本地名（与修复前一致）
+    NestedPortProbeUnit solo("solo", &eq);
+    REQUIRE(solo.unitName() == "solo");
+    const auto e5 = expect_boundary([&] { solo.outPort()->send(nullptr); });
+    REQUIRE(e5.unitName() == "solo");
+    REQUIRE(std::string(e5.what()) == "[TlmUnit:solo] send(nullptr)");
+}
+
+TEST_CASE("NESTED-PORT-02: 同名嵌套可区分 + owner==nullptr fallback + 深度>=2",
+          "[tlm_unit][packet-plane][nested-port-error]") {
+    EventQueue eq;
+
+    auto expect_boundary = [](auto&& fn) -> TlmUnitBoundaryError {
+        try {
+            fn();
+        } catch (const TlmUnitBoundaryError& e) {
+            return e;
+        }
+        FAIL("expected TlmUnitBoundaryError");
+        return TlmUnitBoundaryError("", "");
+    };
+
+    // 同名嵌套单元仍可区分
+    SimModule p1("p1", &eq);
+    SimModule p2("p2", &eq);
+    NestedPortProbeUnit a("dup", &eq);
+    NestedPortProbeUnit b("dup", &eq);
+    p1.add_child(&a);
+    p2.add_child(&b);
+    REQUIRE(a.unitName() == "p1.dup");
+    REQUIRE(b.unitName() == "p2.dup");
+
+    const auto ea = expect_boundary([&] { a.outPort()->send(nullptr); });
+    const auto eb = expect_boundary([&] { b.outPort()->send(nullptr); });
+    REQUIRE(ea.unitName() == "p1.dup");
+    REQUIRE(eb.unitName() == "p2.dup");
+    REQUIRE(ea.unitName() != eb.unitName());
+    REQUIRE(std::string(ea.what()) == "[TlmUnit:p1.dup] send(nullptr)");
+    REQUIRE(std::string(eb.what()) == "[TlmUnit:p2.dup] send(nullptr)");
+
+    // 深度 >= 2：r.a.b
+    SimModule r("r", &eq);
+    SimModule mid("a", &eq);
+    NestedPortProbeUnit leaf("b", &eq);
+    r.add_child(&mid);
+    mid.add_child(&leaf);
+    REQUIRE(leaf.unitName() == "r.a.b");
+    const auto el = expect_boundary([&] { leaf.inPort()->send(nullptr); });
+    REQUIRE(el.unitName() == "r.a.b");
+    REQUIRE(std::string(el.what()) == "[TlmUnit:r.a.b] send(nullptr)");
+
+    // fallback 正控：owner == nullptr ⇒ 用传入 unit_name（Initiator + Target）
+    TlmUnitPacketPortInitiator out("u.pkt_out", &eq, nullptr, "u", PacketDirection::Request);
+    TlmUnitPacketPortTarget in("u.pkt_in", &eq, nullptr, "u");
+    const auto eo = expect_boundary([&] { out.send(nullptr); });
+    REQUIRE(eo.unitName() == "u");
+    REQUIRE(std::string(eo.what()) == "[TlmUnit:u] send(nullptr)");
+    const auto ei = expect_boundary([&] { in.send(nullptr); });
+    REQUIRE(ei.unitName() == "u");
+    REQUIRE(std::string(ei.what()) == "[TlmUnit:u] send(nullptr)");
+}
