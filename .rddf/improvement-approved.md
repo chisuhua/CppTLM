@@ -195,11 +195,6 @@ git worktree remove /tmp/base-wt
 
 - 执行顺序：C1 → C2 → C3 → C4（串行；共享 `tlm_unit.hh`/端口头/examples/guide；同时刻 active ≤1，满足 ≤3 KPI）。
 - 待 builder P0 逐 change 生成 `openspec/changes/<name>/proposal.md`（增强层路径下 planner 不手写 proposal）。
-| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-22 | 已实施 |
-| [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
-| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
-| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
-| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
 
 ## 2026-12-22 · TlmUnit 审计收口 CL-1（user 批准 · metis 1 轮已回填）
 
@@ -214,3 +209,8 @@ git worktree remove /tmp/base-wt
 - 执行顺序：本 objective CL-1 → CL-2 → CL-3 串行（同时刻 active ≤1）。
 - 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/proposal.md`（增强层路径下 planner 不手写 proposal）。
 - D4（doc17 V17-17 / V17-21）尚未裁决，⛔ 不阻塞 CL-1。
+| [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
+| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
+| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
+| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | 已实施 |
+| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
