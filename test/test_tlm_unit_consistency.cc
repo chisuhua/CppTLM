@@ -28,34 +28,37 @@ using namespace cpptlm;
 
 namespace {
 
-/// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；A-7 填满容量前可见）
-struct ConsistencyPayloadTypeRegistrar {
-    std::uint8_t id =
-        payload_type_registry::instance().register_type("tlm_unit.consistency.payload");
-};
-const ConsistencyPayloadTypeRegistrar g_consistency_payload_type;
+    /// I5：非 inline 静态 registrar（匿名命名空间 ⇒ main 前注册；A-7 填满容量前可见）
+    struct ConsistencyPayloadTypeRegistrar {
+        std::uint8_t id =
+            payload_type_registry::instance().register_type("tlm_unit.consistency.payload");
+    };
+    const ConsistencyPayloadTypeRegistrar g_consistency_payload_type;
 
-class ConsistencyProbeUnit : public TlmUnit {
-public:
-    explicit ConsistencyProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    std::string get_module_type() const override { return "ConsistencyProbeUnit"; }
-};
+    class ConsistencyProbeUnit : public TlmUnit {
+    public:
+        explicit ConsistencyProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "ConsistencyProbeUnit";
+        }
+    };
 
-Packet* make_req(CmdType cmd, std::uint16_t len, std::uint8_t type_id) {
-    Packet* pkt = PacketPool::get().acquire();
-    pkt->type = PKT_REQ;
-    pkt->cmd = cmd;
-    pkt->payload->set_data_length(8);
-    tlm_unit::TxnBlock b{};
-    b.handle = 1000;
-    b.sibling_total = 1;
-    b.type_id = type_id;
-    b.len = len;
-    tlm_unit::replace_txn_block(*pkt->payload, b);
-    return pkt;
-}
+    Packet* make_req(CmdType cmd, std::uint16_t len, std::uint8_t type_id) {
+        Packet* pkt = PacketPool::get().acquire();
+        pkt->type = PKT_REQ;
+        pkt->cmd = cmd;
+        pkt->payload->set_data_length(8);
+        tlm_unit::TxnBlock b{};
+        b.handle = 1000;
+        b.sibling_total = 1;
+        b.type_id = type_id;
+        b.len = len;
+        tlm_unit::replace_txn_block(*pkt->payload, b);
+        return pkt;
+    }
 
-}  // namespace
+} // namespace
 
 TEST_CASE("I5: beginSelfTxn type_id > 255 fail-loud 且零副作用",
           "[tlm_unit][consistency][x25-consistency]") {
@@ -74,8 +77,7 @@ TEST_CASE("I5: beginSelfTxn type_id > 255 fail-loud 且零副作用",
     REQUIRE(u.localTxnCount() == 0);
 }
 
-TEST_CASE("I5: beginSelfTxn 合法注册类型成功并落账本",
-          "[tlm_unit][consistency][x25-consistency]") {
+TEST_CASE("I5: beginSelfTxn 合法注册类型成功并落账本", "[tlm_unit][consistency][x25-consistency]") {
     EventQueue eq;
     ConsistencyProbeUnit u("u", &eq);
     auto& tracker = TransactionTracker::instance();
@@ -93,8 +95,7 @@ TEST_CASE("I5: beginSelfTxn 合法注册类型成功并落账本",
     REQUIRE(tracker.ledger_size() == base);
 }
 
-TEST_CASE("I5: beginLocalTxn 抛错时回滚账本",
-          "[tlm_unit][consistency][x25-consistency]") {
+TEST_CASE("I5: beginLocalTxn 抛错时回滚账本", "[tlm_unit][consistency][x25-consistency]") {
     EventQueue eq;
     ConsistencyProbeUnit u("u", &eq);
     auto& tracker = TransactionTracker::instance();
@@ -105,11 +106,11 @@ TEST_CASE("I5: beginLocalTxn 抛错时回滚账本",
     pre.handle = predicted;
     pre.sibling_total = 1;
     pre.type_id = g_consistency_payload_type.id;
-    u.beginLocalTxn(pre, CMD_READ);   // 预置同 handle active ⇒ beginSelfTxn 的 beginLocalTxn 冲突
+    u.beginLocalTxn(pre, CMD_READ); // 预置同 handle active ⇒ beginSelfTxn 的 beginLocalTxn 冲突
 
     REQUIRE_THROWS_AS(u.beginSelfTxn(g_consistency_payload_type.id, 8), TlmUnitBoundaryError);
-    REQUIRE_FALSE(tracker.contains(predicted));   // 账本已回滚
-    REQUIRE(u.localTxnCount() == 1);              // 预置条目未被误删
+    REQUIRE_FALSE(tracker.contains(predicted)); // 账本已回滚
+    REQUIRE(u.localTxnCount() == 1);            // 预置条目未被误删
     u.clearLocalTxns();
 }
 
@@ -139,11 +140,11 @@ TEST_CASE("I6: MemoryUnit pending_ 先摘后发（send 抛错后 reset 不 doubl
 
     Packet* req = make_req(CMD_READ, 8, g_consistency_payload_type.id);
     REQUIRE(mem.inPort()->recvReq(req));
-    mem.tick();   // 处理请求：延迟响应进入 pending_
+    mem.tick(); // 处理请求：延迟响应进入 pending_
     REQUIRE(PacketPool::get().current_usage() == base + 1);
 
-    REQUIRE_THROWS_AS(mem.tick(), TlmUnitBoundaryError);   // pending 到期、未绑定端口 send 失败
-    REQUIRE(PacketPool::get().current_usage() == base);    // send 已消费 rsp
+    REQUIRE_THROWS_AS(mem.tick(), TlmUnitBoundaryError); // pending 到期、未绑定端口 send 失败
+    REQUIRE(PacketPool::get().current_usage() == base);  // send 已消费 rsp
     REQUIRE_NOTHROW(mem.reset(ResetConfig(/*hier=*/true)));
     REQUIRE(PacketPool::get().current_usage() == base);
 }
@@ -160,13 +161,13 @@ TEST_CASE("I7: 单 outstanding 文案常量 REQ/RSP 原文本不变且单源",
     b.handle = 1;
     b.sibling_total = 1;
     so.begin(b, CMD_READ, "u");
-    REQUIRE_THROWS_WITH(so.begin(b, CMD_READ, "u"),
-                        Catch::Matchers::ContainsSubstring(
-                            tlm_unit::single_outstanding_message(true)));
+    REQUIRE_THROWS_WITH(
+        so.begin(b, CMD_READ, "u"),
+        Catch::Matchers::ContainsSubstring(tlm_unit::single_outstanding_message(true)));
 
     tlm_unit::ShellOutstanding so_rsp;
     so_rsp.begin_response(b, CMD_READ, "u");
-    REQUIRE_THROWS_WITH(so_rsp.begin_response(b, CMD_READ, "u"),
-                        Catch::Matchers::ContainsSubstring(
-                            tlm_unit::single_outstanding_message(false)));
+    REQUIRE_THROWS_WITH(
+        so_rsp.begin_response(b, CMD_READ, "u"),
+        Catch::Matchers::ContainsSubstring(tlm_unit::single_outstanding_message(false)));
 }

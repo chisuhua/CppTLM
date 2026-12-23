@@ -18,6 +18,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <unistd.h>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -25,7 +26,6 @@
 #include <iterator>
 #include <memory>
 #include <string>
-#include <unistd.h>
 #include <vector>
 
 using json = nlohmann::json;
@@ -33,90 +33,104 @@ using namespace cpptlm;
 
 namespace {
 
-/// 三重载探针：target 1 参 / initiator 1 参 canonical / initiator 2 参 legacy Response
-class HelperProbeUnit : public TlmUnit {
-public:
-    explicit HelperProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in_ = declarePacketTargetPort("pkt_in");
-        out_ = declarePacketInitiatorPort("pkt_out");
-        rsp_ = declarePacketInitiatorPort("rsp_out", cpptlm::PacketDirection::Response);
+    /// 三重载探针：target 1 参 / initiator 1 参 canonical / initiator 2 参 legacy Response
+    class HelperProbeUnit : public TlmUnit {
+    public:
+        explicit HelperProbeUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            in_ = declarePacketTargetPort("pkt_in");
+            out_ = declarePacketInitiatorPort("pkt_out");
+            rsp_ = declarePacketInitiatorPort("rsp_out", cpptlm::PacketDirection::Response);
+        }
+        std::string get_module_type() const override {
+            return "HelperProbeUnit";
+        }
+        cpptlm::TlmUnitPacketPortTarget* inPort() {
+            return in_.get();
+        }
+        cpptlm::TlmUnitPacketPortInitiator* outPort() {
+            return out_.get();
+        }
+        cpptlm::TlmUnitPacketPortInitiator* rspPort() {
+            return rsp_.get();
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> rsp_;
+    };
+
+    /// 纯数字标签探针：declare 期不抛；错误保持在 JSON 连接解析期
+    class NumericDeclUnit : public TlmUnit {
+    public:
+        explicit NumericDeclUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+            in_ = declarePacketTargetPort("42");
+            out_ = declarePacketInitiatorPort("7");
+        }
+        std::string get_module_type() const override {
+            return "NumericDeclUnit";
+        }
+
+    private:
+        std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
+        std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
+    };
+
+    /// 空 TlmUnit：直接调用 helper 测标签校验/异常安全
+    class BareUnit : public TlmUnit {
+    public:
+        explicit BareUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
+        }
+        std::string get_module_type() const override {
+            return "BareUnit";
+        }
+    };
+
+    bool g_registered = false;
+    void ensure_registered() {
+        if (g_registered)
+            return;
+        ModuleFactory::registerModule<HelperProbeUnit>("HelperProbeUnit");
+        ModuleFactory::registerModule<NumericDeclUnit>("NumericDeclUnit");
+        g_registered = true;
     }
-    std::string get_module_type() const override { return "HelperProbeUnit"; }
-    cpptlm::TlmUnitPacketPortTarget* inPort() { return in_.get(); }
-    cpptlm::TlmUnitPacketPortInitiator* outPort() { return out_.get(); }
-    cpptlm::TlmUnitPacketPortInitiator* rspPort() { return rsp_.get(); }
 
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> rsp_;
-};
-
-/// 纯数字标签探针：declare 期不抛；错误保持在 JSON 连接解析期
-class NumericDeclUnit : public TlmUnit {
-public:
-    explicit NumericDeclUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {
-        in_ = declarePacketTargetPort("42");
-        out_ = declarePacketInitiatorPort("7");
+    std::string capture_stderr(const std::function<void()>& fn) {
+        std::fflush(stderr);
+        const int saved = dup(fileno(stderr));
+        std::string tmpl = "/tmp/opencode/phXXXXXX";
+        std::vector<char> buf(tmpl.begin(), tmpl.end());
+        buf.push_back('\0');
+        const int fd = mkstemp(buf.data());
+        dup2(fd, fileno(stderr));
+        fn();
+        std::fflush(stderr);
+        dup2(saved, fileno(stderr));
+        close(saved);
+        close(fd);
+        std::ifstream in(buf.data());
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        std::remove(buf.data());
+        return text;
     }
-    std::string get_module_type() const override { return "NumericDeclUnit"; }
 
-private:
-    std::unique_ptr<cpptlm::TlmUnitPacketPortTarget> in_;
-    std::unique_ptr<cpptlm::TlmUnitPacketPortInitiator> out_;
-};
+    struct RunResult {
+        bool ok = false;
+        std::string stderr_text;
+    };
 
-/// 空 TlmUnit：直接调用 helper 测标签校验/异常安全
-class BareUnit : public TlmUnit {
-public:
-    explicit BareUnit(const std::string& n, EventQueue* eq) : TlmUnit(n, eq) {}
-    std::string get_module_type() const override { return "BareUnit"; }
-};
+    RunResult run_factory(const json& cfg) {
+        ensure_registered();
+        RunResult r;
+        EventQueue eq;
+        r.stderr_text = capture_stderr([&] {
+            ModuleFactory factory(&eq);
+            r.ok = factory.instantiateAll(cfg);
+        });
+        return r;
+    }
 
-bool g_registered = false;
-void ensure_registered() {
-    if (g_registered) return;
-    ModuleFactory::registerModule<HelperProbeUnit>("HelperProbeUnit");
-    ModuleFactory::registerModule<NumericDeclUnit>("NumericDeclUnit");
-    g_registered = true;
-}
-
-std::string capture_stderr(const std::function<void()>& fn) {
-    std::fflush(stderr);
-    const int saved = dup(fileno(stderr));
-    std::string tmpl = "/tmp/opencode/phXXXXXX";
-    std::vector<char> buf(tmpl.begin(), tmpl.end());
-    buf.push_back('\0');
-    const int fd = mkstemp(buf.data());
-    dup2(fd, fileno(stderr));
-    fn();
-    std::fflush(stderr);
-    dup2(saved, fileno(stderr));
-    close(saved);
-    close(fd);
-    std::ifstream in(buf.data());
-    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    std::remove(buf.data());
-    return text;
-}
-
-struct RunResult {
-    bool ok = false;
-    std::string stderr_text;
-};
-
-RunResult run_factory(const json& cfg) {
-    ensure_registered();
-    RunResult r;
-    EventQueue eq;
-    r.stderr_text = capture_stderr([&] {
-        ModuleFactory factory(&eq);
-        r.ok = factory.instantiateAll(cfg);
-    });
-    return r;
-}
-
-}  // namespace
+} // namespace
 
 TEST_CASE("PORT-HELPER-01: 三重载创建 / 模式无二义 / JSON 可连接",
           "[tlm_unit][port-helper][x25-port-helper]") {
@@ -142,14 +156,14 @@ TEST_CASE("PORT-HELPER-01: 三重载创建 / 模式无二义 / JSON 可连接",
 
     auto r = run_factory(json{
         {"modules", json::array({
-            json{{"name", "u"}, {"type", "HelperProbeUnit"}},
-            json{{"name", "v"}, {"type", "HelperProbeUnit"}},
-            json{{"name", "w"}, {"type", "HelperProbeUnit"}},
-        })},
+                        json{{"name", "u"}, {"type", "HelperProbeUnit"}},
+                        json{{"name", "v"}, {"type", "HelperProbeUnit"}},
+                        json{{"name", "w"}, {"type", "HelperProbeUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "u.pkt_out"}, {"dst", "v.pkt_in"}},
-            json{{"src", "u.rsp_out"}, {"dst", "w.pkt_in"}},
-        })},
+                            json{{"src", "u.pkt_out"}, {"dst", "v.pkt_in"}},
+                            json{{"src", "u.rsp_out"}, {"dst", "w.pkt_in"}},
+                        })},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE(r.ok);
@@ -169,23 +183,23 @@ TEST_CASE("PORT-HELPER-02: 标签校验 / 异常安全无残留 / 纯数字时�
     REQUIRE(u.getPortManager().getDownstreamPort("") == nullptr);
 
     auto in1 = u.declarePacketTargetPort("pkt_in");
-    REQUIRE_THROWS_WITH(u.declarePacketTargetPort("pkt_in"),
-                        Catch::Matchers::ContainsSubstring(
-                            "duplicate mirror upstream port label: pkt_in"));
+    REQUIRE_THROWS_WITH(
+        u.declarePacketTargetPort("pkt_in"),
+        Catch::Matchers::ContainsSubstring("duplicate mirror upstream port label: pkt_in"));
     REQUIRE(u.getPortManager().getUpstreamPort("pkt_in") == in1.get());
 
     auto out1 = u.declarePacketInitiatorPort("pkt_out");
-    REQUIRE_THROWS_WITH(u.declarePacketInitiatorPort("pkt_out"),
-                        Catch::Matchers::ContainsSubstring(
-                            "duplicate mirror downstream port label: pkt_out"));
+    REQUIRE_THROWS_WITH(
+        u.declarePacketInitiatorPort("pkt_out"),
+        Catch::Matchers::ContainsSubstring("duplicate mirror downstream port label: pkt_out"));
     REQUIRE(u.getPortManager().getDownstreamPort("pkt_out") == out1.get());
 
-    REQUIRE_THROWS_WITH(u.declarePacketTargetPort("bad.label"),
-                        Catch::Matchers::ContainsSubstring(
-                            "port label must not contain '.': bad.label"));
-    REQUIRE_THROWS_WITH(u.declarePacketInitiatorPort("bad.out"),
-                        Catch::Matchers::ContainsSubstring(
-                            "port label must not contain '.': bad.out"));
+    REQUIRE_THROWS_WITH(
+        u.declarePacketTargetPort("bad.label"),
+        Catch::Matchers::ContainsSubstring("port label must not contain '.': bad.label"));
+    REQUIRE_THROWS_WITH(
+        u.declarePacketInitiatorPort("bad.out"),
+        Catch::Matchers::ContainsSubstring("port label must not contain '.': bad.out"));
     REQUIRE(u.getPortManager().getUpstreamPort("bad.label") == nullptr);
     REQUIRE(u.getPortManager().getDownstreamPort("bad.out") == nullptr);
 
@@ -197,12 +211,12 @@ TEST_CASE("PORT-HELPER-02: 标签校验 / 异常安全无残留 / 纯数字时�
     REQUIRE_NOTHROW(NumericDeclUnit("num", &eq));
     auto r = run_factory(json{
         {"modules", json::array({
-            json{{"name", "num"}, {"type", "NumericDeclUnit"}},
-            json{{"name", "v"}, {"type", "HelperProbeUnit"}},
-        })},
+                        json{{"name", "num"}, {"type", "NumericDeclUnit"}},
+                        json{{"name", "v"}, {"type", "HelperProbeUnit"}},
+                    })},
         {"connections", json::array({
-            json{{"src", "v.pkt_out"}, {"dst", "num.42"}},
-        })},
+                            json{{"src", "v.pkt_out"}, {"dst", "num.42"}},
+                        })},
     });
     INFO("stderr: " << r.stderr_text);
     REQUIRE_FALSE(r.ok);

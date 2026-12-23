@@ -254,9 +254,9 @@ namespace {
         if (line.empty())
             return "";
         // 封闭词表（顺序同 gen_adr_index.py::VOCAB）；取行内最后一个命中词
-        static const std::vector<std::string> vocab = {
-            "已签发", "已实施", "已确认", "Accepted", "Proposed",
-            "起草中", "部分实施", "提案", "待确认"};
+        static const std::vector<std::string> vocab = {"已签发",   "已实施",   "已确认",
+                                                       "Accepted", "Proposed", "起草中",
+                                                       "部分实施", "提案",     "待确认"};
         bool found = false;
         std::size_t best_pos = 0;
         std::size_t best_idx = 0;
