@@ -170,7 +170,7 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| `cpptlm-tlm-unit-followup-inbound-spontaneous-adr`（待起草） | P2 | D3-β 前置 · `ADR-X.18` B-5（多入向转发）/ D7（单元自发事务）后续 ADR | 2026-12-16 |
+| `cpptlm-tlm-unit-followup-inbound-spontaneous-adr`（待起草） | P2 · ⛔ **已过期（2026-12-23 复核）**：前置「X.18 后续 ADR」已由 `ADR-X.25`（Accepted 2026-12-22 · D25-3 多入回程/自发事务 + D25-7 扩展 X.18 B-5/D7；X.18 2026-12-20 SU）完成 ⇒ D3-β 立项条目改由 2026-12-23 节 `cpptlm-tlm-unit-d3-beta-external-plane` 承接 | D3-β 前置 · `ADR-X.18` B-5（多入向转发）/ D7（单元自发事务）后续 ADR | 2026-12-16 |
 
 ## 2026-12-16 · D3-α 前置（1 份）
 
@@ -280,3 +280,17 @@
 |---|---|---|---|
 | [cpptlm-tlm-unit-nested-port-error-path](improvements/cpptlm-tlm-unit-nested-port-error-path.md) | P1 · ✅ **已归档**（2026-12-23；AC-1~AC-5 PASS；`2026-12-23-cpptlm-tlm-unit-nested-port-error-path`） | 审计 D1（端口层错误名取装配路径） | 2026-12-23 |
 | [cpptlm-tlm-unit-doc-guide-agents-sync](improvements/cpptlm-tlm-unit-doc-guide-agents-sync.md) | P2 · ✅ **已归档**（2026-12-23；AC-1~AC-6 PASS；`2026-12-23-cpptlm-tlm-unit-doc-guide-agents-sync`） | 审计 B6~B10 + D2（docs/guide + AGENTS + ONBOARDING + format） | 2026-12-23 |
+
+## 2026-12-23 · TlmUnit backlog 复核更正与补登（4 份待起草）
+
+> **来源**：2026-12-23 TlmUnit 剩余 backlog 复核（`followup-inbound-spontaneous-adr` 过期判定 + 2 处「ADR 称已登记 backlog 但 suggestions 无行」缺项 + 1 处范围外项无登记）。
+> **性质**：⏳ 待起草（只登记，未立项，不占 KPI slot）。
+> **复核维持不变**：`cpptlm-tlm-unit-send-dedupe` / `cpptlm-tlm-unit-i12-tick-cache-probe`（仍成立，见 2026-12-22 节）· D4（doc17 V17-17/V17-21 `deferral-rationale`）未到期（复核点 2027-03-22）。
+> **已过期**：`cpptlm-tlm-unit-followup-inbound-spontaneous-adr`（见 2026-12-16 节，前置 ADR 已由 `ADR-X.25` 完成）。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| `cpptlm-tlm-unit-d3-beta-external-plane`（待起草） | P2 · 暂缓 | `docs/architecture/16-tlm-unit-subtopology-system-design.md` §5 D3-β（外部平面转换 + 多入向转发 + 单元自发事务边界）；承接已过期的 `cpptlm-tlm-unit-followup-inbound-spontaneous-adr`。前置已变：P5 叶子壳化 ✅ 2026-12-20 归档 · X.18 后续 ADR ✅ = `ADR-X.25`（Accepted 2026-12-22）；剩余前置 = 父链子树同批迁移或过渡态豁免 + architect 设计/ADR（doc16:214「另立 change / ADR」） | 2026-12-23 |
+| `cpptlm-tlm-unit-v9-nested-shell-handle-regression`（待起草） | P3 | `ADR-X.18` 2026-12-18 SU 残余 #1（V-9「嵌套壳下 handle 逐位不变」子句无直接嵌套壳 packet-flow 证据；SU 称「backlog 登记见 `.rddf/improvement-suggestions.md`」，实测无行 ⇒ 本行补登）· `docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md:253` | 2026-12-23 |
+| `cpptlm-tlm-unit-production-watchdog`（待起草） | P3 | `ADR-X.25` D25-7 / `ADR-X.21` 残余⑤「生产 watchdog 仍登记 backlog」（实测 suggestions 无行 ⇒ 本行补登）；v1 仅以装配期跨层环检测 + 测试有界 watchdog 缓解 · `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md:15,85` | 2026-12-23 |
+| `cpptlm-tlm-unit-nonzero-latency-backpressure-research`（待起草） | P3 · 暂缓 | `ADR-X.25` D25-6 / 范围外「非零 latency / 背压 / timing 调度 v1 明确不支持，未来另立调研/ADR」（实测无登记行 ⇒ 本行补登；无判据 ⇒ 维持登记）· `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md:15,74` | 2026-12-23 |
