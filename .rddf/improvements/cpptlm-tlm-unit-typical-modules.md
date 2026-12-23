@@ -13,7 +13,7 @@ type: feature
   - ADR-X.25
 来源: "ADR-X.25 v0.5 Verification V25-1 + V25-11~V25-15 + doc20 §6/§8（L0~L3 典型逻辑模块）"
 生成时间: 2026-12-19
-状态: "✅ **已批准**（2026-12-19 user 条件授权「审查通过后实施」；metis 1 轮 + critic 2 轮 APPROVE）"
+状态: "✅ **已完成并归档**（2026-12-20 归档） · 原记录：✅ **已批准**（2026-12-19 user 条件授权「审查通过后实施」；metis 1 轮 + critic 2 轮 APPROVE）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
