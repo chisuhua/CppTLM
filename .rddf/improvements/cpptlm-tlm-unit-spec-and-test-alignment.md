@@ -6,15 +6,20 @@ category: governance
 type: chore
 主题: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 依赖:
-  - ADR-X.18
-  - ADR-X.21
-  - objective-tlm-unit-audit-closeout
-来源: "2026-12-22 TlmUnit 全量审计残余 A1~A4；objective `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md` §1 / §5 row 1（CL-1）"
+- ADR-X.18
+- ADR-X.21
+- objective-tlm-unit-audit-closeout
+来源: 2026-12-22 TlmUnit 全量审计残余 A1~A4；objective `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md`
+  §1 / §5 row 1（CL-1）
 生成时间: 2026-12-22
-状态: "✅ **已批准**（2026-12-22 user 批准；metis 1 轮已回填；待 builder P0 生成 proposal）"
+状态: "✅ **已完成并归档**（2026-12-23 归档） · 原记录：✅ **已批准**（2026-12-22 user 批准；metis 1 轮已回填；待 builder P0 生成 proposal）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
+revision_count: 1
+last_feedback_id: feedback-20261222-001
+last_feedback_at: '2026-12-22T19:06:40+00:00'
+feedback_status: needs-revision
 ---
 
 # cpptlm-tlm-unit-spec-and-test-alignment
@@ -124,3 +129,21 @@ roadmap_ref:
 | P2 · AC-5 复制门禁清单有漂移噪音 | **采纳**：AC-5 改为引用 objective 约束 6 为真源 + 列出必须覆盖的门禁类别，不复制基线字节数/计数 | AC-5 |
 | P2 · 环境门禁边界（CLI/worktree 缺件） | 记为提醒：验收在仓库根执行；环境缺失按 verifier 既有规则（环境信号 ⇒ blocked，不判 ac-fail），⛔ 本 improvement 不另造口径 | 审查说明 |
 | P2 · 防过度设计（空壳 scenario / 公共 helper） | **采纳**：In Scope 明确 ⛔ 不新增空壳 scenario、解析器仅测试文件内局部静态小函数 | 范围 A1/A4 |
+
+## Feedback
+
+### feedback-20261222-001
+
+- **source**: rdd-builder
+- **kind**: needs-revision
+- **created_at**: 2026-12-22T19:06:40+00:00
+- **ref_change**: cpptlm-tlm-unit-spec-and-test-alignment
+- **resolution**: open
+
+#### Body
+
+① kind: needs-revision（plan_drift）
+② 阻塞点：`test/test_tlm_unit_kernel.cc:877`（A-16）断言 `docs/architecture/02-transaction-architecture.md` 含旧文案「Phase 1 契约层已实施」，但批次1 commit 81b1c5af 已把 doc02 §10 改为「P1 契约层已实施」（git show cbf8f015:docs/architecture/02-transaction-architecture.md | grep -c 「Phase 1 契约层已实施」= 0，test 侧 = 1）。实跑 `./build/bin/cpptlm_tests "[tlm_unit]" -r compact` = 272 cases / 1 failed（主仓现有 build 同样失败），阻断 AC-5「[tlm_unit] 全绿」；同时 AC-6 diff 白名单（归档前仅 change 载体 + `test/test_tlm_unit_poc_verification.cc`）与 Out of Scope「不修其他测试」禁止本次改 `test_tlm_unit_kernel.cc` ⇒ AC-5 与 AC-6/Out of Scope 冲突。
+③ 需要什么决策（planner 修订 plan/AC/tasks 三选一）：A) 扩 scope：把 `test/test_tlm_unit_kernel.cc:877` 的 A-16 断言同步纳入 CL-1（改 proposal/design/tasks + AC-6 白名单，builder 改为断言当前文档口径「P1 契约层已实施」/或语义化断言）；B) 不纳入本 change：AC-5 显式豁免该既有基线失败并登记后续 change；C) 另立独立 change/quick 修 A-16 后再回本 change 归档。
+④ 已完成/未完成：Task 1（P2 worktree 已建）、Task 2/3 已完成（A1/a2/a3 已 commit cbf8f015；A4 V17-13 真断言 + 强制负例已改，`[poc_ledger]` 227 assertions / 6 cases 全绿；`openspec validate <change> --strict` 通过）；横向门禁已跑：[pcie] 36777/453 绿、[cep] 14414/666 绿（worktree 补 archive + 示例二进制后）、[dgpu_soc_timing] 12024/37 绿、[simmodule],[chstream],[phase6] 443/102 绿；`--list-types --json` count=65；冻结面 4 头零 diff；文档三闸（补 archive 后）通过。未完成：Task 4 的 Debug+ASan、P2.5 review、P3 archive、主仓合并。
+⑤ 建议的下一步指令草案：planner 会话执行「修订 cpptlm-tlm-unit-spec-and-test-alignment 的 proposal/design/tasks/AC-5/AC-6：将 A-16 断言同步（test/test_tlm_unit_kernel.cc:877）纳入本 change scope（推荐 A）或裁定基线豁免（B），回填 AC 后交 builder 续跑 Task 4」。
