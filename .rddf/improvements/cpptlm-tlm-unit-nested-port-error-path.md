@@ -12,7 +12,7 @@ type: chore
 来源: 2026-12-22 TlmUnit 全量审计残余 D1；objective `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md`
   §1 / §5 row 2（CL-2）
 生成时间: 2026-12-23
-状态: "✅ **已批准**（2026-12-23 user 批准；metis 1 轮已回填；待 builder P0 生成 proposal）"
+状态: "✅ **已完成并归档**（2026-12-23 归档） · 原记录：✅ **已批准**（2026-12-23 user 批准；metis 1 轮已回填；待 builder P0 生成 proposal）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
