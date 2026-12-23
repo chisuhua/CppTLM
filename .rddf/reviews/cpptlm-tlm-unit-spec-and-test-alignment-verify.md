@@ -66,7 +66,7 @@
 - **归档前 diff 白名单**：`git diff --name-status cbf8f015..HEAD` 仅 6 文件：
   `.rddf/plans/cpptlm-tlm-unit-spec-and-test-alignment.md` · `openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/{design,proposal,tasks}.md` · `test/test_tlm_unit_kernel.cc` · `test/test_tlm_unit_poc_verification.cc`；
   基线 `cbf8f015` 含 change delta spec + 2 份 main spec Purpose 两行；`docs/adr/**`、`docs/architecture/**`、`include/**`、`src/**`、其它 main spec 零改动。
-- **归档后复验（模拟合并验证）**：5 份 TlmUnit main spec 合并后逐一 `valid=true, issues=[]`（`tlm-unit-port-consolidation` requirement 正文 ≤500 字符由 validator 判定通过）；正式归档后复跑确认。
+- **归档后复验**：模拟合并验证 5 份 TlmUnit main spec `valid=true, issues=[]`；正式归档（`openspec/changes/archive/2026-12-23-cpptlm-tlm-unit-spec-and-test-alignment/`）后主仓复跑 `openspec validate <5 specs> --type spec --strict` 全部 rc=0（`tlm-unit-port-consolidation` requirement 正文 ≤500 字符由 validator 判定通过）。
 - **遗留清扫**：diff 新增测试行无 `TODO` / `FIXME` / 临时日志 / 注释掉代码 / skip 测试 / 未替换 mock（`grep` 命中 0）。
 
 ## 失败项与路由建议
