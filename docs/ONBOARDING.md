@@ -2,6 +2,7 @@
 
 > 本文档基于知识图谱自动生成,适用于 CppTLM v2.1 分层融合架构。
 > 最后更新:2026-06-04 · Commit:14acd9a1 · 285 个文件节点,532 个执行流,10 个社区
+> ⚠️ **快照说明（2026-12-23 手工增补）**：本文件为 2026-06-04 知识图谱快照，权威口径以根 `AGENTS.md` 为准；TlmUnit 入口见 §2.9。
 
 ---
 
@@ -29,7 +30,7 @@
 
 ## 2. 架构分层 (Architecture Layers)
 
-知识图谱识别出 **25 个逻辑层**,按职能归并为 8 大领域:
+知识图谱识别出 **25 个逻辑层**,按职能归并为 9 大领域:
 
 ### 2.1 代理协作文档 (Agent Docs)
 - `AGENTS.md` — **首读!** 项目结构、约定、命令速查
@@ -91,6 +92,18 @@ ChStream ↔ TLM 2.0 适配器桥接:
 - **可视化**:`cpptlm/visualization/` — Dash/Plotly 仪表盘后端(`dashboard.py` / `dashboard_server.py` ⭐complex / `dashboard_ui.py` / `app.py` ⭐complex / `run_context.py` ⭐complex / `report.py` / `simulation_runner.py` / `template_loader.py` / `topology.py`)
 - **Web 编辑器**:`cpptlm/visualization/editor/src/` — Svelte 前端(`App.svelte` / `Canvas.svelte` / `Palette.svelte` / `PropertiesPanel.svelte` / `stores/topology.js`)
 - **Python 测试**(`test/python/`,15 个):`test_topology_generator.py`、`test_hierarchy_topology.py`、`test_credit_flow.py`、`test_port_types.py`、`test_topo_*.py` 等
+
+### 2.9 TlmUnit 事务单元（2026-12 起主线）
+
+> 2026-12-23 手工增补（刷新 `/understand-onboard` / 重生成时需保留本节）。
+
+TlmUnit 是 2026-12 起的主线事务单元（`TlmUnit : SimModule`）；入口：
+
+- **指南**：`docs/guide/TLM_UNIT_DEVELOPER_GUIDE.md`（怎么写 TlmUnit 子类） · `docs/guide/TLM_UNIT_EXAMPLES.md`（参考模块 + 端到端场景索引）
+- **架构真源**：`docs/architecture/15-tlm-unit-architecture.md` · `docs/architecture/16-tlm-unit-subtopology-system-design.md` · `docs/architecture/17-tlm-unit-poc-verification.md` · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` · `docs/architecture/20-tlm-unit-design-container-infrastructure.md`
+- **决策（ADR）**：`docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md` · `docs/adr/ADR-X.21-tlm-unit-packet-plane-contract.md` · `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md`
+- **实现头**：`include/core/tlm_unit.hh` · `include/core/tlm_unit_codec.hh` · `include/core/tlm_unit_error.hh` · `include/core/tlm_unit_packet_guard.hh` · `include/core/tlm_unit_packet_port.hh` · `include/core/tlm_unit_packet_shell.hh` · `include/core/tlm_unit_shell_port.hh`
+- **契约 spec**：`openspec/specs/tlm-unit-kernel/spec.md` · `openspec/specs/tlm-unit-packet-plane/spec.md` · `openspec/specs/tlm-unit-assembly-surface/spec.md` · `openspec/specs/tlm-unit-poc-verification/spec.md` · `openspec/specs/tlm-unit-port-consolidation/spec.md`
 
 ---
 

@@ -92,6 +92,7 @@ ModuleFactory::registerModule<MyForwardUnit>("MyForwardUnit");
 | **canonical 双向**（推荐） | `declarePacketInitiatorPort(label)`（或 `TlmUnitPacketPortInitiator(name, eq, this, unitName, CanonicalTag{})`） | 一条 `Initiator ↔ Target` pair 承载请求去 + 响应回；环检测入 Request + Response 两桶 |
 | **legacy 单向** | `declarePacketInitiatorPort(label, cpptlm::PacketDirection::Request)`（或 `Response`；或对应 5 参构造） | 仅用于既有分端口形态（`req_in` 收 + `rsp_out` 发）；环检测只入单桶 |
 
+- 直接构造的 `unitName` 参数仅在 `owner == nullptr` 时作 fallback；`owner` 非空时端口层错误名动态取 owner 的装配路径（`owner->getStableId()`）。
 - 无模式参数的 4 参构造已 `= delete` ⇒ 漏写模式**编译期**就拦住；不要绕过。
 - 未声明 / 双标 / 角色错配（JSON `src` 非 Initiator 或 `dst` 非 Target）⇒ 装配期硬错误，**不会**缺省升级为 canonical。
 - `Packet::type` 才是运行时方向真源；`PacketDirection` 只是装配期结构标注。
@@ -133,6 +134,8 @@ TlmUnit 对外**只暴露 Packet 端口**；内部可自由组合 `ChStreamModul
 | `hasActiveLocalTxn(h)` / `isLocalCompleted(h)` | 状态查询（完成判定 / 墓碑判定） |
 | `markLocalCompleted(h)` | 置 `active=false`（留墓碑到 reset） |
 | `eraseLocalTxn(h)` / `clearLocalTxns()` / `localTxnCount()` | 清理 / 计数 |
+| `cleanupRootSubtree(root_handle)` | 枚举 `get_children` 清理该 handle 的全局子树（子条目 + 根） |
+| `cleanupRootLocalTxns()` | 清理本地表 active 条目对应的全局子树 + 清本地表；**仅根所有者（角色 2）调用** |
 
 ### 3.2 自发事务（无外部入向请求，tick 驱动发起）
 
@@ -165,7 +168,7 @@ if (hasActiveLocalTxn(h2)) completeRootTxn(h2);   // 根所有者收口：comple
 ```
 
 - `beginSelfTxn` 默认给根身份：`parent=0`、`sibling_total=1`、`completion=NONE`，并 `TransactionTracker::upsert`；调用前先校验 `type_id ≤ 255` 且 payload 类型已注册（失败不消耗 handle / 不推进水位 / 不写账本）。
-- 错误/复位清理在途子树：`cleanupRootSubtree(root_handle)`（枚举 `get_children` 清理子条目 + 根）。
+- 错误/复位清理在途子树：`cleanupRootSubtree(root_handle)`（按 handle：枚举 `get_children` 清理子条目 + 根）· `cleanupRootLocalTxns()`（按全表：清理本地表 active 条目对应全局子树 + 清本地表；仅根所有者（角色 2）调用）；参考模块用例见 `examples/tlm_unit_modules/tlm_unit_typical_modules.hh:411,445`。
 - 自发与入向事务可并存，各按 handle 配对。
 
 ### 3.3 请求入口守卫与账本四角色
@@ -255,7 +258,7 @@ if (guardIncomingRequest(block, inboundMode()) == RequestGuard::DrainLate) {
 | `on_assembled()` | 每层 factory 装配完成后调一次（需要在装配期完成之后接线时用；幂等由子类保证）。⛔ 不得用它把「父对外端口 ↔ 子端口」用 `PortPair` 桥接（用别名，或父设独立内部端口 + `tick()` 转发并 `registerLogicEdge`） |
 | `collectExternalPairs(out)` | 移交钩子自建的**内部** pair（如壳内 ChStream pair）；所有权转移，交出后不得再持有 |
 | `registerLogicEdge(in_port, out_port)` | 任何通过 C++ 逻辑在自身端口间转发 Packet 的模块**必须**登记（不登记属契约违约且环检测漏边）；在构造期或 `on_assembled()` 调用 |
-| `reset(ResetConfig)` / `do_reset(config)` | 基类 `TlmUnit::do_reset` 只做 `clearLocalTxns()`。覆写时必须保全排空契约：端口入向队列、本地表、完成上下文都清掉，`PacketPool` 不泄漏。层次化复位 `ResetConfig(/*hier=*/true)` 会递归子模块 |
+| `reset(ResetConfig)` / `do_reset(config)` | 基类 `TlmUnit::do_reset` 经 `PortManager::forEachMirroredPort` 排空镜像 Packet 端口入向队列，再 `clearLocalTxns()`。覆写时必须保全排空契约：端口入向队列、本地表、完成上下文都清掉，`PacketPool` 不泄漏。层次化复位 `ResetConfig(/*hier=*/true)` 会递归子模块 |
 
 - 多 bank / 多实例：每实例有独立 `internal_factory` 与成员状态；**单 bank reset 只清该子树本地状态**，不动全局 `TransactionTracker` 水位，邻 bank 在途不受影响。
 

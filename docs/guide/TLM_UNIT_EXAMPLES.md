@@ -4,7 +4,7 @@
 > **定位**: 回答「TlmUnit 能搭什么系统、去哪跑、各示例验证什么」—— 参考模块一览 + 端到端场景索引 + 运行命令。契约条文以真源为准，本文只做索引与导读。
 > **契约真源**: [`docs/architecture/20-tlm-unit-design-container-infrastructure.md`](../architecture/20-tlm-unit-design-container-infrastructure.md)（§8 验证判据与能力阶梯 V25-1~V25-18）
 > **模块开发**: [`TLM_UNIT_DEVELOPER_GUIDE.md`](./TLM_UNIT_DEVELOPER_GUIDE.md)（如何写一个自己的 `TlmUnit` 子类）
-> **代码落点**: [`examples/tlm_unit_modules/tlm_unit_typical_modules.hh`](../../examples/tlm_unit_modules/tlm_unit_typical_modules.hh)（8 个参考模块，header-only）· [`test/test_tlm_unit_typical_modules.cc`](../../test/test_tlm_unit_typical_modules.cc)（14 个用例）
+> **代码落点**: [`examples/tlm_unit_modules/tlm_unit_typical_modules.hh`](../../examples/tlm_unit_modules/tlm_unit_typical_modules.hh)（8 个参考模块，header-only）· [`test/test_tlm_unit_typical_modules.cc`](../../test/test_tlm_unit_typical_modules.cc)（20 个用例 = 9 端到端场景 + 5 模块级逐字段判别用例 + 6 个 `RESET-04` 族用例；取数 `grep -c '^TEST_CASE' test/test_tlm_unit_typical_modules.cc` @2026-12-23）
 
 ---
 
@@ -149,6 +149,8 @@ MergerUnit(mg) --mg.pkt_out--> PlainPeerUnit(peer).pkt_in
 
 判别力证据（代码级变异 M1~M6 实测必红）：见 `.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md` §2。
 
+另有 6 个 `RESET-04*` 用例（标签 `[x25-reset]`）：参考模块在途延迟响应 / `WriteThenReadUnit` / `Merger`·`Crossbar` / `SpontaneousCounterUnit` 的 reset 不泄漏、账本与池回基线（`grep -n '^TEST_CASE("RESET-04' test/test_tlm_unit_typical_modules.cc`）。
+
 ---
 
 ## 5. 真实 IP 经壳试点（P5 · JSON 装配）
@@ -184,7 +186,7 @@ TlmUnit 端到端不只典型逻辑模块；真实 ChStream 叶（`CacheTLM`）�
 | 文件 | 内容 |
 |---|---|
 | [`examples/tlm_unit_modules/tlm_unit_typical_modules.hh`](../../examples/tlm_unit_modules/tlm_unit_typical_modules.hh) | 8 个参考模块 + `make_response_packet` helper（header-only，不注册生产表） |
-| [`test/test_tlm_unit_typical_modules.cc`](../../test/test_tlm_unit_typical_modules.cc) | 9 个端到端场景 + 5 个模块级判别用例（`[x25-typical]`） |
+| [`test/test_tlm_unit_typical_modules.cc`](../../test/test_tlm_unit_typical_modules.cc) | 20 个用例 = 9 个端到端场景 + 5 个模块级判别用例（`[x25-typical]`）+ 6 个 `RESET-04` 族用例（`[x25-reset]`）；取数 `grep -c '^TEST_CASE' test/test_tlm_unit_typical_modules.cc` @2026-12-23 |
 | [`test/test_tlm_unit_leaf_shell_pilot.cc`](../../test/test_tlm_unit_leaf_shell_pilot.cc) | P5 真实 IP 经壳试点（`[leaf-shell]`） |
 | [`configs/tlm_unit_leaf_shell_pilot.json`](../../configs/tlm_unit_leaf_shell_pilot.json) · [`configs/tlm_unit_packet_shell.json`](../../configs/tlm_unit_packet_shell.json) | 生产壳配置样本（试点 / 旧壳） |
 | [`docs/architecture/20-tlm-unit-design-container-infrastructure.md`](../architecture/20-tlm-unit-design-container-infrastructure.md) | 契约真源（§8 V25 判据与能力阶梯） |

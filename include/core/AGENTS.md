@@ -1,6 +1,6 @@
 # include/core/ — 核心框架
 
-**域**: 仿真框架核心基类与基础设施（23 文件）
+**域**: 仿真框架核心基类与基础设施（顶层 `*.hh` 41 个，不含 `ext/`；`ls include/core/*.hh | wc -l` @2026-12-23）
 **作用**: SimObject 层次结构、ModuleFactory、Port 端口、ChStream 协议、插件加载；TlmUnit 指南见 `docs/guide/TLM_UNIT_DEVELOPER_GUIDE.md` · `TLM_UNIT_EXAMPLES.md`
 
 ## 类层次结构
@@ -14,7 +14,7 @@ SimObject (基类 — 所有仿真模块)
 └── SimModule (多层容器基类 — 见 include/tlm/cluster/)
 ```
 
-## 关键文件
+## 关键文件（非穷举）
 
 | 文件 | 行数 | 作用 |
 |------|------|------|
@@ -125,4 +125,4 @@ core/packet.hh
 
 - ⚠️ **第四条例外边（2026-12-10，`cpptlm-tlm-unit-json-assembly` 登记）**：`core/tlm_unit_packet_shell.hh` → `bundles/cache_bundles_tlm.hh` + `framework/stream_adapter.hh` + `framework/transaction_tracker.hh` —— 生产 `TlmUnit` 壳（ADR-X.22 D6）需在壳内做 Packet↔Bundle 编解码与身份 hop 记账，属边界 codec 例外；⛔ 不扩为一般规则。
 
-⚠️ 新增 core 文件仍按上一条原则优先落 `ext/`；只有边界 codec 这类「core 层定义的转换契约」才允许直接引 bundles，且必须在此登记。
+⚠️ 新增 core 文件：优先落 `ext/`；边界 codec 例外须在此登记。

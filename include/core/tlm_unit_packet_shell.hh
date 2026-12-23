@@ -66,7 +66,7 @@ public:
     bool hasOutstandingRequest() const { return !outstanding_.empty(); }
 
     /// payload 类型 id —— **进程内首次跨边界发送之前**必须已注册
-    /// （`payload_type_registry`；未注册 ⇒ 边界校验拒收，见 `tlm_unit_packet_port.hh`）
+    /// （`payload_type_registry`；未注册 ⇒ 边界校验拒收，见 `tlm_unit_codec.hh` 的 `require_registered_payload_type`）
     static uint8_t payload_type_id();
 
     /// 外部请求入口端口（供驱动接线 / 观测）

@@ -1,17 +1,27 @@
 # src/core/ — 核心实现
 
-**域**: ModuleFactory + ConnectionResolver + PluginLoader（3 文件，745 行）
-**作用**: 仿真框架核心逻辑：双注册表、实例化、拓扑连接、插件加载
+**域**: 仿真框架核心逻辑（12 个 `.cc`，`wc -l src/core/*.cc` = 4663 行 @2026-12-23）
+**作用**: 双注册表、实例化、拓扑连接、插件加载、参数/兼容性/内聚域校验、TlmUnit 壳实现
 
-## 文件
+## 文件（关键文件，非穷举）
 
-| 文件 | 行数 | 作用 |
+| 文件 | 行数（@2026-12-23） | 作用 |
 |------|------|------|
-| `module_factory.cc` | 528 | ModuleFactory 双注册表、instantiateAll、Step 7 StreamAdapter 注入 |
-| `connection_resolver.cc` | 137 | ConnectionResolver 拓扑连线解析 |
-| `plugin_loader.cc` | 80 | PluginLoader SO/DLL 动态加载 |
+| `module_factory.cc` | ~3.1k | ModuleFactory 双注册表、instantiateAll、Step 7 StreamAdapter 注入 |
+| `module_factory_validate.cc` | ~470 | 装配期校验逻辑 |
+| `tlm_unit_packet_shell.cc` | ~280 | TlmUnitPacketShell 生产壳实现 |
+| `port_compatibility.cc` | ~220 | 端口兼容性校验 |
+| `connection_resolver.cc` | ~150 | ConnectionResolver 拓扑连线解析 |
+| `topology_parser.cc` · `topology_node.cc` | ~120 / ~40 | 拓扑解析与节点 |
+| `param_parser.cc` · `payload_type_registry.cc` | ~120 / ~34 | 参数解析 / payload type 注册表 |
+| `plugin_loader.cc` | ~80 | PluginLoader SO/DLL 动态加载 |
+| `coherence_domain.cc` · `packet_clone.cc` | ~57 / ~41 | 内聚域 / Packet 克隆 |
+
+完整清单与实时行数：`ls src/core/*.cc` · `wc -l src/core/*.cc`。
 
 ## ModuleFactory 核心流程
+
+> 步骤编号/规模以 `src/core/module_factory.cc` 文件头为准（含 Step 0.x / 4.5 / 4.6 / 7c / 7d 等子步）；下表为高层概览。
 
 ```
 Step 1: registerAllObjects()      → 从 REGISTRY 全局注册表注入所有对象
@@ -39,6 +49,6 @@ Step 8: startAllTicks()           → 启动所有模块 tick() 循环
 
 ## 注意事项
 
-- `module_factory.cc` 中 `instantiateAll` 是主入口，~528 行包含完整流程
+- `module_factory.cc` 中 `instantiateAll` 是主入口（`~3.1k` 行，规模以 `wc -l src/core/module_factory.cc` 为准）
 - ConnectionResolver 处理 `"dst": "xbar.0"` 端口索引语法
 - PluginLoader 使用 `dlopen`/`dlsym` 加载共享库
