@@ -1,7 +1,7 @@
 # CppTLM 指南文档
 
-> **版本**: 1.5
-> **最后更新**: 2026-12-21 (新增 `TLM_UNIT_EXAMPLES.md` / `TLM_UNIT_DEVELOPER_GUIDE.md` 行 —— TlmUnit 示例指南与模块开发指南)
+> **版本**: 1.6
+> **最后更新**: 2026-12-24 (同步 `TLM_UNIT_EXAMPLES.md` 用例计数 20→22 —— 含 2 个 PoC 退役后迁移到标准 TlmUnit 设计的判据用例)
 
 ---
 
@@ -17,7 +17,7 @@
 | [UE_DRIVER_MIGRATION_GUIDE.md](./UE_DRIVER_MIGRATION_GUIDE.md) | UE driver 移植指南（framebuffer_size 单一真源约定） | UE driver 作者 |
 | [cep-usage.md](./cep-usage.md) | **CEP 使用手册**（Stage 4+ 维护态交接：10 分钟上手 / 载体地图 / 新增协议族流程 / 实验 4 件套 / 闸清单 / 冻结面五步授权链 / DoD 读法 / 未结义务） | CEP 维护者 |
 | [cep-ssp-e2e-demo.md](./cep-ssp-e2e-demo.md) | **SSP 驱动的生成 + 拓扑级 E2E 一条命令**（3 条命令 / 期望输出 / 换协议 4 步 / 表述纪律；证据档位固定为「档 0」） | CEP 维护者 / 拓扑作者 |
-| [TLM_UNIT_EXAMPLES.md](./TLM_UNIT_EXAMPLES.md) | **TlmUnit 典型模块与端到端示例指南**（8 个参考模块 / 20 个用例 = 9 个端到端场景 + 5 个逐字段判别用例 + 6 个 `RESET-04` 族用例 / P5 真实 IP 经壳试点 / 能力阶梯 ↔ V25 对应 / 运行命令） | TlmUnit 模块作者 / 系统集成者 |
+| [TLM_UNIT_EXAMPLES.md](./TLM_UNIT_EXAMPLES.md) | **TlmUnit 典型模块与端到端示例指南**（8 个参考模块 / 22 个用例 = 9 个端到端场景 + 5 个逐字段判别用例 + 2 个 PoC 迁移判据 + 6 个 `RESET-04` 族用例 / P5 真实 IP 经壳试点 / 能力阶梯 ↔ V25 对应 / 运行命令） | TlmUnit 模块作者 / 系统集成者 |
 | [TLM_UNIT_DEVELOPER_GUIDE.md](./TLM_UNIT_DEVELOPER_GUIDE.md) | **TlmUnit 模块开发指南**（最小骨架 / 端口声明与模式 / 所有权契约 / 事务运行时 helper / JSON 装配与别名蓝图 / 装配钩子与复位 / 错误速查表 / 常见陷阱） | TlmUnit 模块作者 |
 
 > **与 [`../user-guide/`](../user-guide/) 的分工**（主题相邻，内容不重叠）：
