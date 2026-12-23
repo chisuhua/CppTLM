@@ -269,4 +269,14 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-spec-and-test-alignment](improvements/cpptlm-tlm-unit-spec-and-test-alignment.md) | P1 · ✅ 已批准（2026-12-22 user 批准；metis 1 轮已回填） | 审计 A1~A4（spec strict + stale Purpose 引用 + V17-13 假通过） | 2026-12-22 |
+| [cpptlm-tlm-unit-spec-and-test-alignment](improvements/cpptlm-tlm-unit-spec-and-test-alignment.md) | P1 · ✅ **已归档**（2026-12-23；AC-1~AC-6 PASS；`2026-12-23-cpptlm-tlm-unit-spec-and-test-alignment`） | 审计 A1~A4（spec strict + stale Purpose 引用 + V17-13 假通过） | 2026-12-22 |
+
+## 2026-12-23 · TlmUnit 审计收口 CL-2 / CL-3 草案（2 份）
+
+> **来源**：2026-12-22 TlmUnit 全量审计残余 D1（CL-2）与 B6~B10 + D2（CL-3）；objective `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md` §5 row 2 / row 3。
+> **性质**：🟢 已起草 · metis 1 轮已回填（见各 improvement `## metis 结论`）· 待 user 批准（⛔ 未立项）。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-nested-port-error-path](improvements/cpptlm-tlm-unit-nested-port-error-path.md) | P1 | 审计 D1（端口层错误名取装配路径） | 2026-12-23 |
+| [cpptlm-tlm-unit-doc-guide-agents-sync](improvements/cpptlm-tlm-unit-doc-guide-agents-sync.md) | P2 | 审计 B6~B10 + D2（docs/guide + AGENTS + ONBOARDING + format） | 2026-12-23 |

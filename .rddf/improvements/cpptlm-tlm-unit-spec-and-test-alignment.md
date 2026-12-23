@@ -19,7 +19,7 @@ roadmap_ref:
 revision_count: 1
 last_feedback_id: feedback-20261222-001
 last_feedback_at: '2026-12-22T19:06:40+00:00'
-feedback_status: needs-revision
+feedback_status: resolved
 ---
 
 # cpptlm-tlm-unit-spec-and-test-alignment
@@ -138,7 +138,7 @@ feedback_status: needs-revision
 - **kind**: needs-revision
 - **created_at**: 2026-12-22T19:06:40+00:00
 - **ref_change**: cpptlm-tlm-unit-spec-and-test-alignment
-- **resolution**: open
+- **resolution**: resolved
 
 #### Body
 
@@ -147,3 +147,5 @@ feedback_status: needs-revision
 ③ 需要什么决策（planner 修订 plan/AC/tasks 三选一）：A) 扩 scope：把 `test/test_tlm_unit_kernel.cc:877` 的 A-16 断言同步纳入 CL-1（改 proposal/design/tasks + AC-6 白名单，builder 改为断言当前文档口径「P1 契约层已实施」/或语义化断言）；B) 不纳入本 change：AC-5 显式豁免该既有基线失败并登记后续 change；C) 另立独立 change/quick 修 A-16 后再回本 change 归档。
 ④ 已完成/未完成：Task 1（P2 worktree 已建）、Task 2/3 已完成（A1/a2/a3 已 commit cbf8f015；A4 V17-13 真断言 + 强制负例已改，`[poc_ledger]` 227 assertions / 6 cases 全绿；`openspec validate <change> --strict` 通过）；横向门禁已跑：[pcie] 36777/453 绿、[cep] 14414/666 绿（worktree 补 archive + 示例二进制后）、[dgpu_soc_timing] 12024/37 绿、[simmodule],[chstream],[phase6] 443/102 绿；`--list-types --json` count=65；冻结面 4 头零 diff；文档三闸（补 archive 后）通过。未完成：Task 4 的 Debug+ASan、P2.5 review、P3 archive、主仓合并。
 ⑤ 建议的下一步指令草案：planner 会话执行「修订 cpptlm-tlm-unit-spec-and-test-alignment 的 proposal/design/tasks/AC-5/AC-6：将 A-16 断言同步（test/test_tlm_unit_kernel.cc:877）纳入本 change scope（推荐 A）或裁定基线豁免（B），回填 AC 后交 builder 续跑 Task 4」。
+- **resolved_at**: 2026-12-23T04:11:43+00:00
+- **resolved_by**: human

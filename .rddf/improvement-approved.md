@@ -196,18 +196,18 @@ git worktree remove /tmp/base-wt
 - 执行顺序：C1 → C2 → C3 → C4（串行；共享 `tlm_unit.hh`/端口头/examples/guide；同时刻 active ≤1，满足 ≤3 KPI）。
 - 待 builder P0 逐 change 生成 `openspec/changes/<name>/proposal.md`（增强层路径下 planner 不手写 proposal）。
 
-## 2026-12-22 · TlmUnit 审计收口 CL-1（user 批准 · metis 1 轮已回填）
+## 2026-12-22 · TlmUnit 审计收口 CL-1（user 批准 · metis 1 轮已回填；2026-12-23 已归档）
 
 > **授权人**：`user` · **批准形式**：用户指令「批准」（2026-12-22）—— 批准 CL-1 improvement 进入 rdd-builder P0；⛔ 非代签
-> **落点三处**：本节 + improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+> **落点三处**：本节 + improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`（归档后已清理）
 > **来源**：2026-12-22 TlmUnit 全量审计残余 A1~A4；objective `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md` §5 row 1
 
 | Improvement | 优先级 | 来源 | 审查 |
 |---|---|---|---|
-| cpptlm-tlm-unit-spec-and-test-alignment | P1 | 审计 A1~A4（spec strict 收敛 + Purpose 过期引用 + V17-13 假通过测试） | metis 1 轮已回填（`## metis 结论`：P0×6 全采纳） |
+| cpptlm-tlm-unit-spec-and-test-alignment | P1 · ✅ 已归档（2026-12-23） | 审计 A1~A4（spec strict 收敛 + Purpose 过期引用 + V17-13 假通过测试） | metis 1 轮已回填（`## metis 结论`：P0×6 全采纳） |
 
 - 执行顺序：本 objective CL-1 → CL-2 → CL-3 串行（同时刻 active ≤1）。
-- 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-spec-and-test-alignment/proposal.md`（增强层路径下 planner 不手写 proposal）。
+- CL-1 已归档（`2026-12-23-cpptlm-tlm-unit-spec-and-test-alignment`；AC-1~AC-6 PASS；`.rddf/reviews/cpptlm-tlm-unit-spec-and-test-alignment-verify.md`）。
 - D4（doc17 V17-17 / V17-21）尚未裁决，⛔ 不阻塞 CL-1。
 | [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
 | [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
