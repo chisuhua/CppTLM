@@ -3,6 +3,7 @@
 > **版本**: 0.6（2026-12-22 状态同步）
 > **日期**: 2026-12-22
 > **状态**: 🟡 **部分实施**：`D1`（蓝图契约闸 / V16-4）已实施并归档（2026-12-16）；`D3-α`（蓝图基座 + 容器迁移，不改对外 ChStream 平面）已实施并归档（2026-12-16）；`D4`（实例级端口数 / V16-7）已实施并归档（2026-12-17）；`D5`（类型级蓝图注册表 / V16-6）已实施并归档（2026-12-18）；`D2`（端口子类 + 装配守卫 + 时序契约 + 所有权）与 `G3 payload_type`（M5）已落地；`P5`（叶子壳化试点）已实施并归档（2026-12-20）。**未完成**：`D3-β`（外部平面转换，暂缓）· `D6`（Legacy 生产路径清退）· `P6`。`V16` 判据 8/8 已勾（2026-12-18 回填）。
+> **PoC 退役注（2026-12-23）**: 原 PoC 目录/测试（`include/poc/` / `src/poc/` / `test/test_tlm_unit_poc_*.cc` / `cpptlm_poc`）已随 change `cpptlm-tlm-unit-retire-poc` 退役；本文中涉及 PoC 文件存在性的下文为历史记述。
 > **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md` 目标形态与 `ADR-X.20` 决策，解决已作废 **BlueModule 计划**指向的「可复用子拓扑统一」问题。
 > **决策源**: `docs/adr/ADR-X.20`（Accepted）。本文不含新决策；凡需取舍处给推荐 + 备选，D2 前需签发的 ADR 见 §6。
 > **关联**: `15-tlm-unit-architecture.md`、`02-complex-topology-architecture.md`、`06-inter-module-network.md`、`02-transaction-architecture.md` §10、`ADR-X.15`（暴露端口）、`ADR-X.19`（`TLMModule` 清退）

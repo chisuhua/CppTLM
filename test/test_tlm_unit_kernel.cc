@@ -23,6 +23,7 @@
 #include "core/txn_boundary.hh"
 #include "ext/transaction_context_ext.hh"
 #include "ext/txn_block_ext.hh"
+#include "framework/stream_adapter.hh"
 #include "framework/transaction_tracker.hh"
 #include "tlm/traffic_gen_tlm.hh"
 
@@ -2305,4 +2306,400 @@ TEST_CASE("X18-V12: 零回归运行级判据（4 冻结头零 diff + 注册表�
     for (const auto& name : ModuleFactory::getRegisteredTypes()) {
         REQUIRE(name.find("poc") == std::string::npos);
     }
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// 2026-12-23 · 迁移自 PoC 测试面（change cpptlm-tlm-unit-retire-poc）
+//   原 PoC 目录 include/poc/ 已退役；仍具独立判别力的判据改挂标准 TlmUnit
+//   契约（ShellOutstanding / codec / framework StreamAdapter）与典型模块测试。
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("A-30b: ShellOutstanding 双槽分槽 + 回声驱动选腿 + 20 例组合", "[tlm_unit][codec]") {
+    using tlm_unit::ShellOutstanding;
+
+    auto make_block = [](uint64_t h) {
+        tlm_unit::TxnBlock b{};
+        b.handle = h;
+        b.sibling_total = 1;
+        return b;
+    };
+
+    // ① 两通道各一笔 ⇒ 不抛（分槽生效）；同通道第二笔 ⇒ fail-loud
+    ShellOutstanding so;
+    const tlm_unit::TxnBlock req = make_block(100);
+    const tlm_unit::TxnBlock rsp = make_block(200);
+    so.begin(req, CMD_READ, "sh");
+    REQUIRE_NOTHROW(so.begin_response(rsp, CMD_WRITE, "sh"));
+    REQUIRE(so.request_awaiting());
+    REQUIRE(so.response_awaiting());
+    REQUIRE_THROWS_WITH(so.begin(make_block(101), "sh"),
+                        Catch::Matchers::ContainsSubstring("同一配对通道"));
+    REQUIRE_THROWS_WITH(so.begin_response(make_block(201), CMD_WRITE, "sh"),
+                        Catch::Matchers::ContainsSubstring("同一配对通道"));
+
+    // ② 回声驱动选腿：回声 = RSP 的 handle ⇒ 解 RSP（⛔ 不是按最近 arm）
+    {
+        bundles::CacheRespBundle echo{};
+        tlm_unit::from_block(rsp, echo);
+        const tlm_unit::TxnBlock out = so.complete_from_leaf("sh", echo);
+        REQUIRE(out.handle == 200);
+        REQUIRE_FALSE(so.response_awaiting());
+        REQUIRE(so.request_awaiting());
+        REQUIRE(so.last_completed_cmd() == CMD_WRITE);
+    }
+    // ③ 重新 arm RSP；回声为 0 且两条通道同时 awaiting ⇒ 歧义 fail-loud（槽保持占用）
+    {
+        so.begin_response(rsp, CMD_WRITE, "sh");
+        bundles::CacheRespBundle zero{};
+        REQUIRE_THROWS_WITH(so.complete_from_leaf("sh", zero),
+                            Catch::Matchers::ContainsSubstring("歧义"));
+        REQUIRE(so.request_awaiting());
+        REQUIRE(so.response_awaiting());
+        // 余下两例（双槽在途时）：回声 = REQ 的 handle ⇒ 解 REQ
+        bundles::CacheRespBundle req_echo{};
+        tlm_unit::from_block(req, req_echo);
+        const tlm_unit::TxnBlock out = so.complete_from_leaf("sh", req_echo);
+        REQUIRE(out.handle == 100);
+        REQUIRE_FALSE(so.request_awaiting());
+        REQUIRE(so.response_awaiting());
+        REQUIRE(so.last_completed_cmd() == CMD_READ);
+        // 回声 = 都不匹配的 handle ⇒ fail-loud（槽保持占用）
+        bundles::CacheRespBundle unknown{};
+        tlm_unit::from_block(make_block(999), unknown);
+        REQUIRE_THROWS_WITH(so.complete_from_leaf("sh", unknown),
+                            Catch::Matchers::ContainsSubstring("回声不匹配任何在途通道"));
+        REQUIRE(so.response_awaiting());
+    }
+
+    // ④ 20 例穷举（E1~E5 × {REQ,RSP} × {idle,awaiting}）：每格必须有定义好的处置
+    //    E5 = 回交流程的出向半 ⇒ 恒 no-op（⛔ 不得据此判表不完备）
+    for (int event = 1; event <= 5; ++event) {
+        for (int leg = 0; leg < 2; ++leg) {           // 0=REQ, 1=RSP
+            for (int state = 0; state < 2; ++state) { // 0=idle, 1=awaiting
+                const tlm_unit::TxnBlock req_blk = make_block(111);
+                tlm_unit::TxnBlock rsp_blk{};
+                rsp_blk.handle = 222;
+                rsp_blk.sibling_total = 1;
+
+                ShellOutstanding t;
+                if (state == 1) {
+                    if (leg == 0)
+                        t.begin(req_blk, CMD_READ, "t");
+                    else
+                        t.begin_response(rsp_blk, CMD_WRITE, "t");
+                }
+
+                bool expect_throw = false;
+                switch (event) {
+                case 1: // E1 arms REQ ⇒ 仅当 REQ 已 awaiting 抛
+                    expect_throw = (leg == 0 && state == 1);
+                    break;
+                case 2: // E2 completes REQ ⇒ 仅当 REQ awaiting 时不抛
+                    expect_throw = (leg == 0 ? state == 0 : true);
+                    break;
+                case 3: // E3 arms RSP ⇒ 仅当 RSP 已 awaiting 抛
+                    expect_throw = (leg == 1 && state == 1);
+                    break;
+                case 4: // E4 解回声 ⇒ 选中腿 awaiting 时解该腿；无在途才抛
+                    expect_throw = (state == 0);
+                    break;
+                case 5: // E5 = 出向半 ⇒ 恒 no-op
+                    expect_throw = false;
+                    break;
+                default:
+                    break;
+                }
+
+                bool threw = false;
+                try {
+                    switch (event) {
+                    case 1:
+                        t.begin(req_blk, CMD_READ, "t");
+                        break;
+                    case 2:
+                        t.complete_request(req_blk, "t");
+                        break;
+                    case 3:
+                        t.begin_response(rsp_blk, CMD_WRITE, "t");
+                        break;
+                    case 4: {
+                        bundles::CacheRespBundle echo{};
+                        tlm_unit::from_block(leg == 0 ? req_blk : rsp_blk, echo);
+                        t.complete_from_leaf("t", echo);
+                        break;
+                    }
+                    case 5:
+                        break; // no-op：不改状态
+                    default:
+                        break;
+                    }
+                } catch (...) {
+                    threw = true;
+                }
+                INFO("combo event=E" << event << " leg=" << (leg == 0 ? "REQ" : "RSP")
+                                     << " state=" << (state == 0 ? "idle" : "awaiting"));
+                REQUIRE(threw == expect_throw);
+            }
+        }
+    }
+}
+
+TEST_CASE("A-30c: abort_request/abort_response 释放通道槽（send 失败后可继续）",
+          "[tlm_unit][codec]") {
+    tlm_unit::ShellOutstanding so;
+    tlm_unit::TxnBlock req{};
+    req.handle = 300;
+    req.sibling_total = 1;
+    tlm_unit::TxnBlock rsp{};
+    rsp.handle = 400;
+    rsp.sibling_total = 1;
+
+    so.begin(req, CMD_READ, "sh");
+    so.begin_response(rsp, CMD_WRITE, "sh");
+    REQUIRE(so.request_awaiting());
+    REQUIRE(so.response_awaiting());
+
+    // abort_request 只释放 REQ 槽；释放后同槽可重新 arm（无「同一配对通道」卡死）
+    so.abort_request();
+    REQUIRE_FALSE(so.request_awaiting());
+    REQUIRE(so.response_awaiting());
+    REQUIRE_NOTHROW(so.begin(req, CMD_READ, "sh"));
+    REQUIRE(so.request_awaiting());
+
+    // abort_response 只释放 RSP 槽
+    so.abort_response();
+    REQUIRE(so.request_awaiting());
+    REQUIRE_FALSE(so.response_awaiting());
+    REQUIRE_NOTHROW(so.begin_response(rsp, CMD_WRITE, "sh"));
+    REQUIRE(so.response_awaiting());
+
+    so.abort_response();
+    so.abort_request();
+    REQUIRE(so.empty());
+}
+
+TEST_CASE("A-19b: REASSEMBLE/sibling_total 原样透传 + 非法 completion fail-loud",
+          "[tlm_unit][codec]") {
+    tlm_unit::ShellOutstanding so;
+    tlm_unit::TxnBlock in{};
+    in.handle = 444;
+    in.parent = 0;
+    in.sibling_index = 1;
+    in.sibling_total = 2;
+    in.completion = static_cast<uint8_t>(tlm_unit::Completion::REASSEMBLE);
+    in.type_id = g_kernel_payload_type.id;
+    in.len = 8;
+    in.flags = 0;
+    so.begin(in, CMD_READ, "m");
+
+    bundles::CacheReqBundle echo{};
+    tlm_unit::from_block(in, echo); // 叶子原样回交（未改任何字段）
+    const tlm_unit::TxnBlock out = so.complete_request(tlm_unit::to_block(echo), "m");
+    REQUIRE(out.handle == in.handle);
+    REQUIRE(out.parent == in.parent);
+    REQUIRE(out.sibling_index == in.sibling_index);
+    REQUIRE(out.sibling_total == in.sibling_total);
+    REQUIRE(out.completion == in.completion);
+    REQUIRE(out.type_id == in.type_id);
+    REQUIRE(out.len == in.len);
+    REQUIRE(out.flags == in.flags);
+
+    // 非法 completion（∉ {NONE,REASSEMBLE,AGGREGATE}）⇒ 校验但不修正 ⇒ fail-loud
+    tlm_unit::TxnBlock bad = in;
+    bad.completion = 5;
+    Packet* pkt = PacketPool::get().acquire();
+    REQUIRE_THROWS_AS(tlm_unit::encode_external_request(*pkt, bad, "m"), TlmUnitBoundaryError);
+    PacketPool::get().release(pkt);
+}
+
+namespace {
+    /// 测试本地 MasterPort：捕获 OutputStreamAdapter::send 投递出的**新** Packet
+    class CaptureMasterPort : public MasterPort {
+    public:
+        explicit CaptureMasterPort(const std::string& n) : MasterPort(n) {
+        }
+        bool recvResp(Packet* pkt) override {
+            if (pkt)
+                PacketPool::get().release(pkt);
+            return true;
+        }
+        void tick() override {
+        }
+        uint64_t getCurrentCycle() const override {
+            return 0;
+        }
+        SimObject* getOwner() override {
+            return nullptr;
+        }
+        bool send(Packet* pkt) override {
+            captured = pkt;
+            return pkt != nullptr;
+        }
+        Packet* captured = nullptr;
+    };
+} // namespace
+
+TEST_CASE("A-2b: ChStream 适配器跳后 extension 不存活；Bundle 身份往返 8 字段相等",
+          "[tlm_unit][codec]") {
+    tlm_unit::TxnBlock b{};
+    b.handle = 0x1234;
+    b.parent = 0x99;
+    b.sibling_index = 1;
+    b.sibling_total = 2;
+    b.completion = static_cast<uint8_t>(tlm_unit::Completion::REASSEMBLE);
+    b.type_id = g_kernel_payload_type.id;
+    b.len = 8;
+    b.flags = 0;
+
+    // 肯定面：TxnBlock → Bundle → serialize/deserialize → Bundle → TxnBlock 8 字段逐位相等
+    bundles::CacheReqBundle bundle{};
+    tlm_unit::from_block(b, bundle);
+    std::vector<uint8_t> raw(sizeof(bundles::CacheReqBundle), 0);
+    REQUIRE(bundles::serialize_bundle(bundle, raw.data(), raw.size()));
+    bundles::CacheReqBundle decoded{};
+    REQUIRE(bundles::deserialize_bundle(raw.data(), raw.size(), decoded));
+    const tlm_unit::TxnBlock rt = tlm_unit::to_block(decoded);
+    REQUIRE(rt.handle == b.handle);
+    REQUIRE(rt.parent == b.parent);
+    REQUIRE(rt.sibling_index == b.sibling_index);
+    REQUIRE(rt.sibling_total == b.sibling_total);
+    REQUIRE(rt.completion == b.completion);
+    REQUIRE(rt.type_id == b.type_id);
+    REQUIRE(rt.len == b.len);
+    REQUIRE(rt.flags == b.flags);
+
+    // 否定面：经 OutputStreamAdapter 跳（新包无 payload extension）⇒ get_txn_block 全 0
+    const std::size_t pool_base = PacketPool::get().current_usage();
+    cpptlm::OutputStreamAdapter<bundles::CacheReqBundle> out;
+    CaptureMasterPort port("capture.out");
+
+    // 空转拍（!valid）⇒ send 返回 false 且不抛（与「不可投递」互斥）
+    REQUIRE_FALSE(out.send(&port, PKT_REQ));
+    REQUIRE(port.captured == nullptr);
+
+    out.write(bundle);
+    REQUIRE(out.send(&port, PKT_REQ));
+    REQUIRE(port.captured != nullptr);
+    REQUIRE(port.captured->type == PKT_REQ);
+    const tlm_unit::TxnBlock hop = tlm_unit::get_txn_block(*port.captured->payload);
+    REQUIRE(hop.handle == 0);
+    REQUIRE(hop.parent == 0);
+    REQUIRE(hop.sibling_index == 0);
+    REQUIRE(hop.sibling_total == 0);
+    REQUIRE(hop.completion == 0);
+    REQUIRE(hop.type_id == 0);
+    REQUIRE(hop.len == 0);
+    REQUIRE(hop.flags == 0);
+
+    // Bundle 扁平字段是跨界载体：新包 payload 字节反序列化后身份仍可还原
+    bundles::CacheReqBundle hop_bundle{};
+    REQUIRE(bundles::deserialize_bundle(port.captured->payload->get_data_ptr(),
+                                        port.captured->payload->get_data_length(), hop_bundle));
+    const tlm_unit::TxnBlock hop_rt = tlm_unit::to_block(hop_bundle);
+    REQUIRE(hop_rt.handle == b.handle);
+    REQUIRE(hop_rt.sibling_total == b.sibling_total);
+
+    PacketPool::get().release(port.captured);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("A-16b: ADR-X.18 `## Status` 状态为 Accepted（迁移自 PoC V17-13）", "[tlm_unit][guard]") {
+    // 与 scripts/docs/gen_adr_index.py 同语义：`## Status` 精确标题行后的首个非空行；
+    // 封闭词表内取最后命中词（`## Status Update` 不算 Status 段）。
+    auto status_section_line = [](const std::string& text) -> std::string {
+        std::istringstream in(text);
+        std::string line;
+        bool in_status = false;
+        while (std::getline(in, line)) {
+            if (!line.empty() && line.back() == '\r')
+                line.pop_back();
+            if (line == "## Status") {
+                in_status = true;
+                continue;
+            }
+            if (!in_status)
+                continue;
+            if (line.rfind("## ", 0) == 0)
+                return "";
+            const std::string trimmed = trim(line);
+            if (trimmed.empty())
+                continue;
+            return trimmed;
+        }
+        return "";
+    };
+    auto status_word = [&](const std::string& text) -> std::string {
+        const std::string line = status_section_line(text);
+        if (line.empty())
+            return "";
+        static const std::vector<std::string> vocab = {"已签发",   "已实施",   "已确认",
+                                                       "Accepted", "Proposed", "起草中",
+                                                       "部分实施", "提案",     "待确认"};
+        bool found = false;
+        std::size_t best_pos = 0;
+        std::size_t best_idx = 0;
+        for (std::size_t i = 0; i < vocab.size(); ++i) {
+            const std::size_t pos = line.rfind(vocab[i]);
+            if (pos == std::string::npos)
+                continue;
+            if (!found || pos > best_pos || (pos == best_pos && i > best_idx)) {
+                found = true;
+                best_pos = pos;
+                best_idx = i;
+            }
+        }
+        return found ? vocab[best_idx] : "";
+    };
+
+    const std::string adr =
+        read_repo_file("docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md");
+    REQUIRE_FALSE(adr.empty());
+    REQUIRE(status_word(adr) == "Accepted");
+
+    // 负例 1：把 Status 行内最后的 Accepted 改为 Proposed ⇒ 判为 Proposed（防假绿）
+    {
+        const std::string line = status_section_line(adr);
+        const std::size_t word_pos = line.rfind("Accepted");
+        REQUIRE(word_pos != std::string::npos);
+        std::string mutated_line = line;
+        mutated_line.replace(word_pos, std::strlen("Accepted"), "Proposed");
+        std::string mutated = adr;
+        const std::size_t line_pos = mutated.find(line);
+        REQUIRE(line_pos != std::string::npos);
+        mutated.replace(line_pos, line.size(), mutated_line);
+        REQUIRE(status_word(mutated) == "Proposed");
+    }
+    // 负例 2：追加历史 `## Status Update`（含 Proposed/Accepted）⇒ 仍判 Accepted
+    REQUIRE(status_word(adr + "\n## Status Update\n\n- 历史：Proposed -> Accepted。\n") ==
+            "Accepted");
+    // 缺失边界 / `## Status Update` 不误判为 Status 段
+    REQUIRE(status_word("# ADR\n\n## Context\n") == "");
+    REQUIRE(status_word("## Status\n\n## Context\n") == "");
+    REQUIRE(status_word("## Status Update\n\n- Proposed\n") == "");
+}
+
+TEST_CASE("A-12b: 身份三头相对钉死基线零 diff（迁移自 PoC V17-12 身份子集）", "[tlm_unit][guard]") {
+    constexpr const char* kIdentityBaseline = "0044af64330fd8208a4b3e4dfeb01b5f527714db";
+    const std::string base(kIdentityBaseline);
+    REQUIRE(base.size() == 40);
+    REQUIRE_NOTHROW(git_cmd("cat-file -e " + base + "^{commit}"));
+
+    const std::vector<std::string> paths = {
+        "include/core/txn_block.hh",
+        "include/bundles/cache_bundles_tlm.hh",
+        "include/ext/txn_block_ext.hh",
+    };
+    for (const auto& p : paths) {
+        INFO("identity path: " << p);
+        REQUIRE(std::filesystem::exists(std::filesystem::path(CPPTLM_SOURCE_DIR) / p));
+        const std::string tracked = trim(git_cmd("ls-files --error-unmatch -- '" + p + "'"));
+        REQUIRE(tracked.find(p) != std::string::npos);
+    }
+    const auto changed = git_changed_paths(base, paths);
+    for (const auto& p : paths) {
+        INFO("identity path changed: " << p);
+        REQUIRE(changed.count(p) == 0);
+    }
+    // 基线 != HEAD（防把基线设成 HEAD 全绿）
+    REQUIRE(trim(git_cmd("rev-parse " + base)) != trim(git_cmd("rev-parse HEAD")));
 }

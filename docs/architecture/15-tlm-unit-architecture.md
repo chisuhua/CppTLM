@@ -3,6 +3,7 @@
 > **版本**: 0.5（2026-12-22 状态同步：P1~P5 已实施 / P6 规划中；生产装配已接通）
 > **日期**: 2026-12-22
 > **状态**: 🟡 **P1 契约层已实施 / P1.5 PoC 已实施 / P2 账本拆分聚合、P3 `TxnBoundary`、P4 时间层 R2/R3 + 同树 EQ 断言已实施 / P5 已实施并归档（2026-12-20）/ 通用基础设施（`ADR-X.25` V25-1~V25-18，含典型模块与端到端场景）已实施并归档 / P6 规划中**（决策源 = `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md` + `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md`，**均 Accepted**；生产壳 `TlmUnitPacketShell` 已注册 `ModuleFactory`（`include/modules_cluster.hh:115`））
+> **PoC 退役注（2026-12-23）**: 原 P1.5 PoC 目录/测试（`include/poc/` / `src/poc/` / `test/test_tlm_unit_poc_*.cc` / `cpptlm_poc`）已随 change `cpptlm-tlm-unit-retire-poc` 退役；判据已迁移至标准 TlmUnit 测试面（`test_tlm_unit_kernel.cc` / `test_tlm_unit_typical_modules.cc`）。本文中涉及 PoC 文件的下文为历史记述。
 > **定位**: 真源 1 的**演进方向**文档。**P1~P5 已落地**（契约/基类/codec + 生产装配与 Packet 平面 + 聚合 / `TxnBoundary` / 时间层 + 流水化叶子壳化试点 + 通用基础设施）；**容器迁移（P6）、Legacy 生产路径清零（D6）仍属 P6 目标形态** ⇒ 既有 ChStream 直连路径在 P6 前继续存在。逐 Phase 状态见 §7 表。
 > **关联**: `01-hybrid-architecture-v2.1.md`（分层）、`02-transaction-architecture.md`（交易处理现状）、`06-inter-module-network.md`（Bundle 基线）、`ADR-X.8`（分片标识）、`ADR-X.19`（Legacy 清理 / TLMModule 退役）
 

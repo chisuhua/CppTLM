@@ -1,0 +1,24 @@
+schema: spec-driven
+created: 2026-12-23
+goal: PoC 目录退役 —— 将 PoC 测试面的有效判据迁移到标准 TlmUnit 设计（core codec + typical modules），删除 include/poc、src/poc、cpptlm_poc target 与 2 个 PoC 测试文件，并退役 tlm-unit-poc-verification capability
+affected_areas:
+  - include/poc/
+  - src/poc/
+  - src/CMakeLists.txt
+  - test/CMakeLists.txt
+  - test/test_tlm_unit_poc_topology.cc
+  - test/test_tlm_unit_poc_verification.cc
+  - test/test_tlm_unit_kernel.cc
+  - test/test_tlm_unit_typical_modules.cc
+  - AGENTS.md
+  - include/core/AGENTS.md
+  - docs/ONBOARDING.md
+  - docs/architecture/README.md
+  - docs/architecture/15-tlm-unit-architecture.md
+  - docs/architecture/16-tlm-unit-subtopology-system-design.md
+  - docs/architecture/17-tlm-unit-poc-verification.md
+  - scripts/test/tlm_unit_migration_ledger_check.sh
+retire_capabilities: true
+x-phase: P0
+x-priority: P2
+x-status: implemented

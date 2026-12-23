@@ -1103,3 +1103,114 @@ TEST_CASE("RESET-04f: SpontaneousCounterUnit 在途 reset → 计数/账本回�
     REQUIRE(tracker.ledger_size() == txn_base);
     REQUIRE(PacketPool::get().current_usage() == pool_base);
 }
+
+// ────────────────────────────────────────────────────────────────────────────
+// 2026-12-23 · 迁移自 PoC 测试面（change cpptlm-tlm-unit-retire-poc）
+//   3 单元链 8 字段身份逐字段不变 + 端到端读写与单链路每笔只分配一次句柄
+// ────────────────────────────────────────────────────────────────────────────
+
+TEST_CASE("ADR25-V25-11/16: 3 单元链 8 字段身份逐字段不变（迁移自 PoC P-1.4~P-1.8）",
+          "[tlm_unit][typical-modules][x25-typical]") {
+    register_types();
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+                        json{{"name", "req"}, {"type", "ProbeRequesterUnit"}},
+                        json{{"name", "pt"}, {"type", "PassThroughUnit"}},
+                        json{{"name", "peer"}, {"type", "PlainPeerUnit"}},
+                    })},
+        {"connections", json::array({
+                            json{{"src", "req.pkt_out"}, {"dst", "pt.pkt_in"}},
+                            json{{"src", "pt.pkt_out"}, {"dst", "peer.pkt_in"}},
+                        })},
+    }));
+    auto* req = dynamic_cast<ProbeRequesterUnit*>(factory.getInstance("req"));
+    auto* pt = dynamic_cast<TlmUnit*>(factory.getInstance("pt"));
+    auto* peer = dynamic_cast<PlainPeerUnit*>(factory.getInstance("peer"));
+    REQUIRE(req != nullptr);
+    REQUIRE(pt != nullptr);
+    REQUIRE(peer != nullptr);
+
+    auto& tracker = TransactionTracker::instance();
+    const std::size_t pool_base = PacketPool::get().current_usage();
+
+    // 8 字段取可区分的合法值（parent 非 0、sibling 2 选 1、REASSEMBLE、注册 type_id、len=8）
+    tlm_unit::TxnBlock b{};
+    b.handle = tracker.allocate_handle();
+    b.parent = tracker.allocate_handle();
+    b.sibling_index = 1;
+    b.sibling_total = 2;
+    b.completion = static_cast<uint8_t>(tlm_unit::Completion::REASSEMBLE);
+    b.type_id = g_typical_modules_test_payload_type.id;
+    b.len = 8;
+    b.flags = 0;
+
+    Packet* p = PacketPool::get().acquire();
+    p->type = PKT_REQ;
+    p->cmd = CMD_WRITE;
+    p->payload->set_data_length(8);
+    p->payload->set_address(0x40);
+    const std::array<uint8_t, 8> wdata{0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
+    std::memcpy(p->payload->get_data_ptr(), wdata.data(), 8);
+    tlm_unit::replace_txn_block(*p->payload, b);
+
+    req->outPort()->send(p); // 消费原包（出向副本）
+    pt->tick();
+    REQUIRE(peer->inPort()->hasRequest());
+    Packet* got = peer->inPort()->drainRequest();
+    REQUIRE(got != nullptr);
+    const tlm_unit::TxnBlock gb = tlm_unit::get_txn_block(*got->payload);
+    REQUIRE(gb.handle == b.handle);
+    REQUIRE(gb.parent == b.parent);
+    REQUIRE(gb.sibling_index == b.sibling_index);
+    REQUIRE(gb.sibling_total == b.sibling_total);
+    REQUIRE(gb.completion == b.completion);
+    REQUIRE(gb.type_id == b.type_id);
+    REQUIRE(gb.len == b.len);
+    REQUIRE(gb.flags == b.flags);
+    REQUIRE(got->cmd == CMD_WRITE);
+    REQUIRE(got->payload->get_address() == 0x40);
+    REQUIRE(std::memcmp(got->payload->get_data_ptr(), wdata.data(), 8) == 0);
+
+    PacketPool::get().release(got);
+    REQUIRE(PacketPool::get().current_usage() == pool_base);
+}
+
+TEST_CASE("ADR25-V25-11/16: 端到端读写 + 每笔事务只分配一次句柄（迁移自 PoC AC-X18-V5）",
+          "[tlm_unit][typical-modules][x25-typical]") {
+    register_types();
+    auto& tracker = TransactionTracker::instance();
+    const uint64_t wm = tracker.next_issued();
+
+    EventQueue eq;
+    ModuleFactory factory(&eq);
+    REQUIRE(factory.instantiateAll(json{
+        {"modules", json::array({
+                        json{{"name", "req"}, {"type", "WriteThenReadUnit"}},
+                        json{{"name", "pt"}, {"type", "PassThroughUnit"}},
+                        json{{"name", "mem"}, {"type", "MemoryUnit"}},
+                    })},
+        {"connections", json::array({
+                            json{{"src", "req.pkt_out"}, {"dst", "pt.pkt_in"}},
+                            json{{"src", "pt.pkt_out"}, {"dst", "mem.pkt_in"}},
+                        })},
+    }));
+    auto* req = dynamic_cast<WriteThenReadUnit*>(factory.getInstance("req"));
+    auto* pt = dynamic_cast<TlmUnit*>(factory.getInstance("pt"));
+    auto* mem = dynamic_cast<MemoryUnit*>(factory.getInstance("mem"));
+    REQUIRE(req != nullptr);
+    REQUIRE(pt != nullptr);
+    REQUIRE(mem != nullptr);
+
+    for (int i = 0; i < 200 && !req->done(); ++i) {
+        req->tick();
+        pt->tick();
+        mem->tick();
+    }
+    REQUIRE(req->done());
+    REQUIRE(req->ok());
+
+    // 单链路每笔事务只分配一次句柄（写 + 读 = 2 次 allocate_handle；中间单元不另行分配）
+    REQUIRE(tracker.next_issued() - wm == 2);
+}

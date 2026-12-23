@@ -1,7 +1,7 @@
 # tlm-unit-port-consolidation Specification
 
 ## Purpose
-定义 `TlmUnit` **外部 Packet 平面**的**所有权单一真源**契约：入向原包由接收方用统一 RAII 守卫释放（所有权在**入队成功时**转移 —— 端口 `recvReq` 抛异常则该包未被接管）；出向 `send()` **恒消费**原包（成功 / 校验失败 / 投递失败全部路径）⇒ 调用方永不释放；并禁止出现第二套**外部 Packet 平面**端口实现（`include/poc/` 不得自建）。本能力把「端口类型 / 所有权语义 / 释放载体」三件事收敛到 `include/core/` 的单一实现，使生产代码与 PoC 共用同一契约。
+定义 `TlmUnit` **外部 Packet 平面**的**所有权单一真源**契约：入向原包由接收方用统一 RAII 守卫释放（所有权在**入队成功时**转移 —— 端口 `recvReq` 抛异常则该包未被接管）；出向 `send()` **恒消费**原包（成功 / 校验失败 / 投递失败全部路径）⇒ 调用方永不释放；并禁止出现第二套**外部 Packet 平面**端口实现（测试夹具亦不得自建）。本能力把「端口类型 / 所有权语义 / 释放载体」三件事收敛到 `include/core/` 的单一实现，使生产代码与测试夹具共用同一契约。
 
 **上游决策**：`docs/adr/ADR-X.21-tlm-unit-packet-plane-contract.md`（Accepted · D5 所有权 / D4 时序口径；2026-12-06 `## Status Update` 登记「注册投递 ⇒ 所有权转移时点」细化）+ `docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md`（Accepted · 2026-12-06 `## Status Update` 登记「注册投递 ⇒ 成环为队列增长 / livelock」，**后果改写、义务不变**）。
 **实施形态**：`openspec/changes/archive/2026-12-06-cpptlm-tlm-unit-core-consolidation/{design.md,tasks.md}`（M1~M3）；M4 边界单入口（`cpptlm-tlm-unit-m4-boundary-single-entry`，2026-12-16 归档）与 M5 `payload_type`（`cpptlm-tlm-unit-payload-type-validation`，2026-12-08 归档）已落地；M6 小债按 2026-12-18 user 裁决 **deferral**（4 项小债显式接受，⛔ 非已实现）。
@@ -10,7 +10,7 @@
 
 ### Requirement: tlm-unit-port-ownership-single-source
 
-跨 `TlmUnit` 外部 Packet 端口的所有权 SHALL 只有**一条**契约，由 `include/core/` 的端口实现承载：入向原包由接收方用统一 RAII 守卫释放（所有权在**入队成功时**转移）；出向 `send()` 一经调用即**消费原包**（成功 / 校验失败 / 投递失败含「未投递」**全部路径**）⇒ 调用方**永不**释放。⛔ SHALL NOT 存在第二套**外部 Packet 平面**端口实现（含 `include/poc/`）。**入向端口的校验序** SHALL 以 `tlm-unit-packet-port` 的**固定顺序**为准（该 Requirement 是**唯一**枚举处）；⛔「端口层只做三项 / 不含方向·身份」类表述**作废**。
+跨 `TlmUnit` 外部 Packet 端口的所有权 SHALL 只有**一条**契约，由 `include/core/` 的端口实现承载：入向原包由接收方用统一 RAII 守卫释放（所有权在**入队成功时**转移）；出向 `send()` 一经调用即**消费原包**（成功 / 校验失败 / 投递失败含「未投递」**全部路径**）⇒ 调用方**永不**释放。⛔ SHALL NOT 存在第二套**外部 Packet 平面**端口实现（含测试夹具）。**入向端口的校验序** SHALL 以 `tlm-unit-packet-port` 的**固定顺序**为准（该 Requirement 是**唯一**枚举处）；⛔「端口层只做三项 / 不含方向·身份」类表述**作废**。
 
 #### Scenario: POR-01 —— 异常路径不二次释放（recv 校验抛 / drain 处理抛 两路径）
 
@@ -26,8 +26,8 @@
 
 #### Scenario: POR-02 —— 只有 core 的外部 Packet 端口实现
 
-- **WHEN** 扫描 `include/poc/` 与 `include/core/`
-- **THEN** `grep -rn "class PacketInPort\|class PacketOutPort" include/poc/` SHALL 为 0
-- **AND** PoC 单元的**外部 Packet 平面**端口 SHALL 是 `TlmUnitPacketPortInitiator/Target` 的实例
-- **AND** 壳↔叶 **ChStream 平面**端口 SHALL 用 `ChStream*Port` / `ShellInletPort` / `ShellOutletPort`（不在本禁令内——平面不同，见 `ADR-X.21` D3b）
-- **AND** ⛔ SHALL NOT 存在第二套**外部 Packet 平面**端口实现（含 `include/poc/`）
+- **WHEN** 扫描 `include/` 与 `test/`
+- **THEN** 除 `TlmUnitPacketPortInitiator` / `TlmUnitPacketPortTarget` 外 SHALL NOT 出现第二套外部 Packet 平面端口类（`class PacketInPort` / `class PacketOutPort` 定义数为 0）
+- **AND** TlmUnit 的**外部 Packet 平面**端口 SHALL 是 `TlmUnitPacketPortInitiator/Target` 的实例
+- **AND** 壳↔叶 **ChStream 平面**端口 SHALL 用 `ChStream*Port` / `ShellInletPort`（不在本禁令内——平面不同，见 `ADR-X.21` D3b）
+- **AND** ⛔ SHALL NOT 存在第二套**外部 Packet 平面**端口实现（含测试夹具）

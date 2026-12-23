@@ -2,11 +2,12 @@
 # scripts/test/tlm_unit_migration_ledger_check.sh
 # 测试退役流水线对账闸（T7.4 / V17-11）
 #
-# 判据（change cpptlm-tlm-unit-poc）：
+# 判据（change cpptlm-tlm-unit-poc；原 V17-11 用例已随 2026-12-23 PoC 退役删除）：
 #   ① 清单条目数 == `[legacy-path]` 用例数（test/*.cc 的 TEST_CASE 行）
 #   ② 每条清单项指向的用例**实际存在**（空表 ⇒ 空真）
 #   ③ 已迁移条目 SHALL 从清单移除（本 change 不迁移 ⇒ 不检查增量方向）
-#   ④ 0 个既有测试文件被删除（相对钉死基线）—— 由 test_tlm_unit_poc_verification.cc 覆盖
+#   ④ 「0 个既有测试文件被删除」原由 test_tlm_unit_poc_verification.cc 覆盖；该测试已退役，
+#      本条不再机判（后续如需恢复请另立契约）
 #
 # ⚠️ 本 change **不迁移**任何既有测试（T7.5 出范围）⇒ 期望 0 == 0。
 set -euo pipefail

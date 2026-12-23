@@ -2,7 +2,8 @@
 
 > **版本**: 0.3（设计目标 / Draft；0.2 → 0.3 = critic 轮 0 BLOCKER + 1 SHOULD_FIX(通用要求口径) + 3 NIT 已闭，并补 R11 无环义务 / P-4.5 归属缺口 / H-1 流程图归属更正；0.1 → 0.2 = 依第二克隆 `/workspace/main/gem5` 复核，修正 `SimpleMemobj` 形态误标 + 端口基类误引，并补 6 处覆盖缺口：P-1.0 冒烟层 / P-4.5 二次绑定 / P-5.9 终止原因 / P-6 形态与汇聚组 / T1' 强度与构建维 / R10 自发事务）
 > **日期**: 2026-12-04
-> **状态**: ✅ **已实施（2026-12-05）**。本文定义「如何用一组 `TlmUnit` 拓扑例证，证明 P1 事务边界契约在真实数据流上成立」；`include/poc/` + `src/poc/` 落点、22 个 `poc_sNN` 用例 + 6 个对账用例已落地（change `cpptlm-tlm-unit-poc`，`[tlm_unit][poc]` + `[poc_ledger]` = **28 cases / 291 assertions**（22 `poc_sNN` + 6 对账用例；2026-12-05 复测口径，⛔ 不固化计数，以实跑为准）绿，2026-12-05）。§5 的裁决 3/4 两项**已升格为 `ADR-X.18`**（**Accepted**（2026-12-18），见 §9 R1）。
+> **状态**: ✅ **已实施（2026-12-05）→ ⛔ 已退役（2026-12-23，change `cpptlm-tlm-unit-retire-poc`）**。本文定义「如何用一组 `TlmUnit` 拓扑例证，证明 P1 事务边界契约在真实数据流上成立」；`include/poc/` + `src/poc/` 落点、22 个 `poc_sNN` 用例 + 6 个对账用例已落地（change `cpptlm-tlm-unit-poc`，`[tlm_unit][poc]` + `[poc_ledger]` = **28 cases / 291 assertions**（22 `poc_sNN` + 6 对账用例；2026-12-05 复测口径，⛔ 不固化计数，以实跑为准）绿，2026-12-05）。§5 的裁决 3/4 两项**已升格为 `ADR-X.18`**（**Accepted**（2026-12-18），见 §9 R1）。
+> **退役注（2026-12-23）**: 本文产出的 PoC 目录/测试/`cpptlm_poc` target/spec `tlm-unit-poc-verification` 已退役删除；仍具判别力的判据已迁移至标准 TlmUnit 测试（`test/test_tlm_unit_kernel.cc` / `test/test_tlm_unit_typical_modules.cc`），其余随 PoC 形态取消（映射见 `openspec/changes/archive/2026-12-24-cpptlm-tlm-unit-retire-poc/design.md` §3）。本文正文保留为历史设计档案，文中 `include/poc/` / `src/poc/` / `test/test_tlm_unit_poc_*.cc` 路径均已不存在。
 > **定位**: 真源 1 的**设计目标**文档，承接 `15-tlm-unit-architecture.md`（事务层）与 `16-tlm-unit-subtopology-system-design.md`（系统拓扑），把二者的「契约」转成**可执行证据**。
 > **决策源**: `ADR-X.20`（Accepted，事务层内核）· `ADR-X.21`（Accepted，外部 Packet 平面契约）
 > **审稿**: `oracle` 1 轮 · **APPROVE_WITH_CONDITIONS**（0 BLOCKER，S1~S6 已逐条处置）· 报告 = `.rddf/reviews/17-tlm-unit-poc-verification.md`；0.2 的复核（外部证据二次核查 + 覆盖缺口）同记于该报告 §六
