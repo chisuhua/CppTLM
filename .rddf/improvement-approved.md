@@ -214,3 +214,18 @@ git worktree remove /tmp/base-wt
 | [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
 | [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | 已实施 |
 | [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
+
+## 2026-12-23 · TlmUnit 审计收口 CL-2 / CL-3（user 批准 · metis 1 轮已回填）
+
+> **授权人**：`user` · **批准形式**：用户指令「批准」（2026-12-23）—— 批准 CL-2 / CL-3 improvement 进入 rdd-builder P0；⛔ 非代签
+> **落点三处**：本节 + improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+> **来源**：2026-12-22 TlmUnit 全量审计残余 D1 / B6~B10 + D2；objective `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md` §5 row 2 / row 3
+
+| Improvement | 优先级 | 来源 | 审查 |
+|---|---|---|---|
+| cpptlm-tlm-unit-nested-port-error-path | P1 | 审计 D1（嵌套 TlmUnit 端口层错误名取装配路径） | metis 1 轮已回填（`## metis 结论`：P0×4 + P1×4 全采纳） |
+| cpptlm-tlm-unit-doc-guide-agents-sync | P2 | 审计 B6~B10 + D2（docs/guide + AGENTS + ONBOARDING + format） | metis 1 轮已回填（`## metis 结论`：P0×5 + P1×6 全采纳） |
+
+- 执行顺序：CL-2 先行 → CL-3 串行（同时刻 active ≤1，满足 ≤3 KPI）。
+- 待 builder P0 逐 change 生成 `openspec/changes/<name>/proposal.md`（增强层路径下 planner 不手写 proposal）。
+- D4（doc17 V17-17 / V17-21）= `deferral-rationale`（user 2026-12-23 裁决；objective §11 落盘），⛔ 不阻塞 CL-2/CL-3。

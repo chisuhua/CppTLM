@@ -4,14 +4,39 @@
   "owner": "rdd-planner",
   "planner_complete_at": "2026-12-22T15:04:42.394+00:00",
   "current_sprint": "sprint-2026-12",
-  "proposals_ready": [],
-  "proposals_approved_count": 1,
+  "proposals_ready": [
+    {
+      "name": "cpptlm-tlm-unit-nested-port-error-path",
+      "priority": "P1",
+      "category": "governance",
+      "blocking": "无（2026-12-23 user 批准；metis 1 轮已回填；来源 2026-12-22 TlmUnit 审计残余 D1；objective obj-tlm-unit-audit-closeout §5 row 2）",
+      "metis_rounds": 1,
+      "ac_count": 5,
+      "path": ".rddf/improvements/cpptlm-tlm-unit-nested-port-error-path.md",
+      "approved": true,
+      "approved_by": "user",
+      "approved_at": "2026-12-23"
+    },
+    {
+      "name": "cpptlm-tlm-unit-doc-guide-agents-sync",
+      "priority": "P2",
+      "category": "governance",
+      "blocking": "无（2026-12-23 user 批准；metis 1 轮已回填；来源 2026-12-22 TlmUnit 审计残余 B6~B10 + D2；objective obj-tlm-unit-audit-closeout §5 row 3；执行序 CL-2 之后串行）",
+      "metis_rounds": 1,
+      "ac_count": 6,
+      "path": ".rddf/improvements/cpptlm-tlm-unit-doc-guide-agents-sync.md",
+      "approved": true,
+      "approved_by": "user",
+      "approved_at": "2026-12-23"
+    }
+  ],
+  "proposals_approved_count": 3,
   "features_active": [],
   "awaiting_builder": [],
   "recommended_route": "complex",
   "active_objectives": [
     "obj-tlm-unit-audit-closeout"
   ],
-  "notes": "CL-1 (cpptlm-tlm-unit-spec-and-test-alignment) 已归档 2026-12-23（AC-1~AC-6 PASS；feedback-20261222-001 resolved）。proposals_ready 已清空。2026-12-23：D4 user 裁决 = A deferral-rationale（objective §11 落盘，DoD-6 满足）；CL-2 (cpptlm-tlm-unit-nested-port-error-path) 与 CL-3 (cpptlm-tlm-unit-doc-guide-agents-sync) improvement 已起草 + metis 1 轮已回填，待 user 批准（proposals_ready 仍空，批准后写入）。",
+  "notes": "2026-12-23 刷新（planner）：CL-1 已归档（2026-12-23；AC-1~AC-6 PASS）。D4 user 裁决 = A deferral-rationale（objective §11 落盘，DoD-6 满足）。CL-2 (cpptlm-tlm-unit-nested-port-error-path, P1, AC-1~AC-5) 与 CL-3 (cpptlm-tlm-unit-doc-guide-agents-sync, P2, AC-1~AC-6) improvement 已起草 → metis 1 轮已回填 → user 2026-12-23 批准 ⇒ 落三处（.rddf/improvement-approved.md + improvement 状态行 + 本文件 proposals_ready）；待 builder P0 生成 proposal（增强层路径 planner 不手写 proposal）。执行顺序：CL-2 先行 → CL-3 串行（同时刻 active ≤1）。",
   "handoff_kind": "exit"
 }
