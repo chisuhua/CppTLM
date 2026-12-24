@@ -100,7 +100,7 @@ ChStream ↔ TLM 2.0 适配器桥接:
 TlmUnit 是 2026-12 起的主线事务单元（`TlmUnit : SimModule`）；入口：
 
 - **指南**：`docs/guide/TLM_UNIT_DEVELOPER_GUIDE.md`（怎么写 TlmUnit 子类） · `docs/guide/TLM_UNIT_EXAMPLES.md`（参考模块 + 端到端场景索引）
-- **架构真源**：`docs/architecture/15-tlm-unit-architecture.md` · `docs/architecture/16-tlm-unit-subtopology-system-design.md` · `docs/architecture/17-tlm-unit-poc-verification.md` · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` · `docs/architecture/20-tlm-unit-design-container-infrastructure.md`
+- **架构真源**：`docs/architecture/15-tlm-unit-architecture.md` · `docs/architecture/16-tlm-unit-subtopology-system-design.md` · `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` · `docs/architecture/20-tlm-unit-design-container-infrastructure.md`
 - **决策（ADR）**：`docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md` · `docs/adr/ADR-X.21-tlm-unit-packet-plane-contract.md` · `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md`
 - **实现头**：`include/core/tlm_unit.hh` · `include/core/tlm_unit_codec.hh` · `include/core/tlm_unit_error.hh` · `include/core/tlm_unit_packet_guard.hh` · `include/core/tlm_unit_packet_port.hh` · `include/core/tlm_unit_packet_shell.hh` · `include/core/tlm_unit_shell_port.hh`
 - **契约 spec**：`openspec/specs/tlm-unit-kernel/spec.md` · `openspec/specs/tlm-unit-packet-plane/spec.md` · `openspec/specs/tlm-unit-assembly-surface/spec.md` · `openspec/specs/tlm-unit-port-consolidation/spec.md`（`tlm-unit-poc-verification` 已随 PoC 退役 2026-12-23）

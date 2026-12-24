@@ -382,7 +382,7 @@ struct TxnBlock {
 
 | 文档 | 关系 |
 |---|---|
-| `17-tlm-unit-poc-verification.md` | **PoC 验证方案**（设计目标，v0.3）：3 单元 tick 驱动拓扑的判据集 + `src/poc/` 落点裁决 + 测试退役流水线；把本文件的纸面契约转成可执行证据 |
+| `../archive/architecture/17-tlm-unit-poc-verification-archived-2026-12.md` | **PoC 验证方案**（设计目标，v0.3 —— **2026-12-24 已归档**：PoC 代码面与 spec 随 change `cpptlm-tlm-unit-retire-poc` 退役，§6 判据按退役 `design.md` §3 四类处置 `migrated`/`covered`/`drop`/`superseded`）：3 单元 tick 驱动拓扑的判据集 + `src/poc/` 落点裁决 + 测试退役流水线；把本文件的纸面契约转成可执行证据 |
 | `16-tlm-unit-subtopology-system-design.md` | 基于 TlmUnit 的业务系统拓扑构建（双端口平面 / 可复用子拓扑 / Packet 装配硬化；设计目标） |
 | `19-tlm-unit-leaf-shell-pilot-design.md` | **P5 叶子壳化试点设计**：`CacheTLM` 经 `TlmUnitPacketShell` 壳化 + payload↔Bundle 业务字段映射 + 「Bundle 不越壳」装配守卫 |
 | `02-transaction-architecture.md` | 当前交易处理实现（本文件所替代的当前实现） |

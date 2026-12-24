@@ -45,7 +45,7 @@
 |------|------|-----|------|
 | [`adr/`](./adr/) | 架构决策记录（CEP 24 · DGPU 15 · X 18 · 其他 6） | 64 | [`adr/README.md`](./adr/README.md)（全量索引，状态机械抽取） |
 | [`designs/`](./designs/) | dGPU 应用架构三视角 | 14 | [`designs/README.md`](./designs/README.md) |
-| [`architecture/`](./architecture/) | 通用基础架构（含 `cep/` 9 篇子文档 + `examples/`） | 36 | [`architecture/README.md`](./architecture/README.md) |
+| [`architecture/`](./architecture/) | 通用基础架构（顶层 23 含 README + `cep/` 9 + `examples/` 7） | 39 | [`architecture/README.md`](./architecture/README.md) |
 
 ### 3.2 附属层
 
@@ -76,7 +76,7 @@
 
 | 目录 | 内容 | 份数 | 说明 |
 |------|------|-----|------|
-| [`archive/`](./archive/) | 历史归档（`architecture/` `designs/` `implementation/` `validation/` `tracking/` `process/` `roadmap/` `skills/`） | 42 | [`archive/README.md`](./archive/README.md)（分类索引）；**只读** |
+| [`archive/`](./archive/) | 历史归档（`architecture/` `designs/` `implementation/` `validation/` `tracking/` `process/` `roadmap/` `skills/`；份数 = 归档件，不含各目录 `README.md`） | 43 | [`archive/README.md`](./archive/README.md)（分类索引）；**只读** |
 | [`roadmap/`](./roadmap/) | **重定向存根** —— 已归档（2026-10-19），当前路线图真源 = [`../.rddf/roadmap.md`](../.rddf/roadmap.md) | 1 | 不再新增内容 |
 | [`soc_arch/`](./soc_arch/) | **ArchForge 仓占位** —— dGPU SoC 设计文档已迁独立仓（VIRTUAL_PATHS 机制） | 1 | 设计变更走 ArchForge PR |
 
@@ -152,7 +152,7 @@
 | 项 | 规则 |
 |---|---|
 | **符号集** | `✅` `🟡` `📋` `⛔` `➡` `🟢` `🔴`（仅基码点，**不含变体选择符** —— 否则 `⚠️` 的 VS16 会被误当状态符号） |
-| **本体侧抽取** | 状态源行 = **行首标签** `状态 / 文档状态 / Status` + `:`（允许 `>` / `**` 前缀；`版本：x \| 状态：y` 这类行内形式走退回匹配）；取标签后到**行尾或 `\|`** 之间的符号 —— **无迁移箭头 `→` ⇒ 取第一个符号**（24 份中 23 份）；**有 `→` ⇒ 取箭头之后的第一个符号**（终态语义：状态迁移链 `✅ 已实施 → ⛔ 已退役` ⇒ `⛔`）。⛔ **不可简化成「一律取最后一个」** —— `07 号` / `09 号` 的状态行后半段是**正文**（非迁移链），取最后一个会误取 ⇒ 迁移必须由 `→` **显式标记** |
+| **本体侧抽取** | 状态源行 = **行首标签** `状态 / 文档状态 / Status` + `:`（允许 `>` / `**` 前缀；`版本：x \| 状态：y` 这类行内形式走退回匹配）；取标签后到**行尾或 `\|`** 之间的符号 —— **无迁移箭头 `→` ⇒ 取第一个符号**（23 份中 22 份）；**有 `→` ⇒ 取箭头之后的第一个符号**（终态语义：状态迁移链 `✅ 已实施 → ⛔ 已退役` ⇒ `⛔`）。⛔ **不可简化成「一律取最后一个」** —— `07 号` / `09 号` 的状态行后半段是**正文**（非迁移链），取最后一个会误取 ⇒ 迁移必须由 `→` **显式标记** |
 | **索引侧抽取** | **按表头定位「状态」列**（⛔ 不取「最后一个单元格」—— 说明列里的 `⚠️`/`⛔` 会污染） |
 | **比对** | 两侧都取到才比对；不一致 ⇒ 红；**本体无符号** ⇒ 红（要求本体状态行补符号，否则该文档永远不可判） |
 | **显式豁免表**（当前 **1 项**） | `06-bis-coherence-as-network-extension.md` —— 索引承载 **supersede 生命周期标记**（`⛔ 已被 07 号取代`）而本体只记**修订版本**（`🟡 v0.3 Revision`）⇒ 两者不同层，非漂移 |

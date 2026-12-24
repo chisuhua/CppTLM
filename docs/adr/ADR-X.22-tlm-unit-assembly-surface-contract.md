@@ -564,3 +564,9 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
   - **SU 条款**：① D3「`parent.child.label` 不可表达 / L2 单层」在 TlmUnit Packet 平面修订为任意深度解析（v1 无 `/` 根锚点；父自身端口↔子端口静态 `PortPair` 桥接仍不做，走递归别名或父独立内部端口 `PortPair` + C++ 转发逻辑边登记）；② D7 跨层环范围外修订为**根级全树环检测**（端口粒度节点 + `AssemblyContext` 按 `(owner, generation)` 汇总 + 逻辑转发边入图）；`V22-19`/`V22-19b` 相关口径按 `ADR-X.25` 更新；③ 蓝图契约在主 spec 侧由 `tlm-unit-assembly-surface` delta 增补 `tlm-unit-blueprint-base` requirement（单次装配/冲突/多 bank/非法输入硬错误）；④ 非 TlmUnit 旧路径零回归。
   - **不改**：本 ADR D1~D8 其余条款、V22 判据文本、Status（Accepted）。
   - **关联**：`ADR-X.25` · main spec delta `openspec/changes/cpptlm-tlm-unit-blueprint-base/specs/`。
+
+- **2026-12-24 · 载体文档路径迁移登记（append-only · 不改正文）**：
+  - **触发**：change `cpptlm-tlm-unit-retire-poc` 退役 PoC 代码面与 spec 后，**载体文档** `docs/architecture/17-tlm-unit-poc-verification.md` 已从真源 1 移出，归档至 `docs/archive/architecture/17-tlm-unit-poc-verification-archived-2026-12.md`。
+  - **本文正文中的旧路径 = 允许保留的历史引用**（`:249`「设计目标」段引用 doc17，⛔ 按 ADR 不可变纪律不改写正文）；**解析入口 = 归档全路径**（上式）。
+  - **⛔ 不改变**：本 ADR D1~D8、判据文本、Status（Accepted）、既有回滚路径。
+  - **关联**：`ADR-X.18` 同日 SU（该 ADR 是 doc17 的载体声明方）· 决策记录 `.rddf/reviews/17-tlm-unit-poc-verification-archive.md`。

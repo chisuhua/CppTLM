@@ -1,5 +1,19 @@
 # CppTLM TlmUnit PoC 验证方案
 
+> **⚠️ [已归档 2026-12-24]**
+>
+> **原路径 → 新路径**: `docs/architecture/17-tlm-unit-poc-verification.md` → `docs/archive/architecture/17-tlm-unit-poc-verification-archived-2026-12.md`（`git mv` 保留 git 历史，`git log --follow` 可追溯）。
+>
+> **归档原因**: TlmUnit PoC 验证方案（§6 P 判据的作者源）—— PoC 代码面（`include/poc/` + `src/poc/` + `test/test_tlm_unit_poc_*.cc` + `cpptlm_poc` target）与 spec `tlm-unit-poc-verification` 已随 change `cpptlm-tlm-unit-retire-poc` 退役（commit `69ac52f1`）；仍具判别力的判据已迁至标准 TlmUnit 测试（`test/test_tlm_unit_kernel.cc` / `test/test_tlm_unit_typical_modules.cc`）；本文 §5 裁决 3/4 已升格 `ADR-X.18`（Accepted，Verification 20/20 已勾）⇒ 不再属「活跃契约载体」，按 `docs/archive/README.md` 归档判据 ①（结论已固化到别处）+ ③（被取代的设计稿）移出真源 1。
+>
+> **判据去向（⛔ 非全部迁移）**: §6 的 P 判据（审计口径 **47** 条 —— 2026-12-09 收录 `P-6.2a`/`P-6.2b` 后；此前 45）按退役 `openspec/changes/archive/2026-12-24-cpptlm-tlm-unit-retire-poc/design.md` §3 **分别**处置为 `migrated` / `covered` / `drop` / `superseded` 四类 ⇒ **⛔ 非全部迁移**。
+>
+> **不损失判据价值**: 本文是 `ADR-X.18`（Accepted）声明的**载体文档** —— 其 §6 P0 节是 `ADR-X.18` 的实施判据；本文裁决 4 的「可证伪性来自通道+状态」措辞是 `ADR-X.18` D4 的收紧依据。**保留全文以维持该决策链的可追溯性**；⛔ 归档件只读、不重写（正文与相对链接均按历史原样保留，与本目录既有 5 件先例一致）。⚠️ `ADR-X.18`「关联」段原指本文 **v0.2**，本快照为 **v0.3**。
+>
+> **判据与义务结算**: 本文仅剩 **V17-17 / V17-21** 两条未勾判据；其 `deferral-rationale`（D4）**仅关闭本轮审计 objective**，**复核义务延续至 2027-03-22**（登记见 `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md` 的 D4 行 + `.rddf/improvement-suggestions.md`「未到期」）⇒ ⛔ **归档不代勾、不勾销**；两条判据的闭环条件涉及「修正本文 §6」，而归档件只读 ⇒ **实施承接载体待另案指定**（不阻塞归档：义务已在台账在案且到期复核点明确）。
+>
+> **决策记录**: `.rddf/reviews/17-tlm-unit-poc-verification-archive.md` · ADR 侧登记见 `docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md` `## Status Update`（2026-12-24 条目）
+
 > **版本**: 0.3（设计目标 / Draft；0.2 → 0.3 = critic 轮 0 BLOCKER + 1 SHOULD_FIX(通用要求口径) + 3 NIT 已闭，并补 R11 无环义务 / P-4.5 归属缺口 / H-1 流程图归属更正；0.1 → 0.2 = 依第二克隆 `/workspace/main/gem5` 复核，修正 `SimpleMemobj` 形态误标 + 端口基类误引，并补 6 处覆盖缺口：P-1.0 冒烟层 / P-4.5 二次绑定 / P-5.9 终止原因 / P-6 形态与汇聚组 / T1' 强度与构建维 / R10 自发事务）
 > **日期**: 2026-12-04
 > **状态**: ✅ **已实施（2026-12-05）→ ⛔ 已退役（2026-12-23，change `cpptlm-tlm-unit-retire-poc`）**。本文定义「如何用一组 `TlmUnit` 拓扑例证，证明 P1 事务边界契约在真实数据流上成立」；`include/poc/` + `src/poc/` 落点、22 个 `poc_sNN` 用例 + 6 个对账用例已落地（change `cpptlm-tlm-unit-poc`，`[tlm_unit][poc]` + `[poc_ledger]` = **28 cases / 291 assertions**（22 `poc_sNN` + 6 对账用例；2026-12-05 复测口径，⛔ 不固化计数，以实跑为准）绿，2026-12-05）。§5 的裁决 3/4 两项**已升格为 `ADR-X.18`**（**Accepted**（2026-12-18），见 §9 R1）。

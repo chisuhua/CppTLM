@@ -262,3 +262,13 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
   - **SU 条款**：① `ADR-X.18` B-5 / E-3「只承诺单入向」由 `ADR-X.25` D25-7 扩展为**允许任意多 Target 端口**，回程/冲突按 `ADR-X.25` D25-3；② D7 / E-2「自发事务排除」由 `ADR-X.25` D25-7 扩展为**支持自发事务与完成归属/账本协议**；③ 2026-12-07 SU 方向属性口径修订为：`PacketDirection` 仅 legacy 单向模式，canonical pair 用显式进出口模式声明（`Packet::type` 仍唯一运行时真源）；④ D4 单通道单在途语义不变（仅壳内 ChStream 配对通道；Packet 链路 N outstanding 见 `ADR-X.25`）。
   - **不改**：本 ADR D1~D8 其余条款、Status（Accepted）；`include/core/tlm_unit_codec.hh` / `TxnBlock` 8 字段零变更。
   - **关联**：`ADR-X.25` · `cpptlm-tlm-unit-txn-runtime` / `cpptlm-tlm-unit-general-resolver`。
+
+- **2026-12-24 · 载体文档归档（append-only · 不改决策文本）**：
+  - **触发**：change `cpptlm-tlm-unit-retire-poc` 退役 PoC 代码面（`include/poc/` + `src/poc/` + `test/test_tlm_unit_poc_*.cc` + `cpptlm_poc` target，commit `69ac52f1`）与 spec（`openspec/specs/tlm-unit-poc-verification/`）后，**载体文档** `docs/architecture/17-tlm-unit-poc-verification.md` 已从真源 1 移出，归档至 `docs/archive/architecture/17-tlm-unit-poc-verification-archived-2026-12.md`。
+  - **版本承接**：本文「关联」段（`:211`）原指载体文档 **v0.2**；本次归档快照为 **v0.3**（含 v0.2→v0.3 的 critic 轮 0 BLOCKER + 1 SHOULD_FIX + 3 NIT 修订）⇒ 归档件即 v0.3 全文，判据来源仍可追溯。
+  - **载体链不中断**：载体文档**原正文不变**，仅迁移路径并在顶部新增归档说明（归档件只读、不重写）。本文 D4 措辞**收紧于**载体文档 §5 裁决 4 的关系不变。
+  - **判据去向（⛔ 不概括为「已迁」）**：载体文档 §6 的 P 判据（审计口径 **47** 条 —— 2026-12-09 收录 `P-6.2a`/`P-6.2b` 后；此前 45）按退役 `openspec/changes/archive/2026-12-24-cpptlm-tlm-unit-retire-poc/design.md` §3 **分别**处置为 `migrated` / `covered` / `drop` / `superseded` 四类 ⇒ **⛔ 非全部迁移**（`drop` = fixture 私有或已被标准测试覆盖；`superseded` = 被 `ADR-X.25` D25-3「允许任意多入向」取代）。
+  - **延期判据（⛔ 归档不代勾、不勾销）**：载体文档仅剩 **V17-17 / V17-21** 两条未勾；其 `deferral-rationale`（D4）**仅关闭本轮审计 objective**，**复核义务延续至 2027-03-22**（登记见 `.rddf/roadmap/objectives/obj-tlm-unit-audit-closeout.md` 的 D4 行 + `.rddf/improvement-suggestions.md`「未到期」）。⛔ 本次归档**不代勾、不勾销**这两条判据；其闭环条件涉及「修正载体文档 §6」，而载体文档归档后只读 ⇒ **实施承接载体待另案指定**（不阻塞归档：义务已在台账在案且到期复核点明确）。
+  - **残余限制的现行状态不变**：2026-12-18 SU 所列 5 条残余限制**及其 2026-12-20 SU 对其中第 2/3 项（B-5 多入向 / E-3 自发事务）的扩展**均保持现行有效 —— 本条**不恢复、不收窄**任何限制。
+  - **⛔ 不改变**：本 ADR 的决策内容（D1~D8）、Verification 判据集合、Status（Accepted）、既有回滚路径。
+  - **决策记录**：`.rddf/reviews/17-tlm-unit-poc-verification-archive.md`

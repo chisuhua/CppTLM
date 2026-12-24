@@ -189,6 +189,9 @@ VIRTUAL_PATHS=(
     # 14-pcie-tlp-wire-format.md / 多层次混合仿真.md → docs/designs/dgpu-soc/<english-name>.md
     "docs/architecture/14-pcie-tlp-wire-format.md"
     "docs/architecture/多层次混合仿真.md"
+    # TlmUnit PoC 验证方案归档 (2026-12-24, change cpptlm-tlm-unit-retire-poc):
+    # docs/architecture/17-tlm-unit-poc-verification.md → docs/archive/architecture/17-tlm-unit-poc-verification-archived-2026-12.md
+    "docs/architecture/17-tlm-unit-poc-verification.md"
     # === rdd-workflow 遗留状态文件删除 (2026-10-27) ===
     # .rddf/state/roadmap-state.json 是 rdd-workflow roadmap refactor (2026-08-18) 的遗留物,
     # 初始化于 2026-08-25 后再无维护 —— 内容(current_phase=phase-1 / phase-1=in_progress)

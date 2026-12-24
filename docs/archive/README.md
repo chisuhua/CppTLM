@@ -11,12 +11,12 @@
 
 | 子目录 | 内容 | 份数 | 归档理由 |
 |--------|------|-----|---------|
-| [`architecture/`](./architecture/) | 通用基础架构的历史版本 | 5 | 被现行 `architecture/` 取代（v2.0 混合架构 / 05 packet-semantic 网络 / TGMS 规格 / FastAPI 迁移 / 统一可视化平台） |
-| [`designs/dgpu-soc/`](./designs/dgpu-soc/) | dGPU SoC 设计的历史版本 | 1 | `soc-internal-noc-design.md` —— 已被 OpenSpec change 实施真相替换（其指针目标在 gitignored 的 `openspec/changes/archive/`） |
+| [`architecture/`](./architecture/) | 通用基础架构的历史版本 | 6 | 被现行 `architecture/` 取代（v2.0 混合架构 / 05 packet-semantic 网络 / TGMS 规格 / FastAPI 迁移 / 统一可视化平台）+ TlmUnit PoC 验证方案（PoC 退役归档 2026-12-24） |
+| [`designs/dgpu-soc/`](./designs/dgpu-soc/) | dGPU SoC 设计的历史版本 | 2 | `soc-internal-noc-design.md` —— 已被 OpenSpec change 实施真相替换（其指针目标在 gitignored 的 `openspec/changes/archive/`）· `pnn-protocol-neutral-network-archived-2026-10.md` —— 迁至 `docs/designs/dgpu-soc/pnn-protocol-neutral-network.md` |
 | [`implementation/`](./implementation/) | 已闭环的实施计划与实施笔记 | 6 | ✅ 全部已完成（TGMS v4 / Dashboard / ArchForge 拆仓 / GMMU PTE / LWC hub / VRAM functional / 架构真相清理 / MESIF 快照） |
 | [`tracking/`](./tracking/) | 第 4 层实施跟踪的历史产物 | 15 | 对应 OpenSpec change 已 archive（HSK-8 / dGPU Board Shell / v0.5-GA / dgpu-realip-refactor / pin-contract / SM 重构）+ 会话跟踪器 |
 | [`validation/`](./validation/) | 早期验证报告 | 2 | 2026-09 拓扑 MVP / NSA scale-up oracle-pass |
-| [`process/`](./process/) | 工作流过程产物 | 1 | `rdd-workflow-integration-gap-gap-analysis.md` —— 流程 gap 分析，**非架构文档**，误置于真源 1，已移出 |
+| [`process/`](./process/) | 工作流过程产物 | 2 | `rdd-workflow-integration-gap-gap-analysis.md` —— 流程 gap 分析，**非架构文档**，误置于真源 1，已移出 · `PHASE-LOG.md` —— 交付流水（commit 区间 / 评审轮次 / 归档 Entry）历史快照 |
 | [`roadmap/`](./roadmap/) | 旧路线图快照 | 3 | 2026-10-19 整体归档；现路线图真源 = `.rddf/roadmap.md` |
 | [`skills/`](./skills/) | v2.0 期技能清单 | 2 | 2026-04-10 版；技能真源已迁 `.opencode/skills/` + `~/.config/opencode/skills/` |
 

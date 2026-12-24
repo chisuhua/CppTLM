@@ -493,7 +493,7 @@ config.save("configs/mesh_2x2.json")
 
 ---
 
-## 🧩 TlmUnit 事务层族（2026-12 新增 · 跨 ADR-X.18/20/21/22/23/25 + 相邻 X.19/X.24 + 真源 15/16/17/19/20）
+## 🧩 TlmUnit 事务层族（2026-12 新增 · 跨 ADR-X.18/20/21/22/23/25 + 相邻 X.19/X.24 + 真源 15/16/19/20）
 
 | 层 | 载体 | 内容 | 状态 |
 |---|---|---|---|
@@ -507,7 +507,7 @@ config.save("configs/mesh_2x2.json")
 | **决策** | `ADR-X.25` | TlmUnit 通用逻辑/IP 模块基础设施：通用基类 + 端口模式声明 + 多入/自发事务/多 outstanding 运行时 + 唯一递归端点解析器 + 根级全树环检测 + 蓝图基座 | ✅ Accepted（2026-12-22）· 6 change 已归档；V25-1~V25-18 已实施（doc20 §8） |
 | **真源 1** | `docs/architecture/15-tlm-unit-architecture.md` | 事务层架构（四层 / §3.2 三形态叶子 A·B·C / §4.3 关联流程**已扩为七步** / §7 阶段 P0~P6 / §8 开放项） | 🟡 P1 契约层与通用基础设施已实施；P1.5~P5 已归档；P6 规划中 |
 | **真源 1** | `docs/architecture/16-tlm-unit-subtopology-system-design.md` | 业务系统拓扑构建（双端口平面 / 蓝图契约 / 实例级端口数 / Packet 装配） | 🟡 **部分实施**：D1/D3-α/D4/D5/P5 已归档（V16 判据 8/8）；D2 与 G3 `payload_type`（M5）已落地；余 D3-β / D6 / P6 未实施 |
-| **验证方案** | `docs/architecture/17-tlm-unit-poc-verification.md` | **PoC 验证方案**：3 单元 tick 驱动拓扑（发起→透传→接收）判据集 P-0~P-6（45 条）+ `src/poc/` 落点裁决 + gem5 范式提取 + 业务测试「四维分层 / 打标 / 入库清单 / 对账闸」退役流水线（⛔ 不删除） | 🟢 **PoC 已归档**（2026-12-05；P-3 ASan 面已由 2026-12-20 Debug+ASan 全量实跑覆盖） |
+| **验证方案** | `docs/archive/architecture/17-tlm-unit-poc-verification-archived-2026-12.md` | **PoC 验证方案**（2026-12-24 归档）：3 单元 tick 驱动拓扑（发起→透传→接收）判据集 P-0~P-6（45 条）+ `src/poc/` 落点裁决 + gem5 范式提取 + 业务测试「四维分层 / 打标 / 入库清单 / 对账闸」退役流水线（⛔ 不删除） | 🟢 **PoC 已归档**（2026-12-05；P-3 ASan 面已由 2026-12-20 Debug+ASan 全量实跑覆盖；载体文档于 2026-12-24 随 change `cpptlm-tlm-unit-retire-poc` 退役移入 `docs/archive/architecture/` —— 保留全文以维持 `ADR-X.18` 的判据来源可追溯） |
 | **验证方案** | `docs/architecture/19-tlm-unit-leaf-shell-pilot-design.md` · `docs/architecture/20-tlm-unit-design-container-infrastructure.md` | P5 叶子壳化试点设计（V-P5 8/8）· TlmUnit 通用基础设施契约（V25-1~V25-18） | ✅ 均已实施并归档（2026-12-20） |
 
 ### 该族的依赖与推进现状
