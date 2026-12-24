@@ -138,7 +138,25 @@
 
 ## 6. 归档与取代
 
-已归档（物理文件在 `docs-archived/adr/`，**不再维护**）：
+### 6.1 本仓内已被取代（Active 取代链）
+
+| 被取代 ADR | 取代者 | 取代范围 | 依据（各 ADR `## Status Update`） |
+|-----------|--------|---------|----------------------------------|
+| [ADR-X.1-transaction-id.md](./ADR-X.1-transaction-id.md) | `ADR-X.20` D2/D4 | 身份载体与分配机制 | 2026-12-02 SU |
+| [ADR-X.6-transaction-integration.md](./ADR-X.6-transaction-integration.md) | `ADR-X.20` D2/D4 | 身份载体与分配机制 | 2026-12-02 SU |
+| [ADR-X.7-transaction-handling.md](./ADR-X.7-transaction-handling.md) | `ADR-X.20` D2 | 子事务 id 空间（2026-12-16 正式退役） | 2026-12-02 / 2026-12-16 SU |
+| [ADR-X.8-fragment-handling.md](./ADR-X.8-fragment-handling.md) | `ADR-X.20` D9 | 部分：Bundle 侧三字段退役；§3 标识语义仍有效 | 2026-12-02 SU |
+
+> 详见 [ADR-X-SUMMARY.md](./ADR-X-SUMMARY.md)「被取代于」列；上述四份正文保留（ADR 不可变），效力以取代者为准。
+
+### 6.2 跨仓 ADR（不在本仓 `docs/adr/`，仅引用）
+
+| 外部 ADR | 所在仓 | 说明 |
+|----------|--------|------|
+| `ADR-088`（§D5 23 ABI 冻结） | UsrLinuxEmu（Hub） | 本仓多处引用（`AGENTS.md` / `ADR-DGPU-08` / `CHANGELOG.md` 等），⛔ 本仓无该文件正文 |
+| `ADR-SOC-01` ~ `ADR-SOC-27`（27 份） | ArchForge | 本仓 `docs/soc_arch/` 仅占位，见 ArchForge `docs/adr/` |
+
+### 6.3 已归档（物理文件在 `docs-archived/adr/`，**不再维护**）
 
 | 原 ADR | 归档位置 | 取代者 |
 |--------|---------|--------|
