@@ -43,7 +43,7 @@
 
 | 目录 | 内容 | 份数 | 入口 |
 |------|------|-----|------|
-| [`adr/`](./adr/) | 架构决策记录（CEP 24 · DGPU 15 · X 18 · 其他 6） | 64 | [`adr/README.md`](./adr/README.md)（全量索引，状态机械抽取） |
+| [`adr/`](./adr/) | 架构决策记录（CEP 27 · DGPU 15 · X 26 · 其他 6） | 74 | [`adr/README.md`](./adr/README.md)（全量索引，状态机械抽取） |
 | [`designs/`](./designs/) | dGPU 应用架构三视角 | 14 | [`designs/README.md`](./designs/README.md) |
 | [`architecture/`](./architecture/) | 通用基础架构（顶层 23 含 README + `cep/` 9 + `examples/` 7） | 39 | [`architecture/README.md`](./architecture/README.md) |
 
