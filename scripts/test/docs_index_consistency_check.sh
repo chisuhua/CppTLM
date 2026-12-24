@@ -43,6 +43,7 @@ run_checks() {
 import glob, os, re, sys
 
 SYM = re.compile(r"[✅🟡📋⛔➡🟢🔴]")
+ARROW = "→"   # ⇒ 迁移箭头(U+2192):状态迁移链的显式标记
 # 状态源行:优先「行首标签」(元数据行),否则退回任意位置的标签(如 `版本：x | 状态：y`)
 LABEL_LINE = re.compile(r"^[\s>|*\-]*\*{0,2}\s*(?:文档状态|状态|Status)\s*\*{0,2}\s*[:：]", re.M)
 LABEL = re.compile(r"(?:文档状态|状态|Status)\s*\*{0,2}\s*[:：]")
@@ -62,12 +63,22 @@ if os.environ.get("DOCS_IDX_NO_EXEMPT") == "1":
     EXEMPT = {}
 
 def body_symbol(text):
-    """本体状态符号:状态源行(行首标签优先)后、行尾或 `|` 前的第一个符号。"""
+    """本体状态符号:状态源行(行首标签优先)后、到行尾或 `|` 之间的符号。
+
+    取词规则(§7.4):
+      · **无迁移箭头 ⇒ 取第一个符号**(覆盖 24 份中的 23 份)
+      · **有迁移箭头 `→` ⇒ 取箭头之后的第一个符号**(终态语义:
+        `✅ 已实施 → ⛔ 已退役` ⇒ `⛔`)
+    ⛔ 不可简化成「一律取最后一个」:07 号 / 09 号的状态行后半段是**正文**
+      (非迁移链),取最后一个会误取 ⇒ 迁移必须由 `→` **显式标记**。
+    """
     m = LABEL_LINE.search(text) or LABEL.search(text)
     if not m:
         return None
     seg = text[m.end():].split("\n")[0].split("|")[0]
-    s = SYM.search(seg)
+    arrow = seg.find(ARROW)          # ⇒ (U+2192)
+    scope = seg[arrow:] if arrow >= 0 else seg
+    s = SYM.search(scope)
     return s.group(0) if s else None
 
 def index_symbols(text):
