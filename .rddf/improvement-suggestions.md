@@ -294,3 +294,14 @@
 | `cpptlm-tlm-unit-v9-nested-shell-handle-regression`（待起草） | P3 | `ADR-X.18` 2026-12-18 SU 残余 #1（V-9「嵌套壳下 handle 逐位不变」子句无直接嵌套壳 packet-flow 证据；SU 称「backlog 登记见 `.rddf/improvement-suggestions.md`」，实测无行 ⇒ 本行补登）· `docs/adr/ADR-X.18-tlm-unit-forward-direction-contract.md:253` | 2026-12-23 |
 | `cpptlm-tlm-unit-production-watchdog`（待起草） | P3 | `ADR-X.25` D25-7 / `ADR-X.21` 残余⑤「生产 watchdog 仍登记 backlog」（实测 suggestions 无行 ⇒ 本行补登）；v1 仅以装配期跨层环检测 + 测试有界 watchdog 缓解 · `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md:15,85` | 2026-12-23 |
 | `cpptlm-tlm-unit-nonzero-latency-backpressure-research`（待起草） | P3 · 暂缓 | `ADR-X.25` D25-6 / 范围外「非零 latency / 背压 / timing 调度 v1 明确不支持，未来另立调研/ADR」（实测无登记行 ⇒ 本行补登；无判据 ⇒ 维持登记）· `docs/adr/ADR-X.25-tlm-unit-general-infrastructure.md:15,74` | 2026-12-23 |
+
+## 2026-12-24 · 架构文档审计 backlog 登记（2 份待起草）
+
+> **来源**：`.rddf/reviews/arch-doc-audit-2026-12-24.md`（首轮架构文档审计 5 findings 复核 + 用户 2026-12-24 裁决：① 移入归档 + 登记 backlog；② 维持现状；③ 登记 backlog）。
+> **性质**：⏳ 待起草（只登记，未立项，不占 KPI slot）。
+> **已执行**：① 的移入归档本体已完成（11 份 📋 提案 ADR 移入 `docs-archived/adr/`，索引/链接/计数已同步）；本条只追踪**引用面收敛**。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| `cpptlm-arch-doc-proposal-adr-convergence`（待起草） | P2 | 用户 2026-12-24 裁决：11 份 📋 提案 ADR（DGPU-01~10 + X.12）移入 `docs-archived/adr/` 后，引用面尚未收敛 —— `AGENTS.md` KEY INVARIANTS 将 DGPU-05~09 当已实施契约引用 / `docs/architecture/07-coherence-exploration-platform.md:434` 等 `docs/adr/ADR-DGPU-06/08/09/...` 路径 / 多份 docs 内联反引号旧路径；需逐份决定「签发复活」或「退役」并同步引用面 | 2026-12-24 |
+| `cpptlm-dgpu-board-status-conflict`（待起草） | P3 | 用户 2026-12-24 裁决登记 backlog：`docs/designs/dgpu-board/architecture.md:5` = `📋 提案` vs `docs/designs/dgpu-board/README.md:3` = `✅ v2.0 设计已通过 Oracle 二轮复审` 矛盾（以哪侧为准） | 2026-12-24 |

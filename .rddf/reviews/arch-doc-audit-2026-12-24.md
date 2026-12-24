@@ -30,7 +30,12 @@
 
 ---
 
-## 附：本轮已落盘修正
+## 用户裁决与执行（2026-12-24）
 
-- `docs/adr/README.md` §6 拆分 6.1（活跃取代链）/ 6.2（跨仓 ADR）/ 6.3（已归档）
-- 验证：`docs_adr_index_check.sh`（生成区间未受影响）+ `markdown_link_check.sh --strict` + `docs_sync_check.sh --strict`
+| # | 用户裁决 | 执行 |
+|---|---|---|
+| ① | **移入归档 + 登记 backlog 后续再处理** → 确认全量执行（移文件 + 修链接/索引） | ✅ 已执行：11 份（DGPU-01~10 + X.12）`git mv` → `docs-archived/adr/`；`docs-archived/adr/README.md` 归档清单 +11 行；`docs/adr/README.md` 生成区间重生成（74→63）且 §6.3 登记；外部 markdown 链接 52 处改指归档路径（含 5 份在役 ADR 正文路径，未改决策文字）；`docs/README.md` §3.1 adr 行 → 63；`AGENTS.md` 65→63 + KEY ADR 路径标注已归档；`include/tlm/pcie/AGENTS.md:44` 标注已归档；`docs_sync_check.sh` VIRTUAL_PATHS 补登 11 条旧路径。backlog 登记见 `.rddf/improvement-suggestions.md` 2026-12-24 节（`cpptlm-arch-doc-proposal-adr-convergence`） |
+| ② | **维持现状** | 仅记录（CEP-00 / 00A / NUMBER-MAP 保持 🟡 起草中） |
+| ③ | **登记 backlog 后续再处理** | backlog 登记见 `.rddf/improvement-suggestions.md` 2026-12-24 节（`cpptlm-dgpu-board-status-conflict`） |
+
+- 验后闸：`docs_adr_index_check` / `docs_index_consistency_check` / `markdown_link_check --strict` / `docs_sync_check --strict` 全绿（63 份 ADR）。

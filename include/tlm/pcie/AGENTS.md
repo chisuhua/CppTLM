@@ -41,4 +41,4 @@
 
 ## 关联
 
-`src/tlm/pcie/`（18 个 `.cc`）· `test/test_pcie_*.cc` · `examples/dgpu_soc_with_pcie_ip.json`（完整配置）· `docs/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md`（chip-internal vs board-level 边界）
+`src/tlm/pcie/`（18 个 `.cc`）· `test/test_pcie_*.cc` · `examples/dgpu_soc_with_pcie_ip.json`（完整配置）· `docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md`（已归档；chip-internal vs board-level 边界）

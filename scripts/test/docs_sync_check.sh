@@ -192,6 +192,19 @@ VIRTUAL_PATHS=(
     # TlmUnit PoC 验证方案归档 (2026-12-24, change cpptlm-tlm-unit-retire-poc):
     # docs/architecture/17-tlm-unit-poc-verification.md → docs/archive/architecture/17-tlm-unit-poc-verification-archived-2026-12.md
     "docs/architecture/17-tlm-unit-poc-verification.md"
+    # 11 份 📋 提案 ADR 移入归档 (2026-12-24 用户裁决):
+    # docs/adr/ADR-{DGPU-01..10,X.12}-*.md → docs-archived/adr/
+    "docs/adr/ADR-DGPU-01-callback-worker-replaces-detached-threads.md"
+    "docs/adr/ADR-DGPU-02-lifecycle-protocol-uniform-destruction.md"
+    "docs/adr/ADR-DGPU-03-data-driven-pcie-path-dispatch-registry.md"
+    "docs/adr/ADR-DGPU-04-namespace-unification-ep-cache-test-isolation.md"
+    "docs/adr/ADR-DGPU-05-vram-storage-ownership.md"
+    "docs/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md"
+    "docs/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md"
+    "docs/adr/ADR-DGPU-08-abi-freeze-policy.md"
+    "docs/adr/ADR-DGPU-09-driver-visible-minimal-soc-scope.md"
+    "docs/adr/ADR-DGPU-10-backing-naming-convention.md"
+    "docs/adr/ADR-X.12-python-config-generator.md"
     # === rdd-workflow 遗留状态文件删除 (2026-10-27) ===
     # .rddf/state/roadmap-state.json 是 rdd-workflow roadmap refactor (2026-08-18) 的遗留物,
     # 初始化于 2026-08-25 后再无维护 —— 内容(current_phase=phase-1 / phase-1=in_progress)

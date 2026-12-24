@@ -12,6 +12,17 @@
 |-----|------|---------|--------|
 | [ADR-X.15-cpptlm-v3-dgpu-extract.md](./ADR-X.15-cpptlm-v3-dgpu-extract.md) | cpptlm-v3-dgpu-extract(角色反转 + v3.0.0 BREAKING bump + 11 项删除清单) | 2026-08-19 v0.5 redo 反转(per Status Update 块);11 项删除清单全部撤销 | [`ADR-X.17-cpptlm-v05-mvp.md`](../../adr/ADR-X.17-cpptlm-v05-mvp.md) |
 | [ADR-X.16-cpptlm-v05-redo.md](./ADR-X.16-cpptlm-v05-redo.md) | cpptlm-v05-redo(Net-new 取代 v3.0-extract,PTX-EMU submodule + adapter + per-warp precision,8 项决策) | 2026-08-19 MVP 切片(12 周 → 4 阶段 6-10 周);8 项决策保留为 MVP 决策依据 | [`ADR-X.17-cpptlm-v05-mvp.md`](../../adr/ADR-X.17-cpptlm-v05-mvp.md) |
+| [ADR-DGPU-01-callback-worker-replaces-detached-threads.md](./ADR-DGPU-01-callback-worker-replaces-detached-threads.md) | CallbackWorker 替代 detached 线程 | 2026-12-24 用户裁决：📋 提案未签发，移入归档（登记 backlog 后续处理） | —（未签发；部分被引作已实施契约，引用面收敛见 backlog） |
+| [ADR-DGPU-02-lifecycle-protocol-uniform-destruction.md](./ADR-DGPU-02-lifecycle-protocol-uniform-destruction.md) | LifecycleProtocol 状态机 + 统一析构顺序 + callback nullification 协议 | 同上 | — |
+| [ADR-DGPU-03-data-driven-pcie-path-dispatch-registry.md](./ADR-DGPU-03-data-driven-pcie-path-dispatch-registry.md) | DispatchRegistry data-driven 替代 4 态 switch | 同上 | — |
+| [ADR-DGPU-04-namespace-unification-ep-cache-test-isolation.md](./ADR-DGPU-04-namespace-unification-ep-cache-test-isolation.md) | DGpuSoc 命名空间统一 + EpCache lazy cache + 测试可访问性隔离 | 同上 | — |
+| [ADR-DGPU-05-vram-storage-ownership.md](./ADR-DGPU-05-vram-storage-ownership.md) | VRAM backing 单一所有权归 DGpuBoard (vram_storage_) | 同上 | — |
+| [ADR-DGPU-06-axi-mem-bundle-boundary.md](./ADR-DGPU-06-axi-mem-bundle-boundary.md) | AxiMemBundle vs PcieTlpBundle 边界严格分离 | 同上 | — |
+| [ADR-DGPU-07-minimal-soc-evolution-seam.md](./ADR-DGPU-07-minimal-soc-evolution-seam.md) | Minimal SoC → 完整 GPU 演进 Seam 设计 (D3-D5 接口零变更) | 同上 | — |
+| [ADR-DGPU-08-abi-freeze-policy.md](./ADR-DGPU-08-abi-freeze-policy.md) | ABI 冻结策略 (23 ABI 签名级 + 二进制级 0 diff + 0 新增约束) | 同上 | — |
+| [ADR-DGPU-09-driver-visible-minimal-soc-scope.md](./ADR-DGPU-09-driver-visible-minimal-soc-scope.md) | Driver-Visible Minimal SoC 范围定义 (In Scope / Out of Scope) | 同上 | — |
+| [ADR-DGPU-10-backing-naming-convention.md](./ADR-DGPU-10-backing-naming-convention.md) | Backing Storage 命名约定 (owner / injected 两级) | 同上 | — |
+| [ADR-X.12-python-config-generator.md](./ADR-X.12-python-config-generator.md) | Python 配置生成器设计 | 同上 | — |
 
 ---
 
@@ -44,4 +55,4 @@
 
 ---
 
-**维护**: CppTLM Team · **最后更新**: 2026-08-19
+**维护**: CppTLM Team · **最后更新**: 2026-12-24

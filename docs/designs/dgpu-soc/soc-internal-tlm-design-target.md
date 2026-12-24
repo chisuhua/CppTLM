@@ -6,9 +6,9 @@
 > **Owner**: CppTLM Team
 > **配套文档**:
 > - [D-AXI v1.4 §7 D3 演进 seam](../../pcie/driver-visible-minimal-soc.md#7-d3-演进-seamv14-已就位) — 当前 injection 设计的事实依据
-> - [ADR-DGPU-06 AxiMemBundle 边界](../../adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) — wire-format 级别边界（已签发）
-> - [ADR-DGPU-07 演进 seam](../../adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) — `handle_slave_port ↔ backing_ptr_` 注入点（D3-D5 演进依赖） *(v0.6 supersede: Chub change 实施后, PcieMemoryDevice 移除, 该 seam 不再适用, per [control-hub design.md §3.4](../../../openspec/changes/archive/2026-10-19-cpptlm-dgpu-soc-control-hub/design.md))*
-> - [ADR-DGPU-10 backing 字段命名](../../adr/ADR-DGPU-10-backing-naming-convention.md) — owner/injected 两级
+> - [ADR-DGPU-06 AxiMemBundle 边界](../../../docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) — wire-format 级别边界（已签发）
+> - [ADR-DGPU-07 演进 seam](../../../docs-archived/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) — `handle_slave_port ↔ backing_ptr_` 注入点（D3-D5 演进依赖） *(v0.6 supersede: Chub change 实施后, PcieMemoryDevice 移除, 该 seam 不再适用, per [control-hub design.md §3.4](../../../openspec/changes/archive/2026-10-19-cpptlm-dgpu-soc-control-hub/design.md))*
+> - [ADR-DGPU-10 backing 字段命名](../../../docs-archived/adr/ADR-DGPU-10-backing-naming-convention.md) — owner/injected 两级
 > - [D3 evolution roadmap](d3-evolution-roadmap.md) — D3a-2 capacity 同步 + D3b VramController 入口
 > - [data-flow-and-topology-comparison.md](data-flow-and-topology-comparison.md) — 当前拓扑 + 数据流对照
 
@@ -234,10 +234,10 @@ graph TB
 
 | 文档 | 引用关系 | 内容 |
 |------|---------|------|
-| [ADR-DGPU-05](../../adr/ADR-DGPU-05-vram-storage-ownership.md) | 引用 | 单一 VRAM 真源原则（owner = DGpuBoard） |
-| [ADR-DGPU-06](../../adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) | 引用 | wire-format 边界（chip-internal vs board-level） |
-| [ADR-DGPU-07](../../adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) | **依赖** | `handle_slave_port ↔ backing_ptr_` seam 必须保留（D3-D5 演进依赖） |
-| [ADR-DGPU-10](../../adr/ADR-DGPU-10-backing-naming-convention.md) | 引用 | owner/injected 两级命名 |
+| [ADR-DGPU-05](../../../docs-archived/adr/ADR-DGPU-05-vram-storage-ownership.md) | 引用 | 单一 VRAM 真源原则（owner = DGpuBoard） |
+| [ADR-DGPU-06](../../../docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) | 引用 | wire-format 边界（chip-internal vs board-level） |
+| [ADR-DGPU-07](../../../docs-archived/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) | **依赖** | `handle_slave_port ↔ backing_ptr_` seam 必须保留（D3-D5 演进依赖） |
+| [ADR-DGPU-10](../../../docs-archived/adr/ADR-DGPU-10-backing-naming-convention.md) | 引用 | owner/injected 两级命名 |
 | [ADR-DGPU-11](../../adr/ADR-DGPU-11-timing-mode-soc-scope.md) | 引用 | timing-mode 范围 |
 | `openspec/specs/driver-visible-minimal-soc/spec.md:126` | **依赖** | N8 raw pointer 决策（v1.4 baseline） |
 | [D-AXI v1.4 §7](../../pcie/driver-visible-minimal-soc.md#7-d3-演进-seamv14-已就位) | **依赖** | D3 演进 seam 列表 |

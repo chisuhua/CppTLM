@@ -2,7 +2,7 @@
 
 > **版本**: v0.1 DRAFT — 2026-09-30
 > **状态**: 🟡 DRAFT — 待评审（季度复审产物）
-> **承接**: [D-AXI v1.4 §6-7 遗留议题](../../pcie/driver-visible-minimal-soc.md) + [ADR-DGPU-07 演进 seam](../../adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) + [ADR-DGPU-10 backing 字段命名](../../adr/ADR-DGPU-10-backing-naming-convention.md)
+> **承接**: [D-AXI v1.4 §6-7 遗留议题](../../pcie/driver-visible-minimal-soc.md) + [ADR-DGPU-07 演进 seam](../../../docs-archived/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) + [ADR-DGPU-10 backing 字段命名](../../../docs-archived/adr/ADR-DGPU-10-backing-naming-convention.md)
 > **Owner**: CppTLM Team
 > **配套**: [D-AXI v1.4 §6 遗留议题表](#6-v14-遗留议题与-d3-收编)
 
@@ -188,8 +188,8 @@ D3a-1 完成        └─→ D3a-2 (MemoryTLM capacity) [1d]
 ## 8. 参考文档
 
 - D-AXI v1.4 §6-7 (遗留议题 + D3 演进 seam) — [docs/pcie/driver-visible-minimal-soc.md](../../pcie/driver-visible-minimal-soc.md)
-- ADR-DGPU-07 (演进 seam) — [docs/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md](../../adr/ADR-DGPU-07-minimal-soc-evolution-seam.md)
-- ADR-DGPU-10 (backing 字段命名 owner/injected) — [docs/adr/ADR-DGPU-10-backing-naming-convention.md](../../adr/ADR-DGPU-10-backing-naming-convention.md)
+- ADR-DGPU-07 (演进 seam) — [docs/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md](../../../docs-archived/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md)
+- ADR-DGPU-10 (backing 字段命名 owner/injected) — [docs/adr/ADR-DGPU-10-backing-naming-convention.md](../../../docs-archived/adr/ADR-DGPU-10-backing-naming-convention.md)
 - ArchForge GMMU SSOT — `ArchForge/docs/architecture/20-gmmu-evolution-roadmap.md` (跨仓镜像)
 - ArchForge SoC 架构 — `ArchForge/docs/architecture/` (跨仓镜像)
 

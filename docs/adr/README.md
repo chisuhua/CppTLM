@@ -15,10 +15,10 @@
 | 分组 | 份数 | 状态分布 |
 |------|------|---------|
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
-| **DGPU 系列**（dGPU 应用架构） | 15 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 · 📋 提案 10 |
-| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 26 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 11 · 🟢 Proposed 1 · 🟡 部分实施 1 · 📋 提案 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
+| **DGPU 系列**（dGPU 应用架构） | 5 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 |
+| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 25 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 11 · 🟢 Proposed 1 · 🟡 部分实施 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
 | **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 6 | ✅ 已实施 3 · ✅ 已确认 3 |
-| **合计** | **74** | — |
+| **合计** | **63** | — |
 
 > **口径说明**：`ADR-CEP-NUMBER-MAP.md` 是**编号预分配表**（非决策），计入 CEP 份数；
 > `ADR-P1-TEMPLATE.md` 是**模板**（非决策），计入其他份数。
@@ -70,16 +70,6 @@
 
 | ADR | 议题 | 状态 |
 |-----|------|------|
-| [ADR-DGPU-01-callback-worker-replaces-detached-threads.md](./ADR-DGPU-01-callback-worker-replaces-detached-threads.md) | CallbackWorker 替代 detached 线程 | 📋 提案 |
-| [ADR-DGPU-02-lifecycle-protocol-uniform-destruction.md](./ADR-DGPU-02-lifecycle-protocol-uniform-destruction.md) | LifecycleProtocol 状态机 + 统一析构顺序 + callback nullification 协议 | 📋 提案 |
-| [ADR-DGPU-03-data-driven-pcie-path-dispatch-registry.md](./ADR-DGPU-03-data-driven-pcie-path-dispatch-registry.md) | DispatchRegistry data-driven 替代 4 态 switch | 📋 提案 |
-| [ADR-DGPU-04-namespace-unification-ep-cache-test-isolation.md](./ADR-DGPU-04-namespace-unification-ep-cache-test-isolation.md) | DGpuSoc 命名空间统一 + EpCache lazy cache + 测试可访问性隔离 | 📋 提案 |
-| [ADR-DGPU-05-vram-storage-ownership.md](./ADR-DGPU-05-vram-storage-ownership.md) | VRAM backing 单一所有权归 DGpuBoard (vram_storage_) | 📋 提案 |
-| [ADR-DGPU-06-axi-mem-bundle-boundary.md](./ADR-DGPU-06-axi-mem-bundle-boundary.md) | AxiMemBundle vs PcieTlpBundle 边界严格分离 | 📋 提案 |
-| [ADR-DGPU-07-minimal-soc-evolution-seam.md](./ADR-DGPU-07-minimal-soc-evolution-seam.md) | Minimal SoC → 完整 GPU 演进 Seam 设计 (D3-D5 接口零变更) | 📋 提案 |
-| [ADR-DGPU-08-abi-freeze-policy.md](./ADR-DGPU-08-abi-freeze-policy.md) | ABI 冻结策略 (23 ABI 签名级 + 二进制级 0 diff + 0 新增约束) | 📋 提案 |
-| [ADR-DGPU-09-driver-visible-minimal-soc-scope.md](./ADR-DGPU-09-driver-visible-minimal-soc-scope.md) | Driver-Visible Minimal SoC 范围定义 (In Scope / Out of Scope) | 📋 提案 |
-| [ADR-DGPU-10-backing-naming-convention.md](./ADR-DGPU-10-backing-naming-convention.md) | Backing Storage 命名约定 (owner / injected 两级) | 📋 提案 |
 | [ADR-DGPU-11-timing-mode-soc-scope.md](./ADR-DGPU-11-timing-mode-soc-scope.md) | Timing-Mode (AT, cycle-approximate) SoC 与 functional-mode minimal_v1 并列共存 | ✅ 已签发 |
 | [ADR-DGPU-12-soc-internal-tlm-wiring-principle.md](./ADR-DGPU-12-soc-internal-tlm-wiring-principle.md) | SoC 内部 wiring 原则 (SoC 内部 = TLM, SoC ↔ Board = 方法注入) | ✅ 已签发 |
 | [ADR-DGPU-13-pnn-protocol-neutral-network.md](./ADR-DGPU-13-pnn-protocol-neutral-network.md) | PNN 协议中立通信网络范围定义 | 🟡 起草中 |
@@ -96,7 +86,6 @@
 | [ADR-X.1-transaction-id.md](./ADR-X.1-transaction-id.md) | 事务追踪 ID 分配策略 | ✅ 已实施 |
 | [ADR-X.10-parameter-framework.md](./ADR-X.10-parameter-framework.md) | Phase 3+ 参数框架 | 🟡 部分实施 |
 | [ADR-X.11-config-inheritance-and-fixes.md](./ADR-X.11-config-inheritance-and-fixes.md) | 配置继承机制与 Phase 3.1 缺陷修复策略 | ✅ 已实施 |
-| [ADR-X.12-python-config-generator.md](./ADR-X.12-python-config-generator.md) | Python 配置生成器设计 | 📋 提案 |
 | [ADR-X.13-stub-multi-extension.md](./ADR-X.13-stub-multi-extension.md) | tlm_stub 多 Extension 升级 | ✅ 已实施 |
 | [ADR-X.14-coherence-domains-stub.md](./ADR-X.14-coherence-domains-stub.md) | Mark `coherence_domains` field as stub | ✅ Accepted |
 | [ADR-X.15-simmodule-exposed-port-data-path.md](./ADR-X.15-simmodule-exposed-port-data-path.md) | SimModule 暴露端口的真实数据通路径接入 | ✅ Accepted |
@@ -163,6 +152,7 @@
 | ADR-X.15-cpptlm-v3-dgpu-extract | `docs-archived/adr/` | ADR-SOC-06 MVP 切片（迁 ArchForge） |
 | ADR-X.16-cpptlm-v05-redo | `docs-archived/adr/` | ADR-SOC-06 MVP 切片（迁 ArchForge） |
 | ADR-SOC-01 ~ ADR-SOC-27（27 份） | `docs/soc_arch/` 占位 → ArchForge 仓 | 见 ArchForge `docs/adr/` |
+| ADR-DGPU-01 ~ ADR-DGPU-10（10 份，📋 提案） · ADR-X.12（📋 提案） | `docs-archived/adr/` | 2026-12-24 用户裁决：未签发提案移入归档（登记 backlog 后续处理；清单见 `docs-archived/adr/README.md`） |
 
 > ⚠️ **ADR 不可变**：本仓 `docs/adr/**` 的决策内容**不可单方面修改**。
 > 变更决策须新开 ADR 走「取代」流程（`Parent: superseded by ADR-NNN` + Status Update）。

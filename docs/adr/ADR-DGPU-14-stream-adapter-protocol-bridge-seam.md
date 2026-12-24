@@ -22,7 +22,7 @@
 > **关联架构文档**: [`../designs/dgpu-soc/pnn-protocol-neutral-network.md`](../archive/designs/dgpu-soc/pnn-protocol-neutral-network-archived-2026-10.md) (v0.1, 评审对象)
 > **关联调研**: [`../../research/gem5-ruby-protocol-bridge-survey.md`](../../docs/research/gem5-ruby-protocol-bridge-survey.md) (v0.1, 评审对象)
 > **配套 ADR**: [ADR-DGPU-13](ADR-DGPU-13-pnn-protocol-neutral-network.md) (PNN 范围定义, 同 cycle 起草)
-> **关联现有 ADR**: [ADR-DGPU-12](ADR-DGPU-12-soc-internal-tlm-wiring-principle.md) (R-WIRE-* 原则, 沿用) / [ADR-DGPU-08](ADR-DGPU-08-abi-freeze-policy.md) (23 ABI 冻结, 沿用)
+> **关联现有 ADR**: [ADR-DGPU-12](ADR-DGPU-12-soc-internal-tlm-wiring-principle.md) (R-WIRE-* 原则, 沿用) / [ADR-DGPU-08](../../docs-archived/adr/ADR-DGPU-08-abi-freeze-policy.md) (23 ABI 冻结, 沿用)
 
 ---
 
@@ -430,8 +430,8 @@ private:
 
 ### 7.2 现有 ADR 关联 (沿用)
 
-- [ADR-DGPU-06](ADR-DGPU-06-axi-mem-bundle-boundary.md) — chip-internal AXI vs board-level PCIe 边界
-- [ADR-DGPU-08](ADR-DGPU-08-abi-freeze-policy.md) — 23 ABI 冻结 + 0 新增
+- [ADR-DGPU-06](../../docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) — chip-internal AXI vs board-level PCIe 边界
+- [ADR-DGPU-08](../../docs-archived/adr/ADR-DGPU-08-abi-freeze-policy.md) — 23 ABI 冻结 + 0 新增
 - [ADR-DGPU-11](ADR-DGPU-11-timing-mode-soc-scope.md) — timing-mode SoC scope
 - [ADR-DGPU-12](ADR-DGPU-12-soc-internal-tlm-wiring-principle.md) — SoC 内部 TLM 接线原则 (R-WIRE-1/2/3/4/5)
 

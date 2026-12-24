@@ -4,7 +4,7 @@
 > **日期**: 2027-02-09
 > **关联 OpenSpec**: [cpptlm-dgpu-soc-timing-mvp](../../openspec/specs/dgpu-soc-timing/) (v0.2 终稿, 18 ADDED Requirements + 52 scenarios, **PASS**)
 > **关联架构文档**: [../designs/dgpu-soc/architecture.md](../designs/dgpu-soc/architecture.md) (functional-mode minimal_v1) + [../designs/dgpu-soc/timing-mode.md](../designs/dgpu-soc/timing-mode.md) (timing-mode 业务架构视图, v0.2 终稿)
-> **配套 ADR**: [ADR-DGPU-05](ADR-DGPU-05-vram-storage-ownership.md) (单一 VRAM 所有权, **沿用**) + [ADR-DGPU-06](ADR-DGPU-06-axi-mem-bundle-boundary.md) (AxiMemBundle 边界, 沿用模式) + [ADR-DGPU-07](ADR-DGPU-07-minimal-soc-evolution-seam.md) (演进 seam, VramControllerTLM 是 D3 占用) + [ADR-DGPU-10](ADR-DGPU-10-backing-naming-convention.md) (backing 命名, 沿用)
+> **配套 ADR**: [ADR-DGPU-05](../../docs-archived/adr/ADR-DGPU-05-vram-storage-ownership.md) (单一 VRAM 所有权, **沿用**) + [ADR-DGPU-06](../../docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) (AxiMemBundle 边界, 沿用模式) + [ADR-DGPU-07](../../docs-archived/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) (演进 seam, VramControllerTLM 是 D3 占用) + [ADR-DGPU-10](../../docs-archived/adr/ADR-DGPU-10-backing-naming-convention.md) (backing 命名, 沿用)
 
 ---
 

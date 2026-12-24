@@ -23,7 +23,7 @@
 > **关联调研**: [`../research/gem5-ruby-protocol-bridge-survey.md`](../research/gem5-ruby-protocol-bridge-survey.md) (v0.1, 评审对象)
 > **配套 ADR**: [ADR-DGPU-14](ADR-DGPU-14-stream-adapter-protocol-bridge-seam.md) (StreamAdapter↔ProtocolBridge seam 决策, 同 cycle 起草)
 > **关联 OpenSpec**: 待起草 `cpptlm-pnn-protocol-network` (P0 doc-only) / `cpptlm-pnn-protocol-bridge` (P1) / `cpptlm-pnn-axi-chi` (P2) / `cpptlm-pnn-multi-protocol` (P3) / `cpptlm-pnn-cxl` (P4)
-> **关联现有 ADR**: [ADR-DGPU-06](ADR-DGPU-06-axi-mem-bundle-boundary.md) (沿用, PNN 兼容) / [ADR-DGPU-11](ADR-DGPU-11-timing-mode-soc-scope.md) (沿用, PNN 与 simulation_mode 正交) / [ADR-DGPU-12](ADR-DGPU-12-soc-internal-tlm-wiring-principle.md) (沿用, PNN 不破既有 JSON 拓扑) / [ADR-DGPU-08](ADR-DGPU-08-abi-freeze-policy.md) (沿用, PNN 0 改 23 ABI)
+> **关联现有 ADR**: [ADR-DGPU-06](../../docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) (沿用, PNN 兼容) / [ADR-DGPU-11](ADR-DGPU-11-timing-mode-soc-scope.md) (沿用, PNN 与 simulation_mode 正交) / [ADR-DGPU-12](ADR-DGPU-12-soc-internal-tlm-wiring-principle.md) (沿用, PNN 不破既有 JSON 拓扑) / [ADR-DGPU-08](../../docs-archived/adr/ADR-DGPU-08-abi-freeze-policy.md) (沿用, PNN 0 改 23 ABI)
 
 ---
 
@@ -316,11 +316,11 @@ public:
 
 ### 7.2 现有 ADR 关联 (沿用)
 
-- [ADR-DGPU-06](ADR-DGPU-06-axi-mem-bundle-boundary.md) — chip-internal AXI vs board-level PCIe 边界 (PNN 兼容, 不破)
+- [ADR-DGPU-06](../../docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) — chip-internal AXI vs board-level PCIe 边界 (PNN 兼容, 不破)
 - [ADR-DGPU-11](ADR-DGPU-11-timing-mode-soc-scope.md) — timing-mode SoC scope (PNN 沿用 functional/timing 切换)
 - [ADR-DGPU-12](ADR-DGPU-12-soc-internal-tlm-wiring-principle.md) — SoC 内部 TLM 接线原则 (PNN 不动既有 JSON 拓扑)
-- [ADR-DGPU-08](ADR-DGPU-08-abi-freeze-policy.md) — 23 ABI 冻结 + 0 新增 (PNN 0 改 23 ABI)
-- [ADR-DGPU-09](ADR-DGPU-09-driver-visible-minimal-soc-scope.md) — Driver-Visible Minimal SoC 范围 (PNN 不影响 driver-visible 入口)
+- [ADR-DGPU-08](../../docs-archived/adr/ADR-DGPU-08-abi-freeze-policy.md) — 23 ABI 冻结 + 0 新增 (PNN 0 改 23 ABI)
+- [ADR-DGPU-09](../../docs-archived/adr/ADR-DGPU-09-driver-visible-minimal-soc-scope.md) — Driver-Visible Minimal SoC 范围 (PNN 不影响 driver-visible 入口)
 
 ### 7.3 待起草 OpenSpec
 

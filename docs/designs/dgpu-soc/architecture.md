@@ -6,7 +6,7 @@
 > **修订记录 v0.4 (2026-10-09)**: 用户评审指出仿真模式段错误,本版本重写 §1.1 / §1.3 / §1.4 + 同步 §0.1 原则 4 / §0.2 Gap 矩阵 G3 / §0.2 Change A 措辞
 > **前置**: `DGpuBoard v2.0.2`(架构文档 [../dgpu-board/architecture.md](../dgpu-board/architecture.md) + 4 个 ADR DGPU-01~04)+ gem5 `AbstractMemory`/`PhysicalMemory`/`MemBackdoor` 参考模式
 > **前置**: `DGpuBoard v2.0.2`(架构文档 [../dgpu-board/architecture.md](../dgpu-board/architecture.md) + 4 个 ADR DGPU-01~04)+ gem5 `AbstractMemory`/`PhysicalMemory`/`MemBackdoor` 参考模式
-> **配套 ADR**: [ADR-DGPU-05](../../adr/ADR-DGPU-05-vram-storage-ownership.md) (单一 VRAM 所有权) + [ADR-DGPU-06](../../adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) (AxiMemBundle 边界) + [ADR-DGPU-07](../../adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) (演进 seam) + [ADR-DGPU-10](../../adr/ADR-DGPU-10-backing-naming-convention.md) (backing 字段命名约定 owner/injected 两级)
+> **配套 ADR**: [ADR-DGPU-05](../../../docs-archived/adr/ADR-DGPU-05-vram-storage-ownership.md) (单一 VRAM 所有权) + [ADR-DGPU-06](../../../docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md) (AxiMemBundle 边界) + [ADR-DGPU-07](../../../docs-archived/adr/ADR-DGPU-07-minimal-soc-evolution-seam.md) (演进 seam) + [ADR-DGPU-10](../../../docs-archived/adr/ADR-DGPU-10-backing-naming-convention.md) (backing 字段命名约定 owner/injected 两级)
 > **Owner**: CppTLM Team
 > **权威源**: 本文档为 **业务架构视图**,代码权威源是 D-AXI v1.4(commit `429327d`)+ `dgpu_soc_minimal_v1.json` 配置(见 §1.4 末尾)。
 > **目标存档**: 本目录 `architecture.md`(原 `docs/designs/2027-02-09-minimal-dgpu-soc.md`,2026-09-26 迁移至此;本仓不与外部 ArchForge 仓同步)
@@ -86,7 +86,7 @@
 ### 原则 2 — chip-level main memory by DGpuBoard 持有
 
 - **soc 芯片外接**一个 Functional Mode 抽象内存 (类比 HBM 物理内存)
-- **所有权归 `DGpuBoard`**,不是 SoC 内部模块 (per [ADR-DGPU-05](../../adr/ADR-DGPU-05-vram-storage-ownership.md) + D-AXI v1.4 B7 single VRAM 真源决策)
+- **所有权归 `DGpuBoard`**,不是 SoC 内部模块 (per [ADR-DGPU-05](../../../docs-archived/adr/ADR-DGPU-05-vram-storage-ownership.md) + D-AXI v1.4 B7 single VRAM 真源决策)
 - 借鉴 gem5 `PhysicalMemory::backingStore` + `AbstractMemory::pmemAddr` + `MemBackdoor::ptr()` 模式
 - 两种入口:
   - **backdoor 旁路**: host 特权直访 (`DGpuBoard::backdoor_read/write`),不经 PCIe TLP
