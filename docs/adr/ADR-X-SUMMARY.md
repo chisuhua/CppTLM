@@ -32,7 +32,7 @@
 | **X.16** | Router LOCAL 端口 terminal credit | ✅ Accepted | — | `has_credit(LOCAL,·)` 恒真 + 不扣减（等价无穷预算）+ stall 日志节流 |
 | **X.17** | 模块参数「读取即声明」 | 🟢 Proposed | — | 内联加载 + 消费即登记，不用宏 |
 | **X.18** | **TlmUnit 转发与方向契约** | ✅ Accepted（2026-12-18） | — | `Packet::type` 承载方向 + 出向请求 codec 路径 + **出向响应打标** + `ShellOutstanding` 按配对通道分槽 + **V-25 判据形式收敛** |
-| **X.19** | 移除 Legacy 基类 `TLMModule`（2026-12-16 A2 收窄：只删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施） | ✅ Accepted（2026-12-16） | — | 删除偏离实现、不否定能力；目标由 TlmUnit 体系承接 |
+| **X.19** | 移除 Legacy 基类 `TLMModule`（2026-12-16 A2 收窄：只删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施） | ✅ Accepted（2026-12-16；2026-12-24 用户裁决例外归档至 `docs-archived/adr/`） | — | 删除偏离实现、不否定能力；目标由 TlmUnit 体系承接 |
 | **X.20** | **TlmUnit 事务层内核** | ✅ Accepted | —（**取代 X.1/6/7/8**） | 唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock` + 三态水位 + 边界 codec。**P1~P5 与 V25 通用基础设施已实施**（残余见各 ADR SU） |
 | **X.21** | **TlmUnit 外部 Packet 平面契约** | ✅ Accepted（2026-12-16） | — | 复用 `connections[]` + Step 5/6（⛔ 不新增 `packet_connections`）+ `TlmUnitPacketPort` + 平面守卫 D3/D3b + D7b 分流 + 所有权/背压 |
 | **X.22** | **TlmUnit 装配面契约** | ✅ Accepted（2026-12-14） | — | 端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准 |
@@ -502,7 +502,7 @@ config.save("configs/mesh_2x2.json")
 | **决策** | `ADR-X.22` | **装配面**契约：端口注册时机 / 装配后接线 / 连接引用分层；**B-9**（Step 6 通用路径 `isBound()` 守卫登记）；方向属性语义以 2026-12-07 SU 为准（去掉「唯一 `PortPair`」全称依赖） | ✅ Accepted（2026-12-14）· 装配面/端口/在线接线已实施并归档（json-assembly / v22-closeout / b7-ambiguity 等） |
 | **决策** | `ADR-X.23` | **端口所有权与生命周期**：`PortManager` 自持**自建端口**（属主 `unique_ptr` + 只读视图双 vector）+ `mirrorExisting*` 外部拥有 + 寿命边界 / teardown 不变量（6 条） | ✅ Accepted（2026-12-07）· C1 `cpptlm-port-manager-ownership-lifetime` 已归档（V23 9/9） |
 | **决策** | `ADR-X.18` | **转发与方向**契约：方向由 `Packet::type` 承载（⛔ 不给 `TxnBlock` 加字段）+ D2 边界双向校验方向 + D3 出向请求路径 + **D3b 出向响应打标** + D4 按配对通道分槽（**回声驱动选腿**）+ D5 收敛 V-25 判据形式 + D6 转发者身份禁令 + D8 `send` false 语义收窄 | ✅ Accepted（2026-12-18）· 判据 20/20 已勾；D2/D3/D3b/D5 已由 PoC 实施；残余限制见 ADR 2026-12-18 SU |
-| **决策** | `ADR-X.19` | 移除 Legacy 基类 `TLMModule`（A2 收窄：删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施并归档）；目标由 TlmUnit 体系承接 | ✅ Accepted（2026-12-16） |
+| **决策** | `ADR-X.19` | 移除 Legacy 基类 `TLMModule`（A2 收窄：删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施并归档）；目标由 TlmUnit 体系承接 | ✅ Accepted（2026-12-16；2026-12-24 用户裁决例外归档至 `docs-archived/adr/`） |
 | **决策** | `ADR-X.24` | `ModuleGroup` 装配域隔离与按 owner 归属：显式注入 `AssemblyContext` + `(owner, generation)` 清理；`unregisterInstance` 去 `delete` | ✅ Accepted（2026-12-14）· 已实施（D1/D2/D4/D5 + D3）；已知残留见 ADR SU |
 | **决策** | `ADR-X.25` | TlmUnit 通用逻辑/IP 模块基础设施：通用基类 + 端口模式声明 + 多入/自发事务/多 outstanding 运行时 + 唯一递归端点解析器 + 根级全树环检测 + 蓝图基座 | ✅ Accepted（2026-12-22）· 6 change 已归档；V25-1~V25-18 已实施（doc20 §8） |
 | **真源 1** | `docs/architecture/15-tlm-unit-architecture.md` | 事务层架构（四层 / §3.2 三形态叶子 A·B·C / §4.3 关联流程**已扩为七步** / §7 阶段 P0~P6 / §8 开放项） | 🟡 P1 契约层与通用基础设施已实施；P1.5~P5 已归档；P6 规划中 |

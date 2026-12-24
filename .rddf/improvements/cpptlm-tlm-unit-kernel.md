@@ -42,7 +42,7 @@ roadmap_ref:
 | 现状真源 | `docs/architecture/02-transaction-architecture.md` §10 | 现状边界事实（ChStream 丢元数据 / EventQueue 无确定性） |
 | 端口机制 | `docs/adr/ADR-X.15-simmodule-exposed-port-data-path.md`（Accepted） | `TlmUnit` 壳内组合 ChStream 叶子时**沿用**该机制，不推翻 |
 | 分片标识 | `docs/adr/ADR-X.8-fragment-handling.md`（已确认，含 2026-12-01 SU） | §3 标识设计仍有效；§4 `FragmentBuffer` 实现不复活 |
-| Legacy 清理 | `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`（Proposed） | 删除偏离实现 ≠ 否定分片能力；**不复活** `TLMModule` 钩子 |
+| Legacy 清理 | `docs-archived/adr/ADR-X.19-tlm-module-legacy-removal.md`（Proposed） | 删除偏离实现 ≠ 否定分片能力；**不复活** `TLMModule` 钩子 |
 | 真实约束 | `docs/adr/ADR-DGPU-08-abi-freeze-policy.md` §2.4 / Inv-3（4 头冻结集） | `cpptlm_emulator.h` / `pcie_endpoint_tlm.h` / `pcie_display_device.hh` / `pcie_bundles_tlm.hh` **保持冻结** |
 | **落点规则** | `include/core/AGENTS.md:87` | 「任何新增文件若需直接依赖 `tlm/` 层，应优先放在 `ext/`」⇒ 本 change 的两个 extension 落 `include/ext/`（**非** `include/core/`） |
 | **落点范式** | `include/core/module_factory.hh:69-92`（`getObjectRegistry()` = 函数内 `static unordered_map`）+ `include/AGENTS.md:29,52`（`experiment_sink_registry()` = header `inline` 函数内 static，**跨 TU 唯一**） | 本仓注册表的既有范式 ⇒ 本 change **沿用**（见 A-7 的修订） |

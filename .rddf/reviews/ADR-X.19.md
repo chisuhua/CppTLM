@@ -1,6 +1,6 @@
 # 审稿报告 — `ADR-X.19-tlm-module-legacy-removal.md`
 
-- **ADR**: `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`
+- **ADR**: `docs-archived/adr/ADR-X.19-tlm-module-legacy-removal.md`
 - **Status 转换**: `Draft` → **`Proposed`**
 - **日期**: 2026-12-01
 - **审查者**: oracle（先行）→ critic（复审）

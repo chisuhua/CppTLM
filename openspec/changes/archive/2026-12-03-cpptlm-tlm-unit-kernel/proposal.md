@@ -23,7 +23,7 @@
 | 现状真源 | `docs/architecture/02-transaction-architecture.md` §10 | 现状边界事实（ChStream 丢元数据 / EventQueue 无确定性） |
 | 端口机制 | `docs/adr/ADR-X.15-simmodule-exposed-port-data-path.md`（Accepted） | `TlmUnit` 壳内组合 ChStream 叶子时**沿用**该机制，不推翻 |
 | 分片标识 | `docs/adr/ADR-X.8-fragment-handling.md`（已确认 + 2026-12-02 SU） | §3 标识**语义**不变；**载体位置**随 D9 改版（`sibling_*`）；§4 `FragmentBuffer` 不复活 |
-| Legacy 清理 | `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`（Proposed） | 删除偏离实现 ≠ 否定分片能力；**不复活** `TLMModule` 钩子 |
+| Legacy 清理 | `docs-archived/adr/ADR-X.19-tlm-module-legacy-removal.md`（Proposed） | 删除偏离实现 ≠ 否定分片能力；**不复活** `TLMModule` 钩子 |
 | 取代关系 | `ADR-X.1` / `ADR-X.6` / `ADR-X.8` 的 `## Status Update` | 初版的「`stream_id` + `TransactionContextExt` 双层同步」「`get_transaction_id()` 静默回退」**已随 ADR-X.20 转已决被取代** |
 | 真实约束 | `docs/adr/ADR-DGPU-08-abi-freeze-policy.md` §2.4 / Inv-3（4 头冻结集） | `cpptlm_emulator.h` / `pcie_endpoint_tlm.h` / `pcie_display_device.hh` / `pcie_bundles_tlm.hh` **保持冻结** |
 | 落点规则 | `include/core/AGENTS.md:87` | 「新增文件若需直接依赖 `tlm/` 层，应优先放在 `ext/`」⇒ 本 change 的 `TxnBlock` 落 `include/core/`（**不依赖 `tlm/`**，它与 `sim_module.hh` 同层且被 `bundles/` 与 `framework/` 共用） |

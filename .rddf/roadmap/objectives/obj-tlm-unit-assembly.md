@@ -69,7 +69,7 @@ phase_refs:
 | ADR | 状态 | 实施进度 | 进度取数 |
 |---|---|---|---|
 | `ADR-X.18` | ✅ Accepted（2026-12-18） | V 判据 20/20 已勾；2026-12-18 转 Accepted（残余限制见其 SU） | `grep -c '^- \[x\]' docs/adr/ADR-X.18-*.md` |
-| `ADR-X.19` | ✅ Accepted | A2 实施并归档（`2026-12-16-cpptlm-tlm-module-legacy-cleanup`，15 AC PASS） | `docs/adr/ADR-X.19-tlm-module-legacy-removal.md` |
+| `ADR-X.19` | ✅ Accepted | A2 实施并归档（`2026-12-16-cpptlm-tlm-module-legacy-cleanup`，15 AC PASS） | `docs-archived/adr/ADR-X.19-tlm-module-legacy-removal.md` |
 | `ADR-X.20` | ✅ Accepted | P1~P5 已实施（kernel 归档 + 后续 json-assembly/subtopology/p5 + 通用基础设施 6 change 归档）；P6（容器迁移 / Legacy 生产清零）规划中 | — |
 | `ADR-X.21` | ✅ Accepted | 11/11 判据已勾；D2 `payload_type` 由 M5+M4 落地；V-3f / PPR-18 闭环；2026-12-16 user Accept | `grep -c '^- \[x\]' docs/adr/ADR-X.21-*.md` |
 | `ADR-X.22` | ✅ Accepted | D7 per-layer 归 subtopology；方向维度归 C2；json-assembly / V22 判据全勾；2026-12-14 user Accept | `grep -c '^- \[x\]' docs/adr/ADR-X.22-*.md` |

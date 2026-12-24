@@ -1,6 +1,6 @@
 # TLMModule Legacy 遗留基类清理（A2 实施计划）
 
-> 2026-12-16 按用户裁决 A2 修订。决策源 = `docs/adr/ADR-X.19` 2026-12-16 A2 SU + `ADR-X.7` 2026-12-16 SU（`g_sub_tid{20000}` 退役）+ `ADR-X.20` D2/D3/V-14/V-17。
+> 2026-12-16 按用户裁决 A2 修订。决策源 = `docs-archived/adr/ADR-X.19` 2026-12-16 A2 SU + `ADR-X.7` 2026-12-16 SU（`g_sub_tid{20000}` 退役）+ `ADR-X.20` D2/D3/V-14/V-17。
 > A2 边界：只删 `TLMModule` + `FragmentBuffer`；**不**抽 `create_sub_transaction`、**不**保留 `g_sub_tid`；子事务身份统一走 `TransactionTracker` 全局 `handle` + `TxnBlock`。
 
 ## TDD 步骤

@@ -14,7 +14,7 @@
 | **新成员** | [`ONBOARDING.md`](./ONBOARDING.md)（知识图谱生成的 ramp-up）→ 本表 §2 真源 1 |
 | **写 TLM 模块** | [`guide/DEVELOPER_GUIDE.md`](./guide/DEVELOPER_GUIDE.md) · [`architecture/`](./architecture/)（真源 1） |
 | **改 dGPU 业务** | [`designs/`](./designs/)（真源 2 三视角）· [`pcie/`](./pcie/)（实施笔记） |
-| **做架构决策** | [`adr/`](./adr/)（真源 3，63 份）· [`architecture/README.md`](./architecture/README.md) 职责分工表 |
+| **做架构决策** | [`adr/`](./adr/)（真源 3，62 份）· [`architecture/README.md`](./architecture/README.md) 职责分工表 |
 | **查历史/调研** | [`research/`](./research/)（附属 1）· [`archive/`](./archive/)（附属 3） |
 | **跑验证** | [`validation/`](./validation/) · [`scripts/README.md`](../scripts/README.md) |
 | **配 SoC 拓扑** | [`guide/TOPOLOGY_USER_GUIDE.md`](./guide/TOPOLOGY_USER_GUIDE.md) · [`requirements/`](./requirements/) |
@@ -28,7 +28,7 @@
 
 | 级别 | 目录 | 角色 | 修改门槛 |
 |------|------|------|---------|
-| **真源 3**（不可变决策） | [`adr/`](./adr/) | 63 份 ADR；签发后正文不可改，只追加 `## Status Update` | 仅追加 Status Update |
+| **真源 3**（不可变决策） | [`adr/`](./adr/) | 62 份 ADR；签发后正文不可改，只追加 `## Status Update` | 仅追加 Status Update |
 | **真源 2**（dGPU 应用架构） | [`designs/`](./designs/) | Board 内部 + SoC 业务 + Driver 接口 **三视角** | Oracle 评审 or ADR 触发 |
 | **真源 1**（通用基础架构） | [`architecture/`](./architecture/) | TLM 框架 + 事务/错误/复位/拓扑/Metrics/可视化/协议中立基线 | Oracle 评审 or ADR 触发 |
 | **附属 1**（调研） | [`research/`](./research/) | 框架级调研；**判据定义真源**，不承载「现状真相」 | 不进架构评审 |
@@ -43,7 +43,7 @@
 
 | 目录 | 内容 | 份数 | 入口 |
 |------|------|-----|------|
-| [`adr/`](./adr/) | 架构决策记录（CEP 27 · DGPU 5 · X 25 · 其他 6） | 63 | [`adr/README.md`](./adr/README.md)（全量索引，状态机械抽取） |
+| [`adr/`](./adr/) | 架构决策记录（CEP 27 · DGPU 5 · X 24 · 其他 6） | 62 | [`adr/README.md`](./adr/README.md)（全量索引，状态机械抽取） |
 | [`designs/`](./designs/) | dGPU 应用架构三视角 | 14 | [`designs/README.md`](./designs/README.md) |
 | [`architecture/`](./architecture/) | 通用基础架构（顶层 23 含 README + `cep/` 9 + `examples/` 7） | 39 | [`architecture/README.md`](./architecture/README.md) |
 
@@ -122,7 +122,7 @@
 ## 6. 状态口径
 
 - **计数**：本表份数为 `2026-11-19` 重组后的实测值 —— 目录内容变动时**请重算**，不要沿用旧值。
-- **ADR 份数**：以 [`adr/README.md`](./adr/README.md) 的 **63 份**为准（上层 `AGENTS.md` 的「59 份」为旧口径，本次同步）。
+- **ADR 份数**：以 [`adr/README.md`](./adr/README.md) 的 **62 份**为准（上层 `AGENTS.md` 的「59 份」为旧口径，本次同步）。
 - **CEP spec / change 计数**：见 [`../AGENTS.md`](../AGENTS.md) §PHASE STATE（**实时计数用 `openspec list --json` 取**，不要固化精确值）。
 
 ---

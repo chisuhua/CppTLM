@@ -23,6 +23,7 @@
 | [ADR-DGPU-09-driver-visible-minimal-soc-scope.md](./ADR-DGPU-09-driver-visible-minimal-soc-scope.md) | Driver-Visible Minimal SoC 范围定义 (In Scope / Out of Scope) | 同上 | — |
 | [ADR-DGPU-10-backing-naming-convention.md](./ADR-DGPU-10-backing-naming-convention.md) | Backing Storage 命名约定 (owner / injected 两级) | 同上 | — |
 | [ADR-X.12-python-config-generator.md](./ADR-X.12-python-config-generator.md) | Python 配置生成器设计 | 同上 | — |
+| [ADR-X.19-tlm-module-legacy-removal.md](./ADR-X.19-tlm-module-legacy-removal.md) | 移除 Legacy V2 遗留基类 `TLMModule`（2026-12-16 A2 收窄：只删 `TLMModule` + `FragmentBuffer`） | 2026-12-24 用户裁决：**一次性例外**（已实施且 ✅ Accepted，性质不同于「未签发提案」；代码/测试/文档闸已对齐，15/15 AC PASS；因与其他已实施 Accepted ADR 性质不同而单独归档，**不泛化**为通用规则） | —（无取代者；A2 删除面为现行有效实现） |
 
 ---
 
@@ -30,7 +31,8 @@
 
 1. **不可变原则**:归档 ADR 的正文内容**保持不变**(per AGENTS.md "ADR 不可变"硬规则)
 2. **历史决策追溯**:即使被替代,归档 ADR 是重要的决策史 + Status Update 审计追溯
-3. **恢复方法**:如需复活归档 ADR:
+3. **例外不泛化**:`ADR-X.19` 是经用户裁决的**已实施 Accepted ADR 一次性例外归档**，不改变本目录「已被替代 / 反转 / 撤销 / 未签发提案」的常规归档口径
+4. **恢复方法**:如需复活归档 ADR:
    ```bash
    git mv docs-archived/adr/ADR-X.N-*.md docs/adr/
    ```
@@ -55,4 +57,4 @@
 
 ---
 
-**维护**: CppTLM Team · **最后更新**: 2026-12-24
+**维护**: CppTLM Team · **最后更新**: 2026-12-24（新增 `ADR-X.19` 例外归档）

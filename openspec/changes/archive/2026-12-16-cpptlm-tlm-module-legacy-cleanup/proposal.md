@@ -4,7 +4,7 @@
 **source_improvement**: cpptlm-tlm-module-legacy-cleanup
 **siblings**: []
 
-> **决策真源** = `docs/adr/ADR-X.19-tlm-module-legacy-removal.md` 2026-12-16 **A2 收窄 SU**（撤回 D2/D2b 与 V-3/V-4/V-5/V-10，只保留删除面）+ `docs/adr/ADR-X.7-transaction-handling.md` 2026-12-16 SU（`g_sub_tid{20000}` B 空间正式退役）+ `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md` D2/D3 + V-14/V-17（全局 handle 唯一真源）。
+> **决策真源** = `docs-archived/adr/ADR-X.19-tlm-module-legacy-removal.md` 2026-12-16 **A2 收窄 SU**（撤回 D2/D2b 与 V-3/V-4/V-5/V-10，只保留删除面）+ `docs/adr/ADR-X.7-transaction-handling.md` 2026-12-16 SU（`g_sub_tid{20000}` B 空间正式退役）+ `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md` D2/D3 + V-14/V-17（全局 handle 唯一真源）。
 
 ## Why
 

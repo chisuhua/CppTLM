@@ -16,9 +16,9 @@
 |------|------|---------|
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
 | **DGPU 系列**（dGPU 应用架构） | 5 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 |
-| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 25 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 11 · 🟢 Proposed 1 · 🟡 部分实施 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
+| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 24 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 10 · 🟢 Proposed 1 · 🟡 部分实施 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
 | **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 6 | ✅ 已实施 3 · ✅ 已确认 3 |
-| **合计** | **63** | — |
+| **合计** | **62** | — |
 
 > **口径说明**：`ADR-CEP-NUMBER-MAP.md` 是**编号预分配表**（非决策），计入 CEP 份数；
 > `ADR-P1-TEMPLATE.md` 是**模板**（非决策），计入其他份数。
@@ -92,7 +92,6 @@
 | [ADR-X.16-router-local-port-terminal-credit.md](./ADR-X.16-router-local-port-terminal-credit.md) | Router LOCAL 端口不参与 downstream credit 流控 | ✅ Accepted |
 | [ADR-X.17-module-param-read-declares.md](./ADR-X.17-module-param-read-declares.md) | 模块参数的「读取即声明」机制（内联加载 + 消费即登记，不使用宏） | 🟢 Proposed |
 | [ADR-X.18-tlm-unit-forward-direction-contract.md](./ADR-X.18-tlm-unit-forward-direction-contract.md) | TlmUnit 转发与方向契约 | ✅ Accepted |
-| [ADR-X.19-tlm-module-legacy-removal.md](./ADR-X.19-tlm-module-legacy-removal.md) | 移除 Legacy V2 遗留基类 `TLMModule`，子事务 TID 契约抽为框架层自由函数 | ✅ Accepted |
 | [ADR-X.2-error-handling.md](./ADR-X.2-error-handling.md) | 错误处理策略（最终确认版） | ✅ 已确认 |
 | [ADR-X.20-tlm-unit-transaction-kernel.md](./ADR-X.20-tlm-unit-transaction-kernel.md) | TlmUnit 事务层内核（Packet 边界 + 单元内事务账本 + 分层时序） | ✅ Accepted |
 | [ADR-X.21-tlm-unit-packet-plane-contract.md](./ADR-X.21-tlm-unit-packet-plane-contract.md) | TlmUnit 外部 Packet 平面契约（复用装配 + 边界硬化） | ✅ Accepted |
@@ -153,6 +152,7 @@
 | ADR-X.16-cpptlm-v05-redo | `docs-archived/adr/` | ADR-SOC-06 MVP 切片（迁 ArchForge） |
 | ADR-SOC-01 ~ ADR-SOC-27（27 份） | `docs/soc_arch/` 占位 → ArchForge 仓 | 见 ArchForge `docs/adr/` |
 | ADR-DGPU-01 ~ ADR-DGPU-10（10 份，📋 提案） · ADR-X.12（📋 提案） | `docs-archived/adr/` | 2026-12-24 用户裁决：未签发提案移入归档（登记 backlog 后续处理；清单见 `docs-archived/adr/README.md`） |
+| ADR-X.19-tlm-module-legacy-removal（✅ Accepted，已实施） | `docs-archived/adr/` | 2026-12-24 用户裁决：**一次性例外归档**（性质不同于未签发提案；A2 删除面已实施对齐、change `cpptlm-tlm-module-legacy-cleanup` 15/15 AC PASS，无取代者；仅作历史决策追溯，**不泛化**为已实施 ADR 的通用归档规则） |
 
 > ⚠️ **ADR 不可变**：本仓 `docs/adr/**` 的决策内容**不可单方面修改**。
 > 变更决策须新开 ADR 走「取代」流程（`Parent: superseded by ADR-NNN` + Status Update）。

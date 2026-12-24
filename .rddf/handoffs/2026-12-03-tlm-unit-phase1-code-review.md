@@ -17,7 +17,7 @@ Completed code review cleanup for TlmUnit Phase 1 deliverables plus documentatio
 - `docs/architecture/02-transaction-architecture.md`: §10 updated to "Phase 1 契约层已实施 / 生产未接线"
 - `docs/architecture/15-tlm-unit-architecture.md`: Phase 1 status table updated
 - `docs/architecture/README.md`: Directory listing sync
-- `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`: Status Update appended
+- `docs-archived/adr/ADR-X.19-tlm-module-legacy-removal.md`: Status Update appended
 - `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`: Status Update appended
 - `docs/adr/README.md`: Index updated
 

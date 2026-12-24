@@ -16,7 +16,7 @@ created: 2026-12-01
 
 | 依据 | 来源（一手） | 要点 |
 |---|---|---|
-| 决策真源 | `docs/adr/ADR-X.19-tlm-module-legacy-removal.md`（**Proposed** · 2026-12-16 **A2 收窄 SU**） | **D1 删基类 / D3 删 `FragmentBuffer`（保留 `TransactionInfo`+`TransactionAction`）/ D4 测试处置 / D5 与 `TlmUnit` 体系解耦**；**D2/D2b 与 V-3/V-4/V-5/V-10 已撤回**（不抽 `create_sub_transaction`、不保留 `g_sub_tid`） |
+| 决策真源 | `docs-archived/adr/ADR-X.19-tlm-module-legacy-removal.md`（**Proposed** · 2026-12-16 **A2 收窄 SU**） | **D1 删基类 / D3 删 `FragmentBuffer`（保留 `TransactionInfo`+`TransactionAction`）/ D4 测试处置 / D5 与 `TlmUnit` 体系解耦**；**D2/D2b 与 V-3/V-4/V-5/V-10 已撤回**（不抽 `create_sub_transaction`、不保留 `g_sub_tid`） |
 | 身份真源 | `docs/adr/ADR-X.20-tlm-unit-transaction-kernel.md`（**Accepted** · D2/D3 + V-14/V-17） | 事务身份唯一真源 = `TransactionTracker` 全局单调 `handle`（单写者、无第二分配器）；唯一线上投影 = `TxnBlock` |
 | 旧契约退役 | `docs/adr/ADR-X.7-transaction-handling.md` 2026-12-16 SU | `g_sub_tid{20000}` B 空间**正式退役**；子事务 id 统一走 `ADR-X.20` 全局 `handle` |
 | Legacy 定位 | `docs/adr/ADR-X.7-transaction-handling.md:251` | 「子交易机制由 Legacy V2 模块的 `TLMModule` 基类提供」 |
