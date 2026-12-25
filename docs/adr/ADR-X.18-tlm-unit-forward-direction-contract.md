@@ -34,7 +34,7 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
 | F-9 | V-25 现文：「壳内 ChStream 跳 Phase 1~4 **同时最多 1 笔在途** ⇒ 壳同时持有**多笔 outstanding** ⇒ fail-loud」；同条 D2:79 另明文「**外部 Packet 跳不受此限**」 | `docs/adr/ADR-X.20-….md:275`、`:79`；真源 15:195 |
 | F-10 | 跨边界 deep copy 已具备且**复制 `cmd` 与 `type`**（`packet_clone.cc:15/16`），payload 含全部 extension 的 `clone/copy_from`（`:29-38`） | `src/core/packet_clone.cc` |
 | F-11 | `ADR-X.21` D4 定 Packet 平面为**同步投递**（`SimplePort::send` 直调对端 `recv`，`delay_cycles` 不参与）⇒ 成环即无界递归 | `include/core/simple_port.hh:57-63` |
-| F-12 | 仓内**无转发型 ChStream 叶子**：`CrossbarTLM` 无 `req_out`（就地自应答）；`ArbiterTLM` 有 `req_out` 但 `MultiPortStreamAdapter::tick()` **只 flush `resp_out`** | `include/tlm/crossbar_tlm.hh:55,106-132`；`include/framework/multi_port_stream_adapter.hh:56-66` |
+| F-12 | 仓内**无转发型 ChStream 叶子**：`CrossbarTLM` 无 `req_out`（就地自应答）；`ArbiterTLM` 有 `req_out` 但 `MultiPortStreamAdapter::tick()` **只 flush `resp_out`** | `include/tlm_legacy/crossbar_tlm.hh:55,106-132`；`include/framework/multi_port_stream_adapter.hh:56-66` |
 | ⭐ F-13 | **Packet 平面无任何 `PKT_RESP` 赋值**：全仓 `PKT_RESP` 只出现在 **ChStream 适配层**（`stream_adapter.hh:136,227`、`dual_port_stream_adapter.hh:171`、`bidirectional_port_adapter.hh:130`、`cep/cohif_direction_traits.hh:37`）；`encode_external_response` 只 `replace_txn_block`、**不动 `type`** ⇒ 经 `clone_for_split` 出的响应**继承请求的 `PKT_REQ`**。现有 45 case 靠测试**手工打标 8 处**掩盖了这一点 | `include/core/tlm_unit_codec.hh:174-177`；`test/test_tlm_unit_kernel.cc:264` 等 |
 
 ### 问题
@@ -272,3 +272,7 @@ oracle 两轮（一审 2 BLOCKER → 复审判两条**均闭合**）+ critic 一
   - **残余限制的现行状态不变**：2026-12-18 SU 所列 5 条残余限制**及其 2026-12-20 SU 对其中第 2/3 项（B-5 多入向 / E-3 自发事务）的扩展**均保持现行有效 —— 本条**不恢复、不收窄**任何限制。
   - **⛔ 不改变**：本 ADR 的决策内容（D1~D8）、Verification 判据集合、Status（Accepted）、既有回滚路径。
   - **决策记录**：`.rddf/reviews/17-tlm-unit-poc-verification-archive.md`
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（1 处 / 行 37）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

@@ -1,8 +1,9 @@
 # ADR-X 系列议题决策汇总
 
-> **版本**: 9.0
-> **日期**: 2026-12-22
+> **版本**: 9.1
+> **日期**: 2026-12-25
 > **状态**: 覆盖 `ADR-X.1` ~ `ADR-X.25` 共 **25 份**。⚠️ **本文件是给人看的索引；状态词以各 ADR 自身 `## Status` 段为唯一真源**（可机读导出：`python3 scripts/docs/gen_adr_index.py --json`）。
+> **v9.0 → v9.1 变更**: ① 路径改名登记 `include/tlm/` → `include/tlm_legacy/`（`X.13` 实施行）；② 同步 ADR-GOV-01 分层修订策略（见 `docs/adr/README.md` §6.4）。  
 > **v8.0 → v9.0 变更**: ① 补齐 **X.24**（ModuleGroup 装配域隔离）/ **X.25**（TlmUnit 通用基础设施）；② 校正 X.18/X.19/X.21/X.22/X.23/X.25 为 Accepted、移除「生产未接线」等过期状态描述；③ 刷新 TlmUnit 族推进现状（含 P5 与 hardening C1~C4）。  
 > **关联**: 架构 v2.0, 交易处理架构 v1.0, 错误调试架构 v1.0, 复位检查点架构 v1.0, TGMS Phase 3+, ADR-X.9/X.10/X.11/X.12 v3.0/v2.0
 
@@ -30,7 +31,7 @@
 | **X.14** | `coherence_domains` 字段 stub 标记 | ✅ Accepted | — | `[STUB]` 警告 + 文档同步 |
 | **X.15** | **SimModule 暴露端口的真实数据通路接入** | ✅ Accepted | — | 暴露端口 + `findInternalPath`；**决策 2b** = `isBound()` 防 `PortPair` 静默覆盖；**仅支持单层 exposed** |
 | **X.16** | Router LOCAL 端口 terminal credit | ✅ Accepted | — | `has_credit(LOCAL,·)` 恒真 + 不扣减（等价无穷预算）+ stall 日志节流 |
-| **X.17** | 模块参数「读取即声明」 | 🟢 Proposed | — | 内联加载 + 消费即登记，不用宏 |
+| **X.17** | 模块参数「读取即声明」 | 🟡 部分实施 | — | 内联加载 + 消费即登记，不用宏 |
 | **X.18** | **TlmUnit 转发与方向契约** | ✅ Accepted（2026-12-18） | — | `Packet::type` 承载方向 + 出向请求 codec 路径 + **出向响应打标** + `ShellOutstanding` 按配对通道分槽 + **V-25 判据形式收敛** |
 | **X.19** | 移除 Legacy 基类 `TLMModule`（2026-12-16 A2 收窄：只删 `TLMModule` + `FragmentBuffer`，不抽自由函数/不保留 `g_sub_tid`；删除由 change `cpptlm-tlm-module-legacy-cleanup` 实施） | ✅ Accepted（2026-12-16；2026-12-24 用户裁决例外归档至 `docs-archived/adr/`） | — | 删除偏离实现、不否定能力；目标由 TlmUnit 体系承接 |
 | **X.20** | **TlmUnit 事务层内核** | ✅ Accepted | —（**取代 X.1/6/7/8**） | 唯一真源 `TransactionTracker` + 唯一投影 `TxnBlock` + 三态水位 + 边界 codec。**P1~P5 与 V25 通用基础设施已实施**（残余见各 ADR SU） |
@@ -428,7 +429,7 @@ config.save("configs/mesh_2x2.json")
 
 **理由**: 原单指针 `set_extension<T>()` 静默 delete 前一个扩展，导致 `modules_v2.hh:79` 错误路径 `set_error_code()` 静默删除上游 `TransactionContextExt`，与 ADR-X.2 设计意图冲突
 
-**实施**: `include/tlm/tlm_stub.hh` 94 → 283 行 + 5 个原子 commit (1a~1.5) + 12 个 multi_ext 测试
+**实施**: `include/tlm_legacy/tlm_stub.hh` 94 → 283 行 + 5 个原子 commit (1a~1.5) + 12 个 multi_ext 测试
 
 **文档**: `ADR-X.13-stub-multi-extension.md`
 
@@ -528,3 +529,9 @@ config.save("configs/mesh_2x2.json")
 - 本文件是 **ADR-X 系列的索引 + 当前决策要点摘要**；**状态词与判据真源 = 各 ADR 自身的 `## Status` / `## Verification` 段**（可机读导出：`python3 scripts/docs/gen_adr_index.py --json`）。
 - 已移除的四类过程内容（v8.0，2026-12-07）：`## Status Update`（脚本路径重构历史，已由 `scripts/README.md` 承载）· `## 下一步行动`（2026-06 v2.0 计划，早已完成/废弃）· `## 实施优先级`（同上）· `## 完成度统计`（时点快照，随 ADR 增长即失真）。
 - 过程日志、审稿轮次、finding 编号一律落各 ADR 的 `## Status Update` 段或 `.rddf/reviews/`，⛔ 不进本文件。
+
+---
+
+## 修订记录
+
+- **2026-12-25 · 汇总文档变更（非 ADR 决策正文）**：`include/tlm/` → `include/tlm_legacy/` 路径改名登记（`X.13` 实施行）；版本 9.0 → 9.1。依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`。

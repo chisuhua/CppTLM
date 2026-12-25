@@ -30,16 +30,16 @@ Accepted — **2026-12-02 修订版**（D2/D3/D4 重写 + 新增 D9 + metis/orac
 | F-2 | `Packet` 已有 `original_req` / `dependents`，但只用于延迟统计 / 池引用计数 / xbar 拷贝，**无**拆分聚合逻辑 | `include/core/packet.hh:52-53`；`include/core/master_port.hh:23-24`；`include/core/ext/packet_pool.hh:144-147` |
 | F-3 | **ChStream 出向丢元数据**：`OutputStreamAdapter::send` 用 `PacketPool::acquire()` **新建** Packet、只 `serialize_bundle` 写数据、`stream_id` 默认 0，**不携带 `TransactionContextExt`** | `include/framework/stream_adapter.hh:136-162` |
 | F-4 | **ChStream 入向秒回收**：`ChStreamTargetPort::recvReq` 在 adapter 处理完**立即** `PacketPool::release(pkt)` | `include/core/chstream_port.hh:67-73` |
-| F-5 | `tlm_generic_payload::reset()` **delete 全部 extension**；`PacketPool::acquire` 每次 reset 两次、`release` 再 reset | `include/tlm/tlm_stub.hh:155-168`；`include/core/ext/packet_pool.hh:70-82,150-160` |
+| F-5 | `tlm_generic_payload::reset()` **delete 全部 extension**；`PacketPool::acquire` 每次 reset 两次、`release` 再 reset | `include/tlm_legacy/tlm_stub.hh:155-168`；`include/core/ext/packet_pool.hh:70-82,150-160` |
 | F-6 | `EventQueue` 比较器**只比 `fire_time`**；`run()` 处理完**从不 delete** `Event*` | `include/core/event_queue.hh:37-57` |
 | F-7 | 每个 `SimObject` 每拍调度一个 `TickEvent`；`TickEvent::process` 调 `tick()` 后重新调度 | `include/core/sim_object.hh:115-117,584-587` |
 | F-8 | `SimModule::tick` 默认递归子模块（同拍同步） | `include/core/sim_module.hh:215-220` |
 | F-9 | `ChStreamModuleBase : SimObject` 与 `SimModule : SimObject` 是**兄弟**（非虚继承） | `include/core/chstream_module.hh:26`；`include/core/sim_module.hh:31` |
-| F-10 | `CpuCluster::tick` 与 `PcieEndpointIP::tick` 均覆写 `tick()`（后者带显式定序 INV-3） | `include/tlm/cluster/cpu_cluster.hh:54`；`include/tlm/pcie/pcie_endpoint_ip.hh:113-114` |
+| F-10 | `CpuCluster::tick` 与 `PcieEndpointIP::tick` 均覆写 `tick()`（后者带显式定序 INV-3） | `include/tlm_legacy/cluster/cpu_cluster.hh:54`；`include/tlm_legacy/pcie/pcie_endpoint_ip.hh:113-114` |
 | F-11 | `DGpuBoard` 自持 `EventQueue`；`main.cpp` 另有 `EventQueue` ⇒ 「全局唯一时钟」当前**不成立** | `src/tlm/gpu/dgpu_board_shell.cc:45-50`；`src/main.cpp:134` |
 | F-12 | 33 个 Bundle 类型；`bundle_serialization` 只是同类型 memcpy | `include/bundles/`；`include/bundles/bundle_serialization.hh:24-38` |
 | F-13 | 冻结面实况：`cep_freeze_check.sh` 的 `FROZEN_GLOBS` **不含** PCIe/Bundle 头；实际仅 `test_cep_module_factory_seam.cc` 守 `pcie_endpoint_ip.hh`（frozen 向量）与 `cpptlm_emulator.h`（独立 TEST_CASE），另 3 条路径是**不存在的旧路径**（恒绿） | `scripts/test/cep_freeze_check.sh:46-173`；`test/test_cep_module_factory_seam.cc:114-142` |
-| F-14 | `set_data_length` 是 **delete[] + new + memset**；`Packet::payload_resize` 因此是「清空」而非「扩容」 | `include/tlm/tlm_stub.hh:220`；`include/core/packet.hh:234-239` |
+| F-14 | `set_data_length` 是 **delete[] + new + memset**；`Packet::payload_resize` 因此是「清空」而非「扩容」 | `include/tlm_legacy/tlm_stub.hh:220`；`include/core/packet.hh:234-239` |
 | F-15 | 仓内存在 **5 套**事务身份/账本实现，字段集互不相同：`TransactionContextExt`（extension）· `TransactionTracker`/`TransactionRecord`（全局账本）· Bundle 四元组（wire）· `Packet::stream_id` + `get_transaction_id()`（静默回退）· `TxnIdExt`（初版新增，最弱） | `include/ext/transaction_context_ext.hh:22-30`；`include/framework/transaction_tracker.hh:17-35,51-56,305`；`include/bundles/cache_bundles_tlm.hh:39-42`；`include/core/packet.hh:82-89`；`include/ext/txn_id_ext.hh:25-28` |
 | F-16 | `TransactionContextExt` **非 POD**（`std::string`×2 + `std::vector<TraceEntry>`）⇒ 无法进 Bundle（`serialize_bundle` 是整结构 `memcpy`）⇒ **它天生不能当 wire format** | `include/ext/transaction_context_ext.hh:22-30`；`include/bundles/bundle_serialization.hh:22-27` |
 | F-17 | `TransactionTracker` **已是全局单例账本**：全局 id 分配器 `next_transaction_id_ = 1`（从 1 起）· `parent_child_map_` · `link_transactions` · `set_fragment_info` · `hop_log`；⚠️ `TransactionRecord::payload_` 存**裸 payload 指针**（跨 `PacketPool::release` ⇒ UAF） | `include/framework/transaction_tracker.hh:17-35,51-56,167,192,305` |
@@ -48,7 +48,7 @@ Accepted — **2026-12-02 修订版**（D2/D3/D4 重写 + 新增 D9 + metis/orac
 | F-20（外部先例） | gem5 **无事务链结构**：身份 = **对象指针**（`Packet::id = (PacketId)_req.get()`）· 一父多子靠 `MSHR::TargetList`（FIFO）· 唯一 stack 是 per-hop `Packet::senderState`（**回程簿记**，非事务链）· **无 fragment id** · 拆分 = copy-on-split（兄弟**不可辨识**）· `Request::RequestID` / `CoherenceRequestUnit` 在上游**不存在** | gem5 `v25.1.0.0`：`src/mem/packet.hh:74,374,878`；`src/mem/cache/mshr.hh:129-140`；`src/mem/packet.hh:460-472`；`src/mem/request.hh:621` |
 | F-21 | ⚠️ **事实修正**：`pcie_bundles_tlm.hh` **含** `trans_id`（**32-bit**）+ `requester_id`（16-bit）⇒ 本 ADR 初稿「该文件不含事务身份字段（已核）」的说法**错误**（当时只 grep `transaction_id|parent_id|fragment_id|fragment_total`，漏 `trans_id`） | `include/bundles/pcie_bundles_tlm.hh:45,68-69` |
 | F-22 | ⚠️ **真实并发**：`DGpuBoard::sim_loop` 与 coalesce timer 各跑在 `std::thread`（`dgpu_board_shell.cc:211,257`）· ABI 线程注入受 `inject_mu_` 保护（`:66,76,415+`）· `PacketPool::get()` 自带 `std::mutex`（`packet_pool.hh:19,63,105,141`）⇒ **「全局单例 ⇒ 单线程」不成立** | 同左 |
-| F-23 | **CEP 已预留独立事务命名空间**：snoop 用**独立命名空间**（高位定位）· eviction 用 `kEvictTxnBase = 1ULL << 62` 独立段（明写「与 core 分配的 txn 不重叠」）⇒ **全局 handle 空间必须避开高位段** | `include/tlm/cep/cohif_responder.hh:21`；`include/tlm/cep/stub_cache_endpoint.hh:51,120,127` |
+| F-23 | **CEP 已预留独立事务命名空间**：snoop 用**独立命名空间**（高位定位）· eviction 用 `kEvictTxnBase = 1ULL << 62` 独立段（明写「与 core 分配的 txn 不重叠」）⇒ **全局 handle 空间必须避开高位段** | `include/tlm_legacy/cep/cohif_responder.hh:21`；`include/tlm_legacy/cep/stub_cache_endpoint.hh:51,120,127` |
 | F-24 | ⚠️ **窄字段截断**：NoC/fabric 路径把事务 id 截断 —— 64→**32**（`vram_noc_adapter.hh:70`）· 64→**16**（`sdma_noc_adapter.hh:85`）· 再 32→64 放大（`vram_noc_adapter.hh:105`，丢失不可恢复）⇒ **全局 64-bit handle 不能走这些路径** | 同左 |
 | F-25 | **响应发送失败静默**：`OutputStreamAdapter::send()` 返回 false（序列化失败 / `port` 空 / `len < sizeof(Bundle)`）被调用点普遍忽略 ⇒ 事务在链路上**静默消失** | `include/framework/stream_adapter.hh:136-162` |
 | F-26 | **同一组 4 个身份字段被复制到 3 个结构**：`TransactionContextExt` · `TransactionInfo`（`sim_object.hh:39-48`，字段名与语义完全同构）· Bundle 四元组 ⇒ 实为 **7 套**载体；`Packet` 另有 **7 个** helper（**6 个身份** `get/set_transaction_id`·`get_parent_id`·`set_fragment_info`·`is_fragmented`·`get_group_key` + `add_trace`），其中**两处**静默回退到 `stream_id`（`:88` `get_transaction_id` / `:161` `get_group_key`） | `include/core/sim_object.hh:39-48`；`include/core/packet.hh:82-171` |
@@ -363,3 +363,7 @@ PoC = **Packet-only 边界 + 容器统一**；拆分/聚合/时间层为 Phase 2
   - **SU 条款**：① `TxnBlock` 8 字段与身份语义**保持零变更**（`V-25` / codec 冻结面零 diff 实测通过）；② `ADR-X.25` D25-3 本地运行时表/入口守卫/自发事务/四角色账本**复用**本 ADR 的 `TransactionTracker`（`complete_transaction` / `split_transaction` / `complete_child` / `remove` 不级联语义），未新造第二套身份/账本真源；③ V-25 单 outstanding 仅约束壳内 ChStream 配对通道，Packet 链路允许 N outstanding（`ADR-X.25` D25-3）；④ `ModuleFactory::detect_cycle` 公开纯函数形态不变。
   - **不改**：本 ADR 其余决策与判据文本、Status（Accepted）。
   - **关联**：`ADR-X.25` · `cpptlm-tlm-unit-txn-runtime`。
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（6 处 / 行 33,38,42,51）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

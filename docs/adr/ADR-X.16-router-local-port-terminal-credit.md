@@ -21,11 +21,11 @@ Accepted — 2026-11-16（oracle APPROVE + critic APPROVE_WITH_CONDITIONS，0 BL
 
 | # | 事实 | 位置 |
 |:--:|---|---|
-| F-1 | `downstream_credits_` 是 `[NUM_PORTS][NUM_VCS]` 计数，初值一律 `BUFFER_DEPTH = 8` | `include/tlm/router_tlm.hh:277`；`src/tlm/router_tlm.cc:57` |
+| F-1 | `downstream_credits_` 是 `[NUM_PORTS][NUM_VCS]` 计数，初值一律 `BUFFER_DEPTH = 8` | `include/tlm_legacy/router_tlm.hh`（`downstream_credits_`）；`src/tlm/router_tlm.cc:57` |
 | F-2 | 转发时 `consume_credit(out_port, out_vc)` **不区分端口**；credit 不足则 flit 停在 `waiting_for_credit` | `src/tlm/router_tlm.cc:300-307`、`:352-367` |
-| F-3 | credit 归还只发生在 **router↔router** 之间（`return_credit_to_upstream(in_port)` → `reverse_port(in_port)` → `BidirectionalPortAdapter::send_credit`）；`reverse_port(LOCAL) == LOCAL` | `src/tlm/router_tlm.cc:323/359/383`；`include/tlm/router_tlm.hh:223-232` |
-| F-4 | 终端消费者的网络侧入口是**单向下行** `InputStreamAdapter`（无反向发送通道）⇒ 无法归还 credit | `include/tlm/cep/cohif_nic.hh:118`；`include/framework/stream_adapter.hh:30-95` |
-| F-5 | `credit_timeout_` 默认 **0** ⇒ `credit_safety_reset()` 首行 `return`（无死锁检测/恢复） | `include/tlm/router_tlm.hh:298`；`src/tlm/router_tlm.cc:503-506` |
+| F-3 | credit 归还只发生在 **router↔router** 之间（`return_credit_to_upstream(in_port)` → `reverse_port(in_port)` → `BidirectionalPortAdapter::send_credit`）；`reverse_port(LOCAL) == LOCAL` | `src/tlm/router_tlm.cc:323/359/383`；`include/tlm_legacy/router_tlm.hh`（`reverse_port`） |
+| F-4 | 终端消费者的网络侧入口是**单向下行** `InputStreamAdapter`（无反向发送通道）⇒ 无法归还 credit | `include/tlm_legacy/cep/cohif_nic.hh`（`net_resp_in_`）；`include/framework/stream_adapter.hh:30-95` |
+| F-5 | `credit_timeout_` 默认 **0** ⇒ `credit_safety_reset()` 首行 `return`（无死锁检测/恢复） | `include/tlm_legacy/router_tlm.hh`（`credit_timeout_` / `credit_safety_reset`）；`src/tlm/router_tlm.cc:503-506` |
 | F-6 | **生产拓扑中 LOCAL 只挂终端**：NICTLM（`mesh_2x2_tlm` / `mesh_4x4_tlm` / `mesh_4x4` / `nic_router_nic` / `test_e2e_simulation` / `test_nic_side_rules` / `test_noc_mesh_binding_semantics`）、CohIfNICTLM（`cep_mesh_e2e` + 其平铺基线）、ComputeUnitTLM（`apu_soc_full` **JSON 声明层**仅入向 —— 但 Step 7b 会为每条 connection 自动补反向 PortPair，故绑定层有反向；且该 config 因 ComputeUnitTLM 未注册当前不可装载）、MemoryTLM（仅 Python fixture） | explore 全仓检索（2026-11-16） |
 | F-7 | **LOCAL↔router 仅存在于装配期结构性测试**，且只断言 `isBound()`、不跑流量 ⇒ 不触发 credit 记账 | `test/test_simmodule_exposed_port_wiring.cc:101-157`（EXP-1/2）；`test/test_cep_mesh_e2e.cc:408-434`（MESH-6） |
 | F-8 | LOCAL **悬空很常见**：4 份 config 完全不用 LOCAL（`noc_mesh` / `hierarchical_2x2_tlm` / `vc_priorities_mesh` / `nic_tlm_port_groups`），2 份只接入方向 | 同上 explore 检索 |
@@ -39,7 +39,7 @@ Accepted — 2026-11-16（oracle APPROVE + critic APPROVE_WITH_CONDITIONS，0 BL
 
 ### 不在本 ADR 范围（相邻但独立）
 
-- `get_param_rules` 声明了 `buffer_size`（默认 16、范围 1–64），但 `BUFFER_DEPTH` 是 `constexpr 8` ⇒ **该参数不生效**（`include/tlm/router_tlm.hh:134` vs `get_param_rules`）。⇒ 独立缺陷，另行登记。
+- `get_param_rules` 声明了 `buffer_size`（默认 16、范围 1–64），但 `BUFFER_DEPTH` 是 `constexpr 8` ⇒ **该参数不生效**（`include/tlm_legacy/router_tlm.hh`（`BUFFER_DEPTH`，现 :143） vs `get_param_rules`）。⇒ 独立缺陷，另行登记。
 - credit flit **泄漏给消费者**（被当数据消费）—— 已由 change `cpptlm-router-credit-flit-leak-to-consumer` 修复并归档。
 
 ## Decision（决策）
@@ -83,7 +83,7 @@ Accepted — 2026-11-16（oracle APPROVE + critic APPROVE_WITH_CONDITIONS，0 BL
 - 若未来有人在 LOCAL 上挂 router，该链路**失去流控**（当前无生产用法，且 D5 明示须另立决策）。⇒ 用「端口注释显式声明 + D4 的 stall 计数」缓解。
 - `downstream_credits_[LOCAL][*]` 成为**不维护**的死状态（应注释说明，或从记账循环中跳过以省开销）。
 - **回滚路径**：本决策**零配置面变更**（不动 JSON schema），改动局限 `has_credit` / `consume_credit` 的 LOCAL 分支 + 新增 stall 计数 ⇒ `git revert` 即完整回滚，无数据 / 契约迁移成本。
-- **沉默边界迁移（oracle 复核登记）**：D1 之前，8-flit 停滞客观上把 router→终端 节流在终端最低消费速率；D1 之后 router 以最多 1 flit/cycle 持续投递，**若未来某终端的消费速率 < 1 flit/cycle，丢包点会迁移到终端 ingress** —— `DualPortStreamAdapter::process_net_response_input` 在模块未消费时**静默丢包且不 release packet**（`include/framework/dual_port_stream_adapter.hh:237-243`），`CohIfNICTLM::handle_net_ingress` 无条件覆写 `pe_resp_out_`。现行 LOCAL 终端均 1/cycle 消费（`src/tlm/nic_tlm.cc:80-95`、`include/tlm/cep/cohif_nic.hh:273-292`）⇒ **无当前回归**（V-4 兜底），但属「修了一个静默点、留下另一个静默点」，须显式登记。
+- **沉默边界迁移（oracle 复核登记）**：D1 之前，8-flit 停滞客观上把 router→终端 节流在终端最低消费速率；D1 之后 router 以最多 1 flit/cycle 持续投递，**若未来某终端的消费速率 < 1 flit/cycle，丢包点会迁移到终端 ingress** —— `DualPortStreamAdapter::process_net_response_input` 在模块未消费时**静默丢包且不 release packet**（`include/framework/dual_port_stream_adapter.hh:237-243`），`CohIfNICTLM::handle_net_ingress` 无条件覆写 `pe_resp_out_`。现行 LOCAL 终端均 1/cycle 消费（`src/tlm/nic_tlm.cc:80-95`、`include/tlm_legacy/cep/cohif_nic.hh`（`handle_net_ingress`））⇒ **无当前回归**（V-4 兜底），但属「修了一个静默点、留下另一个静默点」，须显式登记。
 
 ### 风险
 
@@ -110,7 +110,7 @@ Accepted — 2026-11-16（oracle APPROVE + critic APPROVE_WITH_CONDITIONS，0 BL
 - 同源另一面（已归档）: change `cpptlm-router-credit-flit-leak-to-consumer` + `ADR-X.15` 的 Status Update
 - 事实来源: 台账 Entry **#452 / #453**（根因订正）· **#454 / #455 / #456 / #457 / #458**（同源另一面的立项 → 判据裁决 → 实施 → 归档 → AC-07 收敛）
 - 相邻独立缺陷（不在本 ADR 范围，须另行登记）:
-  1. `buffer_size` param 不生效 —— `get_param_rules` 声明了该参数（默认 16，范围 1–64），但 `BUFFER_DEPTH` 是 `constexpr 8`（`include/tlm/router_tlm.hh:134`）。
+  1. `buffer_size` param 不生效 —— `get_param_rules` 声明了该参数（默认 16，范围 1–64），但 `BUFFER_DEPTH` 是 `constexpr 8`（`include/tlm_legacy/router_tlm.hh`（`BUFFER_DEPTH`，现 :143））。
   2. **`NICTLM` 无 credit flit 过滤**（oracle 审查时发现 · 同族缺陷）—— `src/tlm/nic_tlm.cc` 全文无 `CATEGORY_CREDIT` 检查 ⇒ 在 `mesh_2x2_tlm` / `mesh_4x4_tlm` 类拓扑里，router 对 LOCAL ingress 的正常 credit 回流（`reverse_port(4)==4`）会进入 `NICTLM::reassemble`，污染 `flits_received` 计数并产出垃圾 `pe_resp_out`。`CohIfNICTLM` 侧已由 change `cpptlm-router-credit-flit-leak-to-consumer` 过滤；`NICTLM` 侧**未修**。
 
 ---
@@ -144,3 +144,9 @@ Accepted — 2026-11-16（oracle APPROVE + critic APPROVE_WITH_CONDITIONS，0 BL
 - ⚠️ **行号已漂移**：`BUFFER_DEPTH` 现位于 `include/tlm/router_tlm.hh:143`（原文写 `:134`）。
 
 ⇒ 本 ADR 正文（含 `:113`）**不改**（ADR 不可变原则）;本条为 append-only 记录。相邻独立缺陷 ②（`NICTLM` 无 credit flit 过滤）由并发 change `cpptlm-nictlm-credit-flit-filter` 处理中。
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（7 处 / 行 24,26,27,28,42,86,113）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。
+
+- **2026-12-25 · Tier 1b · 行号锚点改符号锚点**：正文活引用 `router_tlm.hh:277/:298/:134/:223-232`、`cohif_nic.hh:118/:273-292` 改为符号锚点（`downstream_credits_` / `credit_timeout_` / `credit_safety_reset` / `BUFFER_DEPTH` / `reverse_port` / `net_resp_in_` / `handle_net_ingress`）；base commit `d53690a9`；依据 oracle 审 APPROVE（`.rddf/reviews/adr-x-stocktaking-tier1a-tier1b-review.md`）+ 现行源码实测；**决策语义零变**。

@@ -30,7 +30,7 @@
 | F-6 | 环检测 per-layer 且按 Initiator 单 `PacketDirection` 单桶；跨层环声明范围外；`on_assembled()` 代码级转发无 pair 边 | `src/core/module_factory.cc` 环检测块；`ADR-X.22` D7 / 2026-12-07 SU |
 | F-7 | `TxnBlock` 8 字段 + 全局 `TransactionTracker` 账本；无来源端口/`saved_cmd`/完成上下文；`decode_external_request` upsert、`decode_external_response` 不 complete/remove；`allocate_handle` 只发号不登记；`Late` 不抛 | `include/core/txn_block.hh`；`include/framework/transaction_tracker.hh`；`include/core/tlm_unit_codec.hh` |
 | F-8 | V-25 单 outstanding 仅约束壳内 ChStream 配对通道；外部 Packet 跳已允许 N 笔在途 | doc15 §4 注 |
-| F-9 | 蓝图注册表/契约（D1/D5）已落地但仅少数容器消费；`SimModule::simulate_instantiate` 与 `ModuleFactory` 不自动消费 `getBlueprint`；`CepMeshInterconnect` 先基类后二次 `instantiateAll` 会覆盖首批实例；`copy_blueprint_instances` 会丢蓝图 `connections` | `include/utils/blueprint_contract.hh`；`include/core/module_factory.hh`；`include/tlm/cep/cep_mesh_interconnect.hh` |
+| F-9 | 蓝图注册表/契约（D1/D5）已落地但仅少数容器消费；`SimModule::simulate_instantiate` 与 `ModuleFactory` 不自动消费 `getBlueprint`；`CepMeshInterconnect` 先基类后二次 `instantiateAll` 会覆盖首批实例；`copy_blueprint_instances` 会丢蓝图 `connections` | `include/utils/blueprint_contract.hh`；`include/core/module_factory.hh`；`include/tlm_legacy/cep/cep_mesh_interconnect.hh` |
 | F-10 | `TlmUnit::tick()` 遍历 `unordered_map`（迭代序不定）；port `inbound_` 析构不释放元素；`SimObject::do_reset` 默认空、`TlmUnitPacketShell` 无 `do_reset` | `include/core/tlm_unit.hh`；`include/core/sim_object.hh`；`include/core/tlm_unit_packet_port.hh` |
 | F-11 | Packet 平面**注册投递**（`send` 同步入队、`tick` drain 处理）、link latency=0、禁非零 latency；无背压/重试/时序调度契约 | `include/core/tlm_unit_packet_port.hh`；`src/core/module_factory.cc`；`ADR-X.21` D4 |
 
@@ -216,3 +216,7 @@ TlmUnit Packet 连接 `latency` 必须为 0（含 dotted/递归路径；沿用 A
 - **2026-12-22 · Verification 回填（V25-1~V25-18 勾选；无决策变更）**：
   - 依据：`.rddf/reviews/cpptlm-tlm-unit-general-infrastructure-v25-mapping.md`（逐条映射 + M1~M6 变异）、`docs/validation/2026-12-20-tlm-unit-v25-verification.md`、doc20 §8。
   - 处置：Verification 章 18 条复选框置 `[x]`（仅勾选 + 证据指针；判据文本、D25-1~D25-7、Status 均不变）。
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（1 处 / 行 33）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

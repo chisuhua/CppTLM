@@ -36,7 +36,7 @@
 | F-15 | Step 9 迭代 `module_instances` 的 `SimModule*`；`add_child` **非拥有**且**不去重**；`~SimObject() = default` | `module_factory.cc:1634-1641`、`include/core/sim_object.hh:199-203` |
 | F-16 | `simulate_instantiate` 仅当 cfg 内联非空 `modules` 时调 `internal_factory->instantiateAll` ⇒ **父自身不在内层 factory** ⇒ 父 inline `connections` 只能表达 child↔child | `include/core/sim_module.hh:127-150` |
 | F-17 | `kCompositeOnly` 在**每层** Step 2 无条件拒 ⇒ 嵌套 `modules` 内同样被拒，无法表达「仅可嵌套」 | `module_factory.cc:395-408` |
-| F-18 | **两组冻结头不同**：`ADR-DGPU-08` §2.4 的 4 头 **vs** `INV-CEP-07-IC5` 的 4 头（后者含 `include/tlm/pcie/pcie_endpoint_ip.hh`）+ ABI 头 | `test/test_cep_engine_and_numbering_contract.cc:219-233` |
+| F-18 | **两组冻结头不同**：`ADR-DGPU-08` §2.4 的 4 头 **vs** `INV-CEP-07-IC5` 的 4 头（后者含 `include/tlm_legacy/pcie/pcie_endpoint_ip.hh`）+ ABI 头 | `test/test_cep_engine_and_numbering_contract.cc:219-233` |
 | F-19 | PoC 判据对**全部注册类型名**做 `"poc"` 子串（大小写不敏感）断言 | `test/test_tlm_unit_poc_verification.cc:251-258` |
 
 ### 问题
@@ -570,3 +570,7 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
   - **本文正文中的旧路径 = 允许保留的历史引用**（`:249`「设计目标」段引用 doc17，⛔ 按 ADR 不可变纪律不改写正文）；**解析入口 = 归档全路径**（上式）。
   - **⛔ 不改变**：本 ADR D1~D8、判据文本、Status（Accepted）、既有回滚路径。
   - **关联**：`ADR-X.18` 同日 SU（该 ADR 是 doc17 的载体声明方）· 决策记录 `.rddf/reviews/17-tlm-unit-poc-verification-archive.md`。
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（1 处 / 行 39）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

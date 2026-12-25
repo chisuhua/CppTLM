@@ -6,7 +6,7 @@
 
 ## 1. 背景
 
-原 `include/tlm/tlm_stub.hh` (94 行) 用单一 `tlm_extension_base* ext` 指针实现扩展存储，调用 `set_extension<T>()` 时 `delete ext; ext = e;` 静默删除前一个扩展。导致：
+原 `include/tlm_legacy/tlm_stub.hh` (94 行) 用单一 `tlm_extension_base* ext` 指针实现扩展存储，调用 `set_extension<T>()` 时 `delete ext; ext = e;` 静默删除前一个扩展。导致：
 
 - `modules_v2.hh:79` 错误路径 `set_error_code()` 静默删除上游 `TransactionContextExt`
 - `add_trace()` / `is_fragmented()` / `get_parent_id()` 在错误后无数据但 `stream_id` 字段 fallback 掩盖
@@ -50,3 +50,7 @@
   - `tlm_array.h:51-115` (array class)
 - 相关 ADR: X.2 (error handling), X.6 (transaction integration)
 - Plan: `.omo/plans/tlm-stub-multi-extension-and-cleanup.md`
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（1 处 / 行 9）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

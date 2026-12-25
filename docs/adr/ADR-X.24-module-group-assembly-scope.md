@@ -33,7 +33,7 @@
 | F-9 | **post-assembly 静态读是既有用法**：装配返回后 `factory` 仍存活时读 `resolve` / `getRegisteredInstanceNames` / `getAllGroupNames` | `test/test_config_inheritance.cc:235,**236**,275`（3 处 `resolve`）；`test/test_tlm_unit_json_assembly.cc:335`（存活期取样）；`src/main.cpp:170` → `include/utils/topology_dumper.hh:46,95,150` |
 | F-10 | **顶层入口不唯一**：`DGpuBoard::load_soc_config` 直接 `make_unique<DGpuSoc>` 并 `simulate_instantiate`（无外层 `ModuleFactory`）；`PcieEndpointIP::set_config` 在 Step 2 早触发 composite 装配；大量测试直接对 standalone `SimModule` 调 `simulate_instantiate` | `src/tlm/gpu/dgpu_board_shell.cc:50,72`；`src/tlm/pcie/pcie_endpoint_ip.cc:208,637`；`test/test_apu_soc_top.cc:86,123` |
 | F-11 | 失败路径**按名单点**撤销（B-4 部分修复），且发生在 `instances = std::move(object_instances)`（`:2347`）**之前** ⇒ 本批其余名字仍留在全局表 | `:1337`、`:1351`、`:2288` |
-| F-12 | **同一 `internal_factory` 二次 `instantiateAll`**：`:2347` 的 move-assign 直接析构第一批对象，**不摘第一批名字** ⇒ 悬垂名（G-2 的正常路径根因） | `:2347`；`src/tlm/cluster/tpc_cluster.cc:32,49`；`src/tlm/cluster/compute_cluster.cc:72`；`include/tlm/cep/cep_mesh_interconnect.hh:100` |
+| F-12 | **同一 `internal_factory` 二次 `instantiateAll`**：`:2347` 的 move-assign 直接析构第一批对象，**不摘第一批名字** ⇒ 悬垂名（G-2 的正常路径根因） | `:2347`；`src/tlm/cluster/tpc_cluster.cc:32,49`；`src/tlm/cluster/compute_cluster.cc:72`；`include/tlm_legacy/cep/cep_mesh_interconnect.hh:100` |
 | F-13 | `SimModule::simulate_instantiate` 是 `void` 签名且被 9+ 类覆写 ⇒ **不得**以「往 `SimModule` 加数据成员」实现域（跨类侵入） | `include/core/sim_module.hh:115`；`ADR-X.22:110` |
 | F-14 | `topology_dumper.hh:111` 对 `factory.getInstance(member)` 无空指针保护 ⇒ 读到**残留组名**会解引用空指针 | `include/utils/topology_dumper.hh:111` |
 
@@ -96,8 +96,8 @@
 | ④ 最小补丁（只修 `unregisterInstance`） | ⚪ **部分采纳（拆为 D3）** | 作为全量修复不成立（不触碰 G-1~G-3），但其 `delete` 拆雷**独立成立、零回归** ⇒ 拆成先行小 change |
 | ⑤ 不改（依赖 B-7 点用守卫） | ❌ 否决 | B-7 只看本装配 `ambiguous_names`；G-1 的静默改写、G-2 的二次装配悬垂名、G-3 的按名误摘全部绕开该判定 |
 
-**冻结面判定（两组，5 个真实路径）**：`ADR-DGPU-08` §2.4 的 **4 头** = `include/tlm/gpu/pcie_endpoint_tlm.h`、`include/tlm/gpu/pcie_display_device.hh`、`include/bundles/pcie_bundles_tlm.hh`、`include/abi/cpptlm_emulator.h`
-（⚠️ `ADR-DGPU-08:116` 把第三项笔误写成 `include/tlm/gpu/...`；同文件 `:289` 才是正确路径，`ADR-X.22:236` 已登记该笔误导致的假绿）+ `INV-CEP-07-IC5` 组的 `include/tlm/pcie/pcie_endpoint_ip.hh`（`ADR-X.22:39` F-18 / `:236` V22-20：两组不同，⛔ 不得混称）。
+**冻结面判定（两组，5 个真实路径）**：`ADR-DGPU-08` §2.4 的 **4 头** = `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`、`include/tlm_legacy/gpu/pcie_display_device.hh`、`include/bundles/pcie_bundles_tlm.hh`、`include/abi/cpptlm_emulator.h`
+（⚠️ `ADR-DGPU-08:116` 把第三项笔误写成 `include/tlm/gpu/...`；同文件 `:289` 才是正确路径，`ADR-X.22:236` 已登记该笔误导致的假绿）+ `INV-CEP-07-IC5` 组的 `include/tlm_legacy/pcie/pcie_endpoint_ip.hh`（`ADR-X.22:39` F-18 / `:236` V22-20：两组不同，⛔ 不得混称）。
 另锁 `SimModule::simulate_instantiate` 签名（`const json&` → `void`，F-13）与 `SimModule` 尺寸（⛔ 不为修域加数据成员）。
 `module_group.hh` 不在冻结清单内，但其变更由本文评审：**允许**「域类型 + 按 owner/gen 存储 + 静态转发逻辑」，**禁止**改 `resolve` 返回类型。
 ⚠️ 它是 **`openspec/specs/module-group-wildcard/spec.md` 的实现面**（该 spec 的 Requirements 直接以 `ModuleGroup::resolve()` 与「all registered module instances」为契约对象）⇒ **受影响面**：域模型下「currently registered」须读作「当前域内（无工厂 = 默认表）」；该 spec 是否需 clarifying delta **由立项 change 评估**（⛔ 本文不预判其措辞不变）。
@@ -163,7 +163,7 @@
 - `openspec/specs/module-group-wildcard/spec.md`（`resolve()` 通配展开 + 实例注册表契约 = 本文改动的**受影响面**）—— **delta 已评估并合入**（clarifying：2 个 Requirement MODIFIED + 新增 Scenario「Independent assemblies are isolated」；Requirement 标题未变）
 - change `cpptlm-module-group-unregister-delete-removal`（**D3** · archive 2026-12-13）· change `cpptlm-module-group-instance-registry-fix`（**D1/D2/D4/D5** · archive 2026-12-13）—— 验收报告 `.rddf/reviews/cpptlm-module-group-instance-registry-fix-verify.md` + D3 报告 `.rddf/reviews/cpptlm-module-group-unregister-delete-removal-verify.md`
 - change `cpptlm-tlm-unit-b7-ambiguity-implementation`（archive 2026-12-13；`collect()` 剪枝面已落地）
-- 事实锚点：`include/utils/module_group.hh:20-23,27-30,32-39,43-45,50-52,67-70,97-122`；`src/core/module_factory.cc:130-140,538-543,549-556,1086,1112,1337,1351,2288,2347`；`include/core/sim_module.hh:115,142`；`src/tlm/cluster/tpc_cluster.cc:32,49`；`src/tlm/cluster/compute_cluster.cc:72`；`include/tlm/cep/cep_mesh_interconnect.hh:100`；`src/tlm/gpu/dgpu_board_shell.cc:50,72`；`src/tlm/pcie/pcie_endpoint_ip.cc:208,637`；`include/utils/topology_dumper.hh:46,95,111,150`
+- 事实锚点：`include/utils/module_group.hh:20-23,27-30,32-39,43-45,50-52,67-70,97-122`；`src/core/module_factory.cc:130-140,538-543,549-556,1086,1112,1337,1351,2288,2347`；`include/core/sim_module.hh:115,142`；`src/tlm/cluster/tpc_cluster.cc:32,49`；`src/tlm/cluster/compute_cluster.cc:72`；`include/tlm_legacy/cep/cep_mesh_interconnect.hh:100`；`src/tlm/gpu/dgpu_board_shell.cc:50,72`；`src/tlm/pcie/pcie_endpoint_ip.cc:208,637`；`include/utils/topology_dumper.hh:46,95,111,150`
 
 ## Status Update
 
@@ -298,3 +298,7 @@
   - **SU 条款**：① 端口粒度环检测边按 `(owner, generation)` 写入共享 `AssemblyContext`，`instantiateAll` 入口/失败时按代整批撤销（对齐本 ADR D2 清理点 1/2，不新造第二套域或根判定）；② 根 factory 判定由 `assembly_context()` 归属决定（⛔ 不以 `host_ == nullptr` 猜根）。
   - **不改**：本 ADR D1~D5 决策文本、V24 判据文本、Status（Accepted）。
   - **关联**：`ADR-X.25` · `cpptlm-tlm-unit-root-cycle-detection`。
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（5 处 / 行 36,99,100,166）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

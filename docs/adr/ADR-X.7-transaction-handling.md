@@ -191,7 +191,7 @@ struct TransactionRecord {
 ### 4.1 CrossbarTLM（透传型）
 
 ```cpp
-// include/tlm/crossbar_tlm.hh
+// include/tlm_legacy/crossbar_tlm.hh
 class CrossbarTLM : public ChStreamModuleBase {
 private:
     InputStreamAdapter<NoCReqBundle> req_in;
@@ -217,7 +217,7 @@ public:
 ### 4.2 CacheTLM（转换型）
 
 ```cpp
-// include/tlm/cache_tlm.hh
+// include/tlm_legacy/cache_tlm.hh
 class CacheTLM : public ChStreamModuleBase {
 private:
     InputStreamAdapter<CacheReqBundle> req_in;
@@ -253,7 +253,7 @@ public:
 ### 4.3 MemoryTLM（终止型）
 
 ```cpp
-// include/tlm/memory_tlm.hh
+// include/tlm_legacy/memory_tlm.hh
 class MemoryTLM : public ChStreamModuleBase {
 private:
     InputStreamAdapter<CacheReqBundle> req_in;
@@ -349,7 +349,7 @@ struct FragmentBuffer {
 | 模块类型 | 基类 | 交易钩子 | 使用场景 |
 |---------|------|---------|---------|
 | **Legacy V2 模块** | `SimObject` → `TLMModule` | 有（`onTransactionStart/Hop/End`） | `modules_v2.hh` 中的 V2 模块 |
-| **ChStream TLM 模块** | `SimObject` → `ChStreamModuleBase` | 无（通过 StreamAdapter 自动 tick） | `include/tlm/` 中的新 TLM 模块 |
+| **ChStream TLM 模块** | `SimObject` → `ChStreamModuleBase` | 无（通过 StreamAdapter 自动 tick） | `include/tlm_legacy/` 中的新 TLM 模块 |
 | **Legacy SimObject 模块** | `SimObject` | 无 | 其他传统模块 |
 
 **实际类层次结构**：
@@ -373,9 +373,9 @@ SimObject
 | TLMModule 基类 | `include/core/tlm_module.hh` |
 | TransactionTracker | `include/framework/transaction_tracker.hh` |
 | TransactionContextExt | `include/ext/transaction_context_ext.hh` |
-| CacheTLM | `include/tlm/cache_tlm.hh` |
-| CrossbarTLM | `include/tlm/crossbar_tlm.hh` |
-| MemoryTLM | `include/tlm/memory_tlm.hh` |
+| CacheTLM | `include/tlm_legacy/cache_tlm.hh` |
+| CrossbarTLM | `include/tlm_legacy/crossbar_tlm.hh` |
+| MemoryTLM | `include/tlm_legacy/memory_tlm.hh` |
 
 ---
 
@@ -386,3 +386,7 @@ SimObject
 
 - **2026-12-02 · `g_sub_tid{20000}` 子事务 id 契约与 `ADR-X.20` 的全局 `handle` 并存登记（正文不改）**：本 ADR 登记的「子事务 id = 局部静态 `std::atomic<uint64_t> g_sub_tid{20000}`」（`include/core/tlm_module.hh:57-58`）在 `ADR-X.20` 转已决前**仍是现行契约**；`ADR-X.20` D2 引入**全局单调 `handle`**（唯一真源 = 全局 `TransactionTracker`）⇒ 两者构成**两个 id 空间**（全局 `handle` vs 本地 `g_sub_tid`）⇒ **显式登记**，不静默合并（合并需另案：子事务 id 是否改为 `handle` 派生）。⚠️ **生效条件**：自本修订起，本 ADR 的 `g_sub_tid{20000}` 契约**不得再作为新增子事务 id 的实现依据**（新增子事务的 id 走 `ADR-X.20` 的全局 `handle`）；**正式取代**（含子事务 id 是否改为 `handle` 派生）待 `ADR-X.20` 转已决后另行裁决。⚠️ `ADR-X.20` 的**取代范围**仅限**事务身份载体**（`TransactionContextExt` / `Packet::stream_id` 静默回退 / Bundle 四元组），**不含**本 ADR 的「交易生命周期钩子」决策（该决策已由 `ADR-X.19` 处理）。
 - **2026-12-16 · `g_sub_tid{20000}` B 空间正式退役（按 2026-12-02 SU 的「待 `ADR-X.20` 转已决后另行裁决」）**：`ADR-X.20` 已转 Accepted（2026-12-02）且其 D2/D3 + V-17 确立全局 `handle` 为唯一事务身份真源（单写者、无第二分配器）⇒ 本节「正式取代」条件满足：**子事务 id 统一走 `ADR-X.20` 全局 `handle`，不再保留 `g_sub_tid{20000}` 局部静态计数器 / B 空间命名契约**；正文 §2.2 的 `g_sub_tid{20000}` 代码与 §7 对照表只作历史记录，不得再作为实现依据。`TLMModule`（原唯一载体）由 `ADR-X.19` A2 收窄后的 change（`cpptlm-tlm-module-legacy-cleanup`）删除；本 ADR 的交易生命周期钩子决策仍由 `ADR-X.19` 处理。旧局部计数器已在 `ADR-X.20` P1 实施中移除、原载体随 `ADR-X.19` A2 删除 ⇒ 本退役无额外回滚面。
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（7 处 / 行 194,220,256,352,376,377,378）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

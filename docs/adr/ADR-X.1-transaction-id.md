@@ -56,7 +56,7 @@ void set_transaction_id(uint64_t tid) {
 ### 2.2 模块示例：CPU 分配 ID
 
 ```cpp
-// include/tlm/cpu_tlm.hh
+// include/tlm_legacy/cpu_tlm.hh
 class CPUTLM : public ChStreamModuleBase {
 private:
     uint64_t next_txn_id_ = 0;
@@ -80,7 +80,7 @@ public:
 ### 2.3 模块示例：Cache 透传 ID
 
 ```cpp
-// include/tlm/cache_tlm.hh
+// include/tlm_legacy/cache_tlm.hh
 class CacheTLM : public ChStreamModuleBase {
 private:
     ch_in<CacheReqBundle> req_in;
@@ -186,8 +186,8 @@ uint64_t get_group_key() const { return parent_id != 0 ? parent_id : transaction
 | Packet 扩展方法 | `include/core/packet.hh` |
 | TLMModule 基类 | `include/core/tlm_module.hh` |
 | TransactionTracker 单例 | `include/framework/transaction_tracker.hh` |
-| CPU 模块示例 | `include/tlm/cpu_tlm.hh` |
-| Cache 模块示例 | `include/tlm/cache_tlm.hh` |
+| CPU 模块示例 | `include/tlm_legacy/cpu_tlm.hh` |
+| Cache 模块示例 | `include/tlm_legacy/cache_tlm.hh` |
 
 ---
 
@@ -199,3 +199,7 @@ uint64_t get_group_key() const { return parent_id != 0 ? parent_id : transaction
 - **2026-12-02 · 身份载体与分配机制被 `ADR-X.20`（2026-12-02 修订版）取代（正文不改）**：本 ADR §1「核心决策」的**存储位置**（`Packet::stream_id` + `TransactionContextExt::transaction_id` 双层同步）与**传播方式**（`get_transaction_id()` 优先 Extension、回退 `stream_id`）**不再成立** ⇒ `ADR-X.20` D2/D4 改为**唯一真源**（全局 `TransactionTracker`）+ **唯一线上投影**（POD `TxnBlock`），`TransactionContextExt` 的**身份职责退役**、`get_transaction_id()` / `get_group_key()` 的**静默回退取消**（判据 = `ADR-X.20` V-14）。⚠️ **本 ADR 的历史记录仍有效**（v2.0 当时的实现即如此）；`ADR-X.20` 为 Proposed ⇒ **取代关系在 `ADR-X.20` 转已决后生效**，实施侧以 `ADR-X.20` V-14 为准。
 - **2026-12-16 · `ADR-X.19` A2 后的引用同步（无决策变更）**：正文「TLMModule 基类 = `include/core/tlm_module.hh`」所指文件按 `ADR-X.19` A2 由 change `cpptlm-tlm-module-legacy-cleanup` 删除（只保留历史指认）；子事务身份统一走 `ADR-X.20` 全局 `handle`。
 
+
+## 修订记录
+
+- **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（4 处 / 行 59,83,189,190）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

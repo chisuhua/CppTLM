@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed — 2026-11-17（**双审完成**：oracle 2 轮 + critic 2 轮。critic 第 2 轮的唯一 BLOCKER（M4 的 NICTLM CFG-08 空窗）已按其可套用措辞闭合并自查;⚠️ **critic 复审预算（每 change ≤ 2 轮）已用尽 ⇒ 未做第 3 轮确认** ⇒ 状态保持 Proposed，待实施 change 立项时由 planner / verifier 复核。审稿报告见 `.rddf/reviews/ADR-X.17.md`）
+部分实施 — 2026-12-25（机制已于 2026-11-17 实施归档：`openspec/changes/archive/2026-11-17-cpptlm-module-param-read-declares/`，后续 `module-param-effect-landing`（11-18）/ `module-param-migrate-batch2`（11-19）承接；能力覆盖 = 已迁移类型，未闭合项见 Metadata 闭合表 / Open Questions；原 2026-11-17 双审记录保留：oracle 2 轮 + critic 2 轮，审稿报告 `.rddf/reviews/ADR-X.17.md`）
 
 ## Metadata
 
@@ -23,9 +23,9 @@ Proposed — 2026-11-17（**双审完成**：oracle 2 轮 + critic 2 轮。criti
 - **同族但形态不同**: `ADR-X.9-port-type-system`（端口侧 · C++ struct + JSON 宏 · 已实施）—— 本 ADR 在其**不适用域**显式偏离
 - **无关**: `ADR-X.12-python-config-generator`（📝 提案态 · 未实施）
 - **不在范围**: `configs/param_rules/*.json` 的存废（`ADR-X.10` §F 已登记为需独立 ADR 裁决）;非标量参数（数组 / 嵌套对象 / 字符串枚举）;配置文件的顶层结构
-- **关联 change**: `backlog: cpptlm-module-param-read-declares`（待 planner 立项;立项后回填 AC 编号）
+- **关联 change**: `cpptlm-module-param-read-declares`（已实施并归档 `openspec/changes/archive/2026-11-17-cpptlm-module-param-read-declares/`）+ 后续 `cpptlm-module-param-effect-landing`（11-18）/ `cpptlm-module-param-migrate-batch2`（11-19）；未闭合项见 Open Questions 与 `## 变更记录`
 - **AC 映射**: Verification 章 V-1 ~ V-7（**执行载体为 spec + 闸**，per `ADR-X.10` §G），立项后回填 change AC 编号
-- **审稿报告**: 待双审后落 `.rddf/reviews/ADR-X.17.md`
+- **审稿报告**: `.rddf/reviews/ADR-X.17.md`（oracle 2 轮 + critic 2 轮；已落）
 
 ---
 
@@ -50,7 +50,7 @@ Proposed — 2026-11-17（**双审完成**：oracle 2 轮 + critic 2 轮。criti
 | **F-15** | **第三条参数消费路径（板级直读 JSON `params`）**：`src/tlm/gpu/dgpu_board_shell.cc` **绕过 `set_config` / `on_config_loaded`** 直接读 JSON `params` 并灌进模块 setter ⇒ ① `:1039-1059`（timing-mode：`memory` / `vram_ctrl` / `gmmu` 的 `read_latency_hit_cycles` / `read_latency_miss_cycles` / `write_latency_cycles` / **`use_zero_delay_for_test`** / `row_hit_cycles` / `row_miss_cycles` / `bandwidth_gbps` / `tlb_miss_latency_cycles` / `tlb_size`）② `:53-59`（板级 `device_id` / `quantum_cycles`;另 `configs/dgpu_board_v1.json:4-8` 的 `ptx_emu_root`）③ `:75-90` / `:87-96`（`pcie_ep` 的 `bar_sizes` / `visible_vram_size` / `invisible_vram_size` / `va_region_size` / `gpu_id` / `gfx_version` / `bdf`）⇒ **F-1 的「2 类挂载点」不覆盖此路径** | 同左 |
 | **F-16** | **第四个声明面 · CFG-08（`ADR-X.11` 决策 7 · 已签发 ✅ 已实施）**：工厂侧 `validateConfig`（调用点 `src/core/module_factory.cc:169`，实现在 `src/core/module_factory_validate.cc:301-330`）对 RouterTLM 的 `node_x`/`node_y`/`mesh_x`/`mesh_y` 与 NICTLM 的 `node_id` 做**必填 + 整数类型**检查（逐键检查在 **`:311-326`**;无 `params` 源直接失败在 **`:327-330`**）⇒ 其 per-type 硬编码键表本身即是「声明面与读取面分离」的形态。⚠️ 锚点**不取** `:478-481`（那落在 `validate_module_params` 死代码内，见 F-5） | 同左 |
 | **F-13** | **双面漂移的现存实证**：`configs/param_rules/router_tlm.json` **无** `flit_width`，而 C++ `get_param_rules()` **有**（`router_tlm.cc:598-600`）**且该参数全仓零消费** | 同左 |
-| **F-14** | **「配置里有键、实现零效果」这一族**（**全部实测**，逐条见位置列）：`CacheTLM.{size,level,associativity,protocol}`（`CacheTLM` **零配置读取面** —— `include/tlm/cache_tlm.hh` 无 `get_config` / 无 `on_config_loaded`;`size`/`level` 由 `src/tlm/cluster/cache_cluster.cc:25/28-29` 生成）、`TrafficGenTLM.{pattern,num_requests,start_addr,end_addr}`（`include/tlm/traffic_gen_tlm.hh:102-110` 注释自述「其余 params 在本 change 之前即未被解析」;`set_num_requests` / `set_addr_range` 全仓无生产调用方）、⚠️ `GmmuTLM.page_size_bytes`（**读而丢弃** —— `include/tlm/gpu/gmmu_tlm.hh:307-309` 的 `contains` 分支体为空;实际翻译用 `constexpr page_size = 4096`（`:230` / `:353`））、`LwcBusHub.max_ip_ports`（全仓仅 `configs/dgpu_soc_minimal_v1.json:69` 命中;`include/tlm/lwc/lwc_bus_hub.hh` 零配置读取面）、`MemoryTLM.{size,type,read_latency,write_latency}`（`include/tlm/memory_tlm.hh:162-168` 只读 `capacity_gb`;`size`/`type` 由 `src/tlm/cluster/memory_cluster.cc:28` 生成） ⇒ **共 5 类 / 14 键** | 各条位置如上 |
+| **F-14** | **「配置里有键、实现零效果」这一族**（**全部实测**，逐条见位置列）：`CacheTLM.{size,level,associativity,protocol}`（`CacheTLM` **零配置读取面** —— `include/tlm_legacy/cache_tlm.hh` 无 `get_config` / 无 `on_config_loaded`;`size`/`level` 由 `src/tlm/cluster/cache_cluster.cc:25/28-29` 生成）、`TrafficGenTLM.{pattern,num_requests,start_addr,end_addr}`（`include/tlm_legacy/traffic_gen_tlm.hh:102-110` 注释自述「其余 params 在本 change 之前即未被解析」;`set_num_requests` / `set_addr_range` 全仓无生产调用方）、⚠️ `GmmuTLM.page_size_bytes`（**读而丢弃** —— `include/tlm_legacy/gpu/gmmu_tlm.hh:307-309` 的 `contains` 分支体为空;实际翻译用 `constexpr page_size = 4096`（`:230` / `:353`））、`LwcBusHub.max_ip_ports`（全仓仅 `configs/dgpu_soc_minimal_v1.json:69` 命中;`include/tlm_legacy/lwc/lwc_bus_hub.hh` 零配置读取面）、`MemoryTLM.{size,type,read_latency,write_latency}`（`include/tlm_legacy/memory_tlm.hh:162-168` 只读 `capacity_gb`;`size`/`type` 由 `src/tlm/cluster/memory_cluster.cc:28` 生成） ⇒ **共 5 类 / 14 键** | 各条位置如上 |
 
 ### 问题的本质
 
@@ -60,11 +60,11 @@ Proposed — 2026-11-17（**双审完成**：oracle 2 轮 + critic 2 轮。criti
 
 **幸存机制 = 配置值恰好等于硬编码默认值 ⇒ 零可观测差异 ⇒ 无任何测试可判。**
 
-实证（F-14）：`MemoryTLM.write_latency`（配置 `120` ↔ 硬编码 `write_latency_cycles_ = 120`，`include/tlm/memory_tlm.hh:70`）与 `CacheTLM.size`（配置 `"32KB"` ↔ 实现里根本没有 size 成员）⇒ 改成 `60` / `"1MB"` 不产生任何差异。
+实证（F-14）：`MemoryTLM.write_latency`（配置 `120` ↔ 硬编码 `write_latency_cycles_ = 120`，`include/tlm_legacy/memory_tlm.hh:70`）与 `CacheTLM.size`（配置 `"32KB"` ↔ 实现里根本没有 size 成员）⇒ 改成 `60` / `"1MB"` 不产生任何差异。
 
 ⚠️ **幸存机制的适用边界（必须同时记录，否则会被误用）**：幸存机制**只对「实现根本不读该键」的参数成立**。凡是被**任一消费路径**读到的键，即使当前值恰好等于默认值，改值**仍会产生可观测差异** ⇒ **不能**拿「值与默认值相同」推出「该键无效」。
 
-最硬的反例 = F-14 的**近邻** `GmmuTLM.{tlb_size, tlb_miss_latency_cycles}`：二者由 `src/tlm/gpu/dgpu_board_shell.cc:1056-1057` 从 JSON `params` 注入（timing-mode 路径），`tlb_miss_latency_cycles_` 直接进入 `translate_timing` 的 miss 延迟（`include/tlm/gpu/gmmu_tlm.hh:259`）、`tlb_entries_.size()` 直接作为 TLB 索引模数（`:240` / `:265`）⇒ 改成 `10` / `64` **产生**可观测差异（`tlb_miss_latency()` / `tlb_size()` 访问器 + `translate_stats_.total_walk_cycles` + hit/miss 统计）⇒ **它们不是 F-14 成员**，但它们是**第三条参数消费路径**（F-15）的实例。
+最硬的反例 = F-14 的**近邻** `GmmuTLM.{tlb_size, tlb_miss_latency_cycles}`：二者由 `src/tlm/gpu/dgpu_board_shell.cc:1056-1057` 从 JSON `params` 注入（timing-mode 路径），`tlb_miss_latency_cycles_` 直接进入 `translate_timing` 的 miss 延迟（`include/tlm_legacy/gpu/gmmu_tlm.hh:259`）、`tlb_entries_.size()` 直接作为 TLB 索引模数（`:240` / `:265`）⇒ 改成 `10` / `64` **产生**可观测差异（`tlb_miss_latency()` / `tlb_size()` 访问器 + `translate_stats_.total_walk_cycles` + hit/miss 统计）⇒ **它们不是 F-14 成员**，但它们是**第三条参数消费路径**（F-15）的实例。
 
 ⇒ 这一族**比 `buffer_size`（已由 change `cpptlm-router-buffer-size-param` 闭合）大一个量级**，且是 D-2（未知键检出）与 V-4 的真正目标面。
 
@@ -309,3 +309,5 @@ Proposed — 2026-11-17（**双审完成**：oracle 2 轮 + critic 2 轮。criti
 | 1.6 | 2026-11-17 | 实施期（change `cpptlm-module-param-read-declares`）两处订正：① **D-3 的实例层级表述二次收窄** —— `simulate_instantiate` 虽重跑同一路径但**丢弃 `instantiateAll` 的返回值** ⇒ 「嵌套缺参 ⇒ 外层失败」不成立（G-2 改为断言「内部实例未被创建」）;② **新增 D-3b** —— 「已知零效果」的键须以 `ignore_param(key)` 显式登记并落基线表 B，⛔ 不得靠放宽未知键检查消化（实证 = `RouterTLM.routing`） |\n| 1.5 | 2026-11-17 | 立项期 gap 分析（metis 1 轮）实证订正 2 处：① **D-3 的「嵌套实例当前零必填强制」为假** —— `SimModule::simulate_instantiate` 经 `internal_factory->instantiateAll` 对子模块重跑同一路径（`sim_module.hh:95`）⇒ 改为「嵌套实例已受同一必填路径覆盖;本决策不改变该覆盖范围」;② **新增 D-3a（未知键的失败位置）** —— `ParamLoadContext` 由 `SimObject` 基类持有、`set_config` 在 `on_config_loaded()` 返回后执行「准入判定 + 未知键失败」、抛既有 `ParamValidationError`、准入表为唯一 C++ 真源（`is_param_admitted`）⇒ 关闭「`unknown_keys()` 无调用者 ⇒ 未知键判据可用夹具手写 throw 蒙过」的判别力空洞。 |
 | 1.4 | 2026-11-17 | 按 critic 第 2 轮（复审 · REJECT · 1 BLOCKER + 6 SHOULD_FIX + 5 NITS）修订：**B-1** M4 拆分（只删 CFG-08 的 **RouterTLM** 分支;NICTLM 分支须在 NICTLM 迁移 change 内与 `load_param("node_id", default=NONE)` 一并删，否则 `node_id` 必填空窗）+ `test_d3_param_resolver_registry.cc` 处置改写（幂等断言失效 + sentinel 空转 ⇒ 删除或改写）;**S-A** F-16 锚点改 `:311-326` / `:327-330`（`:478-481` 属死代码）;**S-B** F-4 补「必填强制点有两个（② 与 ④）」;**S-C** `ADR-X.16` 行改「待追加」;**S-D** M0 进迁移计划表;**S-E** V-4 判据改「⊆ 源码声明键集 ∪ 表 A 键集」;**S-F** 见 B-1 的测试处置;**N-a** 括注改纯理由;**N-b/N-c** 表 A 与 R-2 对齐覆盖域 + 三态限定;**N-d** `param-validation` 补 `:38-45`;**N-e** M0 的 carrier 口径指名 |
 | 1.3 | 2026-11-17 | 按 critic 第 1 轮（REJECT · 1 BLOCKER + 8 SHOULD_FIX + 5 NITS）修订：**BLOCKER** 登记 `ADR-X.11` 决策 7（CFG-08）为**第四个声明面**（新增 F-16）并裁决**退役**（D-3 + M4 + 关系表）;F-4 改写为「四处 + 仅 CFG-08 有强制力」;**S-1** F-15 键清单补全（`use_zero_delay_for_test` / `ptx_emu_root` / `va_region_size` / `gpu_id` / `gfx_version` / `bdf`）+ M5 基线二表 + V-4 输入=两表并集;**S-2** D-3 增「必填保护实例层级 = 全部实例（含嵌套）= 有意行为变更」+ V-3 补已迁移类型登记;**S-3** D-3 三处可判定性（重叠=类型级 /「T 迁移完成」判据 / 板级路径三态穷举）;**S-4** 关系表增真源 1 §9.4、真源 1 `10-topology-generation-management-system.md`、`param-type-conversion` spec;**S-5** spec 行改「决策取代（spec 文本待修订）」+「spec 修订前仍是活契约」;**S-6** Metadata 闭合表加「闭合=决策已作出 ≠ 能力已存在」+ 4.6 ①拆分 + M0 绑定;**S-7** §F 行改「append-only 追加子段」;**S-8** D-2 改按覆盖域表述 + 基线二表唯一定义;**N-1** 必填由 `default = NONE` 表达;**N-2** 基线二表合并定义;**N-3** 关系表加 `ADR-X.16` 行;**N-4** M4 增 `test_d3_param_resolver_registry.cc`;**N-5** 版本序修正 |
+| 1.7 | 2026-12-25 | Tier 1a 事实勘误（路径）: 正文活引用 `include/tlm/` → `include/tlm_legacy/`（7 处 / 行 53,63,67）；base commit `d53690a9`；依据 Entry #586 + 登记表；决策语义零变 |
+| 1.8 | 2026-12-25 | Tier 1b 事实勘误: Status `Proposed`→`部分实施`（change 已实施归档，能力覆盖=已迁移类型，未闭合项见 Open Questions）；Metadata 关联 change/审稿报告指针校正；base commit `d53690a9`；依据 oracle 审 APPROVE（`.rddf/reviews/adr-x-stocktaking-tier1a-tier1b-review.md`）；决策语义零变 |
