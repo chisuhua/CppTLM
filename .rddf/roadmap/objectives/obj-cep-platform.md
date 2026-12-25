@@ -30926,3 +30926,15 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **⑤ 边界（⛔ 不得越读）**：⛔ 冻结面 37 件 hash 变更全部为路径字面量改写、零契约语义变更 · ⛔ 不改冻结面范围（globs/artifact_count/exclusions） · ⛔ 不追改 `docs/adr/ADR-*.md` 正文历史路径 · ⛔ 不宣称 `include/tlm/` 已废弃语义之外的契约变更。
 
 **⑥ 关联**：handoff `ses_d57fa13b1ffe1eKrKo7Ng0V1gl` · `docs/REPO-MAP.md` · 遗留项（待 architect/planner/用户裁决）：OpenSpec 追认（改名前未立 change）· 上列 5 项既有遗留闸。
+
+### Entry #585 — 2026-12-25 [builder](**`include/tlm/` → `include/tlm_legacy/` 改名补登记 OpenSpec change（追认）** —— 解决 Entry #584 遗留的「未先立 change」流程冲突 · `skip_specs: true` · 归档 `2026-12-25-cpptlm-include-tlm-legacy-rename`)
+
+**① 主题**：Entry #584 的遗留项 —— 大改名实施先于 OpenSpec 登记，与 `AGENTS.md` ANTI-PATTERNS 冲突。用户裁决 = **补登记追认**（非「仅台账记录」）。
+
+**② 实施**：新建 change `cpptlm-include-tlm-legacy-rename`（`proposal.md` / `design.md` / `tasks.md` / `.openspec.yaml`，`skip_specs: true`：纯路径迁移无 capability 语义变更）→ `openspec validate cpptlm-include-tlm-legacy-rename --strict` valid → `openspec archive ... --skip-specs --yes`（归档为 `2026-12-25-cpptlm-include-tlm-legacy-rename`）→ 补验收报告 `.rddf/reviews/cpptlm-include-tlm-legacy-rename-verify.md`（追溯补验：`**追溯补验**` / `**原归档未验**` / `**角色**` 标记）→ 归档基线 `scripts/test/archive_verify_baseline.txt` 86 → 91 + force-add 归档目录；commit `73088461`。
+
+**③ 验证**：`openspec validate ... --strict` ⇒ valid；`archive_verify_check.sh` 对新增归档 change 无新增问题（余既有 `retire-poc` 缺报告 1 项，另案）；本 change 验收报告 AC-1~AC-6 全 PASS（`.rddf/reviews/cpptlm-include-tlm-legacy-rename-verify.md`）。
+
+**④ 边界**：⛔ 不重做改名实施（实施已在 `fdad727f`）· ⛔ 不改既有历史提交 · ⛔ 不修既有遗留 5 项闸债 · ⛔ 不 `git push`（待用户确认）。
+
+**⑤ 关联**：Entry #584（改名 + 冻结面授权）· commit `fdad727f` / `878cbc69` / `2dc380a2` / `c6e76419` / `73088461` · `.rddf/reviews/cpptlm-include-tlm-legacy-rename-verify.md` · `openspec/changes/archive/2026-12-25-cpptlm-include-tlm-legacy-rename/`。
