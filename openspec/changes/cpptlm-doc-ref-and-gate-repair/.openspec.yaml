@@ -1,0 +1,23 @@
+schema: spec-driven
+created: 2026-12-26
+goal: 修复 ADR 归档后的引用同步面回归 + 恢复 2 个契约闸的牙齿 —— 11 处 ADR-X.1/X.7 活引用改指 docs-archived/adr/、docs_adr_index_check.sh 变异目标改为现存 ADR、补 cpptlm-tlm-unit-retire-poc 独立验收报告
+affected_areas:
+  - docs/architecture/01-hybrid-architecture-v2.1.md
+  - docs/architecture/02-transaction-architecture.md
+  - docs/architecture/07-coherence-exploration-platform.md
+  - docs/architecture/cep/stub-cache-core.md
+  - docs/adr/ADR-CEP-00-platform-charter-and-governance.md
+  - docs/adr/ADR-CEP-00A-real-source-anchor-map.md
+  - docs/adr/ADR-CEP-02-coherence-barrier-semantics-clarification.md
+  - docs/adr/ADR-CEP-05-stub-cache-core-interface.md
+  - scripts/test/docs_adr_index_check.sh
+  - scripts/test/docs_sync_check.sh
+  - .rddf/reviews/cpptlm-tlm-unit-retire-poc-verify.md
+# ⛔ 零 spec delta：本 change **不改任何 Requirement 的判据语义** —— 只把「路径字符串」改到实测存在的目标，
+#    并修闸的**变异目标**（载体形态）+ 补一份**事后追认**的验收报告。
+#    ⛔ 零 ADR 正文决策变更（per ADR-GOV-01：签发后不改，只追加 Status Update）。
+skip_specs: true
+x-phase: phase-12
+x-priority: P0
+x-status: proposed
+x-ledger: objective-cpptlm-health-remediation §5 W1-C1
