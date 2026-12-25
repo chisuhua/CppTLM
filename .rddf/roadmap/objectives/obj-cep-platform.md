@@ -30938,3 +30938,17 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **④ 边界**：⛔ 不重做改名实施（实施已在 `fdad727f`）· ⛔ 不改既有历史提交 · ⛔ 不修既有遗留 5 项闸债 · ⛔ 不 `git push`（待用户确认）。
 
 **⑤ 关联**：Entry #584（改名 + 冻结面授权）· commit `fdad727f` / `878cbc69` / `2dc380a2` / `c6e76419` / `73088461` · `.rddf/reviews/cpptlm-include-tlm-legacy-rename-verify.md` · `openspec/changes/archive/2026-12-25-cpptlm-include-tlm-legacy-rename/`。
+
+### Entry #586 — 2026-12-25 [builder](**ADR-GOV-01「ADR 正文分层修订策略」落地（规则先行）** —— 用户裁决允许修订 ADR 正文 · oracle 2 轮 + critic 1 轮 · D6 规则同步前置 + V-GOV-3 结构闸)
+
+**① 主题**：ADR-X 系列正文历史债务（13 份 ADR-X* 含旧 `include/tlm/` 路径 73 处；行号锚点漂移；`ADR-X.17` 状态过期；已批准 SU 决策口径未回写；X.1/X.6/X.7/X.8 被取代仍像现行）。按用户指令切 architect 落地「规则先行 → 机械事实清理 → 结构重整 → 收口」的第一步。
+
+**② 规则（architect · commit `d53690a9`）**：新增 `docs/adr/ADR-GOV-01-adr-factual-revision-policy.md`（Accepted）—— Tier 1 事实勘误 / Tier 2 决策演化（oracle+critic 双审 + 四字段取代横幅）/ Tier 3 归档需用户裁决；首版仅 `ADR-X*`（`ADR-CEP-*` 冻结/锚定不适用）；既有 SU 永久 append-only；D6 规则同步前置。审稿：oracle 首轮 REJECT 5 类 finding → 修订 → 复审 APPROVE；critic APPROVE_WITH_CONDITIONS（0 BLOCKER · 2 SHOULD_FIX 已处置）。同步 `docs/adr/README.md` §6.4 + `docs/designs/README.md`；ADR 索引重生成 63 份。审稿报告 `.rddf/reviews/ADR-GOV-01.md`；旧路径全量分类登记表 `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`（73 处 = 活指针 51 / 历史引文 12 / 豁免 9 / 改名记录 1）。
+
+**③ 写集前置（builder · commit `ae219772`）**：D6 规则同步：根 `AGENTS.md` 4 处 + `docs/README.md`（含 ADR 份数 62→63）+ `scripts/README.md` 增 ADR-GOV-01 例外指针。V-GOV-3 结构闸：`scripts/test/docs_adr_revision_check.sh`（5 类违例：missing-revision-record / su-mutated / decision-su-in-tier1 / banner-missing-scope / tier1a-normative-touch）+ `--self-test` 8 条 fixture + ctest 注册。
+
+**④ 验证**：`docs_adr_index_check.sh` ✅ · `docs_sync_check.sh --strict` ✅ · `agents_md_lint.py --all --strict` ✅ · `docs_index_consistency_check.sh` ✅ · `docs_adr_revision_check.sh` rc=0（24 份 ADR-X*）· `--self-test` ✅ · ctest `docs_adr_revision_check(_selftest)` 2/2 pass。
+
+**⑤ 边界 / 下一步**：⛔ 尚未修改任何 ADR-X 正文（下一步切回 architect：Tier 1a 活指针 51 处 + Tier 1b/2 小样）。⛔ 不改 `ADR-CEP-*`；⛔ 未 `git push`。
+
+**⑥ 关联**：`docs/adr/ADR-GOV-01-adr-factual-revision-policy.md` · commits `d53690a9` / `ae219772` · `.rddf/reviews/ADR-GOV-01.md` · `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`。
