@@ -30969,12 +30969,12 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 
 **⑦ 关联**：`docs/adr/ADR-GOV-01-adr-factual-revision-policy.md` · commits `a2a7a2cb` / `d7bafa71` · `.rddf/reviews/adr-x-stocktaking-tier1a-tier1b-review.md` · `.rddf/reviews/adr-x-stocktaking-tier2-x1-review.md` · `.rddf/reviews/adr-x-stocktaking-path-registry.tsv` · Entry #586。
 
-### Entry #588 — 2026-12-26 [builder](**C1 引用同步回归修复的冻结面 hash 同步** —— `docs/architecture/07` + `docs/architecture/cep/stub-cache-core.md` 2 件 hash 变更 · 纯路径字符串改写 · 授权 Entry #588)
+### Entry #588 — 2026-12-26 [builder](**C1 引用同步回归修复的冻结面 hash 同步** —— `docs/architecture/07-coherence-exploration-platform.md` + `docs/architecture/cep/stub-cache-core.md` 2 件 hash 变更 · 纯路径字符串改写 · 授权 Entry #588)
 
 **① 主题**：change `cpptlm-doc-ref-and-gate-repair`（objective `obj-cpptlm-health-remediation` §5 · W1-C1）修复 `0de9f4c9` Tier 3 归档 ADR-X.1 / ADR-X.7 后的活引用回归时，按 proposal AC-1 的 4 处活引用范围改动了 2 份 CEP 冻结面产物（`FROZEN_GLOBS` 命中 ⇒ `cep_freeze_check` 在实施 commit `ac56a7e2` 后报 2 件 hash 漂移 ⇒ AC-1b 要求绿）。本 Entry 为该 2 件 hash 变更的授权记录（五步链：实施 → 台账授权 → `--update` → 无参复验 → 清单单独提交）。
 
 **② 冻结面 hash 同步（2 件 · 1 次 `--update` · 授权 Entry #588）**：
-- `docs/architecture/07-coherence-exploration-platform.md` —— 1 行路径字符串：`docs/adr/ADR-X.1-transaction-id.md` → `docs-archived/adr/ADR-X.1-transaction-id.md`（已归档）
+- `docs/architecture/07-coherence-exploration-platform.md` —— 1 行路径字符串：旧 `docs/adr/` 路径 → `docs-archived/adr/ADR-X.1-transaction-id.md`（已归档）
 - `docs/architecture/cep/stub-cache-core.md` —— 1 行路径字符串：`ADR-X.1-transaction-id.md` → `docs-archived/adr/ADR-X.1-transaction-id.md`（已归档）
 
 ⇒ 逐件 diff **仅路径字符串**，零契约/语义变更（AC-8 零 ADR 正文 diff）· `artifact_count` 105 不变 · `globs` 不变 · `exclusions` 不变（空）。
