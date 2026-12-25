@@ -86,7 +86,7 @@
 | ② F-14 | `EventQueue` 不 delete `TickEvent`（`include/core/event_queue.hh` + `include/core/sim_object.hh:112`）⇒ **无界**泄漏（每 tick 一个） | 独立 backlog **`cpptlm-eventqueue-tickevent-ownership`**（具名） |
 | ③ F-17 | VC 队列内残留 `Packet*`（`include/core/virtual_channel.hh:14,57`）⇒ 端口析构只毁结构不释放元素 | 独立 backlog（**具名待 planner 立项**） |
 | ④ F-18 | 测试侧裸 `new PortPair`（`test/test_stats_accuracy.cc:25`） | 测试自身（独立修） |
-| ⑤ F-20 | **ASan 错误类**（非泄漏）：测试侧 `heap-buffer-overflow`（未注入 backing 即 tick，`include/tlm/memory_tlm.hh:319`） | 测试自身（独立修）；**不进 CI**（ctest 未注册 vram 测试） |
+| ⑤ F-20 | **ASan 错误类**（非泄漏）：测试侧 `heap-buffer-overflow`（**测试侧缺陷** · 实测入口 `test/test_vram_controller_tlm.cc:167` → `MemoryTLM::tick()` 的 memcpy 读；ADR 原锚点 `include/tlm/memory_tlm.hh:319` = **读形式** `std::memcpy(&val, backing_view_ + addr, ...)` → 现路径 `include/tlm_legacy/memory_tlm.hh:319`（**行号未变**）· ⚠ 该行位于 `backing_view_ != nullptr` 分支内 ⇒ 「未注入 backing 即 tick」**不经**该行 ⇒ **精确溢出点未复核**，⛔ 不得作当前可复现证据） | 测试自身（独立修）；**不进 CI**（ctest 未注册 vram 测试） |
 
 ⛔ **类②③ 不纳入本 ADR**：根因与修法无耦合（事件面与端口面不相交）；纳入会把 `event_queue.hh`（被 `sim_object.hh` / `sim_core.hh` 全量 include）拉进改动面 ⇒ 与 D8「局部可逆」冲突；且类② 的判据（**全量** 0 泄漏 + 事件语义不变）与本 ADR 的判据**不同层** ⇒ 塞进来会让 V23-1/V23-6 的可达性依赖它。
 ⚠️ **类⑤ 是 ASan「错误」而非「泄漏」** ⇒ 判据形态不同：全量 ASan 一旦命中错误即 abort，**LSan 不产出泄漏报告**（实测：全量跑时泄漏块 = 0，因 overflow 先命中）⇒ ⇒ **泄漏判据（V23-1/V23-6）必须在「不含类⑤ 的过滤集」上取**（分组过滤），而「0 UAF / 不新增 ASan 错误」用**全量**（V23-4）。这是判据的**可达成性约束**，⛔ 不得写成「全量同时 0 错误且 0 泄漏」。
@@ -202,3 +202,5 @@ D1~D3 为**局部可逆**（改动集中在 `include/core/port_manager.hh` 一�
 ## 修订记录
 
 - **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（2 处 / 行 46）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。
+
+- **2026-12-25 · Tier 2 · 事实勘误（路径 · Decision 段活引用）**：`## Decision` F-20 表行的活引用 `include/tlm/memory_tlm.hh:319` → `include/tlm_legacy/memory_tlm.hh:319`（**行号未变**：该行在现行树仍是同一处**读形式** memcpy `std::memcpy(&val, backing_view_ + addr, ...)`，位于 `backing_view_ != nullptr` 分支内）；同时**补记锚点口径**：该行**不是**「未注入 backing 即 tick」可达路径 ⇒ 本条的实测入口在**测试侧** `test/test_vram_controller_tlm.cc:167`（per `.rddf/reviews/ADR-X.23.md` V23-4 可达成性条）⇒ **精确溢出点未复核**，⛔ 不得作当前可复现证据（⛔ 本轮**不**臆造新的符号锚点分支）。⛔ `ADR-GOV-01` D2 禁区「Decision」⇒ 本条按 **Tier 2** 记（双审 + 跑对应 consumer），⛔ **不**按 Tier 1a 无审。依据 `ADR-GOV-01` D2 + D5 + Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`（X.23:89 活指针）+ oracle 复审 finding 1；base commit `d53690a9`；oracle + critic 双审（报告 `.rddf/reviews/adr-x-stocktaking-tier2-round2-review.md`）；**决策语义零变**（仅路径前缀替换 + 锚点口径补记，事实陈述与判据不变）。

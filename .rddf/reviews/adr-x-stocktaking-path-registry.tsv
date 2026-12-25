@@ -1,74 +1,91 @@
-file	line	old_path	section	classification	action	rationale	evidence
-ADR-X-SUMMARY.md	431	include/tlm/tlm_stub.hh	body	改名记录	直接改为 include/tlm_legacy/tlm_stub.hh（升版注记）	汇总文档（可变）· 实现叙述中的旧路径	be17c172:include/tlm/tlm_stub.hh
-ADR-X.1-transaction-id.md	59	include/tlm/cpu_tlm.hh	body	活指针	替换为 include/tlm_legacy/cpu_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cpu_tlm.hh
-ADR-X.1-transaction-id.md	83	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh
-ADR-X.1-transaction-id.md	189	include/tlm/cpu_tlm.hh	body	活指针	替换为 include/tlm_legacy/cpu_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cpu_tlm.hh
-ADR-X.1-transaction-id.md	190	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh
-ADR-X.13-stub-multi-extension.md	9	include/tlm/tlm_stub.hh	body	活指针	替换为 include/tlm_legacy/tlm_stub.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/tlm_stub.hh
-ADR-X.15-simmodule-exposed-port-data-path.md	157	include/tlm/router_tlm.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/router_tlm.hh
-ADR-X.15-simmodule-exposed-port-data-path.md	157	include/tlm/cep/cohif_nic.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/cep/cohif_nic.hh
-ADR-X.16-router-local-port-terminal-credit.md	24	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh
-ADR-X.16-router-local-port-terminal-credit.md	26	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh
-ADR-X.16-router-local-port-terminal-credit.md	27	include/tlm/cep/cohif_nic.hh	body	活指针	替换为 include/tlm_legacy/cep/cohif_nic.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cohif_nic.hh
-ADR-X.16-router-local-port-terminal-credit.md	28	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh
-ADR-X.16-router-local-port-terminal-credit.md	42	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh
-ADR-X.16-router-local-port-terminal-credit.md	86	include/tlm/cep/cohif_nic.hh	body	活指针	替换为 include/tlm_legacy/cep/cohif_nic.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cohif_nic.hh
-ADR-X.16-router-local-port-terminal-credit.md	113	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh
-ADR-X.16-router-local-port-terminal-credit.md	144	include/tlm/router_tlm.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/router_tlm.hh
-ADR-X.17-module-param-read-declares.md	53	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh
-ADR-X.17-module-param-read-declares.md	53	include/tlm/traffic_gen_tlm.hh	body	活指针	替换为 include/tlm_legacy/traffic_gen_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/traffic_gen_tlm.hh
-ADR-X.17-module-param-read-declares.md	53	include/tlm/gpu/gmmu_tlm.hh	body	活指针	替换为 include/tlm_legacy/gpu/gmmu_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/gmmu_tlm.hh
-ADR-X.17-module-param-read-declares.md	53	include/tlm/lwc/lwc_bus_hub.hh	body	活指针	替换为 include/tlm_legacy/lwc/lwc_bus_hub.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/lwc/lwc_bus_hub.hh
-ADR-X.17-module-param-read-declares.md	53	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh
-ADR-X.17-module-param-read-declares.md	63	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh
-ADR-X.17-module-param-read-declares.md	67	include/tlm/gpu/gmmu_tlm.hh	body	活指针	替换为 include/tlm_legacy/gpu/gmmu_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/gmmu_tlm.hh
-ADR-X.18-tlm-unit-forward-direction-contract.md	37	include/tlm/crossbar_tlm.hh	body	活指针	替换为 include/tlm_legacy/crossbar_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/crossbar_tlm.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	33	include/tlm/tlm_stub.hh	body	活指针	替换为 include/tlm_legacy/tlm_stub.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/tlm_stub.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	38	include/tlm/cluster/cpu_cluster.hh	body	活指针	替换为 include/tlm_legacy/cluster/cpu_cluster.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cluster/cpu_cluster.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	38	include/tlm/pcie/pcie_endpoint_ip.hh	body	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	42	include/tlm/tlm_stub.hh	body	活指针	替换为 include/tlm_legacy/tlm_stub.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/tlm_stub.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	51	include/tlm/cep/cohif_responder.hh	body	活指针	替换为 include/tlm_legacy/cep/cohif_responder.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cohif_responder.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	51	include/tlm/cep/stub_cache_endpoint.hh	body	活指针	替换为 include/tlm_legacy/cep/stub_cache_endpoint.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/stub_cache_endpoint.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	126	include/tlm/pcie/pcie_endpoint_ip.hh	body	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	127	include/tlm/gpu/pcie_endpoint_tlm.h	body	活指针	替换为 include/tlm_legacy/gpu/pcie_endpoint_tlm.h（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h
-ADR-X.20-tlm-unit-transaction-kernel.md	127	include/tlm/gpu/pcie_display_device.hh	body	活指针	替换为 include/tlm_legacy/gpu/pcie_display_device.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_display_device.hh
-ADR-X.20-tlm-unit-transaction-kernel.md	131	include/tlm/pcie/pcie_endpoint_tlm.h	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/pcie/pcie_endpoint_tlm.h
-ADR-X.22-tlm-unit-assembly-surface-contract.md	39	include/tlm/pcie/pcie_endpoint_ip.hh	body	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/gpu/pcie_endpoint_tlm.h	body	活指针	替换为 include/tlm_legacy/gpu/pcie_endpoint_tlm.h（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h
-ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/gpu/pcie_display_device.hh	body	活指针	替换为 include/tlm_legacy/gpu/pcie_display_device.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_display_device.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/pcie/pcie_endpoint_ip.hh	body	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/pcie/pcie_bundles_tlm.hh	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/pcie/pcie_bundles_tlm.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/gpu/pcie_endpoint_ip.hh	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/pcie_endpoint_ip.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	538	include/tlm/pcie/pcie_endpoint_ip.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	538	include/tlm/gpu/...	SU	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/...
-ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/gpu/pcie_endpoint_tlm.h	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h
-ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/gpu/pcie_display_device.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/pcie_display_device.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/pcie/pcie_endpoint_ip.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/gpu/pcie_endpoint_ip.hh	SU	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/pcie_endpoint_ip.hh
-ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/cache_tlm.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/cache_tlm.hh
-ADR-X.23-tlm-unit-port-ownership-lifecycle.md	46	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh
-ADR-X.23-tlm-unit-port-ownership-lifecycle.md	46	include/tlm/vram_controller_tlm.hh	body	活指针	替换为 include/tlm_legacy/vram_controller_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/vram_controller_tlm.hh
-ADR-X.23-tlm-unit-port-ownership-lifecycle.md	89	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh
-ADR-X.24-module-group-assembly-scope.md	36	include/tlm/cep/cep_mesh_interconnect.hh	body	活指针	替换为 include/tlm_legacy/cep/cep_mesh_interconnect.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cep_mesh_interconnect.hh
-ADR-X.24-module-group-assembly-scope.md	99	include/tlm/gpu/pcie_endpoint_tlm.h	body	活指针	替换为 include/tlm_legacy/gpu/pcie_endpoint_tlm.h（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h
-ADR-X.24-module-group-assembly-scope.md	99	include/tlm/gpu/pcie_display_device.hh	body	活指针	替换为 include/tlm_legacy/gpu/pcie_display_device.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_display_device.hh
-ADR-X.24-module-group-assembly-scope.md	100	include/tlm/gpu/...	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/...
-ADR-X.24-module-group-assembly-scope.md	100	include/tlm/pcie/pcie_endpoint_ip.hh	body	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh
-ADR-X.24-module-group-assembly-scope.md	151	include/tlm/pcie/pcie_bundles_tlm.hh	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/pcie/pcie_bundles_tlm.hh
-ADR-X.24-module-group-assembly-scope.md	151	include/tlm/gpu/pcie_endpoint_ip.hh	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/pcie_endpoint_ip.hh
-ADR-X.24-module-group-assembly-scope.md	151	include/tlm/gpu/...	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/...
-ADR-X.24-module-group-assembly-scope.md	166	include/tlm/cep/cep_mesh_interconnect.hh	body	活指针	替换为 include/tlm_legacy/cep/cep_mesh_interconnect.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cep_mesh_interconnect.hh
-ADR-X.24-module-group-assembly-scope.md	284	include/tlm/gpu/pcie_endpoint_tlm.h	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h
-ADR-X.24-module-group-assembly-scope.md	284	include/tlm/gpu/pcie_display_device.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/pcie_display_device.hh
-ADR-X.24-module-group-assembly-scope.md	284	include/tlm/pcie/pcie_endpoint_ip.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh
-ADR-X.24-module-group-assembly-scope.md	291	include/tlm/gpu/dgpu_board_shell.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/dgpu_board_shell.hh
-ADR-X.25-tlm-unit-general-infrastructure.md	33	include/tlm/cep/cep_mesh_interconnect.hh	body	活指针	替换为 include/tlm_legacy/cep/cep_mesh_interconnect.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cep_mesh_interconnect.hh
-ADR-X.25-tlm-unit-general-infrastructure.md	147	include/tlm/gpu/pcie_endpoint_tlm.h	body	活指针	替换为 include/tlm_legacy/gpu/pcie_endpoint_tlm.h（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h
-ADR-X.25-tlm-unit-general-infrastructure.md	147	include/tlm/gpu/pcie_display_device.hh	body	活指针	替换为 include/tlm_legacy/gpu/pcie_display_device.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_display_device.hh
-ADR-X.7-transaction-handling.md	194	include/tlm/crossbar_tlm.hh	body	活指针	替换为 include/tlm_legacy/crossbar_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/crossbar_tlm.hh
-ADR-X.7-transaction-handling.md	220	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh
-ADR-X.7-transaction-handling.md	256	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh
-ADR-X.7-transaction-handling.md	352	include/tlm/	body	活指针	替换为 include/tlm_legacy/（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/
-ADR-X.7-transaction-handling.md	376	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh
-ADR-X.7-transaction-handling.md	377	include/tlm/crossbar_tlm.hh	body	活指针	替换为 include/tlm_legacy/crossbar_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/crossbar_tlm.hh
-ADR-X.7-transaction-handling.md	378	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh
+file	line	old_path	section	classification	action	rationale	evidence	status
+ADR-X-SUMMARY.md	431	include/tlm/tlm_stub.hh	body	改名记录	直接改为 include/tlm_legacy/tlm_stub.hh（升版注记）	汇总文档（可变）· 实现叙述中的旧路径	be17c172:include/tlm/tlm_stub.hh	保留（改名记录）
+ADR-X.1-transaction-id.md	59	include/tlm/cpu_tlm.hh	body	活指针	替换为 include/tlm_legacy/cpu_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cpu_tlm.hh	已消解（Tier 1a）
+ADR-X.1-transaction-id.md	83	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh	已消解（Tier 1a）
+ADR-X.1-transaction-id.md	189	include/tlm/cpu_tlm.hh	body	活指针	替换为 include/tlm_legacy/cpu_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cpu_tlm.hh	已消解（Tier 1a）
+ADR-X.1-transaction-id.md	190	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh	已消解（Tier 1a）
+ADR-X.13-stub-multi-extension.md	9	include/tlm/tlm_stub.hh	body	活指针	替换为 include/tlm_legacy/tlm_stub.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/tlm_stub.hh	已消解（Tier 1a）
+ADR-X.15-simmodule-exposed-port-data-path.md	157	include/tlm/router_tlm.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/router_tlm.hh	保留（历史引文）
+ADR-X.15-simmodule-exposed-port-data-path.md	157	include/tlm/cep/cohif_nic.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/cep/cohif_nic.hh	保留（历史引文）
+ADR-X.16-router-local-port-terminal-credit.md	24	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh	已消解（Tier 1a）
+ADR-X.16-router-local-port-terminal-credit.md	26	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh	已消解（Tier 1a）
+ADR-X.16-router-local-port-terminal-credit.md	27	include/tlm/cep/cohif_nic.hh	body	活指针	替换为 include/tlm_legacy/cep/cohif_nic.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cohif_nic.hh	已消解（Tier 1a）
+ADR-X.16-router-local-port-terminal-credit.md	28	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh	已消解（Tier 1a）
+ADR-X.16-router-local-port-terminal-credit.md	42	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh	已消解（Tier 1a）
+ADR-X.16-router-local-port-terminal-credit.md	86	include/tlm/cep/cohif_nic.hh	body	活指针	替换为 include/tlm_legacy/cep/cohif_nic.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cohif_nic.hh	已消解（Tier 1a）
+ADR-X.16-router-local-port-terminal-credit.md	113	include/tlm/router_tlm.hh	body	活指针	替换为 include/tlm_legacy/router_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/router_tlm.hh	已消解（Tier 1a）
+ADR-X.16-router-local-port-terminal-credit.md	144	include/tlm/router_tlm.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/router_tlm.hh	保留（历史引文）
+ADR-X.17-module-param-read-declares.md	53	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh	已消解（Tier 1a）
+ADR-X.17-module-param-read-declares.md	53	include/tlm/traffic_gen_tlm.hh	body	活指针	替换为 include/tlm_legacy/traffic_gen_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/traffic_gen_tlm.hh	已消解（Tier 1a）
+ADR-X.17-module-param-read-declares.md	53	include/tlm/gpu/gmmu_tlm.hh	body	活指针	替换为 include/tlm_legacy/gpu/gmmu_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/gmmu_tlm.hh	已消解（Tier 1a）
+ADR-X.17-module-param-read-declares.md	53	include/tlm/lwc/lwc_bus_hub.hh	body	活指针	替换为 include/tlm_legacy/lwc/lwc_bus_hub.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/lwc/lwc_bus_hub.hh	已消解（Tier 1a）
+ADR-X.17-module-param-read-declares.md	53	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh	已消解（Tier 1a）
+ADR-X.17-module-param-read-declares.md	63	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh	已消解（Tier 1a）
+ADR-X.17-module-param-read-declares.md	67	include/tlm/gpu/gmmu_tlm.hh	body	活指针	替换为 include/tlm_legacy/gpu/gmmu_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/gmmu_tlm.hh	已消解（Tier 1a）
+ADR-X.18-tlm-unit-forward-direction-contract.md	37	include/tlm/crossbar_tlm.hh	body	活指针	替换为 include/tlm_legacy/crossbar_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/crossbar_tlm.hh	已消解（Tier 1a）
+ADR-X.20-tlm-unit-transaction-kernel.md	33	include/tlm/tlm_stub.hh	body	活指针	替换为 include/tlm_legacy/tlm_stub.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/tlm_stub.hh	已消解（Tier 1a）
+ADR-X.20-tlm-unit-transaction-kernel.md	38	include/tlm/cluster/cpu_cluster.hh	body	活指针	替换为 include/tlm_legacy/cluster/cpu_cluster.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cluster/cpu_cluster.hh	已消解（Tier 1a）
+ADR-X.20-tlm-unit-transaction-kernel.md	38	include/tlm/pcie/pcie_endpoint_ip.hh	body	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh	已消解（Tier 1a）
+ADR-X.20-tlm-unit-transaction-kernel.md	42	include/tlm/tlm_stub.hh	body	活指针	替换为 include/tlm_legacy/tlm_stub.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/tlm_stub.hh	已消解（Tier 1a）
+ADR-X.20-tlm-unit-transaction-kernel.md	51	include/tlm/cep/cohif_responder.hh	body	活指针	替换为 include/tlm_legacy/cep/cohif_responder.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cohif_responder.hh	已消解（Tier 1a）
+ADR-X.20-tlm-unit-transaction-kernel.md	51	include/tlm/cep/stub_cache_endpoint.hh	body	活指针	替换为 include/tlm_legacy/cep/stub_cache_endpoint.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/stub_cache_endpoint.hh	已消解（Tier 1a）
+ADR-X.20-tlm-unit-transaction-kernel.md	126	include/tlm/pcie/pcie_endpoint_ip.hh	Decision	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh	已消解（Tier 2）
+ADR-X.20-tlm-unit-transaction-kernel.md	127	include/tlm/gpu/pcie_endpoint_tlm.h	Decision	活指针	替换为 include/tlm_legacy/gpu/pcie_endpoint_tlm.h（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h	已消解（Tier 2）
+ADR-X.20-tlm-unit-transaction-kernel.md	127	include/tlm/gpu/pcie_display_device.hh	Decision	活指针	替换为 include/tlm_legacy/gpu/pcie_display_device.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_display_device.hh	已消解（Tier 2）
+ADR-X.20-tlm-unit-transaction-kernel.md	131	include/tlm/pcie/pcie_endpoint_tlm.h	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/pcie/pcie_endpoint_tlm.h	保留（豁免）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	39	include/tlm/pcie/pcie_endpoint_ip.hh	body	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh	已消解（Tier 1a）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/gpu/pcie_endpoint_tlm.h	Verification	活指针	替换为 include/tlm_legacy/gpu/pcie_endpoint_tlm.h（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h	已消解（Tier 2）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/gpu/pcie_display_device.hh	Verification	活指针	替换为 include/tlm_legacy/gpu/pcie_display_device.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_display_device.hh	已消解（Tier 2）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/pcie/pcie_endpoint_ip.hh	Verification	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh	已消解（Tier 2）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/pcie/pcie_bundles_tlm.hh	Verification	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/pcie/pcie_bundles_tlm.hh	保留（豁免）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	236	include/tlm/gpu/pcie_endpoint_ip.hh	Verification	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/pcie_endpoint_ip.hh	保留（豁免）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	538	include/tlm/pcie/pcie_endpoint_ip.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh	保留（历史引文）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	538	include/tlm/gpu/...	SU	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/...	保留（豁免）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/gpu/pcie_endpoint_tlm.h	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h	保留（历史引文）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/gpu/pcie_display_device.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/pcie_display_device.hh	保留（历史引文）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/pcie/pcie_endpoint_ip.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh	保留（历史引文）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/gpu/pcie_endpoint_ip.hh	SU	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/pcie_endpoint_ip.hh	保留（豁免）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	539	include/tlm/cache_tlm.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/cache_tlm.hh	保留（历史引文）
+ADR-X.23-tlm-unit-port-ownership-lifecycle.md	46	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh	已消解（Tier 1a）
+ADR-X.23-tlm-unit-port-ownership-lifecycle.md	46	include/tlm/vram_controller_tlm.hh	body	活指针	替换为 include/tlm_legacy/vram_controller_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/vram_controller_tlm.hh	已消解（Tier 1a）
+ADR-X.23-tlm-unit-port-ownership-lifecycle.md	89	include/tlm/memory_tlm.hh	Decision	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh	已消解（Tier 2）
+ADR-X.24-module-group-assembly-scope.md	36	include/tlm/cep/cep_mesh_interconnect.hh	body	活指针	替换为 include/tlm_legacy/cep/cep_mesh_interconnect.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cep_mesh_interconnect.hh	已消解（Tier 1a）
+ADR-X.24-module-group-assembly-scope.md	99	include/tlm/gpu/pcie_endpoint_tlm.h	body	活指针	替换为 include/tlm_legacy/gpu/pcie_endpoint_tlm.h（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h	已消解（Tier 1a）
+ADR-X.24-module-group-assembly-scope.md	99	include/tlm/gpu/pcie_display_device.hh	body	活指针	替换为 include/tlm_legacy/gpu/pcie_display_device.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_display_device.hh	已消解（Tier 1a）
+ADR-X.24-module-group-assembly-scope.md	100	include/tlm/gpu/...	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/...	保留（豁免）
+ADR-X.24-module-group-assembly-scope.md	100	include/tlm/pcie/pcie_endpoint_ip.hh	body	活指针	替换为 include/tlm_legacy/pcie/pcie_endpoint_ip.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh	已消解（Tier 1a）
+ADR-X.24-module-group-assembly-scope.md	151	include/tlm/pcie/pcie_bundles_tlm.hh	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/pcie/pcie_bundles_tlm.hh	保留（豁免）
+ADR-X.24-module-group-assembly-scope.md	151	include/tlm/gpu/pcie_endpoint_ip.hh	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/pcie_endpoint_ip.hh	保留（豁免）
+ADR-X.24-module-group-assembly-scope.md	151	include/tlm/gpu/...	body	豁免	不改（保留原文+标注）	正文自认笔误/假绿路径，不得复活；实际见上下文（be17c172 前旧树亦无此路径）	be17c172:include/tlm/gpu/...	保留（豁免）
+ADR-X.24-module-group-assembly-scope.md	166	include/tlm/cep/cep_mesh_interconnect.hh	body	活指针	替换为 include/tlm_legacy/cep/cep_mesh_interconnect.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cep_mesh_interconnect.hh	已消解（Tier 1a）
+ADR-X.24-module-group-assembly-scope.md	284	include/tlm/gpu/pcie_endpoint_tlm.h	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h	保留（历史引文）
+ADR-X.24-module-group-assembly-scope.md	284	include/tlm/gpu/pcie_display_device.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/pcie_display_device.hh	保留（历史引文）
+ADR-X.24-module-group-assembly-scope.md	284	include/tlm/pcie/pcie_endpoint_ip.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/pcie/pcie_endpoint_ip.hh	保留（历史引文）
+ADR-X.24-module-group-assembly-scope.md	291	include/tlm/gpu/dgpu_board_shell.hh	SU	历史引文	保留旧路径（本表登记）	Status Update append-only（不可改）· 旧路径证据（pre-rename be17c172）	be17c172:include/tlm/gpu/dgpu_board_shell.hh	保留（历史引文）
+ADR-X.25-tlm-unit-general-infrastructure.md	33	include/tlm/cep/cep_mesh_interconnect.hh	body	活指针	替换为 include/tlm_legacy/cep/cep_mesh_interconnect.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cep/cep_mesh_interconnect.hh	已消解（Tier 1a）
+ADR-X.25-tlm-unit-general-infrastructure.md	147	include/tlm/gpu/pcie_endpoint_tlm.h	Verification	活指针	替换为 include/tlm_legacy/gpu/pcie_endpoint_tlm.h（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_endpoint_tlm.h	已消解（Tier 2）
+ADR-X.25-tlm-unit-general-infrastructure.md	147	include/tlm/gpu/pcie_display_device.hh	Verification	活指针	替换为 include/tlm_legacy/gpu/pcie_display_device.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/gpu/pcie_display_device.hh	已消解（Tier 2）
+ADR-X.7-transaction-handling.md	194	include/tlm/crossbar_tlm.hh	body	活指针	替换为 include/tlm_legacy/crossbar_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/crossbar_tlm.hh	已消解（Tier 1a）
+ADR-X.7-transaction-handling.md	220	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh	已消解（Tier 1a）
+ADR-X.7-transaction-handling.md	256	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh	已消解（Tier 1a）
+ADR-X.7-transaction-handling.md	352	include/tlm/	body	活指针	替换为 include/tlm_legacy/（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/	已消解（Tier 1a）
+ADR-X.7-transaction-handling.md	376	include/tlm/cache_tlm.hh	body	活指针	替换为 include/tlm_legacy/cache_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/cache_tlm.hh	已消解（Tier 1a）
+ADR-X.7-transaction-handling.md	377	include/tlm/crossbar_tlm.hh	body	活指针	替换为 include/tlm_legacy/crossbar_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/crossbar_tlm.hh	已消解（Tier 1a）
+ADR-X.7-transaction-handling.md	378	include/tlm/memory_tlm.hh	body	活指针	替换为 include/tlm_legacy/memory_tlm.hh（行号锚点另按 V-GOV-4）	现行正文引用（body）	be17c172:include/tlm/memory_tlm.hh	已消解（Tier 1a）
+ADR-X-SUMMARY.md	537	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.1-transaction-id.md	207	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.13-stub-multi-extension.md	56	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.16-router-local-port-terminal-credit.md	150	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.17-module-param-read-declares.md	312	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.18-tlm-unit-forward-direction-contract.md	278	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.20-tlm-unit-transaction-kernel.md	369	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	576	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.22-tlm-unit-assembly-surface-contract.md	578	include/tlm/gpu/pcie_endpoint_ip.hh	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.23-tlm-unit-port-ownership-lifecycle.md	204	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.23-tlm-unit-port-ownership-lifecycle.md	206	include/tlm/memory_tlm.hh	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.24-module-group-assembly-scope.md	304	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.25-tlm-unit-general-infrastructure.md	222	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.25-tlm-unit-general-infrastructure.md	224	include/tlm/gpu/pcie_endpoint_tlm.h	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.25-tlm-unit-general-infrastructure.md	224	include/tlm/gpu/pcie_display_device.hh	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X.7-transaction-handling.md	394	include/tlm/	修订记录	历史引文	保留旧路径（修订记录「旧→新摘要」引用）	Tier 修订记录必须逐条记录「旧→新」对照 ⇒ 旧路径在此**按历史引文**保留	be17c172:include/tlm/...	保留（历史引文 · 修订记录旧→新摘要）
+ADR-X-SUMMARY.md	6	include/tlm/	汇总/索引	改名记录	保留旧路径（改名登记的前后对照说明）	汇总/版本变更注记里的「旧 → 新」对照 ⇒ 旧路径**按改名记录**保留	be17c172:include/tlm/...	保留（改名记录）

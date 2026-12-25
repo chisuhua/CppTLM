@@ -123,11 +123,11 @@ Accepted — **2026-12-02 修订版**（D2/D3/D4 重写 + 新增 D9 + metis/orac
 - ⚠️ **分片字段不进 Bundle** —— 「分片」是事务层语义、「拍」是链路层语义，层级归属见 **D9**。
 
 **D7 — 冻结范围：本 ADR 只放开 `pcie_endpoint_ip.hh`；其余冻结头保持不动。**
-- **放开**：`include/tlm/pcie/pcie_endpoint_ip.hh` —— **不在** `ADR-DGPU-08` §2.4 的 4 头冻结集内；Catch2 `frozen` 向量实际守着它。
-- **保持冻结**：`include/abi/cpptlm_emulator.h`（23 ABI）；`include/tlm/gpu/pcie_endpoint_tlm.h`、`include/tlm/gpu/pcie_display_device.hh`、`include/bundles/pcie_bundles_tlm.hh`（`ADR-DGPU-08` §2.4 / Inv-3 的 4 头冻结集）。
+- **放开**：`include/tlm_legacy/pcie/pcie_endpoint_ip.hh` —— **不在** `ADR-DGPU-08` §2.4 的 4 头冻结集内；⚠ **2026-12-15（d7 实施前）** Catch2 `frozen` 向量实际守着它 ⇒ **该锁已由 d7 AC-2 移除**（frozen 向量现为 3 个真实 PCIe 头）。
+- **保持冻结**：`include/abi/cpptlm_emulator.h`（23 ABI）；`include/tlm_legacy/gpu/pcie_endpoint_tlm.h`、`include/tlm_legacy/gpu/pcie_display_device.hh`、`include/bundles/pcie_bundles_tlm.hh`（`ADR-DGPU-08` §2.4 / Inv-3 的 4 头冻结集）。
 - ⚠️ **两条通道**：
   - **CEP manifest**（`scripts/test/cep_freeze_check.sh` 的 `FROZEN_GLOBS`）：**不含** PCIe/Bundle 头 ⇒ `--update --authorized-by` 不适用。
-  - **Catch2 守卫**（`test/test_cep_module_factory_seam.cc:114-142`）：`:114-120` 守 `cpptlm_emulator.h`；`:131-142` 的 frozen 向量守 `pcie_endpoint_ip.hh`；另 3 条是**不存在的旧路径**（恒绿）。
+  - **Catch2 守卫**（`test/test_cep_module_factory_seam.cc:114-142`）：`:114-120` 守 `cpptlm_emulator.h`；`:131-142` 的 frozen 向量守 `pcie_endpoint_ip.hh`；另 3 条是**不存在的旧路径**（恒绿）—— ⚠ 均为 **2026-12-15（d7 实施前）** 的状态，d7 AC-2 已把 `pcie_endpoint_ip.hh` 移出向量并把 3 条 bogus 路径改为真实位置。
 - **放开 `pcie_endpoint_ip.hh` 的动作**：① 先把 Catch2 `frozen` 向量里 **3 条 bogus 路径**（`include/tlm/pcie/pcie_endpoint_tlm.h` / `pcie_bundles_tlm.hh` / `pcie_display_device.hh`）改成真实位置（`tlm/gpu/` / `bundles/` / `tlm/gpu/`）；`pcie_endpoint_ip.hh` 的路径已正确，不改（欲证明闸有效需人为 touch）；② 从向量移除 `pcie_endpoint_ip.hh` 这一项 + **补替代判据**（wire-format 快照脚本 + 23 ABI test + `[pcie]`/`[e2e]` 全量）；③ 在 ADR / 台账记 provenance。
 - **`pcie_display_device.hh` / `pcie_bundles_tlm.hh` 的放开是独立治理决策**：需先给 `ADR-DGPU-08` 追加 `## Status Update` 收窄 §2.4，不在本 ADR 内；登记 backlog。
 - **放开 ≠ 净减防护**。
@@ -272,7 +272,7 @@ PoC = **Packet-only 边界 + 容器统一**；拆分/聚合/时间层为 Phase 2
 - [x] **V-22**（P1 · **并发安全** · **新**）：`TransactionTracker` 加内部 `std::mutex` ⇒ 多线程注入用例（`DGpuBoard::sim_loop` 在 `std::thread`，F-22）下 **无 TSAN 报告**、无账本撕裂。
 - [x] **V-23**（P1 · **CEP 命名空间共存** · **新**）：CEP 的本地事务命名空间（snoop 高位定位 / `kEvictTxnBase` / `ualink` completion 计数 / `mesif`·`chi` 自分配，F-23）与全局 `handle` **并存且不冲突** ⇒ 判据：全局 handle 空间不与 CEP 预留段重叠 + CEP 既有事务不被判为「孤儿」（V-3d）。
 - [x] **V-24**（P1 · **窄字段豁免** · **新**）：**全局 `handle` 不得走窄字段路径** ⇒ 判据按 **Bundle 类型名枚举**（不按「已列清单」）：`Cache*`（64-bit，**承载** handle）· `Cr*`（`cr_bundles_tlm.hh:38`，8-bit）· `NoCFlitBundle`（64-bit）· `Dma*`（`dma_bundles_tlm.hh:49,90`，32-bit `tag`）· `PcieTlpBundle`（32-bit `trans_id`）· `PcieDllp*`（`pcie_dllp_bundles_tlm.hh:51`，32-bit）· `Dgpu*`（`dgpu_bundles_tlm.hh:36`，32-bit）· `CohIfBundle` ⇒ **除 `Cache*` 外一律不承载**全局 handle。⚠️ **实际截断点**也须覆盖：`pcie_requester_engine.cc:63`（32→16）· `pcie_completer_engine.cc:167,192,220`（32→8）· `pcie_tlp_wire_bundle.cc:55`（→8）⇒ 判据 = 「**无**把 64-bit handle 塞进窄字段而无断言」的代码路径」+「这些类型上不出现 `txn_handle`」。
-- [x] **V-25**（P1 · **单 outstanding 前提** · **新**）：壳内 ChStream 跳在 Phase 1~4 **同时最多 1 笔在途** ⇒ 断言：壳同时持有多笔 outstanding ⇒ **fail-loud**（⇒ V-3c 不会退化为恒真判据）。⚠️ 流水化叶子（CEP MSHR 类）**不得**被包壳 ⇒ **Phase 5 前置条件** = 独立关联 token（backlog）。
+- [x] **V-25**（P1 · **单 outstanding 前提** · **新**）：壳内 ChStream 跳在 Phase 1~4 **同时最多 1 笔在途** ⇒ 断言：**同一配对通道**上同时持有多笔 outstanding ⇒ **fail-loud**（⇒ V-3c 不会退化为恒真判据）。⚠️ **判据形式**按本 ADR 2026-12-04 SU 收敛为「同一配对通道」（原表述按字面会误判 D4 双配对通道违规；**意图不变**）；**单 outstanding 仅约束壳内 ChStream 配对通道**，**Packet 链路允许 N outstanding**（per `ADR-X.25` D25-3 · 本 ADR 2026-12-20 SU ③）。⚠️ 流水化叶子（CEP MSHR 类）**不得**被包壳 ⇒ **Phase 5 前置条件** = 独立关联 token（backlog）。
 - [x] **V-26**（P1 · **单写者** · **新**）：**跨 DSO 分配 `handle` = 禁止项** ⇒ 装配期检查（当前 DSO ≠ 定义 DSO ⇒ 拒绝分配）⇒ 判据：插件 DSO 内触发分配 ⇒ fail-loud；且**同一进程内** `handle` 全局唯一（不出现两个 DSO 各自发出 `handle=1`）。
 
 ---
@@ -367,3 +367,5 @@ PoC = **Packet-only 边界 + 容器统一**；拆分/聚合/时间层为 Phase 2
 ## 修订记录
 
 - **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（6 处 / 行 33,38,42,51）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。
+
+- **2026-12-25 · Tier 2 · 事实勘误（路径 · 冻结清单）+ SU 决策口径回写（V-25 判据形式 · consolidation）**：① `## Decision` D7「冻结范围」段的活引用旧路径 → `include/tlm_legacy/`（3 处 / 行 126,127），并对 D7「两条通道」条（行 130）追加 2026-12-15（d7 实施前）时间定语 + d7 AC-2 后当前状态（`pcie_endpoint_ip.hh` 已移出 frozen 向量、3 条 bogus 路径已改为真实位置）—— ⛔ `ADR-GOV-01` D2 禁区「冻结清单」⇒ 本条按 **Tier 2** 记（双审 + 跑对应 consumer），⛔ **不**按 Tier 1a 无审；② `## Verification` V-25 的判据形式按本 ADR 2026-12-04 SU 收敛为「**同一配对通道**」，并补 2026-12-20 SU ③ 的 Packet 链路 N outstanding 口径。**等价性**：原正文语义 = 「壳同时持有多笔 outstanding ⇒ fail-loud」（按字面会误判 D4 双配对通道违规）+ 单 outstanding 未限定链路 ⇒ 当前有效语义 = 2026-12-04 SU「判据形式收敛为同一配对通道 · **意图不变**」+ 2026-12-20 SU ③「单 outstanding 仅约束壳内 ChStream 配对通道 · Packet 链路允许 N outstanding」⇒ 回写后语义 = 与该二 SU 一致；⛔ V-25 条目集合不变、⛔ `[x]` 状态不变、⛔ 判据意图不变、⛔ D7 冻结面**成员集合**不变（仅路径前缀）。依据 `ADR-GOV-01` D2 禁区 + D3(b) + D5 + 本 ADR 2026-12-04 SU（V-25 判据形式限定）+ 2026-12-20 SU ③；base commit `d53690a9`；oracle + critic 双审（报告 `.rddf/reviews/adr-x-stocktaking-tier2-round2-review.md`）；**决策语义零变**（既有 SU 原文零改动）。
