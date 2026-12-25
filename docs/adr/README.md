@@ -1,6 +1,6 @@
 # ADR — 架构决策记录（真源 3）
 
-> **定位**: 真源 3 · 不可变决策。**签发后不改正文**，状态变化只追加 `## Status Update` 段。
+> **定位**: 真源 3 · 不可变决策。**签发后不改正文**，状态变化只追加 `## Status Update` 段（唯一例外：**事实性修订**见 [ADR-GOV-01](./ADR-GOV-01-adr-factual-revision-policy.md) 的分层修订策略；首版仅 `ADR-X*`）。
 > **本索引的「议题 / 状态 / 份数」三列**：由**一次性机械抽取**产生（2026-11-19，抽取契约见 [§7](#7-抽取契约判据面)），**零手抄**。
 > **生成器**：`scripts/docs/gen_adr_index.py` —— `--write` 就地重写生成区间，`--check` 判漂移（rc=1）。区间外内容受「外来内容护栏」保护（⛔ 误置正文会被拒绝写盘）。
 > **闸**：`scripts/test/docs_adr_index_check.sh`（逐系列计数 / 逐份状态 / 生成器 `--check` 三合一）。
@@ -17,8 +17,8 @@
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
 | **DGPU 系列**（dGPU 应用架构） | 5 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 |
 | **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 24 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 10 · 🟢 Proposed 1 · 🟡 部分实施 1 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
-| **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 6 | ✅ 已实施 3 · ✅ 已确认 3 |
-| **合计** | **62** | — |
+| **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 7 | ✅ 已实施 3 · ✅ 已确认 3 · ✅ Accepted 1 |
+| **合计** | **63** | — |
 
 > **口径说明**：`ADR-CEP-NUMBER-MAP.md` 是**编号预分配表**（非决策），计入 CEP 份数；
 > `ADR-P1-TEMPLATE.md` 是**模板**（非决策），计入其他份数。
@@ -113,6 +113,7 @@
 
 | ADR | 议题 | 状态 |
 |-----|------|------|
+| [ADR-GOV-01-adr-factual-revision-policy.md](./ADR-GOV-01-adr-factual-revision-policy.md) | ADR 正文的分层修订策略（事实性修订可直接改正文） | ✅ Accepted |
 | [ADR-INC-01-incorporate-parent-late-binding.md](./ADR-INC-01-incorporate-parent-late-binding.md) | ApuSoC::incorporate_parent 真实 Late-Binding 语义 | ✅ 已实施 |
 | [ADR-LIB-01-cpptlm-library-python-higher-cluster-factories.md](./ADR-LIB-01-cpptlm-library-python-higher-cluster-factories.md) | cpptlm.library Python 高级复合 Cluster 工厂 API | ✅ 已实施 |
 | [ADR-METRIC-01-cputlm-cache-memory-telemetry.md](./ADR-METRIC-01-cputlm-cache-memory-telemetry.md) | CPUTLM/CacheTLM/MemoryTLM Telemetry 统计收集框架 | ✅ 已实施 |
@@ -156,6 +157,14 @@
 
 > ⚠️ **ADR 不可变**：本仓 `docs/adr/**` 的决策内容**不可单方面修改**。
 > 变更决策须新开 ADR 走「取代」流程（`Parent: superseded by ADR-NNN` + Status Update）。
+
+### 6.4 分层修订（事实性修订例外）
+
+自 2026-12-25 起，按 [ADR-GOV-01](./ADR-GOV-01-adr-factual-revision-policy.md) 允许**受约束的正文修订**（首版仅 `ADR-X*`；`ADR-CEP-*` 等冻结 / 机器锚定正文不适用）：
+- **Tier 1 事实勘误**：活路径 / 链接 / 日期 / 错字（1a 无审）、Metadata / 符号锚点 / 状态行按 §7 词表 / 已批准 SU 的事实陈述（1b 单 oracle）可直接改正文；`Decision` / `Verification` / 机器消费文本须双审 + 跑 consumer。
+- **Tier 2 决策演化**：已有 SU 的决策口径回写 / 被取代标记须 oracle + critic 双审 + 四字段横幅；新增 / 改变决策仍须新 ADR。
+- **Tier 3 归档**：须用户显式裁决（沿用 ADR-X.19 先例）。
+- 每篇改动须在既有记录区追加 `## 修订记录` / `## 变更记录`；既有 SU 永久 append-only 只增不改。
 
 ---
 

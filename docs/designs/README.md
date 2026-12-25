@@ -50,7 +50,7 @@
 | 层级 | 职责 | 维护规则 | 变更门槛 |
 |------|------|---------|---------|
 | **架构（本文档）** | 长期设计意图 | 修改需评审 | Oracle 评审 or ADR 触发 |
-| **ADR** | 不可变决策 | 签发后不改 | 仅追加 Status Update |
+| **ADR** | 不可变决策（事实勘误例外见 [ADR-GOV-01](../adr/ADR-GOV-01-adr-factual-revision-policy.md)） | 签发后不改；事实性修订按 ADR-GOV-01 分层 | 仅追加 Status Update（+ Tier 1/2 受控修订） |
 | **OpenSpec change** | 实施变更提案 | archive 后归 `specs/` | 标准 OpenSpec 工作流 |
 | **实施跟踪** | TDD 5 步 + 进度 | 完成后归档 `archive/` | 无（实施期内部用） |
 
