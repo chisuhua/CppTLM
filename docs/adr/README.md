@@ -16,9 +16,9 @@
 |------|------|---------|
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
 | **DGPU 系列**（dGPU 应用架构） | 5 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 |
-| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 24 | ✅ 已实施 8 · ✅ 已确认 2 · ✅ Accepted 10 · 🟡 部分实施 2 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
+| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 22 | ✅ 已实施 6 · ✅ 已确认 2 · ✅ Accepted 10 · 🟡 部分实施 2 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
 | **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 7 | ✅ 已实施 3 · ✅ 已确认 3 · ✅ Accepted 1 |
-| **合计** | **63** | — |
+| **合计** | **61** | — |
 
 > **口径说明**：`ADR-CEP-NUMBER-MAP.md` 是**编号预分配表**（非决策），计入 CEP 份数；
 > `ADR-P1-TEMPLATE.md` 是**模板**（非决策），计入其他份数。
@@ -83,7 +83,6 @@
 | ADR | 议题 | 状态 |
 |-----|------|------|
 | [ADR-X-SUMMARY.md](./ADR-X-SUMMARY.md) | ADR-X 系列议题决策汇总 | 🟡 汇总（多阶段） |
-| [ADR-X.1-transaction-id.md](./ADR-X.1-transaction-id.md) | 事务追踪 ID 分配策略 | ✅ 已实施 |
 | [ADR-X.10-parameter-framework.md](./ADR-X.10-parameter-framework.md) | Phase 3+ 参数框架 | 🟡 部分实施 |
 | [ADR-X.11-config-inheritance-and-fixes.md](./ADR-X.11-config-inheritance-and-fixes.md) | 配置继承机制与 Phase 3.1 缺陷修复策略 | ✅ 已实施 |
 | [ADR-X.13-stub-multi-extension.md](./ADR-X.13-stub-multi-extension.md) | tlm_stub 多 Extension 升级 | ✅ 已实施 |
@@ -103,7 +102,6 @@
 | [ADR-X.4-plugin-system.md](./ADR-X.4-plugin-system.md) | 插件系统 | ✅ 已实施 |
 | [ADR-X.5-build-system.md](./ADR-X.5-build-system.md) | 构建系统 | ✅ 已实施 |
 | [ADR-X.6-transaction-integration.md](./ADR-X.6-transaction-integration.md) | TransactionContext 与现有 Packet/Extension 整合方案 | ✅ 已实施 |
-| [ADR-X.7-transaction-handling.md](./ADR-X.7-transaction-handling.md) | 模块与框架层交易处理职责划分 | ✅ 已实施 |
 | [ADR-X.8-fragment-handling.md](./ADR-X.8-fragment-handling.md) | 细粒度分片交易处理与 TLM/RTL 职责分离 | ✅ 已确认 |
 | [ADR-X.9-port-type-system.md](./ADR-X.9-port-type-system.md) | Phase 3+ 端口类型系统 | ✅ 已实施 |
 
@@ -131,12 +129,10 @@
 
 | 被取代 ADR | 取代者 | 取代范围 | 依据（各 ADR `## Status Update`） |
 |-----------|--------|---------|----------------------------------|
-| [ADR-X.1-transaction-id.md](./ADR-X.1-transaction-id.md) | `ADR-X.20` D2/D4 | 身份载体与分配机制 | 2026-12-02 SU |
 | [ADR-X.6-transaction-integration.md](./ADR-X.6-transaction-integration.md) | `ADR-X.20` D2/D4 | 身份载体与分配机制 | 2026-12-02 SU |
-| [ADR-X.7-transaction-handling.md](./ADR-X.7-transaction-handling.md) | `ADR-X.20` D2 | 子事务 id 空间（2026-12-16 正式退役） | 2026-12-02 / 2026-12-16 SU |
 | [ADR-X.8-fragment-handling.md](./ADR-X.8-fragment-handling.md) | `ADR-X.20` D9 | 部分：Bundle 侧三字段退役；§3 标识语义仍有效 | 2026-12-02 SU |
 
-> 详见 [ADR-X-SUMMARY.md](./ADR-X-SUMMARY.md)「被取代于」列；上述四份正文保留（ADR 不可变），效力以取代者为准。
+> 详见 [ADR-X-SUMMARY.md](./ADR-X-SUMMARY.md)「被取代于」列；上述两份正文保留（ADR 不可变），效力以取代者为准。X.1/X.7 的取代链见 6.3（已归档）。
 
 ### 6.2 跨仓 ADR（不在本仓 `docs/adr/`，仅引用）
 
@@ -154,6 +150,7 @@
 | ADR-SOC-01 ~ ADR-SOC-27（27 份） | `docs/soc_arch/` 占位 → ArchForge 仓 | 见 ArchForge `docs/adr/` |
 | ADR-DGPU-01 ~ ADR-DGPU-10（10 份，📋 提案） · ADR-X.12（📋 提案） | `docs-archived/adr/` | 2026-12-24 用户裁决：未签发提案移入归档（登记 backlog 后续处理；清单见 `docs-archived/adr/README.md`） |
 | ADR-X.19-tlm-module-legacy-removal（✅ Accepted，已实施） | `docs-archived/adr/` | 2026-12-24 用户裁决：**一次性例外归档**（性质不同于未签发提案；A2 删除面已实施对齐、change `cpptlm-tlm-module-legacy-cleanup` 15/15 AC PASS，无取代者；仅作历史决策追溯，**不泛化**为已实施 ADR 的通用归档规则） |
+| ADR-X.1-transaction-id（✅ 已实施，部分被 X.20 取代）· ADR-X.7-transaction-handling（✅ 已实施，部分被 X.20 取代） | `docs-archived/adr/` | 2026-12-25 用户显式裁决：Tier 3 归档（ADR-GOV-01 D4）；取代链保留于各 ADR Status Update + ADR-X.20 §关联 |
 
 > ⚠️ **ADR 不可变**：本仓 `docs/adr/**` 的决策内容**不可单方面修改**。
 > 变更决策须新开 ADR 走「取代」流程（`Parent: superseded by ADR-NNN` + Status Update）。

@@ -24,6 +24,8 @@
 | [ADR-DGPU-10-backing-naming-convention.md](./ADR-DGPU-10-backing-naming-convention.md) | Backing Storage 命名约定 (owner / injected 两级) | 同上 | — |
 | [ADR-X.12-python-config-generator.md](./ADR-X.12-python-config-generator.md) | Python 配置生成器设计 | 同上 | — |
 | [ADR-X.19-tlm-module-legacy-removal.md](./ADR-X.19-tlm-module-legacy-removal.md) | 移除 Legacy V2 遗留基类 `TLMModule`（2026-12-16 A2 收窄：只删 `TLMModule` + `FragmentBuffer`） | 2026-12-24 用户裁决：**一次性例外**（已实施且 ✅ Accepted，性质不同于「未签发提案」；代码/测试/文档闸已对齐，15/15 AC PASS；因与其他已实施 Accepted ADR 性质不同而单独归档，**不泛化**为通用规则） | —（无取代者；A2 删除面为现行有效实现） |
+| [ADR-X.1-transaction-id.md](./ADR-X.1-transaction-id.md) | 事务追踪 ID 分配策略（✅ 已实施） | 2026-12-25 用户显式裁决：Tier 3 归档（ADR-GOV-01 D4）；存储/传播已被 ADR-X.20 D2/D4 部分取代（取代链见该 ADR Status Update + ADR-X.20 §关联） | `ADR-X.20` D2/D4（部分：身份载体/分配机制） |
+| [ADR-X.7-transaction-handling.md](./ADR-X.7-transaction-handling.md) | 模块与框架层交易处理职责划分（✅ 已实施） | 2026-12-25 用户显式裁决：Tier 3 归档（ADR-GOV-01 D4）；子事务 id 空间（`g_sub_tid`）已被 ADR-X.20 D2 取代并退役；钩子分层原则保留（载体由 ADR-X.19 A2 删除） | `ADR-X.20` D2（部分：子事务 id 身份空间）/ `ADR-X.19`（钩子载体删除） |
 
 ---
 
@@ -57,4 +59,4 @@
 
 ---
 
-**维护**: CppTLM Team · **最后更新**: 2026-12-24（新增 `ADR-X.19` 例外归档）
+**维护**: CppTLM Team · **最后更新**: 2026-12-25（新增 `ADR-X.1`/`ADR-X.7` Tier 3 归档；用户显式裁决）

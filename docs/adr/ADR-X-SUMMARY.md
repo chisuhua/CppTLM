@@ -15,13 +15,13 @@
 
 | ADR | 议题 | 状态 | 被取代于 | 决策要点 |
 |---|---|---|---|---|
-| **X.1** | 事务追踪 ID 分配 | ✅ 已实施 ⚠️ | → **X.20** D2 | 上游分配 + 分层 ID ⇒ 身份载体已让位给 `TxnBlock` 唯一投影 |
+| **X.1** | 事务追踪 ID 分配 | ✅ 已实施 ⚠️（已归档） | → **X.20** D2 | 上游分配 + 分层 ID ⇒ 身份载体已让位给 `TxnBlock` 唯一投影；2026-12-25 Tier 3 归档至 `docs-archived/adr/` |
 | **X.2** | 错误处理策略 | ✅ 已确认 | — | 分层错误码 + TLM Extension + DebugTracker |
 | **X.3** | 复位策略 | 📋 **待确认** | — | 层次化复位 + 可选快照。⚠️ reset 叙述与 X.20/代码不符 → 见 O-1 |
 | **X.4** | 插件系统 | ✅ 已实施 | — | v2.0 静态链接 + v2.1 可选动态库。⚠️ 与 X.20 V-26「仅主 DSO 可分配 handle」相邻：`dlopen` 路径不共享注册表 |
 | **X.5** | 构建系统 | ✅ 已实施 | — | CMake+Ninja + ccache + 本地 SystemC 桩 |
 | **X.6** | TransactionContext 整合 | ✅ 已实施 ⚠️ | → **X.20** D2 | Extension 机制 + Packet 共存；身份四字段已退役（A-22①②） |
-| **X.7** | 模块/框架职责划分 | ✅ 已实施 ⚠️ | → **X.20** D2 | 声明式虚方法 + 框架自动追踪；`g_sub_tid{20000}` 第二分配器已退役 |
+| **X.7** | 模块/框架职责划分 | ✅ 已实施 ⚠️（已归档） | → **X.20** D2 | 声明式虚方法 + 框架自动追踪；`g_sub_tid{20000}` 第二分配器已退役；2026-12-25 Tier 3 归档至 `docs-archived/adr/` |
 | **X.8** | 细粒度分片处理 | ✅ 已确认 ⚠️ | → **X.20** D9（部分） | TLM 智能处理 + RTL 透传；事务级分片归 `sibling_*`，RTL 拍字段改名另立 change |
 | **X.9** | Phase 3+ 端口类型系统 | ✅ 已实施 | — | nlohmann/json 序列化 + 端口索引定义 + 端口组 |
 | **X.10** | Phase 3+ 参数框架 | 🟡 部分实施 | 部分 → **X.17** | 决策 4.6 已落地；4.5/5/6/7 未落地 |
@@ -210,7 +210,7 @@ Packet::stream_id ←→ TransactionContextExt::transaction_id（同步）
 | 转换型 | `createSubTransaction()` | TRANSFORM | Cache |
 | 终止型 | `onTransactionEnd()` | TERMINATE | Memory |
 
-**文档**: `ADR-X.7-transaction-handling.md`
+**文档**: `../docs-archived/adr/ADR-X.7-transaction-handling.md`（已归档）
 
 ---
 
@@ -251,7 +251,7 @@ struct TransactionContextExt {
 | ADR-X.4 插件系统 | `ADR-X.4-plugin-system.md` |
 | ADR-X.5 构建系统 | `ADR-X.5-build-system.md` |
 | ADR-X.6 交易整合 | `ADR-X.6-transaction-integration.md` |
-| ADR-X.7 交易处理 | `ADR-X.7-transaction-handling.md` |
+| ADR-X.7 交易处理 | `../docs-archived/adr/ADR-X.7-transaction-handling.md`（已归档） |
 | ADR-X.8 分片处理 | `ADR-X.8-fragment-handling.md` |
 | 本汇总 | `ADR-X-SUMMARY.md` |
 
@@ -280,7 +280,7 @@ docs/adr/
 ├── ADR-X.4-plugin-system.md             # 插件系统 ✅
 ├── ADR-X.5-build-system.md              # 构建系统 ✅
 ├── ADR-X.6-transaction-integration.md   # 交易整合 ✅
-├── ADR-X.7-transaction-handling.md      # 交易处理 ✅
+├── ../docs-archived/adr/ADR-X.7-transaction-handling.md  # 交易处理（已归档）
 └── ADR-X.8-fragment-handling.md         # 分片处理 ✅
 ```
 
