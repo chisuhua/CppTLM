@@ -7,7 +7,16 @@
 #   2. su-mutated                既有 `## Status Update` 行被改/删（SU 永久 append-only）
 #   3. decision-su-in-tier1      触及 `## Decision` / `## Verification` 但声明 Tier < 2
 #   4. banner-missing-scope       `Superseded-By` 横幅缺 `Scope:` / `Remaining-Active:` / `Evidence:`
-#                                或出现在 `## Status` 段内（禁止写入 Status 保 §7 词汇封闭）
+#   4'. banner-inside-status      `Superseded-By` 横幅出现在 `## Status` 段内（禁止写入 Status 保 §7 词汇封闭）
+#
+# 横幅识别口径（ADR-GOV-01 D3）：
+#   · **横幅行** = blockquote 行（`>` 前缀）**且**含 `Superseded-By` 标记；
+#     ⛔ 普通正文 / `## 修订记录` 说明句即使提到 `Superseded-By` 也**不是**横幅 ⇒ 不做字段检查。
+#   · 字段写法容错：D3 规定 `**Scope**: / **Remaining-Active**: / **Evidence**:`（加粗），
+#     语义等价的无加粗写法 `Scope:` 亦合法 ⇒ 两者都认（只判「字段是否存在」，不判强调形态）。
+#   · ⛔ 本闸**只**判「横幅行是否有三字段」+「是否落在 `## Status` 段内」；
+#     横幅的**形态 / 落点**合规（blockquote 形式、紧随 `## Metadata`）由 oracle/critic 审稿承担
+#     （per ADR-GOV-01 D7「⛔ 不宣称机械闸可判定语义」）⇒ 非 blockquote 的写法**不判违规**。
 #   5. tier1a-normative-touch     Tier 1a 触及 `## Decision` / `## Verification` 或规范性文本
 #                                （`SHALL` / checkbox）
 #
@@ -35,6 +44,15 @@ import sys
 
 root, base, mode = sys.argv[1], sys.argv[2], sys.argv[3]
 HEADER = re.compile(r'^##\s+(.+?)\s*$')
+
+# 横幅识别 + 字段存在性（违例 4 / 4'）。见文件头口径说明。
+BANNER_MARK = re.compile(r'Superseded-By')
+BLOCKQUOTE = re.compile(r'^\s*>')
+BANNER_FIELDS = ('Scope', 'Remaining-Active', 'Evidence')
+FIELD_RES = {
+    f: re.compile(r'(?<![A-Za-z0-9_])[*_`]*' + re.escape(f) + r'[*_`]*\s*:')
+    for f in BANNER_FIELDS
+}
 
 
 def sections(lines):
@@ -72,12 +90,13 @@ def check(old_text, new_text):
     new_lines = new_text.splitlines()
     status_rng = section_ranges(new_lines, ['Status'])
     for i, l in enumerate(new_lines):
-        if 'Superseded-By' in l:
-            missing = [x for x in ('Scope:', 'Remaining-Active:', 'Evidence:') if x not in l]
-            if missing:
-                v.append(f"banner-missing-scope: line {i + 1} missing {missing}")
-            if in_ranges(i, status_rng):
-                v.append(f"banner-missing-scope: line {i + 1} banner inside `## Status`")
+        if not (BANNER_MARK.search(l) and BLOCKQUOTE.match(l)):
+            continue
+        missing = [f for f in BANNER_FIELDS if not FIELD_RES[f].search(l)]
+        if missing:
+            v.append(f"banner-missing-scope: line {i + 1} missing {missing}")
+        if in_ranges(i, status_rng):
+            v.append(f"banner-inside-status: line {i + 1} banner inside `## Status`")
     if old_text is None:
         return v
     old_lines = old_text.splitlines()
@@ -136,6 +155,10 @@ def selftest():
         "",
         "Accepted — 2026-01-01",
         "",
+        "## Metadata",
+        "",
+        "- **Author**: test",
+        "",
         "## Context",
         "",
         "body line",
@@ -164,6 +187,18 @@ def selftest():
         ("banner-missing-scope",
          old, old.replace("## Context", "> ⚠️ **Superseded-By**: ADR-X.20\n\n## Context"),
          "banner-missing-scope"),
+        ("banner-bold-fields",
+         old, old.replace("## Context", "> ⚠️ **Superseded-By**: `ADR-X.20` D2 · **Scope**: §1 存储位置 · **Remaining-Active**: 其余 · **Evidence**: 2026-12-01 SU\n\n## Context") + rec.format(tier="2"),
+         None),
+        ("banner-missing-evidence",
+         old, old.replace("## Context", "> ⚠️ **Superseded-By**: `ADR-X.20` D2 · **Scope**: §1 · **Remaining-Active**: 其余\n\n## Context") + rec.format(tier="2"),
+         "banner-missing-scope"),
+        ("banner-inside-status",
+         old, old.replace("## Status\n", "## Status\n\n> ⚠️ **Superseded-By**: `ADR-X.20` D2 · **Scope**: §1 · **Remaining-Active**: 其余 · **Evidence**: 2026-12-01 SU\n") + rec.format(tier="2"),
+         "banner-inside-status"),
+        ("banner-prose-mention",
+         old, old.replace("body line", "body line 依 ADR-GOV-01 D3 的 Superseded-By 横幅要求") + rec.format(tier="2"),
+         None),
         ("tier1a-normative-touch",
          old, old.replace("- [x] V-1 SHALL pass", "- [x] V-1 SHALL pass (edited)") + rec.format(tier="1a"),
          "tier1a-normative-touch"),

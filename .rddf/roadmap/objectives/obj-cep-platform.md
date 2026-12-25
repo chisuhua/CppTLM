@@ -30952,3 +30952,19 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **⑤ 边界 / 下一步**：⛔ 尚未修改任何 ADR-X 正文（下一步切回 architect：Tier 1a 活指针 51 处 + Tier 1b/2 小样）。⛔ 不改 `ADR-CEP-*`；⛔ 未 `git push`。
 
 **⑥ 关联**：`docs/adr/ADR-GOV-01-adr-factual-revision-policy.md` · commits `d53690a9` / `ae219772` · `.rddf/reviews/ADR-GOV-01.md` · `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`。
+
+### Entry #587 — 2026-12-25 [builder](**ADR-X 存量重整 Tier 1a/1b + Tier 2 小样 X.1 落地 + 结构闸误判修复** —— 42 处活路径替换 + 符号锚点/状态校正 + 四字段取代横幅小样 · V-GOV-3 闸 12 条自测)
+
+**① 主题**：Entry #586 登记的「规则先行」之后，落地 ADR-X 存量重整的**第一批正文修订**（Tier 1a 事实路径勘误 + Tier 1b 锚点/状态校正 + Tier 2 小样 X.1 四字段取代横幅），并修复 V-GOV-3 结构闸对 D3 规范写法的两处误判（横幅字段加粗 / 说明行提及 `Superseded-By`）。
+
+**② Tier 1a / 1b（architect · commit `a2a7a2cb`）**：Tier 1a（无审）11 份 ADR-X*（X.1 / X.7 / X.13 / X.16 / X.17 / X.18 / X.20 / X.22 / X.23 / X.24 / X.25）**非 Decision / Verification 段**活引用 `include/tlm/` → `include/tlm_legacy/` 共 42 处 + 各追加 `## 修订记录`（X.17 复用 `## 变更记录`）+ `ADR-X-SUMMARY` 升版 v9.1；Tier 1b（**oracle APPROVE**）`ADR-X.16` 行号锚点改符号锚点、`ADR-X.17` Status `Proposed` → 部分实施 + Metadata 校正、ADR 索引重生成（63 份）。审稿报告 `.rddf/reviews/adr-x-stocktaking-tier1a-tier1b-review.md`。
+
+**③ Tier 2 小样 X.1（architect · commit `d7bafa71`）**：按 ADR-GOV-01 D3 / V-GOV-5 落「四字段部分取代横幅」（`**Superseded-By**: ADR-X.20 D2/D4` · Scope = §1 存储位置 + 传播方式 · Remaining-Active = 其余内容与 SU 历史 · Evidence = README §6.1 + 2026-12-02 SU）+ Tier 2 修订记录；既有正文 / 示例 / 既有 `## Status Update` 原文零改动。**oracle APPROVE + critic APPROVE**（0 BLOCKER · 0 SHOULD_FIX）⇒ 报告 `.rddf/reviews/adr-x-stocktaking-tier2-x1-review.md`。
+
+**④ 结构闸误判修复（builder · 本 commit）**：`scripts/test/docs_adr_revision_check.sh` 两处误判 + 补自测 —— ① **横幅字段容错加粗写法**：字段存在性由字面 `'Scope:'` 改为正则（认 `**Scope**:` 与 `Scope:` 两种形态，语义等价 ⇒ D3 规范写法不再被误判）；② **横幅识别收紧为 blockquote 行**：非 `>` 开头的说明行即使提及 `Superseded-By`（如 `## 修订记录` 的说明句）不再被当横幅 ⇒ 消除误判；③ 位置违例独立 ID（`banner-inside-status` 与 `banner-missing-scope` 分离 ⇒ 可分别断言）。自测 8 → **12 条 fixture**（新增 `banner-bold-fields` / `banner-missing-evidence` / `banner-inside-status` / `banner-prose-mention`，并给 fixture 基座补 `## Metadata` 段以贴合真实 ADR 结构）。
+
+**⑤ 验证**：`docs_adr_revision_check.sh --self-test` ✅ **12/12** · `docs_adr_revision_check.sh` ✅（24 份 ADR-X* · 0 违规）· ctest `docs_adr_revision_check` / `docs_adr_revision_check_selftest` 2/2 pass。⛔ `docs_adr_index_check_selftest` 仍红 —— 属 Entry #584 已登记的**既有遗留**（selftest 硬编码 `ADR-DGPU-01`，该 ADR 已迁 `docs-archived/adr/`），与本 Entry 改动无关（本次仅动 `docs_adr_revision_check.sh`，未触 `docs_adr_index_check.sh`）。
+
+**⑥ 边界 / 下一步**：⛔ 本 Entry 未触 `Decision` / `Verification` 段的 9 处旧路径（X.20:126/127 · X.22:236 · X.23:89 · X.25:147）⇒ 留 Tier 2 第二批（oracle + critic 双审 + 语义等价记录）· X.6 / X.7 / X.8 横幅待 Tier 2 剩余批 · Tier 3 归档须用户显式裁决 · ⛔ 未 `git push`。⛔ 结构闸只判「三字段存在」+「是否落在 `## Status` 段内」，**不**判横幅形态/落点（形态合规由 oracle/critic 审稿承担，per D7）⇒ 不宣称机械闸可判定语义。
+
+**⑦ 关联**：`docs/adr/ADR-GOV-01-adr-factual-revision-policy.md` · commits `a2a7a2cb` / `d7bafa71` · `.rddf/reviews/adr-x-stocktaking-tier1a-tier1b-review.md` · `.rddf/reviews/adr-x-stocktaking-tier2-x1-review.md` · `.rddf/reviews/adr-x-stocktaking-path-registry.tsv` · Entry #586。
