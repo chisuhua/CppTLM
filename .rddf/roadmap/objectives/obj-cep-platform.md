@@ -30913,7 +30913,7 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 
 **⑥ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#578**（立项/授权）· `ADR-CEP-06` SU#13（Entry #573）· `ADR-CEP-24` SU#9（Entry #575）· `.rddf/reviews/cep-ssp-l3-judgeability-verify.md`。
 
-### Entry #584 — 2026-12-25 [builder](**`include/tlm` → `include/tlm_legacy` 目录改名 + 冻结面 hash 同步** —— 177 件 `git mv` + 648 件活跃文件路径同步 · **37 件冻结面 hash 变更**（零实质契约变更）· 1 次 `--update`)
+### Entry #584 — 2026-12-25 [builder](**`include/tlm/` → `include/tlm_legacy/` 目录改名 + 冻结面 hash 同步** —— 177 件 `git mv` + 648 件活跃文件路径同步 · **37 件冻结面 hash 变更**（零实质契约变更）· 1 次 `--update`)
 
 **① 主题**：按**用户裁决**执行 `include/tlm/` → `include/tlm_legacy/` 全量目录改名（回归既有 canonical 命名空间 `include/tlm_legacy/`，per `openspec/specs/legacy-modules-removal/spec.md` + 根 `AGENTS.md` ANTI-PATTERNS）。实施 = 177 件 `git mv`（`include/tlm/**` → `include/tlm_legacy/**`）+ 648 件活跃文件同步改写 include 路径与 `#include` 前缀（含 6 个闸脚本最小适配：`cep_engine_capabilities_check.sh` / `cep_litmus_naming_check.sh` / `cep_protocol_bridge_reverse_verify.sh` 影子临时 include 路径；`cep_invariant_batch{1,2}_ledger_check.py` 历史 Entry 旧路径归一化；`cep_doc_ref_check.sh` 旧路径别名回落 + 4 条历史豁免）。**范围外**：`src/tlm/` 不变 · `docs/adr/ADR-*.md` 正文不变（ADR 不可变纪律）· 历史归档件不变。
 
