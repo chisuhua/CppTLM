@@ -5,6 +5,8 @@
 > **状态**: ✅ 已实施
 > **影响**: v2.0 - 请求/响应匹配机制
 
+> ⚠️ **Superseded-By**: `ADR-X.20` D2/D4（`TransactionTracker` + `TxnBlock`） · Scope: §1「核心决策」的**存储位置**（`Packet::stream_id` + `TransactionContextExt::transaction_id` 双层同步）与**传播方式**（`get_transaction_id()` 优先 Extension、回退 `stream_id`） · Remaining-Active: 本文其余内容与 `## Status Update` 历史记录（含 2026-12-16 引用同步） · Evidence: `docs/adr/README.md` §6.1 · `ADR-X.1` `## Status Update`（2026-12-02）
+
 ---
 
 ## 1. 核心决策
@@ -203,3 +205,4 @@ uint64_t get_group_key() const { return parent_id != 0 ? parent_id : transaction
 ## 修订记录
 
 - **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（4 处 / 行 59,83,189,190）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。
+- **2026-12-25 · Tier 2 · 被取代标记（部分取代）**：旧式结构（无 `## Metadata`）⇒ 四字段取代横幅置于顶部元数据块之后（Scope = §1 存储位置 + 传播方式；Remaining-Active = 其余内容）；base commit `d53690a9`；依据 `ADR-X.20` D2/D4 + `docs/adr/README.md` §6.1 + 2026-12-02 SU；oracle + critic 双审（报告 `.rddf/reviews/adr-x-stocktaking-tier2-x1-review.md`）；**决策语义零变**。
