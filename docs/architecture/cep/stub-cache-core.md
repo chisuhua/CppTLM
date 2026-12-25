@@ -38,7 +38,7 @@
 | INV-SC1 | 同一 addr 在 stub 内部任何时刻最多 1 个 outstanding request |
 | INV-SC2 | evict 不允许选取 outstanding line |
 | INV-SC3 | snoop 响应必须在固定延迟内返回(参数化)|
-| INV-SC4 | completion 与 request 严格配对(无 unsolicited completion);`txn_id` 沿用 `ADR-X.1-transaction-id.md` 命名 |
+| INV-SC4 | completion 与 request 严格配对(无 unsolicited completion);`txn_id` 沿用 `docs-archived/adr/ADR-X.1-transaction-id.md`（已归档）命名 |
 | INV-SC5 | dirty writeback 必须带 data;clean writeback 不带 |
 | INV-SC6 | hit 路径不产生网络流量(cpu_side 直接返回)|
 | INV-CEP-05-IC1 | 只暴露**稳定状态**;瞬态态 + 协议私有态(token 等)住 Protocol Engine 插件内部(per `ADR-CEP-05 §4.3`)|

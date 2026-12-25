@@ -490,7 +490,7 @@ transaction_id,parent_id,source_module,type,create_time,complete_time,hop_log
 |------|------|
 | 架构 v2.0 | `../archive/architecture/01-hybrid-architecture-v2-archived-2026-10.md` (v2.0, 2026-10-19 归档, supersede by v2.1.10) |
 | ADR-X.6 整合方案 | `../adr/ADR-X.6-transaction-integration.md` |
-| ADR-X.7 交易处理 | `../adr/ADR-X.7-transaction-handling.md` |
+| ADR-X.7 交易处理 | `../../docs-archived/adr/ADR-X.7-transaction-handling.md`（已归档） |
 | ADR-X.8 分片处理 | `../adr/ADR-X.8-fragment-handling.md` |
 | 示例代码 | `../architecture/examples/` |
 
