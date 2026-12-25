@@ -4,7 +4,7 @@
 //     (CDS-01 ~ CDS-05 的**运行期**可执行见证 + 编译期锁的**重复见证**)
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
-// 配套: include/tlm/cep/cxl_dcoh_state_spec.hh
+// 配套: include/tlm_legacy/cep/cxl_dcoh_state_spec.hh
 //       docs/research/2026-11-02-cep-cxl-dcoh-symmetric-anchor-summary.md(basis 唯一人工审计面)
 //       openspec/changes/cpptlm-cep-cxl-dcoh-symmetric-state-spec/(delta spec CDS-01 ~ CDS-05)
 //
@@ -26,7 +26,7 @@
 #include <type_traits>
 #include <vector>
 
-#include "tlm/cep/cxl_dcoh_state_spec.hh"
+#include "tlm_legacy/cep/cxl_dcoh_state_spec.hh"
 
 namespace {
 
@@ -35,7 +35,7 @@ namespace {
     /// 读**载体源文件**(去注释)⇒ 用于「禁止推理填空」的静态扫描
     std::string carrier_source_without_comments() {
         std::ifstream in(std::string(CPPTLM_SOURCE_DIR) +
-                         "/include/tlm/cep/cxl_dcoh_state_spec.hh");
+                         "/include/tlm_legacy/cep/cxl_dcoh_state_spec.hh");
         if (!in)
             return {};
         std::string src;

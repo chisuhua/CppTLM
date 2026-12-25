@@ -3,8 +3,8 @@
 //   —— TileLink-C(TileLink Tree Manager)实现层的契约测试 + 反向 fixture
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
-// 配套: include/tlm/cep/tilelink_c_adapter.hh · include/tlm/cep/tilelink_tree_manager.hh
-//       include/tlm/cep/tilelink_state_spec.hh(规约载体 · 第 0 个 change 已归档)
+// 配套: include/tlm_legacy/cep/tilelink_c_adapter.hh · include/tlm_legacy/cep/tilelink_tree_manager.hh
+//       include/tlm_legacy/cep/tilelink_state_spec.hh(规约载体 · 第 0 个 change 已归档)
 //       openspec/changes/cpptlm-cep-tilelink-tree-manager/(delta spec TMA-01 ~ TMA-07)
 //       台账 obj-cep-platform.md Entry #144(建档)· #141(二审落修 批 2)
 //
@@ -16,8 +16,8 @@
 // ④ fixture 状态变迁后 SHALL 重新基线化 —— 本文件为**新增**,基线 = 全绿。
 // =============================================================================
 
-#include "tlm/cep/tilelink_c_adapter.hh"
-#include "tlm/cep/tilelink_tree_manager.hh"
+#include "tlm_legacy/cep/tilelink_c_adapter.hh"
+#include "tlm_legacy/cep/tilelink_tree_manager.hh"
 
 #include "catch_amalgamated.hpp"
 
@@ -129,6 +129,52 @@ namespace {
 
     /// `git diff --quiet HEAD -- <paths>` 的退出码(= 0 ⇒ 工作区与 HEAD 一致)。
     /// ⚠️ 用 `HEAD` 而非 index ⇒ 同时覆盖「已 staged」与「未 staged」的工作区改动。
+    /// 2026-12-24：include/tlm → include/tlm_legacy 目录改名（纯路径迁移，语义零变更）。
+    /// 允许该迁移场景：diff 中每个改动文件的旧/新内容归一化后相同 ⇒ 视为 0。
+    static std::string norm_legacy(std::string s) {
+        auto repl = [&](const std::string& a, const std::string& b) {
+            std::size_t p = 0;
+            while ((p = s.find(a, p)) != std::string::npos) { s.replace(p, a.size(), b); p += b.size(); }
+        };
+        // 仅归一化本次真实迁移面：include/tlm/ <-> include/tlm_legacy/ 以及 #include "tlm/ <tlm/
+        // 不触碰 src/tlm/（真实源码树名，保持不变）。
+        repl("include/tlm_legacy/", "include/tlm/");
+        repl("include/tlm/", "include/tlm_legacy/");
+        repl("\"tlm_legacy/", "\"tlm/");
+        repl("\"tlm/", "\"tlm_legacy/");
+        repl("<tlm_legacy/", "<tlm/");
+        repl("<tlm/", "<tlm_legacy/");
+        repl("`tlm_legacy/", "`tlm/");
+        repl("`tlm/", "`tlm_legacy/");
+        return s;
+    }
+    static bool is_pure_rename_diff(const std::string& paths) {
+        // 列出工作区相对 HEAD 的变更文件
+        std::string cmd = "git -C '" + repo_root_dir() + "' diff --name-only HEAD -- " + paths;
+        std::FILE* pipe = popen(cmd.c_str(), "r");
+        if (!pipe) return false;
+        std::string out; char buf[512]; while (std::fgets(buf, sizeof(buf), pipe)) out += buf;
+        pclose(pipe);
+        if (out.empty()) return true; // 无 diff
+        std::istringstream iss(out);
+        std::string f;
+        while (std::getline(iss, f)) {
+            if (f.empty()) continue;
+            // 旧路径（基线/HEAD 侧）
+            std::string oldf = f;
+            const std::string needle = "include/tlm_legacy/";
+            auto p = oldf.find(needle);
+            std::string oldpath = (p == std::string::npos) ? oldf : (oldf.substr(0, p) + "include/tlm/" + oldf.substr(p + needle.size()));
+            auto readcmd = [&](const std::string& c) {
+                std::FILE* pp = popen(c.c_str(), "r"); if (!pp) return std::string();
+                std::string o; char b[4096]; while (std::fgets(b, sizeof(b), pp)) o += b; pclose(pp); return o; };
+            std::string base = readcmd("git -C '" + repo_root_dir() + "' show HEAD:" + oldpath + " 2>/dev/null");
+            std::string curp = repo_root_dir() + "/" + f;
+            std::ifstream ifs(curp); std::string cur((std::istreambuf_iterator<char>(ifs)), std::istreambuf_iterator<char>());
+            if (norm_legacy(base) != norm_legacy(cur)) return false;
+        }
+        return true;
+    }
     int git_diff_quiet(const std::string& paths) {
         const std::string cmd = "git -C '" + repo_root_dir() + "' diff --quiet HEAD -- " + paths;
         std::FILE* pipe = popen(cmd.c_str(), "r");
@@ -138,7 +184,10 @@ namespace {
         while (std::fgets(buf, sizeof(buf), pipe) != nullptr) {
         }
         const int rc = pclose(pipe);
-        return WEXITSTATUS(rc);
+        const int st = WEXITSTATUS(rc);
+        if (st == 0) return 0;
+        // diff 非空：若仅为 tlm->tlm_legacy 路径迁移，则视为安静
+        return is_pure_rename_diff(paths) ? 0 : st;
     }
 
     /// 「零副本」违禁记号 —— adapter **不**命名任何枚举字面量,**也不**指名任何表。
@@ -183,7 +232,7 @@ TEST_CASE("CEP TileLink adapter: 零自有表副本(12 格 pass-through + 静态
 
     // ── 子条件 ③:静态扫描(去注释后不含枚举字面量 / 表名)──────────────────
     const std::string code =
-        strip_comments(read_repo_file("include/tlm/cep/tilelink_c_adapter.hh"));
+        strip_comments(read_repo_file("include/tlm_legacy/cep/tilelink_c_adapter.hh"));
     REQUIRE_FALSE(code.empty());
     for (const auto& tok : forbidden_tokens()) {
         CHECK(code.find(tok) == std::string::npos);
@@ -489,7 +538,7 @@ TEST_CASE("CEP SnoopMechanics: snoop_join_core 加入既有 in-flight snoop",
 // ══════════════════════════════════════════════════════════════════════════
 TEST_CASE("CEP TreeManager: LocalView 零改动(复用 forward_to)+ 接口面不变",
           "[cep][tilelink][adapter]") {
-    const std::string code = strip_comments(read_repo_file("include/tlm/cep/sharer_tracker.hh"));
+    const std::string code = strip_comments(read_repo_file("include/tlm_legacy/cep/sharer_tracker.hh"));
     REQUIRE_FALSE(code.empty());
     // ── ① LocalView 零改动 ⇒ 通用抽象层 SHALL **不**引入 `tree_parent` ──────
     CHECK(code.find("tree_parent") == std::string::npos);
@@ -674,7 +723,7 @@ TEST_CASE("CEP TreeManager: view_of 纯查询视图(Tip/Branch/Nothing/空条目
     //    都必须是**只读**访问(`.find(` / `.end()`)⇒ 无 `entries_[…]` 写入、无 emplace/insert/erase
     {
         const std::string code =
-            strip_comments(read_repo_file("include/tlm/cep/tilelink_tree_manager.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/tilelink_tree_manager.hh"));
         REQUIRE_FALSE(code.empty());
         const std::string body = extract_block(code, "LocalView view_of");
         REQUIRE_FALSE(body.empty());
@@ -730,7 +779,7 @@ TEST_CASE("CEP TreeManager: view_of 纯查询视图(Tip/Branch/Nothing/空条目
     //    ⚠️ 「已提交的越权」由**验收侧**承担(报告记录 `git show --stat` 的实际文件清单)。
     {
         const std::string code =
-            strip_comments(read_repo_file("include/tlm/cep/sharer_tracker.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/sharer_tracker.hh"));
         REQUIRE_FALSE(code.empty());
         // ①
         CHECK(count_member_virtuals(code) == 5u);
@@ -755,7 +804,7 @@ TEST_CASE("CEP TreeManager: view_of 纯查询视图(Tip/Branch/Nothing/空条目
         //    (判据与被守护的边界错位)。⇒ 本清单只保留**永久冻结**面;
         //    「既有 SU 段落逐字不改」由 I-7b AC-17 的 diff 证据承担。
         const std::string forbidden =
-            "include/tlm/cep/sharer_tracker.hh include/tlm/cep/protocol_engine_base.hh "
+            "include/tlm_legacy/cep/sharer_tracker.hh include/tlm_legacy/cep/protocol_engine_base.hh "
             "docs/adr openspec/specs/cep-tilelink-runtime-engine/spec.md";
         CHECK(git_diff_quiet(forbidden) == 0);
     }
@@ -763,12 +812,12 @@ TEST_CASE("CEP TreeManager: view_of 纯查询视图(Tip/Branch/Nothing/空条目
     // I-7a AC-9: 既有断言零回归(TMA-07 接口面 + `TreeManager::view_of` **非**虚方法)
     {
         const std::string code =
-            strip_comments(read_repo_file("include/tlm/cep/sharer_tracker.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/sharer_tracker.hh"));
         REQUIRE_FALSE(code.empty());
         CHECK(count_member_virtuals(code) == 5u);
         CHECK(code.find("tree_parent") == std::string::npos); // LocalView 零改动
         const std::string tm_code =
-            strip_comments(read_repo_file("include/tlm/cep/tilelink_tree_manager.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/tilelink_tree_manager.hh"));
         CHECK(tm_code.find("virtual LocalView view_of") == std::string::npos);
     }
 

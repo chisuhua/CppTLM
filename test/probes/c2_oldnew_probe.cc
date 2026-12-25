@@ -24,8 +24,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/collective_plane.hh"
-#include "tlm/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/collective_plane.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
 
 namespace cep = tlm::cep;
 
@@ -72,7 +72,7 @@ int main(int argc, char** argv) {
 
     // ① 唯一允许的 loader 调用 —— fabric 始终用**真实**文件
     const auto snap =
-        cep::load_vc_binding_snapshot(proto_path, root + "/include/tlm/cep/fabric.json");
+        cep::load_vc_binding_snapshot(proto_path, root + "/include/tlm_legacy/cep/fabric.json");
     if (snap.source_error) {
         std::cout << "SOURCE_ERROR=" << snap.source_error_detail << "\n";
         return 4;

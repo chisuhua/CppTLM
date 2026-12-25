@@ -245,7 +245,7 @@ CEP SHALL 定义 **通道依赖图**、**装配期无环性判据**与 **3 条�
 
 ### Requirement: cep-capability-map-contract
 
-CEP SHALL 定义 **协议实例能力声明 schema**(`include/tlm/cep/protocol_instance.schema.json`)与 **3 条不变量**(`INV-CEP-12-IC1` ~ `IC3`)。
+CEP SHALL 定义 **协议实例能力声明 schema**(`include/tlm_legacy/cep/protocol_instance.schema.json`)与 **3 条不变量**(`INV-CEP-12-IC1` ~ `IC3`)。
 
 #### Scenario: schema 必含 7 个字段组 / 13 个顶层属性(IC1)
 
@@ -344,7 +344,7 @@ CEP SHALL 以**锁定表**为规范版本的**唯一真源**,并要求每个协�
 - **AND** ⚠️ **分支 ② 是「表外但合法」** —— ⛔ **不改** `INV-CEP-11-IC1` 的**立法意图**(仍禁「配置层错误静默降级」); ⛔ **不改** `INV-CEP-11-IC2`(§3 锁定表仍是规范版本的**唯一真源**,只允许**表外一种可机判形态**)
   > **来源**:`ADR-CEP-11` SU(2026-11-26)① 决策 3 / `INV-CEP-11-IC1` / 决策 5 三处两分支化(✅ 已 ratify · oracle 2 轮〔首审 `REJECT` → 复审 `APPROVE`〕· critic 1 轮 0 BLOCKER)· `ADR-CEP-24` 决策 3.2 的 Q3 · `CP-Q-1b` 裁决 §5(用户批准 R3)
   > **⛔ 表述纪律**:本 Scenario 两分支化 **≠** 「CEP 已支持用户自定义协议」 —— 那只在 `cep-ssp-batch2` 验收后才成立
-- **AND** 两分支**可证不相交**:锁定表内**全部**官方版本**均含** `-` 或 `.`(`chi-r2` / `tilelink-c-1.7.1` / `cxl-2.0` / `nvlink-4.0` / `ualink-2.0` / `moesi-gpu-1.0` / `mesif-1.0` / `cxl-3.0`),而 `ssp.id` 词表 = `^[a-z][a-z0-9_]*$`(`include/tlm/cep/ssp_loader.hh` **E2**)**排除** `-` 与 `.` ⇒ `user:<ssp-id>` **不可能**与任一官方版本字面相同 ⇒ 分支 ② **无法冒充分支 ①**;且拼写错误的官方版本(如 `chi-r3`)**不**匹配 `^user:` ⇒ **仍**落分支 ① 且 **fail** ⇒ **判据未变弱**
+- **AND** 两分支**可证不相交**:锁定表内**全部**官方版本**均含** `-` 或 `.`(`chi-r2` / `tilelink-c-1.7.1` / `cxl-2.0` / `nvlink-4.0` / `ualink-2.0` / `moesi-gpu-1.0` / `mesif-1.0` / `cxl-3.0`),而 `ssp.id` 词表 = `^[a-z][a-z0-9_]*$`(`include/tlm_legacy/cep/ssp_loader.hh` **E2**)**排除** `-` 与 `.` ⇒ `user:<ssp-id>` **不可能**与任一官方版本字面相同 ⇒ 分支 ② **无法冒充分支 ①**;且拼写错误的官方版本(如 `chi-r3`)**不**匹配 `^user:` ⇒ **仍**落分支 ① 且 **fail** ⇒ **判据未变弱**
 
 #### Scenario: 锁定表是唯一真源(IC2)
 
@@ -404,7 +404,7 @@ CEP SHALL 与既有 `CacheTLM` **共存不替换**,且 `CacheTLM` 的**协议语
 #### Scenario: CEP 侧只有一个缓存实现(IC2)
 
 - **WHEN** 契约测试检查 CEP 的缓存侧类
-- **THEN** `include/tlm/cep/` 下**只有** Stub Cache Core 一个缓存实现
+- **THEN** `include/tlm_legacy/cep/` 下**只有** Stub Cache Core 一个缓存实现
 - **AND** **不存在** `CacheTLM` 的派生类或副本
 
 #### Scenario: 两侧只经 adapter 交互(IC3)
@@ -467,14 +467,14 @@ CEP SHALL 对 06-bis 的 7 项既有产物给出**逐项处置**,并对**协议�
 
 ### Requirement: cep-flow-support-value-lock
 
-CEP SHALL 对**本仓权威**协议实例（`include/tlm/cep/protocol_instances.json` 的 `repo_owned_instance_ids`）的 `flow_support` 声明值建立**值层的变更检测义务**：声明值发生变更时 SHALL 同步更新仓内期望表并附台账 Entry；期望表与声明源不一致时 SHALL 判红。
+CEP SHALL 对**本仓权威**协议实例（`include/tlm_legacy/cep/protocol_instances.json` 的 `repo_owned_instance_ids`）的 `flow_support` 声明值建立**值层的变更检测义务**：声明值发生变更时 SHALL 同步更新仓内期望表并附台账 Entry；期望表与声明源不一致时 SHALL 判红。
 
-> **边界（⛔ 不得过度声称）**：本 Requirement 规定的是**变更检测义务**，**不**赋予本仓对声明值的**独立权威** —— 值的权威仍是声明源 `include/tlm/cep/protocol_instances.json`；**镜像实例**（`moesi_gpu` / `mesif`）的权威在 ArchForge，**不在本 Requirement 范围内**。
+> **边界（⛔ 不得过度声称）**：本 Requirement 规定的是**变更检测义务**，**不**赋予本仓对声明值的**独立权威** —— 值的权威仍是声明源 `include/tlm_legacy/cep/protocol_instances.json`；**镜像实例**（`moesi_gpu` / `mesif`）的权威在 ArchForge，**不在本 Requirement 范围内**。
 > **依据**：`ADR-CEP-02 §2`（canonical 10 流清单）· `ADR-CEP-12 §13`（权威分区）· `ADR-CEP-04 §13`（第 6 种 SharerTracker 的追加式修订）。
 
 #### Scenario: 期望表逐键登记 repo_owned 实例的 10 流声明值
 
-- **WHEN** 契约测试加载期望表与声明源 `include/tlm/cep/protocol_instances.json`
+- **WHEN** 契约测试加载期望表与声明源 `include/tlm_legacy/cep/protocol_instances.json`
 - **THEN** 期望表 SHALL 覆盖 `repo_owned_instance_ids` 的**全部**实例，且两者的实例 id 集合 SHALL **双向相等** ⇒ 新增实例不得「无覆盖且绿」
 - **AND** 每个实例的 `flow_support` SHALL 恰含 **10** 键，且键名 SHALL 与 canonical 10 流（`tlm::cep::kCanonicalFlowNames`）**逐名对齐**
 - **AND** 每个期望值 SHALL 以**字面量常量**表达（⛔ 不得从声明源推导）⇒ 声明源与期望表不一致时 SHALL 判红

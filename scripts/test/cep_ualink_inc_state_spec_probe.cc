@@ -3,7 +3,7 @@
 //   —— 队列 #14 规约层 change `cpptlm-cep-ualink-inc-state-spec` 的**运行期探针**
 //
 // 作者: CppTLM Team / 日期: 2026-11-04
-// 配套: include/tlm/cep/ualink_inc_state_spec.hh(被检载体 · 影子副本优先)
+// 配套: include/tlm_legacy/cep/ualink_inc_state_spec.hh(被检载体 · 影子副本优先)
 //       scripts/test/cep_ualink_inc_state_spec_reverse_verify.sh(驱动脚本)
 //       openspec/changes/cpptlm-cep-ualink-inc-state-spec/(4 件套)
 //       docs/research/2026-11-04-cep-ualink-inc-anchor-summary.md(basis 唯一人工审计面)
@@ -37,8 +37,8 @@
 #include <string_view>
 #include <vector>
 
-#include "tlm/cep/collective_plane.hh" // 平台原语族的**唯一真源**(X-1 / X-1b)
-#include "tlm/cep/ualink_inc_state_spec.hh"
+#include "tlm_legacy/cep/collective_plane.hh" // 平台原语族的**唯一真源**(X-1 / X-1b)
+#include "tlm_legacy/cep/ualink_inc_state_spec.hh"
 
 namespace {
 
@@ -204,7 +204,7 @@ int main(int argc, char** argv) {
     }
 
     // ── P-1b 只 include **标准库**(per design §2.1 的「项目内头」禁令)──────
-    //    ⚠️ 禁项清单里的 `tlm::cep::` 是**双冒号** ⇒ 匹配不到 `tlm/cep/collective_plane.hh`
+    //    ⚠️ 禁项清单里的 `tlm::cep::` 是**双冒号** ⇒ 匹配不到 `tlm_legacy/cep/collective_plane.hh`
     //    ⇒ 「项目内头」这条禁令须**单独**判(引号形式的 `#include` ⇒ 红)
     {
         bool only_angle = true;
@@ -227,7 +227,7 @@ int main(int argc, char** argv) {
         // ⚠️ 唯一白名单(2026-11-06,per 台账 Entry #252):纯 constexpr 来源注册表头。
         bool only_allowed_quoted = true;
         for (const auto& q : quoted) {
-            if (q != "\"tlm/cep/source_registry.hh\"") {
+            if (q != "\"tlm_legacy/cep/source_registry.hh\"") {
                 only_allowed_quoted = false;
             }
         }

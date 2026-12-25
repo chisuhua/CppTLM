@@ -17,22 +17,22 @@
 
 #include "core/module_factory.hh"
 #include "core/tlm_unit_packet_shell.hh" // 2026-12-10: 生产 TlmUnit 壳（ADR-X.22 D6 / AC-14 可用物）
-#include "tlm/cep/cep_mesh_interconnect.hh" // 2026-11-16: CEP 互联拓扑容器(蓝图由 params.template 承载)
-#include "tlm/cluster/apu_soc.hh"
-#include "tlm/cluster/cache_cluster.hh"
-#include "tlm/cluster/compute_cluster.hh"
-#include "tlm/cluster/cpu_cluster.hh"
-#include "tlm/cluster/gpc_cluster.hh"
-#include "tlm/cluster/gpu_cluster.hh"
-#include "tlm/cluster/gpu_internal_fabric.hh" // P3 Task 22 (GpuInternalFabric wrapper)
-#include "tlm/cluster/gpu_noc_cluster.hh"
-#include "tlm/cluster/memory_cluster.hh"
-#include "tlm/cluster/soc_internal_noc.hh" // cpptlm-dgpu-soc-internal-noc-minimal (2026-10-08, SoC 内部 NoC functional routing)
-#include "tlm/cluster/tpc_cluster.hh"
-#include "tlm/gpu/dgpu_soc.hh"
-#include "tlm/gpu/gmmu_tlm.hh"
-#include "tlm/pcie/pcie_controller_ip.hh" // P2 PR-A facade (register_module needs full type)
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/cep/cep_mesh_interconnect.hh" // 2026-11-16: CEP 互联拓扑容器(蓝图由 params.template 承载)
+#include "tlm_legacy/cluster/apu_soc.hh"
+#include "tlm_legacy/cluster/cache_cluster.hh"
+#include "tlm_legacy/cluster/compute_cluster.hh"
+#include "tlm_legacy/cluster/cpu_cluster.hh"
+#include "tlm_legacy/cluster/gpc_cluster.hh"
+#include "tlm_legacy/cluster/gpu_cluster.hh"
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh" // P3 Task 22 (GpuInternalFabric wrapper)
+#include "tlm_legacy/cluster/gpu_noc_cluster.hh"
+#include "tlm_legacy/cluster/memory_cluster.hh"
+#include "tlm_legacy/cluster/soc_internal_noc.hh" // cpptlm-dgpu-soc-internal-noc-minimal (2026-10-08, SoC 内部 NoC functional routing)
+#include "tlm_legacy/cluster/tpc_cluster.hh"
+#include "tlm_legacy/gpu/dgpu_soc.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh" // P2 PR-A facade (register_module needs full type)
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 // ComputeCluster / TpcCluster / GpcCluster / GpuCluster / CacheCluster / MemoryCluster / GpuNoC /
 // ApuSoC 在 cpptlm::tlm 命名空间
@@ -77,7 +77,7 @@ const bool _reg_pcieendpointip_short =
 // PcieLinkPhyMux) in PR-B to kill the PcieAxiAdapter(PcieEndpointIP*) ordering
 // problem by construction-order guarantee. JSON-instantiable top-level form
 // is invalid (half-constructed state representable). Class definition retained
-// in include/tlm/pcie/pcie_axi_bridge_ip.hh for use as EP composite member.
+// in include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh for use as EP composite member.
 const bool _reg_pciecontrollerip = (REGISTER_MODULE(tlm::pcie::PcieControllerIP), true);
 
 // cpptlm-dgpu-soc-internal-noc-minimal (2026-10-08): SoC 内部 NoC functional routing

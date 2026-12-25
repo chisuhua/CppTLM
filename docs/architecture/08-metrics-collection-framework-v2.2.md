@@ -547,7 +547,7 @@ system.memory.latency_read.avg                    120.500                       
 ### 6.1 模块内嵌 Stats
 
 ```cpp
-// include/tlm/cache_tlm.hh
+// include/tlm_legacy/cache_tlm.hh
 #include "metrics/stats.hh"
 
 class CacheTLM : public ChStreamModuleBase {

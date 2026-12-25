@@ -25,8 +25,8 @@
 #include <filesystem>
 #include <string>
 
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/ordering_point_checker.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/ordering_point_checker.hh"
 
 int main(int argc, char** argv) {
     if (argc > 1) {

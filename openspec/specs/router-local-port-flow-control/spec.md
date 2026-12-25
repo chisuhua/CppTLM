@@ -25,7 +25,7 @@
 - **THEN** 其 SHALL 显式声明该端口为**终端端口**且**不参与 credit 流控**
 - **AND** `openspec/specs/port-type-system/spec.md` 中 `LOCAL` 的 `role = BI_DIRECTIONAL` SHALL **保持不变**(本决策只终止 credit 记账语义,不改端口角色)
 
-> **锚点**:`include/tlm/router_tlm.hh` 的 `RouterPort::LOCAL` 注释
+> **锚点**:`include/tlm_legacy/router_tlm.hh` 的 `RouterPort::LOCAL` 注释
 
 #### Scenario: LOCAL 端口的死状态 SHALL 被显式处置
 
@@ -63,4 +63,4 @@
 - **THEN** 其默认值 SHALL **保持为 0**(关闭)(⛔ 周期性重置 credit 会虚增下游可用额度 ⇒ mesh 链路超发,且掩盖真实死锁)
 - **AND** credit 归零导致的停滞 SHALL **只**通过 stall 计数与诊断日志暴露
 
-> **锚点**:`include/tlm/router_tlm.hh` 的 `credit_timeout_` · `src/tlm/router_tlm.cc` 的 `credit_safety_reset`
+> **锚点**:`include/tlm_legacy/router_tlm.hh` 的 `credit_timeout_` · `src/tlm/router_tlm.cc` 的 `credit_safety_reset`

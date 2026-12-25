@@ -131,7 +131,7 @@ per Oracle 复审 Task 1.1 (session `ses_f88ce48aeffeQwofrS4Z42ajxw` §9 P1 watc
 `StreamingMultiprocessorTLM::scalar_regs_` 是 **interim 真值源** (Task 1.1 commit `7c461b6` 引入, per Oracle P1-7 Task 1.3 依赖). Task 2.11 **必须**迁移到 `RegFileUnit` 子模块.
 
 迁移步骤 (预计 Task 2.11):
-- 移除 `StreamingMultiprocessorTLM::scalar_regs_` 私有成员 (`include/tlm/gpu/streaming_multiprocessor_tlm.hh` line ~226)
+- 移除 `StreamingMultiprocessorTLM::scalar_regs_` 私有成员 (`include/tlm_legacy/gpu/streaming_multiprocessor_tlm.hh` line ~226)
 - 移除 `get_scalar_reg` / `set_scalar_reg` inline 方法 (line ~157-161), 或改为 forward to `RegFileUnit::get/set_reg`
 - `RegFileUnit` 子模块持寄存器真值 (per `architecture/15 §15.5.6 SM-owns-state`)
 - 验证 `[sm-port]` 测试通过 + 全量 baseline 44508/1234 不回归
@@ -153,13 +153,13 @@ per Oracle 复审 Task 1.1 (session `ses_f88ce48aeffeQwofrS4Z42ajxw` §9 P1 watc
 ### Task 1.3 plan/code 设计冲突 (P0 blocker)
 
 **plan Task 1.3 假设** (docs/archive/tracking/2027-02-10-sm-task18-impl-and-ptxemu-hsk9.md line 460+):
-- File: Create `include/tlm/gpu/sm/scalar_alu.hh` (独立头文件)
+- File: Create `include/tlm_legacy/gpu/sm/scalar_alu.hh` (独立头文件)
 - File: Create `src/tlm/gpu/sm/scalar_alu.cc` (独立实现)
 - ScalarALU 类签名: `cpptlm::gpu::ScalarALU(StreamingMultiprocessorTLM* parent)`, 方法 `execute(InstrDescriptor&)`
 - namespace: `cpptlm::gpu::ScalarALU`
 
-**代码现状** (实测 `include/tlm/gpu/streaming_multiprocessor_tlm.hh` line 28-100):
-- File: `include/tlm/gpu/streaming_multiprocessor_tlm.hh` (无 `sm/scalar_alu.hh`)
+**代码现状** (实测 `include/tlm_legacy/gpu/streaming_multiprocessor_tlm.hh` line 28-100):
+- File: `include/tlm_legacy/gpu/streaming_multiprocessor_tlm.hh` (无 `sm/scalar_alu.hh`)
 - namespace: `tlm::sm::ScalarALU` (line 28 `namespace tlm::sm` + line 62 `class ScalarALU`)
 - ScalarALU 类签名: `ChStreamModuleBase` 派生类, `(const std::string& n, EventQueue* eq)`, 方法 `tick()` (stub)
 - 子模块 stub 状态: 12 个 SM 子模块全部 inline 定义 + `tick() override {}` 空实现
@@ -169,7 +169,7 @@ per Oracle 复审 Task 1.1 (session `ses_f88ce48aeffeQwofrS4Z42ajxw` §9 P1 watc
 **冲突清单**:
 | 维度 | plan | 现状 | 影响 |
 |------|------|------|------|
-| 文件位置 | `include/tlm/gpu/sm/scalar_alu.hh` (独立) | inline 在 `streaming_multiprocessor_tlm.hh` line 62-67 | plan 拆分需新建 namespace + 重构 SM 顶层成员类型 |
+| 文件位置 | `include/tlm_legacy/gpu/sm/scalar_alu.hh` (独立) | inline 在 `streaming_multiprocessor_tlm.hh` line 62-67 | plan 拆分需新建 namespace + 重构 SM 顶层成员类型 |
 | namespace | `cpptlm::gpu::ScalarALU` | `tlm::sm::ScalarALU` | 命名空间不一致, 需 reconcile |
 | 父类 | 无 (独立类) | `ChStreamModuleBase` 派生 | 是否需要保留 ChStreamModuleBase? 影响 StreamAdapter 注册 |
 | 构造函数 | `(StreamingMultiprocessorTLM* parent)` | `(const std::string& n, EventQueue* eq)` | 完全不同 |

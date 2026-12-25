@@ -33,10 +33,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/adapter_schema_contracts.hh"
-#include "tlm/cep/mesif_adapter.hh"
-#include "tlm/cep/mesif_state_spec.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/adapter_schema_contracts.hh"
+#include "tlm_legacy/cep/mesif_adapter.hh"
+#include "tlm_legacy/cep/mesif_state_spec.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 namespace {
 
@@ -111,11 +111,11 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string root = argv[1];
-    const std::string cep_dir = (argc >= 3) ? argv[2] : (root + "/include/tlm/cep");
+    const std::string cep_dir = (argc >= 3) ? argv[2] : (root + "/include/tlm_legacy/cep");
     // ⚠️ 静态扫描必须读**被毒化的那一份**载体(影子副本) —— 编译用的是影子头,
     //    但 `slurp()` 读的是磁盘路径 ⇒ 不给覆盖参数时,毒化对扫描**不可见**(假绿)。
     const std::string adapter_src =
-        (argc >= 4) ? argv[3] : (root + "/include/tlm/cep/mesif_adapter.hh");
+        (argc >= 4) ? argv[3] : (root + "/include/tlm_legacy/cep/mesif_adapter.hh");
 
     // ══════════════════════════════════════════════════════════════════
     //  [spec] 规约载体自身的自洽性

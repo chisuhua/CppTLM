@@ -12,8 +12,8 @@
 //   - 归零: set_scalar_reg(dst_reg, data) + mark_completed(instr_id) + pop_front
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-9 真值)
-#include "tlm/gpu/sm/lsu_global.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/lsu_global.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace cpptlm {
     namespace gpu {

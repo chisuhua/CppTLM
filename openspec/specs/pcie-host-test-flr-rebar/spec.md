@@ -5,7 +5,7 @@
 ## Requirements
 ### Requirement: pcie-host-test-infrastructure
 
-`HostPcieTestStub` SHALL be a new class in `include/tlm/pcie/host_pcie_test_stub.hh` providing in-process host-side PCIe TLP traffic generation + error injection + state trigger, **不依赖 UsrLinuxEmu 跨仓 driver** (per 用户决策 2026-10-09).
+`HostPcieTestStub` SHALL be a new class in `include/tlm_legacy/pcie/host_pcie_test_stub.hh` providing in-process host-side PCIe TLP traffic generation + error injection + state trigger, **不依赖 UsrLinuxEmu 跨仓 driver** (per 用户决策 2026-10-09).
 
 **v1.1 统一构造签名**:
 ```cpp

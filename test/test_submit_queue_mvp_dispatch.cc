@@ -4,7 +4,7 @@
 // Date: 2026-08-26
 
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/submit_queue_mvp.hh"
+#include "tlm_legacy/gpu/submit_queue_mvp.hh"
 
 TEST_CASE("SubmitQueue: tick() dispatches up to 4 entries to active slots",
           "[submit-queue][mvp][dispatch]") {

@@ -85,7 +85,7 @@
 | 维度 | gem5 Ruby | CppTLM CEP |
 |------|-----------|-------------|
 | 宿主框架 | gem5 | CppTLM |
-| 仓归属 | **gem5 仓内** `src/mem/ruby/` | **CppTLM 仓内** `docs/adr/` + `docs/architecture/` + `include/tlm/cep/` |
+| 仓归属 | **gem5 仓内** `src/mem/ruby/` | **CppTLM 仓内** `docs/adr/` + `docs/architecture/` + `include/tlm_legacy/cep/` |
 | 协议可插拔机制 | SLICC `.slicc` 文件 | ProtocolEngine 插件 + 能力映射表 |
 | 协议实例数(declared / implemented) | 6+ 协议族(MESI_Two_Level / MESI_Three_Level / MOESI_CMP_directory / MOESI_hammer / MOESI_AMD_Base / GPU_VIPER)| **2 来源族 / 16 adapter 实例**(工业 6 族 8 实例 + Ruby 1 族 8 实例,per §5.1)——⚠️ **「16」= 下界 / 目标口径**(per `ADR-CEP-12` 理由句);**已实现 = 8 实例 / 8 adapter**(工业 7 + 学术 1 `tilelink_c`),**Ruby 族 8 实例落地 0** ⇒ ⛔ 「16」不得读作「已实现 16」|
 | 目录 / 探测结构多样性 | 不同协议各自实现不同 `.sm` 组件(`-dir.sm` / `-probeFilter.sm` / token 机制),**非**同一 `.slicc` 内变体 | SharerTracker **6** 实现 + caps descriptor(§5.2)|
@@ -480,14 +480,14 @@ group-scoped completion     → Fabric Collective Plane
 ## Status Update(2026-11-02,per 台账 Entry #154)—— §5.1.1 / §5.4 / §11 的 **5 处口径订正** + **对称模式的 adapter 形态裁决**
 > **收口指针**(per 台账 **Entry #339**):① 事实复核(公开来源核对;S4 = *An Introduction to the CXL Interconnect*,ACM CSUR 2024)→ **[`docs/research/2026-11-02-cep-cxl-dcoh-symmetric-anchor-summary.md`](../research/2026-11-02-cep-cxl-dcoh-symmetric-anchor-summary.md)**(未改动);
 > ② 正文订正 6 处 → **正文 §5.1.1**(实体 = `cep/protocol-engine.md` §5.1.1)+ **正文 §3.1 的流清单表**(实体 = [`cep/coherence-interface.md`](cep/coherence-interface.md) §3.1 第 7 行 `back_invalidate` —— `BISnp` 方向订正在此,⛔ **不是** §5.4;§5.4 是 Bundle 约束);
-> ③ **对称模式的 adapter 形态裁决**(A = 独立载体 `CxlDcohAdapter`,⛔ 不扩 `CxlCacheAdapter`)→ **`include/tlm/cep/cxl_dcoh_adapter.hh` 头注释「⚠️ 为什么是独立 adapter」**(逐字给出 B / C 的否决理由:载体选择逻辑 ⇒ 破坏结构性保证)+ **台账 `Entry #154` ① 表行 4**;⚠️ `ADR-CEP-04` 的 `Status Update(2026-11-02)` 承载的是**聚合点二元**裁决(同 Entry #154 ① 表行 1),⛔ **不是**本项;
+> ③ **对称模式的 adapter 形态裁决**(A = 独立载体 `CxlDcohAdapter`,⛔ 不扩 `CxlCacheAdapter`)→ **`include/tlm_legacy/cep/cxl_dcoh_adapter.hh` 头注释「⚠️ 为什么是独立 adapter」**(逐字给出 B / C 的否决理由:载体选择逻辑 ⇒ 破坏结构性保证)+ **台账 `Entry #154` ① 表行 4**;⚠️ `ADR-CEP-04` 的 `Status Update(2026-11-02)` 承载的是**聚合点二元**裁决(同 Entry #154 ① 表行 1),⛔ **不是**本项;
 > ④ 后果 / 代价 + ⑤ Verification(8 项)→ **台账 `objective-cep-platform §11`** + **`Entry #167 §③`**。
 > ⛔ 本则原文不回改;**段内锚点**(①~⑤)以本指针的对应条目为准。
 
 ## Status Update 2026-11-04 —— Stage 3 收口的 **5 项架构级裁决**(B3 口径拆分 · 3 项声明假设处置 · `FullMapDirectory` 触发条件 · 跨仓锚点治理不变量 · MOESI-GPU 形态登记)
 > **收口指针**(per 台账 **Entry #339**):① DoD B3「一词两义」拆两行 + **⛔ 防自伪条款** → **台账 `objective-cep-platform §6.2`**(⚠️ 本条 ① 的**现行载体**即该节 —— 台账 `§6.2` 引用「`07 号` SU 2026-11-04 ①」时请按本行解析,避免绕圈);
 > ② 声明层 3 项建模假设处置 → **`ADR-CEP-12` 的 `Status Update 2026-11-11` ②**(⚠️ 该 SU 的**实测口径已更正**:分母 = **8 实例** · `writeback` 是 **`flow_support`** 成员 · `combination_capabilities` 三维全 true = **7/8**);
-> ③ `FullMapDirectory` 的显式触发条件 → **`Entry #215` ① 表行 ⑤**(裁决)+ **`Entry #216` ① 表行 ⑤**(落地,载体 `include/tlm/cep/sharer_tracker.hh`)+ **台账 `§11`**;⚠️ ⛔ 不是 `Entry #215` 顶层 `**⑤ 关联**`;
+> ③ `FullMapDirectory` 的显式触发条件 → **`Entry #215` ① 表行 ⑤**(裁决)+ **`Entry #216` ① 表行 ⑤**(落地,载体 `include/tlm_legacy/cep/sharer_tracker.hh`)+ **台账 `§11`**;⚠️ ⛔ 不是 `Entry #215` 顶层 `**⑤ 关联**`;
 > ④ 跨仓锚点治理不变量(散文引用节号化 / 机器锚点保留行号 / ADR 编辑禁令)→ **`ADR-CEP-00A` 的 `Status Update 2026-11-11` ①**;
 > ⑤ `MoesiGpuProtocolEngine` 形态限制 → **`ADR-CEP-12` 的 `Status Update 2026-11-11` ③**(⚠️ 该 SU 的**实测口径已更正**:11 个 `override` = 10 流回调 + 1 析构 · `on_address_resolve` 另写 home_node · **已注册** + **已有 JSON 拓扑**);
 > ⑥ Verification 的**两条未勾项** → 已分别由 **台账 `§6.2`**(B3 未达成部分的触发条件)与 **`Entry #216` ① 表行 ②** 闭合。
@@ -523,7 +523,7 @@ group-scoped completion     → Fabric Collective Plane
 ## Status Update(2026-11-06 · 五,per 台账 Entry #257)—— D-1「来源效力」的**机器可判落地回填**(命题范围收窄 + 载体覆盖账 + D-4 ③/④ 回填)
 > **收口指针**(per 台账 **Entry #339**):① D-1 诚实声明的收窄 + ② 载体**来源类型**的落地映射 + ③ `CellKind::Free` 的落地与边界 → **正文 §5.1.5**(实体 = `cep/protocol-engine.md` §5.1.5)的**分档表 / 域边界 / carve-out**;
 > 　⚠️ **§5.1.5 不含的明细在本则的台账登记里** → **`Entry #257` ②**:**命题切分表**(2 条可机器判 + 4 条人工判定)· **载体覆盖账**(4 已接入 / 1 N/A / 2 未接入)· `CellKind::Free` 的**覆盖率口径**(真实格 = 0);
-> 　· **机器载体** = `include/tlm/cep/source_registry.hh` + `sources.json`;④ 契约面登记 + ⑤ D-4 回填与 B3b 两域记账 + ⑥ Verification → **台账 `§4.0-a` / `§6.2` / `§11`** + **`Entry #257`**。
+> 　· **机器载体** = `include/tlm_legacy/cep/source_registry.hh` + `sources.json`;④ 契约面登记 + ⑤ D-4 回填与 B3b 两域记账 + ⑥ Verification → **台账 `§4.0-a` / `§6.2` / `§11`** + **`Entry #257`**。
 > ⛔ 本则原文不回改;**段内锚点**(⓿~⑥)以本指针的对应条目为准。
 
 ## Status Update(2026-11-07 · 八,per 台账 Entry #282)—— **G1~G3 的 4 条待裁决点裁定**(architect)+ G1 形态修正为「组合式 wrapper」
@@ -693,7 +693,7 @@ group-scoped completion     → Fabric Collective Plane
 |---|---|---|---|
 | **0** | 拓扑级 E2E 装置(`StubCacheEndpointTLM` + `CohIfResponderTLM`) | **样本通路活性**(⛔ **非**语义判据) | `scripts/test/cep_full_green_run_check.sh` 的 **C1'** + `observation_keys.memory_ops_checked_addrs` |
 | **1** | 模型级 `ConsistencyCompletionModel`(B4 的载体) | **语义判据**(三负控 + 耦合探针 + watchdog 非空洞) | `ADR-CEP-06` SU#4 ② 六条非空洞性约束 |
-| **2** | 协议级引擎(`include/tlm/cep/*_protocol_engine.hh`) | **协议语义**(天花板) | `ADR-CEP-12` 的实例面 ⇒ ⏭ 观测面**未建**(另立 change 评估) |
+| **2** | 协议级引擎(`include/tlm_legacy/cep/*_protocol_engine.hh`) | **协议语义**(天花板) | `ADR-CEP-12` 的实例面 ⇒ ⏭ 观测面**未建**(另立 change 评估) |
 
 ### ② 两条义务(⛔ 引用一致性结论时不可省)
 
@@ -728,7 +728,7 @@ group-scoped completion     → Fabric Collective Plane
 
 | 项 | 现行值 |
 |---|---|
-| 载体 | **协议级观测面 + 契约级断言** —— `include/tlm/cep/protocol_engine_base.hh` 的 `EventObservation` + `include/tlm/cep/mesif_protocol_engine.hh` 的两处观测落点 + `test/test_cep_tier2_observation.cc` |
+| 载体 | **协议级观测面 + 契约级断言** —— `include/tlm_legacy/cep/protocol_engine_base.hh` 的 `EventObservation` + `include/tlm_legacy/cep/mesif_protocol_engine.hh` 的两处观测落点 + `test/test_cep_tier2_observation.cc` |
 | 载体种类 | `protocol-engine-observation`(**非 run**) ⇒ ⭔ **无 `run_id` / 无 `ic3_verdict` / 无「通过态」** |
 | 覆盖范围 | **单族(`mesif`)/ 单拓扑 / 一次实例** |
 | 版本口径 | **无版本维** —— per-engine 私有写序在「自读自写」下是恒等式 ⇒ 恒 0 ⇒ 证伪判别力 ⇒ ⛔ **非**协议语义版本 |
@@ -760,7 +760,7 @@ group-scoped completion     → Fabric Collective Plane
 - [x] 登记面机器面可机判(`test/cep_evidence_tiers.json` + T4 / T5 + 2 条决定性变异)
 - [x] 索引已重生成(`scripts/cep/generate_doc_index.py --write`)
 
-**关联**:`ADR-CEP-20` 决策 5 / 6 · 台账 **Entry #410** / **#409** / **#408** · `openspec/changes/archive/2026-11-14-cep-evidence-tier2-minimal-slice/` · `openspec/specs/cep-evidence-tier2-observation/spec.md` · `include/tlm/cep/protocol_engine_base.hh` · `include/tlm/cep/mesif_protocol_engine.hh` · `test/test_cep_tier2_observation.cc` · `test/cep_evidence_tiers.json` · `scripts/test/cep_e2e_reconcile_check.sh` · `docs/guide/cep-usage.md` §12.10
+**关联**:`ADR-CEP-20` 决策 5 / 6 · 台账 **Entry #410** / **#409** / **#408** · `openspec/changes/archive/2026-11-14-cep-evidence-tier2-minimal-slice/` · `openspec/specs/cep-evidence-tier2-observation/spec.md` · `include/tlm_legacy/cep/protocol_engine_base.hh` · `include/tlm_legacy/cep/mesif_protocol_engine.hh` · `test/test_cep_tier2_observation.cc` · `test/cep_evidence_tiers.json` · `scripts/test/cep_e2e_reconcile_check.sh` · `docs/guide/cep-usage.md` §12.10
 
 ## Status Update 2026-11-14(二 · objective 归档 + 口径 ④ ratify · per 台账 Entry #419)—— 终局 Ⅲ-甲:**归档与 DoD Go 解耦**
 
@@ -828,7 +828,7 @@ group-scoped completion     → Fabric Collective Plane
 | 1 | §1.1 三类问题表「目录层」行 | 写「Sharer Tracker **5** 实现」,与同文件 §1.4 / §8.2 的「**6** 实现」**自相矛盾**;代码真源 `kTrackerTraits` = **6 行** | → 「**6** 实现」 |
 | 2 | §5.2 标题 | 同上(「5 实现」) | → 「**6** 实现」 |
 | 3 | `docs/architecture/cep/directory-ordering.md` §5.2 表 | 表体只列 **5 行**,**缺 `HierarchicalDirectory` 整行**(caps 四属性与其余 5 行均与代码逐键一致) | 补第 6 行 + 加「枚举名 vs 实现类名」注 |
-| 4 | §1.4 gem5 对比表「仓归属」 | 写 `src/tlm/cep/` —— **该目录不存在**(CEP 为 header-only,实体在 `include/tlm/cep/`) | → `include/tlm/cep/` |
+| 4 | §1.4 gem5 对比表「仓归属」 | 写 `src/tlm/cep/` —— **该目录不存在**(CEP 为 header-only,实体在 `include/tlm_legacy/cep/`) | → `include/tlm_legacy/cep/` |
 | 5 | §1.4 gem5 对比表「协议实现数」 | 「16 adapter 实例」可被读成「已实现 16」;实况 **8 实例 / 8 adapter** | 列名 →「协议实例数(declared / implemented)」+ 加「16 = 下界/目标;已实现 8;Ruby 族 0」限定 |
 | 6 | §2.1 分层图 Protocol Engine 注 | 插件族清单暗示 5 族皆有插件;实况 **CXL 2.0 / CXL 3.0 对称 / NVLink 无引擎** | 加限定(引擎 5 个 + 无引擎 3 族) |
 | 7 | `docs/architecture/cep/protocol-engine.md` §5.1 引言 | 「当前口径 = 16 个 adapter 实例」**无「下界」限定** | 加「下界 / 目标口径」+ 已实现 8 实例 / 8 adapter |
@@ -839,10 +839,10 @@ group-scoped completion     → Fabric Collective Plane
 
 ### ② 读法边界(⛔ 随引用重复)
 
-1. ⛔ **「16 个 adapter 实例」不得读作「已实现 16 个」** —— 它是 **declared / 目标口径**(§5.1.1 的 8 + §5.1.2 的 8);**已实现 = 8 实例 / 8 adapter**(唯一依据 = `include/tlm/cep/protocol_instances.json` 的 `status=implemented`)。
+1. ⛔ **「16 个 adapter 实例」不得读作「已实现 16 个」** —— 它是 **declared / 目标口径**(§5.1.1 的 8 + §5.1.2 的 8);**已实现 = 8 实例 / 8 adapter**(唯一依据 = `include/tlm_legacy/cep/protocol_instances.json` 的 `status=implemented`)。
 2. ⛔ **Ruby-SLICC 族 8 实例落地 0** —— 「✅ 直接支持」= **可行性判定**(可映射到既有 tracker 能力),**不是「已支持」**;该族**无实现队列位**(§4.0 的 14 个 change 无 Ruby 行)。
 3. ⛔ **「6 族」是来源族叙述口径** —— 声明侧 `family` 字段实为 `industrial` **7** + `academic` **1**(`tilelink_c`)⇒ **族标签以声明源为准**。
-4. ⛔ **Sharer Tracker = 6 实现**(非 5)—— 代码真源 = `include/tlm/cep/sharer_tracker.hh` 的 `kTrackerTraits` 6 行。
+4. ⛔ **Sharer Tracker = 6 实现**(非 5)—— 代码真源 = `include/tlm_legacy/cep/sharer_tracker.hh` 的 `kTrackerTraits` 6 行。
 5. ⛔ **两层仍无 CEP 自有运行时载体** —— Core·TrafficGen(通用 `TrafficGenTLM`,非 CEP 载体)与 Fabric&Transport Plane(仅 `fabric.json` 声明 + 装配期闸)⇒ 本则**不宣称**这两层已落地(per 本文件既有 SU 的「实施前不得宣称已落地」)。
 
 ### ③ Verification(可勾选 · 前瞻)
@@ -854,7 +854,7 @@ group-scoped completion     → Fabric Collective Plane
 - [x] **测试锁未破**:`test/test_cep_schema.cc` 的 5 处字面量锁(「16 个 adapter 实例」/「不重复计 adapter」/「5 个一致性模型语义索引」/「6 族 / 8 实例」/「1 族 / 8 实例」)与 §5.1.1 / §5.1.2 的行数锁(**8 / 8**)**全部保留** ⇒ **零测试改动**
 - [x] 索引已重生成(`scripts/cep/generate_doc_index.py --write`),`cep_index_position_check.sh` rc=0
 
-**关联**:`.rddf/reviews/cep-architecture-doc-alignment-2026-11-14.md`(审稿报告)· `docs/architecture/cep/protocol-engine.md` · `docs/architecture/cep/directory-ordering.md` · `docs/architecture/cep/simulation-and-experiment.md` · `include/tlm/cep/protocol_instances.json` · `include/tlm/cep/sharer_tracker.hh` · `ADR-CEP-12`(「16 = 下界」理由句)· 台账 `backlog: cep-architecture-doc-alignment-2026-11-14` · 台账 `backlog: cep-sharer-tracker-5-residual-2026-11-14`(① 表第 11 行的活体残余)
+**关联**:`.rddf/reviews/cep-architecture-doc-alignment-2026-11-14.md`(审稿报告)· `docs/architecture/cep/protocol-engine.md` · `docs/architecture/cep/directory-ordering.md` · `docs/architecture/cep/simulation-and-experiment.md` · `include/tlm_legacy/cep/protocol_instances.json` · `include/tlm_legacy/cep/sharer_tracker.hh` · `ADR-CEP-12`(「16 = 下界」理由句)· 台账 `backlog: cep-architecture-doc-alignment-2026-11-14` · 台账 `backlog: cep-sharer-tracker-5-residual-2026-11-14`(① 表第 11 行的活体残余)
 
 > ⚠️ **冻结面授权链的时序(⛔ 随引用重复)**:本则改动的 4 个文件**全在 M1 冻结面**(86 产物,per `docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json`)⇒ `cep_freeze_check.sh` 报红是**预期态**;`--update` 的 `--authorized-by <台账 entry id>` 为**必填**,而台账唯一写入方是 **rdd-planner** ⇒ **须待 planner 落台账 Entry 后**方可执行 `--update` ⇒ 在此之前本则的**冻结清单 provenance 未闭合**。索引 B 的「台账」列暂显 `—`(generator 只识别 `台账 Entry #N`;`—` 有先例)⇒ **本则的台账可追性由上行的 `backlog:` 指针承担**。
 
@@ -870,7 +870,7 @@ group-scoped completion     → Fabric Collective Plane
 | 1 | `mesif` | `protocol-engine-observation` | 协议级引擎的**状态迁移 / 行数据装入**落点 | per-event |
 | 2 | `tilelink_c` | `tracker-observation` | home 侧**消息簿记层**的**驱动边界** | per-installation |
 
-- 族 2 的载体 = `include/tlm/cep/tilelink_home_state_driver.hh`(header-only · **被动**簿记层:把输入消息流翻译为树表安装,⛔ 不自主发 `Probe`/`Grant`,不做超时与 transient 处理)。
+- 族 2 的载体 = `include/tlm_legacy/cep/tilelink_home_state_driver.hh`(header-only · **被动**簿记层:把输入消息流翻译为树表安装,⛔ 不自主发 `Probe`/`Grant`,不做超时与 transient 处理)。
 - 观测取 `TreeManager::view_of` 的 const 纯查询(I-7a 提供),快照时点 = **安装前**;观测点⛔ 不在 `TreeManager` 内部(观测自己维持的不变量 = 同义反复 ⇒ 必绿)。
 - 两族登记面 = `test/cep_evidence_tiers.json` 的 `evidence_tiers`(2 条);跨表闭合与载体词表由 `scripts/test/cep_e2e_reconcile_check.sh` 的 **T8**(两表双向一致)/ **T9**(载体词表封闭 + 两位互异)机检。
 

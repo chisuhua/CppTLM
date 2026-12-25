@@ -203,7 +203,7 @@ public:
      *
      * ⛔ **不能按 `pkt->type` 反推组**：`req_in[i]` 与 `resp_in[i]` **共享同一
      * `port_idx_`** ⇒ type 与组**不是**一一对应；且 CohIf 的 egress 走 `req_out`
-     * (`include/tlm/cep/cohif_direction_traits.hh` 的 `egress_channel()`)
+     * (`include/tlm_legacy/cep/cohif_direction_traits.hh` 的 `egress_channel()`)
      * ⇒ 回程 `Completion` 以 `PKT_RESP` 打在**对端的 `req_in`** 上
      * ⇒ 按 type 分流会把「响应」投到「请求」通道，**反而更错**。
      */

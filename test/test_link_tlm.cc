@@ -3,7 +3,7 @@
 // 作者 CppTLM Team / 日期 2026-05-09
 #include "bundles/noc_bundles_tlm.hh"
 #include "core/event_queue.hh"
-#include "tlm/link_tlm.hh"
+#include "tlm_legacy/link_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using namespace tlm;

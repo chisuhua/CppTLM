@@ -3,7 +3,7 @@
 > **状态**: ✅ **已产出**(2026-11-06)· **来源**: change `cpptlm-cep-tilelink-t3-mapping-survey`(per 台账 **Entry #241**)
 > **用途**:`B3b` 运行时引擎的最后一个前置 —— `07 号` **Status Update(2026-11-06)** §⑤ 的 **T3(可消费)** 判据:
 > 存在「**平台消息/意图面 → 载体事件轴**」的映射,**每行有条款级 `ref`**,无锚行显式 `pending` 且 **fail-closed**。
-> **唯一人工审计面**。载体 = `include/tlm/cep/tilelink_state_spec.hh` 的 `kT3MappingCells`(11 行)。
+> **唯一人工审计面**。载体 = `include/tlm_legacy/cep/tilelink_state_spec.hh` 的 `kT3MappingCells`(11 行)。
 > **上游**:`docs/research/2026-11-01-cep-tilelink-tree-manager-anchor-summary.md`(状态集合 / 事件词表 / 10 条消息表 / 5 通道语义 / canonical 10 流映射)
 > **复核周期**: 来源改版即失效(见 §7)
 

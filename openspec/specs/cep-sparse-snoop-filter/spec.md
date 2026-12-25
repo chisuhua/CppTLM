@@ -2,7 +2,7 @@
 
 ## Purpose
 定义 `SparseSnoopFilter` 的**行为实现**契约:它是 CEP 平台上第 3 种 `SharerTracker` 行为实现,
-落 `include/tlm/cep/sharer_tracker.hh`,**消费**已冻结的 caps / hazard 契约
+落 `include/tlm_legacy/cep/sharer_tracker.hh`,**消费**已冻结的 caps / hazard 契约
 (`ADR-CEP-04 §2` / `§4`),并为 `moesi_gpu` 的 `O→WRITEBACK` 投影损失提供**保守补偿**路径。
 
 > **归属**:本能力**不服务** CXL 实例(CXL 的 peer 集平凡为空 ⇒ 其 `sharer_tracker` 为「不参与」,
@@ -18,7 +18,7 @@
 
 ### Requirement: cep-sparse-snoop-filter
 
-CEP SHALL 提供 `SparseSnoopFilter` 的**行为实现**:SHALL 落 `include/tlm/cep/sharer_tracker.hh` ·
+CEP SHALL 提供 `SparseSnoopFilter` 的**行为实现**:SHALL 落 `include/tlm_legacy/cep/sharer_tracker.hh` ·
 SHALL 组合 `SharerTrackerIf` + `SnoopMechanics` · SHALL **消费**(不重推)`ADR-CEP-04 §2`/`§4` 的
 caps 与 hazard 契约 · SHALL 具备 **CONSERVATIVE** 语义 · SHALL 为 `moesi_gpu` 的
 `O→WRITEBACK` 合并损失提供**可执行**的保守补偿路径。

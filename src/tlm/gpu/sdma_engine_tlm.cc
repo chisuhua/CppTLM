@@ -2,19 +2,19 @@
 // SdmaEngineTLM 实现：5 端口 PCIe master 引擎（SDMA/copy engine）
 // 作者 CppTLM Team / 日期 2026-08-26
 
-#include "tlm/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
 
 // T-P11-2: 在 CppTLM header 之前 include, 避免 cpptlm::tlm namespace 干扰
 // (modules_cluster.hh 的 using namespace cpptlm::tlm 导致 tlm::pcie 在
 //  namespace cpptlm::pcie 内被解析为 cpptlm::tlm::pcie, 而非全局 ::tlm::pcie)
-#include "tlm/pcie/pcie_requester_engine.hh"
+#include "tlm_legacy/pcie/pcie_requester_engine.hh"
 
 #include "bundles/dma_bundles_tlm.hh"
 #include "bundles/pcie_bundles_tlm.hh"
-#include "tlm/gpu/completion_ring_mvp.hh"
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/gpu/gmmu_tlm.hh"
-#include "tlm/gpu/gpu_mesh_noc_tlm.hh"
+#include "tlm_legacy/gpu/completion_ring_mvp.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/gpu/gpu_mesh_noc_tlm.hh"
 
 #include <cerrno>
 #include <cstring>

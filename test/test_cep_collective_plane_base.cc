@@ -20,8 +20,8 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/collective_plane.hh"
-#include "tlm/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/collective_plane.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
 
 namespace {
 
@@ -95,7 +95,7 @@ namespace {
 // ═════════════════════════════════════════════════════════════════════
 TEST_CASE("CEP CollectivePlane: 接口 7 方法 + 原语恰好 4 值", "[cep][collective-plane]") {
     // 7 个虚方法(逐字对齐 `ADR-CEP-03 §2 Decision 2`)
-    const std::string code = read_repo_file("include/tlm/cep/collective_plane.hh");
+    const std::string code = read_repo_file("include/tlm_legacy/cep/collective_plane.hh");
     REQUIRE(!code.empty());
     // 方法名须出现在某个**含 "virtual" 的纯虚声明语句**里。
     // ⚠️ 不能写 `virtual <name>` —— `virtual` 之后是**返回类型**(`virtual group_id_t
@@ -473,7 +473,7 @@ TEST_CASE("CEP CollectivePlane: 已注册区域数据原语 ⇒ 未实现而非�
 // ═════════════════════════════════════════════════════════════════════
 TEST_CASE("CEP CollectivePlane: functional 模式不产生 latency", "[cep][collective-plane]") {
     // collective 平面**不引入**周期/延迟概念 ⇒ 事件里没有时间戳字段可断言
-    const std::string code = read_repo_file("include/tlm/cep/collective_plane.hh");
+    const std::string code = read_repo_file("include/tlm_legacy/cep/collective_plane.hh");
     REQUIRE(!code.empty());
     const std::string stripped = strip_comments(code);
     for (const char* forbidden : {"latency", "cycle_count", "timestamp", "delay"}) {
@@ -516,7 +516,7 @@ TEST_CASE("CEP CollectivePlane: capability 边界契约", "[cep][collective-plan
 TEST_CASE("CEP CollectivePlane: group_id 不出现在 coherence 侧", "[cep][collective-plane]") {
     // coherence 侧 = ordering_point_checker.hh(队列 #4 产物,承载 Ordering Point 判据)
     const std::string coherence =
-        strip_comments(read_repo_file("include/tlm/cep/ordering_point_checker.hh"));
+        strip_comments(read_repo_file("include/tlm_legacy/cep/ordering_point_checker.hh"));
     REQUIRE(!coherence.empty());
     for (const char* g :
          {"group_id", "member_set", "CollectiveReq", "CollectiveEvt", "group_create"}) {
@@ -524,7 +524,7 @@ TEST_CASE("CEP CollectivePlane: group_id 不出现在 coherence 侧", "[cep][col
     }
     // 对照:collective 侧**确实**有这些标识符(否则上面的断言是恒真的空检查)
     const std::string collective =
-        strip_comments(read_repo_file("include/tlm/cep/collective_plane.hh"));
+        strip_comments(read_repo_file("include/tlm_legacy/cep/collective_plane.hh"));
     REQUIRE(!collective.empty());
     CHECK(collective.find("group_id") != std::string::npos);
     CHECK(collective.find("CollectiveReq") != std::string::npos);
@@ -534,7 +534,7 @@ TEST_CASE("CEP CollectivePlane: group_id 不出现在 coherence 侧", "[cep][col
 // Scenario 13:零调用边(行为面侧)—— 反向 fixture
 // ═════════════════════════════════════════════════════════════════════
 TEST_CASE("CEP CollectivePlane: 零调用边(行为面侧)", "[cep][collective-plane]") {
-    const std::string code = read_repo_file("include/tlm/cep/collective_plane.hh");
+    const std::string code = read_repo_file("include/tlm_legacy/cep/collective_plane.hh");
     REQUIRE(!code.empty());
     const std::string stripped = strip_comments(code);
 
@@ -548,17 +548,17 @@ TEST_CASE("CEP CollectivePlane: 零调用边(行为面侧)", "[cep][collective-p
     }
 
     // ── 反向 fixture:构造一份含 forbidden include 的文本 ⇒ 判据必须判红 ──
-    const std::string poisoned = "#include \"tlm/cep/sharer_tracker.hh\"\n";
+    const std::string poisoned = "#include \"tlm_legacy/cep/sharer_tracker.hh\"\n";
     CHECK(cep::header_include_is_forbidden(poisoned));
 
     // 对照:干净文本必须不判红(否则该判据恒真)
-    const std::string clean = "#include \"tlm/cep/collective_plane.hh\"\n#include <map>\n";
+    const std::string clean = "#include \"tlm_legacy/cep/collective_plane.hh\"\n#include <map>\n";
     CHECK(!cep::header_include_is_forbidden(clean));
 
     // ── 反向 fixture ②:尖括号形态 / 注释形态 / 禁用目录形态 ──
-    CHECK(cep::header_include_is_forbidden("#include <tlm/cep/sharer_tracker.hh>\n"));
-    CHECK(!cep::header_include_is_forbidden("// #include \"tlm/cep/sharer_tracker.hh\"\n"));
-    CHECK(cep::header_include_is_forbidden("#include \"tlm/cep/directory/foo.hh\"\n"));
+    CHECK(cep::header_include_is_forbidden("#include <tlm_legacy/cep/sharer_tracker.hh>\n"));
+    CHECK(!cep::header_include_is_forbidden("// #include \"tlm_legacy/cep/sharer_tracker.hh\"\n"));
+    CHECK(cep::header_include_is_forbidden("#include \"tlm_legacy/cep/directory/foo.hh\"\n"));
 
     // 另一条:本仓的 collective 头**不得** include `ordering_point_checker.hh`
     //   (那是 coherence 侧的判据头 —— 会被 CP-05 的完成域判别抓到)

@@ -5,7 +5,7 @@
 #include "bundles/noc_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/nic_tlm.hh"
+#include "tlm_legacy/nic_tlm.hh"
 
 using namespace tlm;
 using namespace bundles;

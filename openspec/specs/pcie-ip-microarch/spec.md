@@ -12,7 +12,7 @@ PcieEndpointIP **SHALL** 实现 PCIe 链路层(DLLP gen/parse / ACK-NAK / Retry 
 范围: PCIe 5.0 Base Specification §3.4(FC)/§3.5(DLLP)/§3.6(重传)。
 
 实现位置:
-- `include/tlm/pcie/pcie_link_layer_tlm.hh`
+- `include/tlm_legacy/pcie/pcie_link_layer_tlm.hh`
 - `src/tlm/pcie/pcie_link_layer_tlm.cc`
 
 #### Scenario: DLLP gen/parse
@@ -58,7 +58,7 @@ PcieEndpointIP **SHALL** 实现 Flow Control Token Bucket 引擎(P/NP/Cpl 各一
 - ⚠️ **无 `refill_rate`**:credit 单调非减,仅由 UpdateFC DLLP 增加(per PCIe spec §3.4);自动 refill 会让反压永不触发
 
 实现位置:
-- `include/tlm/pcie/pcie_flow_control_token_bucket.hh`
+- `include/tlm_legacy/pcie/pcie_flow_control_token_bucket.hh`
 - `src/tlm/pcie/pcie_flow_control_token_bucket.cc`
 
 #### Scenario: FC Token Bucket 基础行为
@@ -101,7 +101,7 @@ PcieEndpointIP **SHALL** 建模 128b/130b 编码延迟(Gen1-5 各 Gen 速率对�
 - 速率切换延迟: ~µs 级(包含 Gen3+ 均衡协商)
 
 实现位置:
-- `include/tlm/pcie/pcie_encoding_latency_model.hh`
+- `include/tlm_legacy/pcie/pcie_encoding_latency_model.hh`
 - `src/tlm/pcie/pcie_encoding_latency_model.cc`
 
 #### Scenario: Gen5 链路延迟
@@ -128,7 +128,7 @@ PcieEndpointIP **SHALL** 实现 PHY 数字控制(LTSSM 11 主状态 / Gen3+ 均�
 - Surprise Removal(Q14): PRSNT# 变化时 drain(1µs) + abort + 回 Detect
 
 实现位置:
-- `include/tlm/pcie/pcie_phy_digital_ctrl_tlm.hh`
+- `include/tlm_legacy/pcie/pcie_phy_digital_ctrl_tlm.hh`
 - `src/tlm/pcie/pcie_phy_digital_ctrl_tlm.cc`
 
 #### Scenario: LTSSM 状态转换
@@ -165,7 +165,7 @@ PcieEndpointIP **SHALL** 实现 3 态 Bypass Mux(Full / Bypass / Partial),模式
 - 状态清理清单:DrainPolicy(GRACEFUL_DRAIN / IMMEDIATE_ABORT) + in-flight + retry buffer(累积清到 ack seq) + seq# 重置 + FC 全桶重置 + Partial 守卫 + MSI-X pending + 对端通知
 
 实现位置:
-- `include/tlm/pcie/pcie_bypass_mux.hh`
+- `include/tlm_legacy/pcie/pcie_bypass_mux.hh`
 - `src/tlm/pcie/pcie_bypass_mux.cc`
 
 #### Scenario: Bypass 模式切换(全状态清理)
@@ -195,7 +195,7 @@ PcieEndpointIP **SHALL** 实现 SR-IOV VF Pool(1 PF + 最多 16 VF,共享 1 个 
 - ⚠️ FLR(Function Level Reset,Q10):PF 全状态复位,VF 仅对应 VF 状态复位
 
 实现位置:
-- `include/tlm/pcie/pcie_sriov_vf_pool_tlm.hh`
+- `include/tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh`
 - `src/tlm/pcie/pcie_sriov_vf_pool_tlm.cc`
 
 #### Scenario: VF Pool 路由
@@ -279,9 +279,9 @@ CppTLM **SHALL** 提供独立 `HostBypassTLM` 组件(允许 Host 通过 AXI 直�
 - `examples/demo_pcie_full_e2e.py`: 端到端示例
 
 实现位置:
-- `include/tlm/pcie/host_bypass_tlm.hh`
+- `include/tlm_legacy/pcie/host_bypass_tlm.hh`
 - `src/tlm/pcie/host_bypass_tlm.cc`
-- `include/tlm/pcie/pcie_root_complex_tlm.hh`(可选)
+- `include/tlm_legacy/pcie/pcie_root_complex_tlm.hh`(可选)
 - `src/tlm/pcie/pcie_root_complex_tlm.cc`(可选)
 
 #### Scenario: Host Bypass 桥接

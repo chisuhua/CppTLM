@@ -6,7 +6,7 @@
 // 锁 MUST NOT (per Oracle bg_c60653e0 §3.4): inner crossbar MUST 来自
 // internal_factory JSON child instance (Step 7 StreamAdapter 注入不会跳过),
 // NEVER raw `new`。
-#include "tlm/cluster/gpu_internal_fabric.hh"
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh"
 
 namespace tlm::cluster {
 

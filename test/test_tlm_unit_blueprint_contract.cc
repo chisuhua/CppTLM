@@ -9,9 +9,9 @@
 
 #include "chstream_register.hh"
 #include "core/event_queue.hh"
-#include "tlm/cep/cep_mesh_interconnect.hh"
-#include "tlm/cluster/apu_soc.hh"
-#include "tlm/cluster/compute_cluster.hh"
+#include "tlm_legacy/cep/cep_mesh_interconnect.hh"
+#include "tlm_legacy/cluster/apu_soc.hh"
+#include "tlm_legacy/cluster/compute_cluster.hh"
 #include "utils/blueprint_contract.hh"
 
 #include <nlohmann/json.hpp>

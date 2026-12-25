@@ -611,7 +611,7 @@ done
 
 echo ""
 echo -e "${BLUE}[6/13] Stage 0 契约产物${NC}"
-for f in "include/tlm/cep/protocol_instance.schema.json" "experimental/metrics.schema.json" "experimental/.gitkeep"; do
+for f in "include/tlm_legacy/cep/protocol_instance.schema.json" "experimental/metrics.schema.json" "experimental/.gitkeep"; do
   [ -f "$f" ] && pass "$f 存在" || fail "$f 缺失"
 done
 
@@ -724,8 +724,8 @@ for ref_file in $CATEGORY_REF_FILES; do
 done
 [ "$GHOST" -eq 0 ] && pass "flit 类别消费点($(printf '%s' "$CATEGORY_REF_FILES" | wc -w | tr -d ' ') 个文件)无「幽灵类别」(M-4 防复发)"
 
-VC_COUNT_DECL="$(grep -oE 'static constexpr unsigned VC_COUNT = [0-9]+' include/tlm/cluster/soc_internal_noc.hh 2>/dev/null | grep -oE '[0-9]+$' || true)"
-if [ "$VC_COUNT_DECL" = "4" ] && grep -q '4 独立 VC' include/tlm/cluster/soc_internal_noc.hh 2>/dev/null; then
+VC_COUNT_DECL="$(grep -oE 'static constexpr unsigned VC_COUNT = [0-9]+' include/tlm_legacy/cluster/soc_internal_noc.hh 2>/dev/null | grep -oE '[0-9]+$' || true)"
+if [ "$VC_COUNT_DECL" = "4" ] && grep -q '4 独立 VC' include/tlm_legacy/cluster/soc_internal_noc.hh 2>/dev/null; then
     pass "VC_COUNT = 4 与「4 独立 VC」物理模型声明一致"
 else
     fail "VC_COUNT($VC_COUNT_DECL) 与 soc_internal_noc.hh 的「4 独立 VC」声明不一致"
@@ -736,7 +736,7 @@ fi
 # `cpptlm-cep-stub-cache-core` design.md D4 / D5 + delta capability
 # `cep-vc-mapping-contract`)。
 #
-# ⚠️ **为什么是独立 python 块**:断言 ④⑤⑥ 依赖 `include/tlm/cluster/` 与 `test/`
+# ⚠️ **为什么是独立 python 块**:断言 ④⑤⑥ 依赖 `include/tlm_legacy/cluster/` 与 `test/`
 #    两个目录的文件(第 10 组的前 3 条只依赖 `include/bundles/`),而
 #    `scripts/test/cep_gate_harness.py` 的「抽取一个 python 块跑在真拷贝临时根上」
 #    机制需要一个**可定位的独立块** ⇒ 用 BEGIN/END 标记围出。
@@ -756,7 +756,7 @@ import os, re, sys
 root = sys.argv[1]
 failed = []
 
-NOC_REL = "include/tlm/cluster/soc_internal_noc.hh"
+NOC_REL = "include/tlm_legacy/cluster/soc_internal_noc.hh"
 FLOW_REL = "test/test_soc_internal_noc_data_flow.cc"
 
 
@@ -1377,8 +1377,8 @@ else:
         #    **独立**声明源 ⇒ 只查前者 ⇒ 条件② **恒假**(与改名前的旧键名一样是装饰性)。
         #    ⇒ 改为**两个**候选文件任一命中即算演进已发生。
         _props = {}
-        for _rel in ("include/tlm/cep/protocol_instance.schema.json",
-                     "include/tlm/cep/perm_upgrades.schema.json"):
+        for _rel in ("include/tlm_legacy/cep/protocol_instance.schema.json",
+                     "include/tlm_legacy/cep/perm_upgrades.schema.json"):
             try:
                 _sx = json.load(open(os.path.join(root, _rel), encoding="utf-8"))
             except Exception:
@@ -1421,14 +1421,14 @@ else:
     _new_expired = False
     _why = []
     try:
-        _stub = open(os.path.join(root, "include/tlm/cep/stub_cache_core.hh"), encoding="utf-8").read()
+        _stub = open(os.path.join(root, "include/tlm_legacy/cep/stub_cache_core.hh"), encoding="utf-8").read()
         if "perm_upgrade" in _stub:
             _new_expired = True
             _why.append("Stub 请求侧出现 perm_upgrade 扩展")
     except Exception:
         pass
     try:
-        _ps = json.load(open(os.path.join(root, "include/tlm/cep/protocol_instance.schema.json"),
+        _ps = json.load(open(os.path.join(root, "include/tlm_legacy/cep/protocol_instance.schema.json"),
                              encoding="utf-8"))
         _pe = _ps.get("properties", {}).get("perm", {}).get("items", {}).get("enum", [])
         if len(_pe) != 4:

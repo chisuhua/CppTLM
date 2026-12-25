@@ -22,8 +22,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/instance_assembly_gate.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/instance_assembly_gate.hh"
 #include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 
 using namespace tlm::cep;
@@ -53,8 +53,8 @@ namespace {
     }
 
     constexpr const char* kConfigRel = "configs/cep_ualink_pe_minimal.json";
-    constexpr const char* kInstancesRel = "include/tlm/cep/protocol_instances.json";
-    constexpr const char* kPlanesRel = "include/tlm/cep/collective_planes.json";
+    constexpr const char* kInstancesRel = "include/tlm_legacy/cep/protocol_instances.json";
+    constexpr const char* kPlanesRel = "include/tlm_legacy/cep/collective_planes.json";
 
 } // namespace
 

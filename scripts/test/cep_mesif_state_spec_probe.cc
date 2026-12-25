@@ -9,7 +9,7 @@
 //
 // 作者: CppTLM Team / 日期: 2026-10-29
 
-#include "tlm/cep/mesif_state_spec.hh"
+#include "tlm_legacy/cep/mesif_state_spec.hh"
 
 #include <cstdio>
 

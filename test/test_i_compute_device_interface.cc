@@ -10,9 +10,9 @@
 // 作者 CppTLM Team / 日期 2027-02-09 (SM 重构 Task 4)
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/i_compute_device.hh"
-#include "tlm/gpu/instruction_descriptor.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/i_compute_device.hh"
+#include "tlm_legacy/gpu/instruction_descriptor.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 using namespace cpptlm::gpu;
 

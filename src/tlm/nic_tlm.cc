@@ -2,7 +2,7 @@
 // NICTLM: Network Interface Card TLM 模块实现
 // 功能描述：实现 packetize/reassemble 和 PE↔Net 双向转发
 // 作者 CppTLM Team / 日期 2026-04-24
-#include "tlm/nic_tlm.hh"
+#include "tlm_legacy/nic_tlm.hh"
 #include "core/module_factory.hh"
 
 namespace tlm {

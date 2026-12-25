@@ -23,7 +23,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 PROBE_SRC="scripts/test/cep_tilelink_engine_probe.cc"
-SPEC_REL="include/tlm/cep/tilelink_state_spec.hh"
+SPEC_REL="include/tlm_legacy/cep/tilelink_state_spec.hh"
 CXX="${CXX:-g++}"
 # 影子路径：默认 `mktemp -d`（⛔ 不用固定字面量 —— 同闸并发会互踩；⛔ 不用 `$$` ——
 # 容器共享 hostPath 的 /tmp 而 PID namespace 各自从 1 起 ⇒ PID 会撞）。
@@ -56,8 +56,8 @@ build_probe() {  # $1=影子根  $2=输出二进制
 
 make_shadow() {   # $1=影子根
     rm -rf "$1"
-    mkdir -p "$1/include/tlm/cep"
-    cp "$SPEC_REL" "$1/include/tlm/cep/tilelink_state_spec.hh"
+    mkdir -p "$1/include/tlm_legacy/cep"
+    cp "$SPEC_REL" "$1/include/tlm_legacy/cep/tilelink_state_spec.hh"
 }
 
 echo "════════ TileLink 引擎 fail-closed / 决定性变异取证 ════════"
@@ -79,7 +79,7 @@ fi
 
 # ── ② pending(fail-closed 消费面)────────────────────────────────────────
 make_shadow "$SHADOW_ROOT/pending"
-python3 - "$SHADOW_ROOT/pending/include/tlm/cep/tilelink_state_spec.hh" <<'PY'
+python3 - "$SHADOW_ROOT/pending/include/tlm_legacy/cep/tilelink_state_spec.hh" <<'PY'
 import re, sys
 p = sys.argv[1]
 t = open(p, encoding='utf-8').read()
@@ -108,7 +108,7 @@ fi
 
 # ── ③ deleted(决定性变异:期望失败签名 = T3 编译期锁)─────────────────────
 make_shadow "$SHADOW_ROOT/deleted"
-python3 - "$SHADOW_ROOT/deleted/include/tlm/cep/tilelink_state_spec.hh" <<'PY'
+python3 - "$SHADOW_ROOT/deleted/include/tlm_legacy/cep/tilelink_state_spec.hh" <<'PY'
 import re, sys
 p = sys.argv[1]
 t = open(p, encoding='utf-8').read()

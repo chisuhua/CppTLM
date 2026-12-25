@@ -28,9 +28,9 @@
 #include "core/port_manager.hh"
 #include "core/sim_module.hh"
 #include "core/sim_object.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/cluster/cpu_cluster.hh"
-#include "tlm/coherent_xbar_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/cluster/cpu_cluster.hh"
+#include "tlm_legacy/coherent_xbar_tlm.hh"
 #include <catch2/catch_all.hpp>
 #include <nlohmann/json.hpp>
 

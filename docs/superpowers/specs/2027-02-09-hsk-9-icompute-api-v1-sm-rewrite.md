@@ -63,14 +63,14 @@ C++ dGPU SoC v1.0 周期精确仿真框架按 ADR-SOC-15 路线图进入 SM 重�
 | `get_warp_status(sm_id, warp_id) → WarpStatus` | ✅ 保留 | per-warp status |
 | `is_finished()` | ✅ 保留 | 全局 finished 状态 |
 | `attach_timing(IScoreboard*, IPipelineLatencyProvider*, ITensorCoreTiming*)` | ⚠️ **保留为 deprecated stub**（per `device_api.h:114`）| 公共头不变；PTX-EMU 端 body 改 stub 报 `[[deprecated]]` 警告；CppTLM 端删除实现 |
-| `set_instr_descriptor_buf(InstrDescriptor*, uint32_t)` | ❌ **不属于 IPtxEmuDevice**——该方法在新接口 `IComputeDevice`（`include/tlm/gpu/i_compute_device.hh`，CppTLM 端），由 SM 实现，PTX-EMU 调用 | producer 侧：PTX-EMU 写入已解码的 `InstrDescriptor[]`；consumer 侧：SM 接收推进 timing |
+| `set_instr_descriptor_buf(InstrDescriptor*, uint32_t)` | ❌ **不属于 IPtxEmuDevice**——该方法在新接口 `IComputeDevice`（`include/tlm_legacy/gpu/i_compute_device.hh`，CppTLM 端），由 SM 实现，PTX-EMU 调用 | producer 侧：PTX-EMU 写入已解码的 `InstrDescriptor[]`；consumer 侧：SM 接收推进 timing |
 | `get_register_value(sm_id, warp_id, reg_id, *out_value, lane_id)` | ❌ **不属于 IPtxEmuDevice**——Round 4 user decision 新增 IComputeDevice 方法 | PTX-EMU 读 SM RegFileUnit 真值（SM-owns-state 协议读端）|
 | `is_instruction_completed(instr_id)` | ❌ **不属于 IPtxEmuDevice**——Round 4 user decision 新增 IComputeDevice 方法 | PTX-EMU 读 HazardTracker 完成状态 |
 | `reset()` | ❌ **不属于 IPtxEmuDevice**——IComputeDevice 新增方法 | SM 顶层全局状态清零 |
 
 **关键不变量**：
 - ✅ `IPtxEmuDevice` 12 方法签名**冻结不变**（`attach_timing` 保留为 deprecated stub，public header 未动）
-- ✅ 配套 `IComputeDevice` 是 **CppTLM 端新接口**（`include/tlm/gpu/i_compute_device.hh`），**15 方法**（独立于 `IPtxEmuDevice`，不修改 PTX-EMU 公共头）= 11 preserved + 1 new (`set_instr_descriptor_buf`) + 2 new (`get_register_value` + `is_instruction_completed`) + 1 `reset`
+- ✅ 配套 `IComputeDevice` 是 **CppTLM 端新接口**（`include/tlm_legacy/gpu/i_compute_device.hh`），**15 方法**（独立于 `IPtxEmuDevice`，不修改 PTX-EMU 公共头）= 11 preserved + 1 new (`set_instr_descriptor_buf`) + 2 new (`get_register_value` + `is_instruction_completed`) + 1 `reset`
 - ✅ 11 preserved 方法签名与 `IPtxEmuDevice` 逐字同构（含 `get_thread_state` 返回 `ThreadState` per `device_api.h:104`）
 - ✅ `PTXEMU_API_VERSION=1` 冻结
 - ✅ `ICOMPUTE_API_VERSION=1` 冻结（语义质变已显式标注为 breaking change，但 public 方法签名未变 → 不触发 VERSION bump）
@@ -83,7 +83,7 @@ C++ dGPU SoC v1.0 周期精确仿真框架按 ADR-SOC-15 路线图进入 SM 重�
 **方法数说明**：`IComputeDevice` 共 **15 个纯虚方法** = 11 preserved from `IPtxEmuDevice` + 1 new (`set_instr_descriptor_buf`) + 2 new (`get_register_value` + `is_instruction_completed`) + 1 (`reset`)。11 preserved 方法签名与 `IPtxEmuDevice::get_thread_state` (per `device_api.h:104` 返回 `ThreadState`) **逐字同构**。
 
 ```cpp
-// include/tlm/gpu/i_compute_device.hh
+// include/tlm_legacy/gpu/i_compute_device.hh
 namespace cpptlm::gpu {
 
 // Per IPtxEmuDevice::ThreadState (external/PTX-EMU/include/ptxemu/device_api.h:51-62)
@@ -228,9 +228,9 @@ public:
 > **发布触发**: SM 重构 OpenSpec change `cpptlm-dgpu-d1-cdna-isa-sm-rewrite` 已 archived (HEAD `ac95fb7`)，对应 Oracle Tasks 9-17 评审 `APPROVE-WITH-FIXES` (P1-1/2/4/5 + P2-1 已修复，commit `a70970b`)。HSK-9 §15.10 Gate 14 项全部进入"已实施待 Task 18 完整实现 + bit-exact Gate 验证"状态。
 
 > **跨仓契约冻结**:
-> - CppTLM 端: `include/tlm/gpu/i_compute_device.hh` 15 方法签名冻结 (commit `b369aa8` + `ac95fb7`)
-> - CppTLM 端: `include/tlm/gpu/instruction_descriptor.hh` POD 字段冻结 (commit `b369aa8` Task 8.5 修复)
-> - CppTLM 端: `include/tlm/gpu/streaming_multiprocessor_tlm.hh` SM 顶层 + 12 子模块 stub (commit `1068df3`)
+> - CppTLM 端: `include/tlm_legacy/gpu/i_compute_device.hh` 15 方法签名冻结 (commit `b369aa8` + `ac95fb7`)
+> - CppTLM 端: `include/tlm_legacy/gpu/instruction_descriptor.hh` POD 字段冻结 (commit `b369aa8` Task 8.5 修复)
+> - CppTLM 端: `include/tlm_legacy/gpu/streaming_multiprocessor_tlm.hh` SM 顶层 + 12 子模块 stub (commit `1068df3`)
 > - PTX-EMU 端: `external/PTX-EMU/include/ptxemu/device_api.h` 11 preserved 方法签名不变 (HSK-8 HSK-9 冻结)
 
 > **PTX-EMU 端必须改造 (跨仓, 14 天反馈窗口 2027-02-09 → 2027-02-23)**:

@@ -6,8 +6,8 @@
 #include <fstream>
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 #include <nlohmann/json.hpp>
 
 using namespace tlm::gpu;

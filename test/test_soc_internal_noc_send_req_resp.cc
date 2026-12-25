@@ -10,7 +10,7 @@
 #include "catch_amalgamated.hpp"
 
 #include "bundles/noc_bundles_tlm.hh"
-#include "tlm/cluster/soc_internal_noc.hh"
+#include "tlm_legacy/cluster/soc_internal_noc.hh"
 
 #include <cstdint>
 

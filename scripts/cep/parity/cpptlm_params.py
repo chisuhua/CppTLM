@@ -6,7 +6,7 @@
       避免在脚本里**手抄**一份(那是本仓反复出现的「双真源」型漂移来源)。
 
 来源(唯一真源,按优先级):
-   · `include/tlm/cache_tlm.hh` —— 命中 / 未命中延迟常数(实现里的**默认成员初值**);
+   · `include/tlm_legacy/cache_tlm.hh` —— 命中 / 未命中延迟常数(实现里的**默认成员初值**);
    · `scripts/cep/parity/parity_config.json` —— 时基口径(cycle → ns)与对拍参数;
      其中 `cycle_ns` 的**文档锚点**必须在 `docs/designs/dgpu-soc/timing-mode.md` 里
      找得到(脚本自检)⇒ 口径漂移会立刻报红。
@@ -21,7 +21,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CONFIG = ROOT / "scripts" / "cep" / "parity" / "parity_config.json"
-CACHE_HDR = ROOT / "include" / "tlm" / "cache_tlm.hh"
+CACHE_HDR = ROOT / "include" / "tlm_legacy" / "cache_tlm.hh"
 # 时基口径的**文档锚点**:AGENTS.md 的「1 sim_cycle = 1 ns @ 1 GHz」是全仓口径登记处
 # (per AGENTS.md KEY INVARIANTS「VramControllerTLM 1 GHz 操作频率假设」)。
 TIMING_DOC = ROOT / "AGENTS.md"

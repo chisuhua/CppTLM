@@ -4,7 +4,7 @@
 // 作者: CppTLM Team / 日期: 2026-09-20 (D3a-2: 2026-10-04)
 // 参考: openspec/changes/2026-09-20-cpptlm-pcie-display-io-mvp/design.md §2-§6
 //       openspec/changes/cpptlm-dgpu-d3a1-display-injection-refactor/design.md §3.2.2
-#include "tlm/gpu/pcie_display_device.hh"
+#include "tlm_legacy/gpu/pcie_display_device.hh"
 
 #include <cerrno>
 #include <cstring>

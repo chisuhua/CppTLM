@@ -4,11 +4,11 @@
 // 参考: openspec/changes/2026-09-01-cpptlm-dgpu-pcie-ip-microarch/design.md §5
 //       decisions.md §Q3/§Q14/§Q16
 
-#include "tlm/pcie/pcie_phy_digital_ctrl_tlm.hh"
+#include "tlm_legacy/pcie/pcie_phy_digital_ctrl_tlm.hh"
 
-#include "tlm/pcie/pcie_bypass_mux.hh"
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
-#include "tlm/pcie/pcie_link_phy_mux_tlm_fwd.hh"
+#include "tlm_legacy/pcie/pcie_bypass_mux.hh"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/pcie/pcie_link_phy_mux_tlm_fwd.hh"
 
 #include <memory>
 #include <string>

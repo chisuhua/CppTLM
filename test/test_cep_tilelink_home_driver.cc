@@ -14,7 +14,7 @@
 // 作者: CppTLM Team / 日期: 2026-11-21
 #include "catch_amalgamated.hpp"
 
-#include "tlm/cep/tilelink_home_state_driver.hh"
+#include "tlm_legacy/cep/tilelink_home_state_driver.hh"
 
 #include <algorithm>
 #include <cstdint>
@@ -136,7 +136,7 @@ namespace {
     /// 驱动表与**规范 10 消息表**(`tilelink_c_adapter.hh` 的 `kProtocolMessageMap`)逐名一致。
     bool driver_messages_match_spec() {
         const std::string code =
-            strip_comments(read_repo_file("include/tlm/cep/tilelink_c_adapter.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/tilelink_c_adapter.hh"));
         if (code.empty())
             return false;
         const char* const kNames[10] = {"Acquire",    "Probe",       "ProbeAck", "ProbeAckData",
@@ -316,7 +316,7 @@ TEST_CASE("CEP TileLink home driver: C-4 变异 + C-5 越权消费锁", "[cep][t
     // I-7b AC-5: 驱动头文件**不得**出现规约层映射表的自有字面量副本
     {
         const std::string code =
-            strip_comments(read_repo_file("include/tlm/cep/tilelink_home_state_driver.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/tilelink_home_state_driver.hh"));
         REQUIRE_FALSE(code.empty());
         CHECK(code.find("kT3MappingCells") == std::string::npos);
         CHECK(code.find("kTransitions") == std::string::npos);
@@ -332,7 +332,7 @@ TEST_CASE("CEP TileLink home driver: C-4 变异 + C-5 越权消费锁", "[cep][t
     // ⚠️ 这条抓的是「载体**内容**是否真的动树表」—— 只看表/字段存在会漏掉「装了但不生效」。
     {
         const std::string code =
-            strip_comments(read_repo_file("include/tlm/cep/tilelink_home_state_driver.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/tilelink_home_state_driver.hh"));
         REQUIRE_FALSE(code.empty());
         const auto installs_via_set_sharer = [](const std::string& c) {
             return c.find("tracker_->set_sharer(") != std::string::npos;

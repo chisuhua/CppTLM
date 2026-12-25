@@ -21,7 +21,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/ssp_driven_protocol_engine.hh"
+#include "tlm_legacy/cep/ssp_driven_protocol_engine.hh"
 
 namespace {
 

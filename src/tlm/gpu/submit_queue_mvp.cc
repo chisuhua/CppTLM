@@ -4,7 +4,7 @@
 // Author: CppTLM Team
 // Date: 2026-08-26 (updated 2026-08-29: promote to ChStreamModuleBase)
 
-#include "tlm/gpu/submit_queue_mvp.hh"
+#include "tlm_legacy/gpu/submit_queue_mvp.hh"
 
 namespace tlm::gpu {
 

@@ -71,7 +71,7 @@
 ### 4.1 P-2 为什么只作登记、不参与判定
 
 `14 号` §4.2 已登记:本仓 `CacheTLM` 的命中判定是「该地址**曾被命中/写入**」
-(`include/tlm/cache_tlm.hh`:`cache_lines_.count(addr) > 0`)= **无限容量 + 精确地址 map**;
+(`include/tlm_legacy/cache_tlm.hh`:`cache_lines_.count(addr) > 0`)= **无限容量 + 精确地址 map**;
 gem5 是 **16KiB/2-way/LRU** 的「容量内命中」⇒ **命中判据结构性不同** ⇒
 命中率**不可直接判**。观察到的 1.90pp 偏差**很小**(且本仓侧命中率略**低**),
 但**不能据此说「容量模型已对齐」** —— 真要对齐需本仓侧引入「等容量 + 同替换」目录视图(未做)。
@@ -105,7 +105,7 @@ ctest --test-dir build -R cep_parity --output-on-failure   # 4 项(1 项按设�
 ```
 
 **新增产物**:`scripts/cep/parity/{parity_trace_gen.py, gem5_trace_probe.py, run_parity_trace.sh}`
-· `test/test_cep_parity_cpptlm_side.cc` · `include/tlm/traffic_gen_tlm.hh` 的 `set_trace()`。
+· `test/test_cep_parity_cpptlm_side.cc` · `include/tlm_legacy/traffic_gen_tlm.hh` 的 `set_trace()`。
 
 ---
 

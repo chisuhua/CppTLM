@@ -28,7 +28,7 @@ CEP SHALL 为 **UALink INC** 提供一份**可执行实现层契约**:零副本�
 
 #### Scenario: UIA-01 —— `UalinkAdapter` SHALL **零自有表副本**
 
-- **WHEN** 读取 `include/tlm/cep/ualink_adapter.hh`
+- **WHEN** 读取 `include/tlm_legacy/cep/ualink_adapter.hh`
 - **THEN** 其**去注释后**文本 SHALL **不**含规约载体 `ualink_inc_state_spec.hh` 的任何
       **成员字面量 / 表名 / 类型名**(⛔ 本层**不**转出载体类型 —— 理由:转出会把 UALink 专有类型
       **扩散**到判据面 ⇒ 判据面**直接消费**规约载体即可;⚠️ 与 `NvlinkAdapter` 的
@@ -40,7 +40,7 @@ CEP SHALL 为 **UALink INC** 提供一份**可执行实现层契约**:零副本�
 
 #### Scenario: UIA-02 —— `UalinkAdapter` SHALL **不暴露** INC 原语的转移面
 
-- **WHEN** 读取 `include/tlm/cep/ualink_adapter.hh`
+- **WHEN** 读取 `include/tlm_legacy/cep/ualink_adapter.hh`
 - **THEN** 其文本 SHALL **不**含任何 `transition_` 标识符
 - **AND** 理由:INC 四原语的**规范定义**是 **pending**(锚点摘要 `N-1`)⇒ 暴露转移面即等于**自造转移表**
 - **AND** **反向 fixture**:加一个 `transition_*` 函数 ⇒ 断言必红(归因 `UIA-02`)
@@ -87,7 +87,7 @@ CEP SHALL 为 **UALink INC** 提供一份**可执行实现层契约**:零副本�
 
 #### Scenario: UIA-07 —— `ualink_4` 实例 SHALL **不**声明**(收窄的可执行形态)
 
-- **WHEN** 读取 `include/tlm/cep/protocol_instances.json`
+- **WHEN** 读取 `include/tlm_legacy/cep/protocol_instances.json`
 - **THEN** SHALL **不**含 `id == "ualink_4"` 的实例 ⇒ 实例数保持 **7**
 - **AND** 理由:`ualink_4` 的 `flow_support` / `perm` / `sharer_tracker.impl` 取值**不可判定**
       (锚点摘要 `N-8` / `N-9` **pending**;`ADR-CEP-04` SU §③ 残余「⛔ 不得预先钉死」)

@@ -8,7 +8,7 @@
 #include "ext/transaction_context_ext.hh"
 #include "framework/debug_tracker.hh"
 #include "framework/transaction_tracker.hh"
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 #include <catch2/catch_all.hpp>
 
 using tlm::tlm_generic_payload;

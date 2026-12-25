@@ -4,7 +4,7 @@
 //     (CDX-01 零自有表副本 · CDX-02 委托规约载体 · CDX-03 无 transition API)
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
-// 配套: include/tlm/cep/cxl_dcoh_adapter.hh · include/tlm/cep/cxl_dcoh_state_spec.hh
+// 配套: include/tlm_legacy/cep/cxl_dcoh_adapter.hh · include/tlm_legacy/cep/cxl_dcoh_state_spec.hh
 //       openspec/changes/cpptlm-cep-cxl-dcoh-symmetric/(delta spec CDX-01 ~ CDX-03)
 //       docs/research/2026-11-02-cep-cxl-dcoh-symmetric-anchor-summary.md
 //
@@ -23,7 +23,7 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/cxl_dcoh_adapter.hh"
+#include "tlm_legacy/cep/cxl_dcoh_adapter.hh"
 
 namespace Spec = tlm::cep::cxl_dcoh;
 
@@ -89,7 +89,7 @@ namespace {
     }
 
     std::string read_adapter_source() {
-        std::ifstream in(std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/cxl_dcoh_adapter.hh");
+        std::ifstream in(std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/cxl_dcoh_adapter.hh");
         if (!in)
             return {};
         std::ostringstream ss;

@@ -74,7 +74,7 @@ The SoC will serve as the **foundation for future RTL implementation**. This ref
 **Problem** (per AGENTS.md "KEY INVARIANTS"): `ch_uint<W>` is always `uint64_t` regardless of `W`. Verified via grep:
 
 ```
-$ grep -nE "ch_uint<512>" include/bundles/*.hh include/tlm/**/*.hh src/tlm/**/*.cc
+$ grep -nE "ch_uint<512>" include/bundles/*.hh include/tlm_legacy/**/*.hh src/tlm/**/*.cc
 include/bundles/axi4_bundles_tlm.hh:51: *   - ch_uint<512> 实际以 uint64_t 存储（仿真精度足够）
 include/bundles/pcie_bundles_tlm.hh:141: // PcieTlpWireBundle ... std::array<uint32_t,1024> 绕开 ch_uint<512> 限制
 ```
@@ -228,7 +228,7 @@ Per **D2 decision**: BAR decode is part of the `PcieControllerIP` (matches real 
 | | |
 |---|---|
 | **Real-chip counterpart** | NVIDIA FB / AMD MC (HBM PHY, DFI interface) |
-| **CppTLM class** | `VramControllerTLM` (already exists at `include/tlm/gpu/vram_controller_tlm.hh`, inherits `MemoryTLM → ChStreamModuleBase → SimObject`) |
+| **CppTLM class** | `VramControllerTLM` (already exists at `include/tlm_legacy/gpu/vram_controller_tlm.hh`, inherits `MemoryTLM → ChStreamModuleBase → SimObject`) |
 | **Inbound interface** | `AXI4-full` slave (from GpuInternalFabric) |
 | **Internal interface** | DRAM command abstraction (DFI-lite) — internal to controller |
 | **State ownership** | Backing pointer (injected from DGpuBoard `vram_storage_` per ADR-DGPU-05), row buffer, bandwidth counters |
@@ -278,8 +278,8 @@ Each phase is a separate PR/commit, gated by `./test.sh --mode off` full green.
 
 | File | Change |
 |------|--------|
-| `include/tlm/pcie/pcie_controller_ip.{hh,cc}` | NEW: facade over `PcieEndpointIP` composite + BAR match + iATU-equivalent translation (port re-export, no logic move for LL/PHY/Mux; new BAR/iATU logic added) |
-| `include/tlm/pcie/pcie_axi_bridge_ip.{hh,cc}` | NEW: facade wrapping `PcieAxiAdapterTLM` + `AXI4Mapper` pair (merge wiring; keep both classes — OOO rid logic stays in AXI4Mapper) |
+| `include/tlm_legacy/pcie/pcie_controller_ip.{hh,cc}` | NEW: facade over `PcieEndpointIP` composite + BAR match + iATU-equivalent translation (port re-export, no logic move for LL/PHY/Mux; new BAR/iATU logic added) |
+| `include/tlm_legacy/pcie/pcie_axi_bridge_ip.{hh,cc}` | NEW: facade wrapping `PcieAxiAdapterTLM` + `AXI4Mapper` pair (merge wiring; keep both classes — OOO rid logic stays in AXI4Mapper) |
 | `include/modules_cluster.hh` | Register new IPs (`REGISTER_MODULE(PcieControllerIP)`, `REGISTER_MODULE(PcieAxiBridgeIP)` — these DO inherit SimModule since they're new classes; `VramControllerTLM` keeps `REGISTER_CHSTREAM` per E5) |
 | `configs/dgpu_soc_v2_realip_p2.json` | NEW: topology using 2 new IPs (P0/P1 features used) |
 | `src/tlm/gpu/dgpu_board_shell.cc` | Edit: replace `display_routing_enabled_` / `memory_routing_enabled_` flags with calls to `PcieControllerIP` BAR match (touches 5-consumer routing — explosion radius: `[pcie-memory]` 24 cases + `[minimal_dgpu_soc]` 67+ assertions) |
@@ -294,8 +294,8 @@ Each phase is a separate PR/commit, gated by `./test.sh --mode off` full green.
 
 | File | Change |
 |------|--------|
-| `include/tlm/cluster/gpu_internal_fabric.{hh,cc}` | NEW: wrap `crossbar_tlm` / `router_tlm` into named IP (new `SimModule`-derived class) |
-| `include/tlm/gpu/vram_controller_tlm.hh` | Promote to top-level via JSON topology reference (keeps `REGISTER_CHSTREAM` per E5) |
+| `include/tlm_legacy/cluster/gpu_internal_fabric.{hh,cc}` | NEW: wrap `crossbar_tlm` / `router_tlm` into named IP (new `SimModule`-derived class) |
+| `include/tlm_legacy/gpu/vram_controller_tlm.hh` | Promote to top-level via JSON topology reference (keeps `REGISTER_CHSTREAM` per E5) |
 | `include/modules_cluster.hh` | Register `GpuInternalFabric` |
 | `configs/dgpu_soc_v2_realip.json` | Update: full 4-IP topology (P0/P1/P2/P3 features) |
 | `test/test_realip_equivalence.cc` | NEW: same-stimulus equivalence test scaffold (legacy vs IP topology, 5-10 smoke stimuli; OOO rid smoke only) |
@@ -433,14 +433,14 @@ For each deprecated function:
 
 - AGENTS.md: project overview, KEY INVARIANTS, conventions, frozen 4-header list
 - docs/pcie/driver-visible-minimal-soc.md (D-AXI v1.8 architecture, 418 lines)
-- include/tlm/gpu/pcie_memory_device.hh (current PcieMemoryDevice, 161 lines)
+- include/tlm_legacy/gpu/pcie_memory_device.hh (current PcieMemoryDevice, 161 lines)
 - include/bundles/pcie_bundles_tlm.hh (frozen; `PcieTlpWireBundle` lines 146-258 will be migrated out)
 - include/bundles/cpphdl_types.hh (`ch_uint` definition; will be augmented with specialization)
 - include/bundles/axi4_bundles_tlm.hh (AXI4 bundles; `ch_uint<512>` reference at line 51 is comment-only)
 - scripts/test/gen_wire_format_snapshot.sh (existing snapshot infrastructure to reuse)
 - wire-format-snapshot.json (existing snapshot to extend)
 - test/test_pcie_slice_wire_format_snapshot.cc (existing snapshot test to extend)
-- include/tlm/gpu/vram_controller_tlm.hh (existing IP to promote; REGISTER_CHSTREAM, not REGISTER_MODULE)
+- include/tlm_legacy/gpu/vram_controller_tlm.hh (existing IP to promote; REGISTER_CHSTREAM, not REGISTER_MODULE)
 - docs/adr/ADR-DGPU-05-vram-virtualism-ownership.md (single VRAM ownership)
 - docs/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md (chip-internal vs board-level bundle boundary)
 - docs/adr/ADR-DGPU-08-abi-freeze-policy.md (14 ABI freeze)

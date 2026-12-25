@@ -4,7 +4,7 @@
 //
 // 存在理由（change `cep-ssp-e2e-demo` · design §D-2）:
 //   `main.cpp` 是**协议无关**的通用入口（今天只依赖 `metrics/streaming_reporter.hh`）。
-//   若为某一个 demo 把 `tlm/cep/**` 拉进来，后续每个实验都要改通用入口 ⇒ 域知识焊进入口。
+//   若为某一个 demo 把 `tlm_legacy/cep**` 拉进来，后续每个实验都要改通用入口 ⇒ 域知识焊进入口。
 //   ⇒ 入口只认 `ExperimentSink`；域侧在自己的注册点（如 `chstream_register.hh` 的 include 链）
 //     自注册一个 sink ⇒ 入口零领域耦合。
 //

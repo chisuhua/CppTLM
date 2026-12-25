@@ -17,10 +17,10 @@
 #include "bundles/dma_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/dma_descriptor_mvp.hh"
-#include "tlm/gpu/sdma_engine_tlm.hh"
-#include "tlm/gpu/sdma_packet.hh"
-#include "tlm/gpu/sdma_ring_buffer.hh"
+#include "tlm_legacy/gpu/dma_descriptor_mvp.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/sdma_packet.hh"
+#include "tlm_legacy/gpu/sdma_ring_buffer.hh"
 
 #include <cstdint>
 #include <cstring>

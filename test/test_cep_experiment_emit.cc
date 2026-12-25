@@ -32,9 +32,9 @@
 #include "cep_directory_experiment.hh"
 #include "cep_experiment_harness.hh"
 #include "cep_vc_fabric_model.hh"
-#include "tlm/cep/broadcast_null_tracker.hh"
-#include "tlm/cep/cxl_dcoh_tracker.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/broadcast_null_tracker.hh"
+#include "tlm_legacy/cep/cxl_dcoh_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 using namespace cep_exp;
 using namespace tlm::cep;

@@ -11,9 +11,9 @@
 //     (不通过 = 装配失败,且此时**模块尚未创建** ⇒ 零副作用)
 //   · 本 CLI —— `validate_topology` target 上的**离线闸**(人工 / CI 一键跑)
 //   两处**必须**调用**同一组**函数与**同一份**加载规则:
-//     判据实现 = `tlm::cep::run_instance_assembly_gate`(include/tlm/cep/instance_assembly_gate.hh)
+//     判据实现 = `tlm::cep::run_instance_assembly_gate`(include/tlm_legacy/cep/instance_assembly_gate.hh)
 //     加载规则 =
-//     `tlm::cep::load_instance_assembly_inputs`(include/tlm/cep/instance_assembly_loader.hh)
+//     `tlm::cep::load_instance_assembly_inputs`(include/tlm_legacy/cep/instance_assembly_loader.hh)
 //   ⇒ **禁双实现**(per `src/core/module_factory.cc:173` 的同族纪律)。
 //
 // ── 退出码(红绿分离)────────────────────────────────────────────────────
@@ -34,8 +34,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/instance_assembly_gate.hh"
-#include "tlm/cep/instance_assembly_loader.hh"
+#include "tlm_legacy/cep/instance_assembly_gate.hh"
+#include "tlm_legacy/cep/instance_assembly_loader.hh"
 
 namespace {
 

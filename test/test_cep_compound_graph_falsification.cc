@@ -25,8 +25,8 @@
 
 #include "catch_amalgamated.hpp"
 
-#include "tlm/cep/compound_graph_falsifier.hh"
-#include "tlm/cep/memory_model_trace.hh"
+#include "tlm_legacy/cep/compound_graph_falsifier.hh"
+#include "tlm_legacy/cep/memory_model_trace.hh"
 
 #include <cstdlib>
 #include <fstream>
@@ -57,7 +57,7 @@ namespace {
     /// 声明面（实例 `id` → `consistency_labels`）—— per `ADR-CEP-22` 决策 2。
     mm::InstanceLabelMap instances() {
         static const mm::InstanceLabelMap m =
-            mm::load_instance_labels(read_json("include/tlm/cep/protocol_instances.json"));
+            mm::load_instance_labels(read_json("include/tlm_legacy/cep/protocol_instances.json"));
         return m;
     }
 
@@ -243,7 +243,7 @@ TEST_CASE("CEP composite-graph: 正控 —— 金标准违例迹 ⇒ falsified +
     CHECK(!has_class(bad.edge_classes_observed, "rf"));
     CHECK(has_class(bad.edge_classes_observed, "ppo_com"));
     // 跨域边类 ⊆ schema `edge_classes` 枚举（AC-8① · 运行时从 schema 读）
-    const auto schema = read_json("include/tlm/cep/protocol_instance.schema.json");
+    const auto schema = read_json("include/tlm_legacy/cep/protocol_instance.schema.json");
     const auto enum_it = schema["properties"]["combination_contract"]["properties"]
                                 ["compound_consistency"]["properties"]["edge_classes"]["items"]["enum"];
     REQUIRE(enum_it.is_array());

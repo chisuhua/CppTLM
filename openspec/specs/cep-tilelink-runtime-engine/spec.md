@@ -28,7 +28,7 @@ L4 事务级 5 流贯通与 JSON 装配面。
 
 #### Scenario: TLE-01 —— 引擎载体 SHALL 为 header-only 且零自有事件副本
 
-> 引擎 = `include/tlm/cep/tilelink_protocol_engine.hh`;
+> 引擎 = `include/tlm_legacy/cep/tilelink_protocol_engine.hh`;
 > grep 引擎源文件 **0 处**意图→事件字面映射;
 > AC-2 毒化实测 = 只改 `kT3MappingCells` 某行事件值 ⇒ 引擎行为**随表变**。
 

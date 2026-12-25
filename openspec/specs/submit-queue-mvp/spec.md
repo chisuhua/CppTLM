@@ -5,7 +5,7 @@ TBD - created by archiving change 2026-08-21-cpptlm-v05-mvp-s2-dgpu-board. Updat
 ## Requirements
 ### Requirement: submit-queue-wdu-distribution
 
-The system MUST provide a `SubmitQueue` class in `include/tlm/gpu/submit_queue_mvp.hh` + `src/tlm/gpu/submit_queue_mvp.cc` (~150 LOC) implementing **WDU distribution network** with:
+The system MUST provide a `SubmitQueue` class in `include/tlm_legacy/gpu/submit_queue_mvp.hh` + `src/tlm/gpu/submit_queue_mvp.cc` (~150 LOC) implementing **WDU distribution network** with:
 - `bool enqueue(cta_desc)` — per-cluster pending FIFO (32 slots)
 - `tick()` — per-core active dispatch (4 slots per core)
 - `on_warp_complete(task_id, status)` — reverse flow callback

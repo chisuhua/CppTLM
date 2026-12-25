@@ -7,10 +7,10 @@
 // TDD: Step 1 (FAIL) - 预期编译/链接失败因为 set_vram_reader/set_dispatch_target/
 //      DEGRADED 状态/cp_backoff_count() getter 未实现
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/command_processor_mvp.hh"
-#include "tlm/gpu/pm4_decoder_mvp.hh"
-#include "tlm/gpu/pm4_types_mvp.hh"
-#include "tlm/gpu/tmu_types_mvp.hh"
+#include "tlm_legacy/gpu/command_processor_mvp.hh"
+#include "tlm_legacy/gpu/pm4_decoder_mvp.hh"
+#include "tlm_legacy/gpu/pm4_types_mvp.hh"
+#include "tlm_legacy/gpu/tmu_types_mvp.hh"
 
 #include <cstring>
 #include <vector>

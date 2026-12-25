@@ -9,10 +9,10 @@
 #include "core/sim_module.hh"
 #include "modules.hh"         // P2-T2.4: 提供 REGISTER_MODULE 宏 (modules_cluster.hh 依赖)
 #include "modules_cluster.hh" // 5 个 REGISTER_MODULE
-#include "tlm/cluster/compute_cluster.hh"
-#include "tlm/cluster/gpc_cluster.hh"
-#include "tlm/cluster/gpu_cluster.hh"
-#include "tlm/cluster/tpc_cluster.hh"
+#include "tlm_legacy/cluster/compute_cluster.hh"
+#include "tlm_legacy/cluster/gpc_cluster.hh"
+#include "tlm_legacy/cluster/gpu_cluster.hh"
+#include "tlm_legacy/cluster/tpc_cluster.hh"
 #include "utils/json_includer.hh"
 #include <catch2/catch_all.hpp>
 #include <nlohmann/json.hpp>

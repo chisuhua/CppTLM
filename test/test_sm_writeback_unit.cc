@@ -14,7 +14,7 @@
 // 作者 CppTLM Team / 2027-02-10 (Task 18b P1-12 实施)
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 using namespace tlm;
 using namespace cpptlm::gpu;

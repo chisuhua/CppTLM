@@ -15,8 +15,8 @@
 #include "bundles/axi4_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/pcie/host_bypass_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/host_bypass_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <cstdint>
 #include <nlohmann/json.hpp>

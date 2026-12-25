@@ -5,8 +5,8 @@
 // 日期 2026-04-16
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/stress_patterns.hh"
-#include "tlm/traffic_gen_tlm.hh"
+#include "tlm_legacy/stress_patterns.hh"
+#include "tlm_legacy/traffic_gen_tlm.hh"
 
 using namespace std;
 

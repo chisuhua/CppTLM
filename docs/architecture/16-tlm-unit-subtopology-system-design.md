@@ -18,7 +18,7 @@
 |---|---|---|:---:|:---:|:---:|---|
 | R1 | JSON 内联嵌套 | `SimModule::simulate_instantiate`（`cfg["modules"]`） | — | ❌ | ✅ | `outputs`/`inputs` |
 | R2 | 蓝图 + 复制 N 份 | `ComputeCluster`（`cu_template`+`cu_count`，`src/tlm/cluster/compute_cluster.cc:39-73`） | ✅ | ✅ | ✅ | `outputs`/`inputs` |
-| R3 | 蓝图 + 单实例 | `CepMeshInterconnect`（`params.template`，`include/tlm/cep/cep_mesh_interconnect.hh:76-103`） | ✅ | ❌ | ✅ | `outputs`/`inputs` |
+| R3 | 蓝图 + 单实例 | `CepMeshInterconnect`（`params.template`，`include/tlm_legacy/cep/cep_mesh_interconnect.hh:76-103`） | ✅ | ❌ | ✅ | `outputs`/`inputs` |
 | R4 | JSON 文件 include | `JsonIncluder`（`"include"` 键，key-merge） | 片段 | — | — | — |
 | R5 | 复合包装 / facade | `GpuInternalFabric`·`PcieControllerIP`·`PcieLinkPhyMuxTLM`·`PcieEndpointIP` | — | — | — | 自管 adapter |
 | R6 | 硬编码成员容器 | `StreamingMultiprocessorTLM`（12 个 `unique_ptr`） | — | — | ✅ | 自有 ChStream 端口 |

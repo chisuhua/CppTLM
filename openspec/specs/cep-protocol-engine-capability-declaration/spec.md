@@ -10,10 +10,10 @@
 
 ### Requirement: 协议引擎承载能力声明面
 
-CEP 平台 SHALL 提供一个**协议中立**的承载能力声明面 `include/tlm/cep/engine_capabilities.hh`，其中：
-(a) `kEngineCapabilities` 表 SHALL 为每个已在 `include/tlm/cep/protocol_instances.json` 声明的协议实例**恰有一行**；
+CEP 平台 SHALL 提供一个**协议中立**的承载能力声明面 `include/tlm_legacy/cep/engine_capabilities.hh`，其中：
+(a) `kEngineCapabilities` 表 SHALL 为每个已在 `include/tlm_legacy/cep/protocol_instances.json` 声明的协议实例**恰有一行**；
 (b) 每行 SHALL 含 `id`（逐字等于 JSON 的 `id` 键值）、`egress`（取值域 `ProtocolMessages` / `None`）、`basis`（非空）；
-(c) 该头 SHALL NOT 出现任何具体协议引擎类名或 adapter 类名，且 SHALL NOT `#include` 任何 `*_protocol_engine.hh` / `*_adapter.hh`（协议差异只允许出现在协议头，per `include/tlm/cep/AGENTS.md` 铁律 2）。
+(c) 该头 SHALL NOT 出现任何具体协议引擎类名或 adapter 类名，且 SHALL NOT `#include` 任何 `*_protocol_engine.hh` / `*_adapter.hh`（协议差异只允许出现在协议头，per `include/tlm_legacy/cep/AGENTS.md` 铁律 2）。
 
 #### Scenario: 声明面覆盖全部已声明实例
 
@@ -52,12 +52,12 @@ CEP 平台 SHALL 提供一个**协议中立**的承载能力声明面 `include/t
 
 ### Requirement: 引擎头文件集反向存在性
 
-平台 SHALL 以一个闸断言 `include/tlm/cep/*_protocol_engine.hh` 的文件集合**恰为**已登记的 6 个引擎头（5 个实例引擎 + 1 个 `cohif_protocol_engine.hh`，后者是 `NullProtocolEngine<2>` 的可注册外壳、不承载协议语义、无实例特化）；出现此外的第 7 个或缺失其一 ⇒ 判定 FAIL。
+平台 SHALL 以一个闸断言 `include/tlm_legacy/cep/*_protocol_engine.hh` 的文件集合**恰为**已登记的 6 个引擎头（5 个实例引擎 + 1 个 `cohif_protocol_engine.hh`，后者是 `NullProtocolEngine<2>` 的可注册外壳、不承载协议语义、无实例特化）；出现此外的第 7 个或缺失其一 ⇒ 判定 FAIL。
 该判据 SHALL 在报告中标明其已知局限（无法区分共用命名前缀的两个 `cxl` 实例），⛔ SHALL NOT 表述为「逐实例绑定」。
 
 #### Scenario: 新增引擎头未更新声明 ⇒ 必红
 
-- **WHEN** 在 `include/tlm/cep/` 下新增任一名为 `*_protocol_engine.hh` 的文件而 `kEngineCapabilities` 未同步
+- **WHEN** 在 `include/tlm_legacy/cep/` 下新增任一名为 `*_protocol_engine.hh` 的文件而 `kEngineCapabilities` 未同步
 - **THEN** 闸判 FAIL，红因码 `engine-cap-new-engine-detected`
 
 ### Requirement: egress 无机器判据的诚实登记

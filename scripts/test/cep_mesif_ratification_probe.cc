@@ -3,9 +3,9 @@
 //
 // 功能:从**机器可读载体**生成追认请求清单(逐条),并支持 `--check`(只比对不写)。
 //       载体 = 唯一真源:
-//         · `include/tlm/cep/sharer_tracker.hh` 的 `HierarchicalDirectory::kBehaviorDecisions[5]`
+//         · `include/tlm_legacy/cep/sharer_tracker.hh` 的 `HierarchicalDirectory::kBehaviorDecisions[5]`
 //           (跨仓债 #1)
-//         · `include/tlm/cep/mesif_protocol_engine.hh` 的
+//         · `include/tlm_legacy/cep/mesif_protocol_engine.hh` 的
 //         `MesifProtocolEngine::kEngineDecisions[6]`
 //           (跨仓债 #3)
 //         · 跨仓债 #2(`atomic` 的 `consistency_intent` 协议侧定义)= **仅请求项**
@@ -23,8 +23,8 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/mesif_protocol_engine.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/mesif_protocol_engine.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 namespace {
 
@@ -45,14 +45,14 @@ namespace {
         for (std::size_t i = 0; i < tlm::cep::HierarchicalDirectory::kBehaviorDecisionCount; ++i) {
             const TrackerDec& d = tlm::cep::HierarchicalDirectory::kBehaviorDecisions[i];
             out.push_back(Item{"#1", d.id, d.topic, d.basis,
-                               "include/tlm/cep/sharer_tracker.hh · "
+                               "include/tlm_legacy/cep/sharer_tracker.hh · "
                                "HierarchicalDirectory::kBehaviorDecisions",
                                "该行为语义在 ArchForge 侧无规约 ⇒ 请裁定:确认 / 纠正 / 补规约"});
         }
         for (std::size_t i = 0; i < tlm::cep::MesifProtocolEngine::kEngineDecisionCount; ++i) {
             const EngineDec& d = tlm::cep::MesifProtocolEngine::kEngineDecisions[i];
             out.push_back(Item{"#3", d.id, d.topic, d.basis,
-                               "include/tlm/cep/mesif_protocol_engine.hh · "
+                               "include/tlm_legacy/cep/mesif_protocol_engine.hh · "
                                "MesifProtocolEngine::kEngineDecisions",
                                "该建模决策为本仓自推 ⇒ 请裁定:确认 / 纠正 / 补规约"});
         }
@@ -73,8 +73,8 @@ namespace {
         std::ostringstream ss;
         ss << "# MESIF 实现层跨仓追认请求清单(B-1~B-5 / E-1~E-6 / A-1)\n\n"
            << "> **来源**:CppTLM 仓队列 #9 `cpptlm-cep-mesif-adapter`(实现层,已归档 2026-10-30)\n"
-           << "> **规范性载体**:`include/tlm/cep/sharer_tracker.hh`(B-1 ~ B-5)+ "
-              "`include/tlm/cep/mesif_protocol_engine.hh`(E-1 ~ E-6)—— 二者是**唯一真源**\n"
+           << "> **规范性载体**:`include/tlm_legacy/cep/sharer_tracker.hh`(B-1 ~ B-5)+ "
+              "`include/tlm_legacy/cep/mesif_protocol_engine.hh`(E-1 ~ E-6)—— 二者是**唯一真源**\n"
            << "> **生成方式**:`scripts/test/generate_mesif_ratification_request.sh`"
            << "(入口)+ `scripts/test/cep_mesif_ratification_probe.cc`(生成器)—— "
               "本清单**由载体生成**\n"

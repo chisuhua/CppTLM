@@ -6,8 +6,8 @@
 //   - HT 真值 tick() 当前 no-op (per Oracle Q4, 由 producer/release 驱动)
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-13 端口接线)
-#include "tlm/gpu/sm/hazard_tracker_tlm.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/hazard_tracker_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace tlm::sm {
 

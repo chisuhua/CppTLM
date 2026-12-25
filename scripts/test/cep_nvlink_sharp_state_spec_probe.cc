@@ -4,7 +4,7 @@
 //
 // 作者: CppTLM Team / 日期: 2026-11-03
 // 配套: scripts/test/cep_nvlink_sharp_state_spec_reverse_verify.sh(驱动本探针)
-//       include/tlm/cep/nvlink_sharp_state_spec.hh(被毒化的对象)
+//       include/tlm_legacy/cep/nvlink_sharp_state_spec.hh(被毒化的对象)
 //       openspec/changes/cpptlm-cep-nvlink-sharp-state-spec/(delta spec NSS-01 ~ NSS-09)
 //
 // ── 用途 ──────────────────────────────────────────────────────────────────
@@ -28,7 +28,7 @@
 //   退出码 0 = 全部谓词成立;1 = 有谓词不成立
 // =============================================================================
 
-#include "tlm/cep/nvlink_sharp_state_spec.hh"
+#include "tlm_legacy/cep/nvlink_sharp_state_spec.hh"
 
 #include <cstdio>
 #include <fstream>
@@ -121,7 +121,7 @@ namespace {
     }
 
     /// 取出所有 `#include` 行,返回「是否出现**引号形式**(项目内头)」。
-    /// ⚠️ **唯一白名单**(2026-11-07,per 台账 Entry #266):`tlm/cep/source_registry.hh` ——
+    /// ⚠️ **唯一白名单**(2026-11-07,per 台账 Entry #266):`tlm_legacy/cep/source_registry.hh` ——
     ///    纯 `constexpr`、只依赖标准库的**来源类型注册表**(RefKind 标签)⇒ 允许引用;
     ///    ⛔ 它**不**引入平台标识 / 区域表 / 转移判定 ⇒ 不破坏「自足」的实质。
     ///    (先例:`ualink_inc` 的 UIS-10 同款白名单,per Entry #261)
@@ -139,7 +139,7 @@ namespace {
                 const auto end = line.find('"', q + 1);
                 const std::string path =
                     line.substr(q, (end == std::string::npos ? q + 40 : end) - q + 1);
-                if (path == "\"tlm/cep/source_registry.hh\"") {
+                if (path == "\"tlm_legacy/cep/source_registry.hh\"") {
                     continue;  // 唯一白名单
                 }
                 return true;

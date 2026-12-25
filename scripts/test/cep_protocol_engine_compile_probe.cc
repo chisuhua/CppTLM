@@ -15,7 +15,7 @@
 // 运行(生成毒化副本):
 //   `probe --poison <kind> <in 路径> <out 路径>`
 //     kind ∈ {matrix_drop_one, behavior_degrade}
-#include "tlm/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
 
 #include "cep_protocol_engine_contract.hh"
 

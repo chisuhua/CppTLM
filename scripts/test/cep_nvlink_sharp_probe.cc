@@ -4,9 +4,9 @@
 //
 // 作者: CppTLM Team / 日期: 2026-11-03
 // 配套: scripts/test/cep_nvlink_sharp_reverse_verify.sh(驱动本探针)
-//       include/tlm/cep/nvlink_adapter.hh / broadcast_null_tracker.hh(被毒化的对象)
-//       include/tlm/cep/collective_plane.hh / collective_plane_contract.hh(被毒化的对象)
-//       include/tlm/cep/protocol_instances.json / collective_planes.json(被毒化的对象)
+//       include/tlm_legacy/cep/nvlink_adapter.hh / broadcast_null_tracker.hh(被毒化的对象)
+//       include/tlm_legacy/cep/collective_plane.hh / collective_plane_contract.hh(被毒化的对象)
+//       include/tlm_legacy/cep/protocol_instances.json / collective_planes.json(被毒化的对象)
 //
 // ── 用途 ──────────────────────────────────────────────────────────────────
 // 本探针在**影子目录**(被毒化的副本)下编译并运行 ⇒ 验证判据的**鉴别力**:
@@ -21,14 +21,14 @@
 //    `CP-03-VC-PRECONDITION`(per 台账 Entry #187)。
 //
 // 用法:probe <shadow_root>
-//   <shadow_root> = 影子根目录(其 `include/` 与 `include/tlm/cep/` 下是被毒化的副本)
+//   <shadow_root> = 影子根目录(其 `include/` 与 `include/tlm_legacy/cep/` 下是被毒化的副本)
 //   退出码 0 = 全部谓词成立;1 = 有谓词不成立
 // =============================================================================
 
-#include "tlm/cep/broadcast_null_tracker.hh"
-#include "tlm/cep/collective_plane.hh"
-#include "tlm/cep/collective_plane_contract.hh"
-#include "tlm/cep/nvlink_adapter.hh"
+#include "tlm_legacy/cep/broadcast_null_tracker.hh"
+#include "tlm_legacy/cep/collective_plane.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/nvlink_adapter.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -202,7 +202,7 @@ int main(int argc, char** argv) {
     // NVA-01 —— adapter 零自有表副本 / 无 transition_* / 不暴露区域表类型
     // ══════════════════════════════════════════════════════════════════════
     {
-        const std::string idents = strip_comments_and_strings(read_file("include/tlm/cep/nvlink_adapter.hh"));
+        const std::string idents = strip_comments_and_strings(read_file("include/tlm_legacy/cep/nvlink_adapter.hh"));
         expect(!idents.empty(), "NVA-01", "adapter 头不可读");
         static const char* kForbidden[] = {
             "IngressDecision::", "RegisterResult::",  "EpochState::",
@@ -252,7 +252,7 @@ int main(int argc, char** argv) {
         expect(view.forward_to == kInvalidNode, "NVA-02", "lookup SHALL 置 view.forward_to == 无效");
         expect(hazard == LookupHazard::NONE, "NVA-02", "lookup SHALL 置 hazard == NONE");
         // 本类**不持有**任何 `std::map` / `std::vector` 状态容器(源扫描 ⇒「零目录边」可证伪)
-        const std::string idents = strip_comments_and_strings(read_file("include/tlm/cep/broadcast_null_tracker.hh"));
+        const std::string idents = strip_comments_and_strings(read_file("include/tlm_legacy/cep/broadcast_null_tracker.hh"));
         expect(idents.find("std::map") == std::string::npos, "NVA-02",
                "tracker 不得持有 `std::map` 状态容器");
         expect(idents.find("std::vector") == std::string::npos, "NVA-02",
@@ -264,10 +264,10 @@ int main(int argc, char** argv) {
     // ══════════════════════════════════════════════════════════════════════
     {
         json inst_doc;
-        expect(json_load("include/tlm/cep/protocol_instances.json", inst_doc), "NVA-03",
+        expect(json_load("include/tlm_legacy/cep/protocol_instances.json", inst_doc), "NVA-03",
                "protocol_instances.json 不可读 / 畸形");
         json schema;
-        expect(json_load("include/tlm/cep/protocol_instance.schema.json", schema), "NVA-03",
+        expect(json_load("include/tlm_legacy/cep/protocol_instance.schema.json", schema), "NVA-03",
                "protocol_instance.schema.json 不可读 / 畸形");
         if (!inst_doc.is_null() && !schema.is_null()) {
             // 13 键 = schema 的 `required` **实读**
@@ -356,7 +356,7 @@ int main(int argc, char** argv) {
     // NVA-05 —— 「算子族恰 6 值」(**源文本枚举项计数**)
     // ══════════════════════════════════════════════════════════════════════
     {
-        const std::string src = strip_comments(read_file("include/tlm/cep/collective_plane.hh"));
+        const std::string src = strip_comments(read_file("include/tlm_legacy/cep/collective_plane.hh"));
         bool found = false;
         const std::size_t n = count_enum_items(src, "ReduceOp", &found);
         expect(found, "NVA-05", "未找到 `enum class ReduceOp`");
@@ -396,7 +396,7 @@ int main(int argc, char** argv) {
     // ══════════════════════════════════════════════════════════════════════
     {
         json planes_doc;
-        expect(json_load("include/tlm/cep/collective_planes.json", planes_doc), "NVA-07",
+        expect(json_load("include/tlm_legacy/cep/collective_planes.json", planes_doc), "NVA-07",
                "collective_planes.json 不可读 / 畸形");
         if (!planes_doc.is_null()) {
             expect(planes_doc.contains("plane_binding"), "NVA-07", "缺 `plane_binding`");
@@ -427,7 +427,7 @@ int main(int argc, char** argv) {
     // ══════════════════════════════════════════════════════════════════════
     {
         json planes_doc;
-        if (json_load("include/tlm/cep/collective_planes.json", planes_doc) && !planes_doc.is_null()) {
+        if (json_load("include/tlm_legacy/cep/collective_planes.json", planes_doc) && !planes_doc.is_null()) {
             CollectivePlaneDeclaration decl = parse_collective_plane_declaration(planes_doc);
             std::string detail;
             // ⚠️ 2026-11-04(队列 #14 实现层 · M-2):本仓拓扑改走 **M-2**
@@ -479,7 +479,7 @@ int main(int argc, char** argv) {
     {
         std::string detail;
         const ContractVerdict v =
-            evaluate_completion_domain(std::vector<std::string>{g_root + "/include/tlm/cep/ordering_point_checker.hh"},
+            evaluate_completion_domain(std::vector<std::string>{g_root + "/include/tlm_legacy/cep/ordering_point_checker.hh"},
                                        detail);
         expect(v == ContractVerdict::PASS, "CP-05",
                "coherence 侧 SHALL 无 group-scoped 标识(含 collective_region_table)");

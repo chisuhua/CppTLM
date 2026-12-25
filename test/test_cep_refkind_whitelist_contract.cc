@@ -35,10 +35,10 @@ namespace {
 
     /// 唯一白名单成员(契约面登记的唯一豁免面)
     /// ⚠️ **两种表示**须区分:
-    ///   · 探针侧 = C++ 字符串字面量里的**转义**形式  \"tlm/cep/source_registry.hh\"
-    ///   · 契约面侧 = markdown 文本里的**普通**形式    "tlm/cep/source_registry.hh"
-    const char* kWhitelistPlain = R"("tlm/cep/source_registry.hh")";
-    const char* kWhitelistEscaped = R"(\"tlm/cep/source_registry.hh\")";
+    ///   · 探针侧 = C++ 字符串字面量里的**转义**形式  \"tlm_legacy/cep/source_registry.hh\"
+    ///   · 契约面侧 = markdown 文本里的**普通**形式    "tlm_legacy/cep/source_registry.hh"
+    const char* kWhitelistPlain = R"("tlm_legacy/cep/source_registry.hh")";
+    const char* kWhitelistEscaped = R"(\"tlm_legacy/cep/source_registry.hh\")";
 
     std::string read_repo_file(const std::string& rel) {
         const auto path = cpptlm::cep::repo_root() / rel;
@@ -70,10 +70,10 @@ namespace {
     }
 
     /// 扫出**探针**里的**白名单条目**(C++ 字面量中的**转义**引号路径)
-    /// ⚠️ **只扫转义形式** —— 探针自身的 `#include "tlm/cep/xxx.hh"` 与待检载体路径
+    /// ⚠️ **只扫转义形式** —— 探针自身的 `#include "tlm_legacy/cep/xxx.hh"` 与待检载体路径
     ///    **不是**白名单条目(前者是探针的依赖,后者是被检对象)⇒ 扫普通形式会**误报**。
     std::set<std::string> probe_whitelist_paths(const std::string& src) {
-        static const std::regex re(R"(\\"tlm/cep/[A-Za-z0-9_./-]+\.hh\\")");
+        static const std::regex re(R"(\\"tlm_legacy/cep/[A-Za-z0-9_./-]+\.hh\\")");
         std::set<std::string> out;
         for (std::sregex_iterator it(src.begin(), src.end(), re), end; it != end; ++it) {
             out.insert(it->str());
@@ -83,7 +83,7 @@ namespace {
 
     /// 扫出**契约面文本**里的普通引号路径
     std::set<std::string> contract_cep_paths(const std::string& src) {
-        static const std::regex re(R"("tlm/cep/[A-Za-z0-9_./-]+\.hh")");
+        static const std::regex re(R"("tlm_legacy/cep/[A-Za-z0-9_./-]+\.hh")");
         std::set<std::string> out;
         for (std::sregex_iterator it(src.begin(), src.end(), re), end; it != end; ++it) {
             out.insert(it->str());
@@ -139,11 +139,11 @@ TEST_CASE("WLC-03: 三处一致 —— 契约面 + UIS-10 探针 + CP-05 探针�
 TEST_CASE("WLC-04: 负控 —— 白名单多一个成员 ⇒ 必红(判据有牙)", "[cep][refkind][whitelist]") {
     // 构造一个「多了一个白名单成员」的探针文本 ⇒ 唯一性判据 SHALL 变红
     const std::string polluted =
-        R"(\"tlm/cep/source_registry.hh\"
-\"tlm/cep/some_other_helper.hh\")";
+        R"(\"tlm_legacy/cep/source_registry.hh\"
+\"tlm_legacy/cep/some_other_helper.hh\")";
     const auto paths = probe_whitelist_paths(polluted);
     // ⚠️ 断言**反向**:本测试的判据是「集合 == 1 且含白名单」⇒ 多一个 ⇒ 不满足
     REQUIRE(paths.size() == 2u);                                       // 多出来的那个
     REQUIRE(paths.count(kWhitelistEscaped) == 1u);                     // 白名单仍在
-    REQUIRE(paths.count(R"(\"tlm/cep/some_other_helper.hh\")") == 1u); // ⇒ 唯一性判据必红
+    REQUIRE(paths.count(R"(\"tlm_legacy/cep/some_other_helper.hh\")") == 1u); // ⇒ 唯一性判据必红
 }

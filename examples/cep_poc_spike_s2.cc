@@ -10,7 +10,7 @@
 //
 // 硬边界(per 规格 §1.2,不可违反):
 //   1. 单文件可丢弃 spike —— 不进 ModuleFactory / 不注册 ABI / 无公共 API
-//      (守门先例: test/test_cep_dummy_signals.cc「替身不得入 include/tlm/cep/」)
+//      (守门先例: test/test_cep_dummy_signals.cc「替身不得入 include/tlm_legacy/cep/」)
 //   2. 只验证「可组合性 + 契约自洽」,不验证正确性,不是 conformance test
 //   3. 零冻结产物改动 —— 只**读** fabric.json 与 protocol_instance.schema.json
 //
@@ -406,11 +406,11 @@ namespace {
 
 int main() {
     // 0. 读冻结声明(只读;失败即明示退出,不 terminate)
-    const auto fabric_json_text = read_file("include/tlm/cep/fabric.json");
-    const auto schema_text = read_file("include/tlm/cep/protocol_instance.schema.json");
+    const auto fabric_json_text = read_file("include/tlm_legacy/cep/fabric.json");
+    const auto schema_text = read_file("include/tlm_legacy/cep/protocol_instance.schema.json");
     if (fabric_json_text.empty() || schema_text.empty()) {
         std::fprintf(stderr,
-                     "无法读取 include/tlm/cep/{fabric.json,protocol_instance.schema.json}"
+                     "无法读取 include/tlm_legacy/cep/{fabric.json,protocol_instance.schema.json}"
                      "(CWD=%s)—— 必须从仓库根运行(exit 2)\n",
                      "");
         return 2;

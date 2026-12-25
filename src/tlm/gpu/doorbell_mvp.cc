@@ -3,7 +3,7 @@
 // Author: CppTLM Team
 // Date: 2026-08-26
 
-#include "tlm/gpu/doorbell_mvp.hh"
+#include "tlm_legacy/gpu/doorbell_mvp.hh"
 
 namespace tlm::gpu {
 

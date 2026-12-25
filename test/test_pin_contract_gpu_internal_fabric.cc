@@ -31,8 +31,8 @@
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
 #include "core/sim_module.hh"
-#include "tlm/cluster/gpu_internal_fabric.hh"
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 
 #include <memory>
 

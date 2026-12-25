@@ -12,7 +12,7 @@ PcieEndpointIP **SHALL** 实现 PCIe 链路层(DLLP gen/parse / ACK-NAK / Retry 
 范围: PCIe 5.0 Base Specification §3.4(FC)/§3.5(DLLP)/§3.6(重传)。
 
 实现位置:
-- `include/tlm/pcie/pcie_link_layer_tlm.hh`
+- `include/tlm_legacy/pcie/pcie_link_layer_tlm.hh`
 - `src/tlm/pcie/pcie_link_layer_tlm.cc`
 
 #### Scenario: DLLP gen/parse
@@ -58,7 +58,7 @@ PcieEndpointIP **SHALL** 实现 Flow Control Token Bucket 引擎(P/NP/Cpl 各一
 - ⚠️ **无 `refill_rate`**:credit 单调非减,仅由 UpdateFC DLLP 增加(per PCIe spec §3.4);自动 refill 会让反压永不触发
 
 实现位置:
-- `include/tlm/pcie/pcie_flow_control_token_bucket.hh`
+- `include/tlm_legacy/pcie/pcie_flow_control_token_bucket.hh`
 - `src/tlm/pcie/pcie_flow_control_token_bucket.cc`
 
 #### Scenario: FC Token Bucket 基础行为

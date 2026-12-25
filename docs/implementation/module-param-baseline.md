@@ -84,7 +84,7 @@ SimModule 家族的参数在 **`set_config()` 覆写里自读**（`set_config_wi
 
 | 类型 | 处置 | 理由 |
 |---|---|---|
-| `PcieEndpointTLM` | **不迁、不改**（保持 `ignore_param` 之外的一切现状） | ① 已 `[[deprecated]]`（`include/tlm/gpu/pcie_endpoint_tlm.h`）;② 属 **23 ABI 冻结面**（`ADR-DGPU-08` §2.3 / `ADR-088` §D5：该头**零修改**）;③ 其配置键由既有行为承载，迁 `load_param` 必须改该冻结头 ⇒ 与 ABI 冻结直接冲突。⇒ 登记为「**不迁**」，⛔ 不因「清单上有它」而强行迁移。 |
+| `PcieEndpointTLM` | **不迁、不改**（保持 `ignore_param` 之外的一切现状） | ① 已 `[[deprecated]]`（`include/tlm_legacy/gpu/pcie_endpoint_tlm.h`）;② 属 **23 ABI 冻结面**（`ADR-DGPU-08` §2.3 / `ADR-088` §D5：该头**零修改**）;③ 其配置键由既有行为承载，迁 `load_param` 必须改该冻结头 ⇒ 与 ABI 冻结直接冲突。⇒ 登记为「**不迁**」，⛔ 不因「清单上有它」而强行迁移。 |
 
 ---
 
@@ -116,7 +116,7 @@ SimModule 家族的参数在 **`set_config()` 覆写里自读**（`set_config_wi
 | B-19 | `pattern` / `start_addr` / `request_interval` | `CPUTLM` | 该类原**无** `on_config_loaded`;`start_addr_` / `request_interval_` 两成员**真被**运行期读（`:87` 窗口边界 · `:90` timer 取模）;`pattern` 无对应概念（只有线性扫描） | `start_addr`/`request_interval` **已接真实消费**（态①）;`pattern` **已显式拒绝**（态③：合法值唯一 `SEQUENTIAL`）—— 2026-11-18 |
 
 | **B-21** | `resizable_bars` | `PcieEndpointIP` | 嵌套块，但 `attach_composition` **不读它**（`warn_unconsumed` 报 `no consumer`）⇒ **当前**零效果;⚠️ 但**对应已定义的实现契约**（ArchForge 19 号文档把 `resizable_bars_` 列为 EP 值成员;运行期 API `enable_resizable_bar()` / `resizable_bar()` 已存在）⇒ 缺的只是 JSON 绑定 ⇒ **将来可能有消费方** | **已登记（`ignore_param`）+ 待修**（2026-11-19 · `ADR-DGPU-15` §2.2 四态表的**态③**，依 `ADR-X.17` **D-3b**）—— 写了**不**失败;⚠️ 曾一度落「显式拒绝」，经 `ADR-DGPU-15` 审稿判定与 D-3b 冲突 ⇒ 已改正（`[batch2][pcie-ep]` 对应 case 同步改写为「登记 + 不失败」）;配置侧当前未使用该键（`configs/dgpu_soc_v2_realip_p2.json` 的该块已清理） |
-| **B-22** | `num_msix_vectors` / `msix_num_vectors` | `PcieEndpointIP` | **旧 EP 模型的遗留名 / 顶层误用** —— 本类的 MSI-X vector 数由**嵌套键**（`sr_iov.vf_msix_vectors` / `transaction_layer.msix_num_vectors`）承载，而 PF 表的 resize 入口 `sync_msix_cap_table_size(uint16_t)` 是**头内 no-op**（`include/tlm/pcie/pcie_endpoint_ip.hh:156`；ADR-X.20 D7 解冻文件冻结，不改该契约签名）⇒ **本类不可能消费它** | **已显式拒绝**（2026-11-19 验收返工 F1 · 态②）;配置侧已清理（4 份配置）+ 12 个测试内联副本已同步。⚠️ `PcieEndpointTLM`（**已弃用**的旧类）仍消费该键 ⇒ 两类语义不同，勿混 |
+| **B-22** | `num_msix_vectors` / `msix_num_vectors` | `PcieEndpointIP` | **旧 EP 模型的遗留名 / 顶层误用** —— 本类的 MSI-X vector 数由**嵌套键**（`sr_iov.vf_msix_vectors` / `transaction_layer.msix_num_vectors`）承载，而 PF 表的 resize 入口 `sync_msix_cap_table_size(uint16_t)` 是**头内 no-op**（`include/tlm_legacy/pcie/pcie_endpoint_ip.hh:156`；ADR-X.20 D7 解冻文件冻结，不改该契约签名）⇒ **本类不可能消费它** | **已显式拒绝**（2026-11-19 验收返工 F1 · 态②）;配置侧已清理（4 份配置）+ 12 个测试内联副本已同步。⚠️ `PcieEndpointTLM`（**已弃用**的旧类）仍消费该键 ⇒ 两类语义不同，勿混 |
 | **B-23** | `translate_latency` | `SdmaEngineTLM` | 成员 `translate_latency_` 此前**只有写、没有读** ⇒ 零效果（2026-11-19 验收 finding F2 实测：`grep -rn "translate_latency_\b" src/ include/` 除赋值/声明外仅 2 处命中，且其中一处是本批新增的观测 getter） | **已接真实消费**（2026-11-19 验收返工 F2）—— 接入 timing 路径的完成周期计算（`last_descriptor_complete_cycle_ = current + tlb_latency + translate_latency + 4`）;⚠️ **timing-mode 键**（仅 `cycle_accounting_enabled` 时生效;functional 模式无周期概念 ⇒ 无可观测差异）;判别测试 `[batch2][sdma][timing]`（两个合法值 ⇒ 完成周期差恰为该键） |
 
 ### B-6 的处置说明（为什么是显式登记而不是修复）
@@ -142,9 +142,9 @@ SimModule 家族的参数在 **`set_config()` 覆写里自读**（`set_config_wi
 
 | 配置里的 type | 实际状态 | 出现处 | 处置（2026-11-18 · R-5） |
 |---|---|---|---|
-| `TmuDispatchProcessorTLM` | 类**存在**（`include/tlm/gpu/tmu_dispatch_processor_tlm.hh` 的 `tlm::gpu::TmuDispatchProcessor`）但**无基类** ⇒ 进不了两个注册表;且配置里的名字与类名**不一致** | `configs/dgpu_board_v1.json`（**嵌套**在 `soc` 内 ⇒ 顶层 fail-fast 覆盖不到） | **删条目** + 删 3 条指向它的连接（`cp.dispatch→tmu.dispatch_in` / `tmu.cta_out→sq.cta_in` / `cq.done_out→tmu.done_in`）⇒ **R-1**（见下）;⛔ 不做「注册它」（无基类，改造为 `ChStreamModuleBase` 成本数量级更大） |
+| `TmuDispatchProcessorTLM` | 类**存在**（`include/tlm_legacy/gpu/tmu_dispatch_processor_tlm.hh` 的 `tlm::gpu::TmuDispatchProcessor`）但**无基类** ⇒ 进不了两个注册表;且配置里的名字与类名**不一致** | `configs/dgpu_board_v1.json`（**嵌套**在 `soc` 内 ⇒ 顶层 fail-fast 覆盖不到） | **删条目** + 删 3 条指向它的连接（`cp.dispatch→tmu.dispatch_in` / `tmu.cta_out→sq.cta_in` / `cq.done_out→tmu.done_in`）⇒ **R-1**（见下）;⛔ 不做「注册它」（无基类，改造为 `ChStreamModuleBase` 成本数量级更大） |
 | `ArbiterTLM` | 只注册了 `ArbiterTLM2` / `ArbiterTLM4`;**模板基类 `ArbiterTLM` 本身未注册** | `configs/library_memory_demo.json` | **改为 `ArbiterTLM4`**（`channels=4`）;生成器 `cpptlm/library/standard.py` 按 `channels` emit `ArbiterTLM2`/`ArbiterTLM4`（其它值 ⇒ `ValueError`，⛔ 不静默兜底）;`n_ports` **停发**（`ArbiterTLM<N>::on_config_loaded` 已态② 拒绝） |
-| `ComputeUnitTLM` | 类**不存在**（历史 `GpuComputeUnitTLM` 已并入 `StreamingMultiprocessorTLM` —— `include/tlm/gpu/streaming_multiprocessor_tlm.hh:14` 注明 rename 合并） | `configs/apu_soc_full.json`（4 实例） | **移除条目**（+ 生成器 `examples/generate_apu_soc.py`）;⛔ 「实现」路径明确排除（无规格来源 + SM 已取代） |
+| `ComputeUnitTLM` | 类**不存在**（历史 `GpuComputeUnitTLM` 已并入 `StreamingMultiprocessorTLM` —— `include/tlm_legacy/gpu/streaming_multiprocessor_tlm.hh:14` 注明 rename 合并） | `configs/apu_soc_full.json`（4 实例） | **移除条目**（+ 生成器 `examples/generate_apu_soc.py`）;⛔ 「实现」路径明确排除（无规格来源 + SM 已取代） |
 | `TCCTLM` | 类**不存在**（全仓 `include/` + `src/` 零命中） | `configs/apu_soc_full.json`（**1** 实例 —— ⚠️ 原登记「2 实例」为笔误，2026-11-18 实测订正） | **移除条目**（+ 生成器） |
 
 ### 2bis.1 ⚠️ R-1：`CP → TMU → SQ` 派发路径**今日本就是断的**

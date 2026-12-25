@@ -20,7 +20,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
-HDR="include/tlm/cep/mesif_state_spec.hh"
+HDR="include/tlm_legacy/cep/mesif_state_spec.hh"
 PROBE_SRC="scripts/test/cep_mesif_state_spec_probe.cc"
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/cep_mesif_rv.XXXXXX")"

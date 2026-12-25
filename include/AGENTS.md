@@ -27,7 +27,7 @@
 | `REGISTER_ALL` | `include/chstream_register.hh` | 复合宏 | `REGISTER_OBJECT; REGISTER_CHSTREAM` + 末尾 `modules_cluster.hh`（触发 9 个 SimModule 集中注册） | **Always ON** |
 | `modules_cluster.hh` | `include/modules_cluster.hh` | 集中注册 | `REGISTER_MODULE(CpuCluster/ComputeCluster/TpcCluster/GpcCluster/GpuCluster/CacheCluster/MemoryCluster/GpuNoC/ApuSoC)` 全 9 个 SimModule 派生类 | **Always ON**（P2-T2.4 引入, P5 扩展至 9） |
 | `register_experiment_sink` | `experiment/experiment_sink.hh` + 域侧自注册（`chstream_register.hh` 末尾 include） | **实验产物贡献者**（不是模块类型） | `experiment_sink_registry()`（`inline` 函数内 static，跨 TU 唯一） | **Always ON**（change `cep-ssp-e2e-demo`）|
-| `PcieEndpointIP` | `include/tlm/pcie/pcie_endpoint_ip.hh` | `SimModule`（Phase 2 从 `REGISTER_CHSTREAM` 迁移, per openspec/changes/2026-09-15-cpptlm-pcie-endpoint-ip-simmodule-refactor） | `getModuleRegistry()` | **Always ON**（`REGISTER_MODULE(PcieEndpointIP)` 集中于 modules_cluster.hh） |
+| `PcieEndpointIP` | `include/tlm_legacy/pcie/pcie_endpoint_ip.hh` | `SimModule`（Phase 2 从 `REGISTER_CHSTREAM` 迁移, per openspec/changes/2026-09-15-cpptlm-pcie-endpoint-ip-simmodule-refactor） | `getModuleRegistry()` | **Always ON**（`REGISTER_MODULE(PcieEndpointIP)` 集中于 modules_cluster.hh） |
 
 ### 设计意图
 
@@ -78,6 +78,6 @@
 ## 注意事项
 
 - `include/core/` 同时作为 include 目录添加到 CMake target，允许无 `core/` 前缀 `#include "packet.hh"` — 新旧代码共存
-- 添加新 TLM 模块时：`include/tlm/*.hh` + `REGISTER_CHSTREAM` 宏更新
-- 添加新 SimModule 容器（如 MemoryCluster/CacheCluster）时：`include/tlm/cluster/*.hh` + `include/modules.hh` 的 `REGISTER_MODULE` 宏更新
+- 添加新 TLM 模块时：`include/tlm_legacy/*.hh` + `REGISTER_CHSTREAM` 宏更新
+- 添加新 SimModule 容器（如 MemoryCluster/CacheCluster）时：`include/tlm_legacy/cluster/*.hh` + `include/modules.hh` 的 `REGISTER_MODULE` 宏更新
 - `include/ext/` 多 extension 并存：`tlm::tlm_generic_payload` 通过 `tlm_extension_registry` + `tlm_array<T>` 支持多个不同类型 extension 同时附加（Phase 1c 升级，详见 `docs/adr/ADR-X.13-stub-multi-extension.md`）

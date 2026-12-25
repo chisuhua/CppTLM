@@ -9,14 +9,14 @@
 // 参考: design.md §5 + spec.md §MODIFIED Requirements
 #include "catch_amalgamated.hpp"
 
-#include "tlm/gpu/msix_table_mvp.hh"
-#include "tlm/gpu/pcie_config_space_mvp.hh"
-#include "tlm/pcie/pcie_ari_router_tlm.hh"
-#include "tlm/pcie/pcie_config_space_per_vf_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
-#include "tlm/pcie/pcie_msix_per_vf_tlm.hh"
-#include "tlm/pcie/pcie_phy_digital_ctrl_tlm.hh"
-#include "tlm/pcie/pcie_sriov_vf_pool_tlm.hh"
+#include "tlm_legacy/gpu/msix_table_mvp.hh"
+#include "tlm_legacy/gpu/pcie_config_space_mvp.hh"
+#include "tlm_legacy/pcie/pcie_ari_router_tlm.hh"
+#include "tlm_legacy/pcie/pcie_config_space_per_vf_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_msix_per_vf_tlm.hh"
+#include "tlm_legacy/pcie/pcie_phy_digital_ctrl_tlm.hh"
+#include "tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh"
 
 #include "chstream_register.hh"
 #include "core/event_queue.hh"

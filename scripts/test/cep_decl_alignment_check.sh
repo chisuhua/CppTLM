@@ -13,7 +13,7 @@
 #   ③ ordering_assumption[n] 的每个 vc_id ∈ vc_binding[n].values()
 #   ④ vc_binding[n] 的每个消息类 ∈ 6 类规范词表
 #   ⑤ network ⊆ fabric = ArchForge 已锁定网络集 + vc_count 与 ArchForge 清单一致(**双向**)
-#   ⑥ 本仓 `include/tlm/cep/protocol_instances.json` 是 ArchForge 声明的**逐字段派生副本**
+#   ⑥ 本仓 `include/tlm_legacy/cep/protocol_instances.json` 是 ArchForge 声明的**逐字段派生副本**
 #      + 声明边表的端点必须落在该网络的 `vc_binding` 里(镜像漂移 ⇒ 报红)
 #
 # ⚠️ **依赖 `jsonschema`** —— 刻意**不降级运行**:
@@ -49,11 +49,11 @@ import json, os, re, sys
 root, archforge = sys.argv[1], sys.argv[2]
 
 DECL_REL = "docs/architecture/32-cep-based-coherence-architecture.md"
-SCHEMA_REL = "include/tlm/cep/protocol_instance.schema.json"
-FABRIC_SCHEMA_REL = "include/tlm/cep/fabric.schema.json"
-FABRIC_REL = "include/tlm/cep/fabric.json"
+SCHEMA_REL = "include/tlm_legacy/cep/protocol_instance.schema.json"
+FABRIC_SCHEMA_REL = "include/tlm_legacy/cep/fabric.schema.json"
+FABRIC_REL = "include/tlm_legacy/cep/fabric.json"
 NS_REL = "docs/architecture/22-nsa-fabric-address-spec.md"
-REPO_DECL_REL = "include/tlm/cep/protocol_instances.json"
+REPO_DECL_REL = "include/tlm_legacy/cep/protocol_instances.json"
 # §6.0.3 通道依赖边的权威表(与 DECL_REL 同文件,不同节)
 AF_EDGES_SECTION = r"#{3,4}\s*6\.0\.3\b"
 
@@ -459,8 +459,8 @@ for d in chk5:
 # ⚠️ **分层**:本项只覆盖 **schema 层**(值域 / 必填 / 多余键)。「声明的实例 id 是否
 # 存在」与「权限秩是否单调」是**数据层**判据 —— 由 `adapter_schema_contracts.hh`
 # 的 AC-02 覆盖(C++ 侧,test 与 CLI 共用一份实现)。
-PERM_UPGRADES_REL = "include/tlm/cep/perm_upgrades.json"
-PERM_UPGRADES_SCHEMA_REL = "include/tlm/cep/perm_upgrades.schema.json"
+PERM_UPGRADES_REL = "include/tlm_legacy/cep/perm_upgrades.json"
+PERM_UPGRADES_SCHEMA_REL = "include/tlm_legacy/cep/perm_upgrades.schema.json"
 
 try:
     from referencing import Registry, Resource

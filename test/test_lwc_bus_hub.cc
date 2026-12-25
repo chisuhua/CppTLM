@@ -16,10 +16,10 @@
 #include "bundles/msix_bundles_tlm.hh"     // T7 RED: 编译失败 → T8 GREEN
 #include "core/event_queue.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/gpu/dgpu_board_shell.hh" // T10: DGpuBoard E2E (mmio_* + LWC 闭环)
-#include "tlm/gpu/dma_descriptor_mvp.hh"
-#include "tlm/gpu/sdma_ring_buffer.hh"
-#include "tlm/lwc/lwc_bus_hub.hh" // T5 RED: 编译失败 → T6 GREEN
+#include "tlm_legacy/gpu/dgpu_board_shell.hh" // T10: DGpuBoard E2E (mmio_* + LWC 闭环)
+#include "tlm_legacy/gpu/dma_descriptor_mvp.hh"
+#include "tlm_legacy/gpu/sdma_ring_buffer.hh"
+#include "tlm_legacy/lwc/lwc_bus_hub.hh" // T5 RED: 编译失败 → T6 GREEN
 #include "utils/port_contract_asserts.hh"
 
 using bundles::CrBundle;

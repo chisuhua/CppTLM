@@ -2,7 +2,7 @@
 #include <cstring>
 #include "bundles/cache_bundles_tlm.hh"
 #include "core/event_queue.hh"
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 static void inject_req(CrossbarTLM* xbar, unsigned port, uint64_t tid, uint64_t addr,

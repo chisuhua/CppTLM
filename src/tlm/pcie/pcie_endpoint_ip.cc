@@ -1,16 +1,16 @@
 // src/tlm/pcie/pcie_endpoint_ip.cc
 // PcieEndpointIP 实现 (T-P4-7)
 // 作者 CppTLM Team / 日期 2026-10-13
-#include "tlm/pcie/pcie_endpoint_ip.hh"
-#include "tlm/gpu/pcie_bar_router_mvp.hh" // PcieBarRouter Access/SideEffect enums (P2 PR-B Stage B)
-#include "tlm/gpu/pcie_config_space_mvp.hh"
-#include "tlm/pcie/pcie_ari_router_tlm.hh"
-#include "tlm/pcie/pcie_axi_adapter_tlm.hh"
-#include "tlm/pcie/pcie_config_space_per_vf_tlm.hh"
-#include "tlm/pcie/pcie_link_phy_mux_tlm.hh"
-#include "tlm/pcie/pcie_msix_per_vf_tlm.hh"
-#include "tlm/pcie/pcie_phy_digital_ctrl_tlm.hh"
-#include "tlm/pcie/pcie_sriov_vf_pool_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/gpu/pcie_bar_router_mvp.hh" // PcieBarRouter Access/SideEffect enums (P2 PR-B Stage B)
+#include "tlm_legacy/gpu/pcie_config_space_mvp.hh"
+#include "tlm_legacy/pcie/pcie_ari_router_tlm.hh"
+#include "tlm_legacy/pcie/pcie_axi_adapter_tlm.hh"
+#include "tlm_legacy/pcie/pcie_config_space_per_vf_tlm.hh"
+#include "tlm_legacy/pcie/pcie_link_phy_mux_tlm.hh"
+#include "tlm_legacy/pcie/pcie_msix_per_vf_tlm.hh"
+#include "tlm_legacy/pcie/pcie_phy_digital_ctrl_tlm.hh"
+#include "tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh"
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
@@ -616,7 +616,7 @@ namespace tlm::pcie {
     }
 
     void PcieEndpointIP::ensure_composite_instantiated(const nlohmann::json& params) {
-        // ⚠️ 签名保持 `void` —— 声明在 `include/tlm/pcie/pcie_endpoint_ip.hh`
+        // ⚠️ 签名保持 `void` —— 声明在 `include/tlm_legacy/pcie/pcie_endpoint_ip.hh`
         //    （ADR-X.20 D7 解冻 ≠ 授权改签名；签名变更另案）⇒ 失败经 `instantiate_ok_` 上报。
         if (!params.contains("link_layer") || !params["link_layer"].value("enabled", true)) {
             return; // 惰性构造: enabled=true 才建 (for_endpoint→nullptr 语义保持)

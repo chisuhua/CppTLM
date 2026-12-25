@@ -60,9 +60,9 @@ Host test driver (Catch2 TEST_CASE)
 | Component | File | Key interface used |
 |-----------|------|---------------------|
 | `EventQueue` | `core/event_queue.hh` | `run(N)` simulation tick |
-| `DGpuBoard` | `tlm/gpu/dgpu_board_shell.hh` | `backdoor_read(vram_off, buf, size)` / `mmio_read(BAR, off, buf, size)` |
-| `SdmaEngineTLM` | `tlm/gpu/sdma_engine_tlm.hh` | `process_h2d(DmaDescriptor, CompletionBundle)` (5-port ChStream) |
-| `PcieEndpointTLM` | `tlm/gpu/pcie_endpoint_tlm.h` | `mmio_write(BAR, off, buf, size)` + `apply_bar0_registers_config()` |
+| `DGpuBoard` | `tlm_legacy/gpu/dgpu_board_shell.hh` | `backdoor_read(vram_off, buf, size)` / `mmio_read(BAR, off, buf, size)` |
+| `SdmaEngineTLM` | `tlm_legacy/gpu/sdma_engine_tlm.hh` | `process_h2d(DmaDescriptor, CompletionBundle)` (5-port ChStream) |
+| `PcieEndpointTLM` | `tlm_legacy/gpu/pcie_endpoint_tlm.h` | `mmio_write(BAR, off, buf, size)` + `apply_bar0_registers_config()` |
 | `PTXIRLoader` | PTX-EMU `cudart/ptxir_loader.h` | `hasEmbeddedPTXIR()` / `extractPTXIR()` |
 
 **Reuses** (no new implementation needed):

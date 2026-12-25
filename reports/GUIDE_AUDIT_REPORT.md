@@ -140,8 +140,8 @@ fe983bd ✅ feat(editor): add Svelte-based topology editor
 ```
 ✅ include/core/port_types.hh
 ✅ include/core/port_compatibility.hh
-✅ include/tlm/router_tlm.hh
-✅ include/tlm/crossbar_tlm.hh
+✅ include/tlm_legacy/router_tlm.hh
+✅ include/tlm_legacy/crossbar_tlm.hh
 ✅ include/core/ext/packet_pool.hh
 ✅ include/core/ext/payload_to_packet.hh
 ✅ include/framework/transaction_tracker.hh

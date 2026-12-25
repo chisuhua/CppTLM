@@ -21,10 +21,10 @@
 #include <catch_amalgamated.hpp>
 #include <nlohmann/json.hpp>
 
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/gpu/pcie_display_device.hh"
-#include "tlm/gpu/pcie_memory_device.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/pcie_display_device.hh"
+#include "tlm_legacy/gpu/pcie_memory_device.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 #include "utils/json_includer.hh"
 
 using namespace tlm::gpu;

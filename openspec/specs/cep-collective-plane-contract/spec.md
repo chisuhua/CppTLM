@@ -28,7 +28,7 @@ CEP SHALL 将 **Fabric Collective Plane 的跨平面契约**固化成**可机器
 
 #### Scenario: 声明源形态与 schema 一致(plane 绑定 / region 表 / VC 预留)
 
-- **WHEN** 加载 `include/tlm/cep/collective_planes.json`
+- **WHEN** 加载 `include/tlm_legacy/cep/collective_planes.json`
 - **THEN** SHALL 与配套 schema **逐字段一致**,且声明最小集 SHALL 恰含**四组**:`plane_binding`(协议实例 → 绑定的 plane,默认 `null`)/ `registered_regions`(range → gid + mode)/ `collective_vc_reservation`(collective 流量预留的 VC)/ **`vc_reservation_declaration`**(空预留时的显式声明)
 - **AND** `collective_vc_reservation` 为**空**时 SHALL **必须**有 `vc_reservation_declaration`,且 `status` / `reason` / `owner` / `revisit_trigger` **四字段齐全** —— 缺任一 ⇒ 判 **FAIL**(per `ADR-CEP-01` SU 2026-11-03 Decision D);**不得**把「空预留」判成 **PASS**(否则该判据对不同拓扑**恒真**、不具鉴别力)
 - **AND** 声明源 SHALL 被**至少一个**测试消费(⇒ 不产生死文件)
@@ -65,7 +65,7 @@ CEP SHALL 将 **Fabric Collective Plane 的跨平面契约**固化成**可机器
 
 #### Scenario: collective VC 预留 SHALL 与 coherence VC 绑定**不冲突**
 
-- **WHEN** 契约判据核对 `collective_planes.json` 的 `collective_vc_reservation` 与 `include/tlm/cep/fabric.json` 的既有 `vc_binding`
+- **WHEN** 契约判据核对 `collective_planes.json` 的 `collective_vc_reservation` 与 `include/tlm_legacy/cep/fabric.json` 的既有 `vc_binding`
 - **THEN** 预留 VC SHALL ∈ **0-3**(per `noc_bundles_tlm.hh` 的 `vc_id` 值域 / `fabric.schema.json` maximum=4)
 - **AND** 预留的 VC SHALL **不与**任何已声明协议的 `vc_binding` **冲突**(死锁通道隔离:collective barrier 等待期间不得占用 coherence 事务依赖的 fabric 资源,per `ADR-CEP-01 §3.3` 抓取点 3)
 - **AND** 预留为**空**时 SHALL 按「声明源形态」Scenario 的**空预留门**判定(缺声明 ⇒ FAIL)
@@ -255,10 +255,10 @@ CEP SHALL 为 **M-2(共享 VC + 证书)**提供**可执行判据面**:`status` �
 #### Scenario: **R1-b 排序假设逐 VC 一致** —— 同 network 上混排实例的 `ordering_assumption` SHALL **全等**
 
 > **定位**:per `ADR-CEP-12` 决策 5(`ordering_assumption` 逐网络 / 逐 `vc_id`)+ 台账 **Entry #344** 的 `T-C2-⓪`(**条件化口径**)。
-> **为何不是「新增决策」**:`include/tlm/cep/protocol_instance.schema.json` 的 `ordering_assumption` description 早宣称
+> **为何不是「新增决策」**:`include/tlm_legacy/cep/protocol_instance.schema.json` 的 `ordering_assumption` description 早宣称
 > 「一致性由**装配期校验**承担(per `INV-CEP-12-IC2`)」,而 **`INV-CEP-12-IC2` 全文只保证 key 可解析**
 > ⇒ **该承诺此前无承担者** ⇒ 本 Scenario 是**兑现已有文本**。
-> **载体**:`include/tlm/cep/collective_plane_contract.hh` 的 `evaluate_shared_mode_certificate`(V6-d 段)——
+> **载体**:`include/tlm_legacy/cep/collective_plane_contract.hh` 的 `evaluate_shared_mode_certificate`(V6-d 段)——
 > 与 C-1′ **共享**同一判据实现(⛔ **禁双实现**),⛔ **不新增** `ContractRule`。
 > **归因**:`[CP-03-VC-CERTIFICATE/R1-b]`(**⛔ 不用** `C-1′-b` —— `C-1′` 在 `ADR-CEP-01 §E.3.1` 只定义槽位继承,借其名会掩盖这是新决策)。
 

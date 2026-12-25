@@ -145,7 +145,7 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 | 2 | C++ 核心:SimObject 与 ModuleFactory | `include/core/sim_object.hh`、`sim_module.hh`、`module_factory.hh` |
 | 3 | 端口系统与类型抽象 | `include/core/port_types.hh`、`master_port.hh`、`slave_port.hh`、`port_manager.hh` |
 | 4 | TLM 2.0 模块基类 | `include/core/chstream_module.hh`、`chstream_port.hh`、`chstream_register.hh` |
-| 5 | 周期精确 TLM 模块 | `include/tlm/cache_tlm.hh`、`crossbar_tlm.hh`、`memory_tlm.hh`、`router_tlm.hh`、`nic_tlm.hh`、`link_tlm.hh`、`tlm_stub.hh` |
+| 5 | 周期精确 TLM 模块 | `include/tlm_legacy/cache_tlm.hh`、`crossbar_tlm.hh`、`memory_tlm.hh`、`router_tlm.hh`、`nic_tlm.hh`、`link_tlm.hh`、`tlm_stub.hh` |
 | 6 | Bundle 消息格式 | `include/bundles/cache_bundles_tlm.hh`、`noc_bundles_tlm.hh`、`bundle_serialization.hh` |
 | 7 | StreamAdapter 适配层 | `include/framework/stream_adapter.hh`、`multi_port_stream_adapter.hh`、`dual_port_stream_adapter.hh`、`bidirectional_port_adapter.hh`、`debug_tracker.hh`、`transaction_tracker.hh` |
 | 8 | TLM 扩展插件 | `include/ext/credit_stream.hh`、`error_context_ext.hh`、`transaction_context_ext.hh`、`mem_exts.hh` |
@@ -166,9 +166,9 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 3. **`include/core/module_factory.hh`** ⭐complex(233 行)— JSON 驱动的模块工厂
 4. **`src/core/module_factory.cc`** ⭐complex(604 行)— 工厂实现 + Step 7 StreamAdapter 注入
 5. **`include/framework/stream_adapter.hh`**(194 行)— ChStream↔TLM 单端口适配
-6. **`include/tlm/cache_tlm.hh`**(116 行)— Cache TLM 模块
-7. **`include/tlm/crossbar_tlm.hh`**(115 行)— Crossbar TLM 模块
-8. **`include/tlm/memory_tlm.hh`**(97 行)— Memory TLM 模块
+6. **`include/tlm_legacy/cache_tlm.hh`**(116 行)— Cache TLM 模块
+7. **`include/tlm_legacy/crossbar_tlm.hh`**(115 行)— Crossbar TLM 模块
+8. **`include/tlm_legacy/memory_tlm.hh`**(97 行)— Memory TLM 模块
 9. **`include/utils/config_utils.hh`**(34 行)— JSON 配置加载
 10. **`test/test_phase6_integration.cc`**(204 行)— 端到端集成测试
 
@@ -196,18 +196,18 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 #### C++ TLM 2.0 模块
 | 文件 | 复杂度 | 职责 |
 |---|---|---|
-| `include/tlm/cache_tlm.hh` | moderate | Cache 周期精确模型(116 行) |
-| `include/tlm/crossbar_tlm.hh` | moderate | Crossbar 交换(115 行) |
-| `include/tlm/memory_tlm.hh` | moderate | 内存模型(97 行) |
-| `include/tlm/router_tlm.hh` | complex | NoC 路由器(283 行) |
+| `include/tlm_legacy/cache_tlm.hh` | moderate | Cache 周期精确模型(116 行) |
+| `include/tlm_legacy/crossbar_tlm.hh` | moderate | Crossbar 交换(115 行) |
+| `include/tlm_legacy/memory_tlm.hh` | moderate | 内存模型(97 行) |
+| `include/tlm_legacy/router_tlm.hh` | complex | NoC 路由器(283 行) |
 | `src/tlm/router_tlm.cc` | complex | 路由器实现(464 行,24 函数) |
-| `include/tlm/nic_tlm.hh` + `src/tlm/nic_tlm.cc` | moderate | NIC 网络接口 |
-| `include/tlm/link_tlm.hh` + `src/tlm/link_tlm.cc` | moderate | 链路 |
-| `include/tlm/arbiter_tlm.hh` | moderate | 仲裁器(87 行) |
-| `include/tlm/cpu_tlm.hh` | moderate | CPU 模型(75 行) |
-| `include/tlm/traffic_gen_tlm.hh` | complex | 流量生成器(203 行) |
-| `include/tlm/stress_patterns.hh` | complex | 压力模式(206 行) |
-| `include/tlm/tlm_stub.hh` | moderate | SystemC stub(83 行) |
+| `include/tlm_legacy/nic_tlm.hh` + `src/tlm/nic_tlm.cc` | moderate | NIC 网络接口 |
+| `include/tlm_legacy/link_tlm.hh` + `src/tlm/link_tlm.cc` | moderate | 链路 |
+| `include/tlm_legacy/arbiter_tlm.hh` | moderate | 仲裁器(87 行) |
+| `include/tlm_legacy/cpu_tlm.hh` | moderate | CPU 模型(75 行) |
+| `include/tlm_legacy/traffic_gen_tlm.hh` | complex | 流量生成器(203 行) |
+| `include/tlm_legacy/stress_patterns.hh` | complex | 压力模式(206 行) |
+| `include/tlm_legacy/tlm_stub.hh` | moderate | SystemC stub(83 行) |
 
 #### C++ StreamAdapter
 | 文件 | 复杂度 | 职责 |
@@ -372,9 +372,9 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 13. `include/metrics/metrics_reporter.hh` (249 行) — 指标报告
 
 ### 6.4 TLM 模块热点
-14. `include/tlm/router_tlm.hh` (283 行) — 路由器声明
-15. `include/tlm/traffic_gen_tlm.hh` (203 行) — 流量生成器
-16. `include/tlm/stress_patterns.hh` (206 行) — 压力模式
+14. `include/tlm_legacy/router_tlm.hh` (283 行) — 路由器声明
+15. `include/tlm_legacy/traffic_gen_tlm.hh` (203 行) — 流量生成器
+16. `include/tlm_legacy/stress_patterns.hh` (206 行) — 压力模式
 
 ### 6.5 Python 热点
 17. `cpptlm/topo/patch.py` — 拓扑补丁,层级编排核心
@@ -412,7 +412,7 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 4. 跑 `./build/bin/cpptlm_tests "[phase6]"` — 看端到端测试
 
 ### 第 3 天:TLM 模块与 StreamAdapter
-1. 读 `include/tlm/cache_tlm.hh` + `crossbar_tlm.hh` + `memory_tlm.hh` — 核心三件套
+1. 读 `include/tlm_legacy/cache_tlm.hh` + `crossbar_tlm.hh` + `memory_tlm.hh` — 核心三件套
 2. 读 `include/framework/stream_adapter.hh` — 单端口适配
 3. 读 `include/bundles/noc_bundles_tlm.hh` — Bundle 消息格式
 
@@ -468,7 +468,7 @@ gh pr merge #<number> --squash
 - **禁止 GLOB 源文件** — CMakeLists.txt 显式列举(test/ 除外)
 - **禁止直接创建对象** — 必须通过 `ModuleFactory::registerObject/registerModule` 注册
 - **禁止跳过 StreamAdapter** — ChStreamModuleBase 派生类必须通过 `set_stream_adapter()` 注入
-- **Legacy 模块** — `include/modules/legacy/` 仅修严重 bug,新功能走 `include/tlm/`
+- **Legacy 模块** — `include/modules/legacy/` 仅修严重 bug,新功能走 `include/tlm_legacy/`
 - **测试禁止 `.disabled`** — 已知跳过状态,新代码禁止创建
 - **禁止 TODO 残留** — Step 7 等未完成逻辑必须在 Phase 完成前清除或归档
 - **禁止跳过本地 CI 验证** — 推送前必须本地通过构建和测试

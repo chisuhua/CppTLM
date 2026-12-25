@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <cstring>
 #include "event_queue.hh"
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/memory_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using tlm::gpu::DGpuBoard;

@@ -16,9 +16,9 @@
 | File | Phase | Purpose |
 |------|-------|---------|
 | `include/bundles/pcie_tlp_wire_bundle.hh` | P1 | `PcieTlpWireBundle` moved from `pcie_bundles_tlm.hh:146-258` + packing/CRC32/BE-LE extensions |
-| `include/tlm/pcie/pcie_controller_ip.hh` + `.cc` | P2 | Facade over `PcieEndpointIP` + BAR match + iATU-equivalent translation |
-| `include/tlm/pcie/pcie_axi_bridge_ip.hh` + `.cc` | P2 | Facade wrapping `PcieAxiAdapterTLM` + `AXI4Mapper` |
-| `include/tlm/cluster/gpu_internal_fabric.hh` + `.cc` | P3 | New `SimModule` wrapping `crossbar_tlm` / `router_tlm` |
+| `include/tlm_legacy/pcie/pcie_controller_ip.hh` + `.cc` | P2 | Facade over `PcieEndpointIP` + BAR match + iATU-equivalent translation |
+| `include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh` + `.cc` | P2 | Facade wrapping `PcieAxiAdapterTLM` + `AXI4Mapper` |
+| `include/tlm_legacy/cluster/gpu_internal_fabric.hh` + `.cc` | P3 | New `SimModule` wrapping `crossbar_tlm` / `router_tlm` |
 | `test/test_ch_uint_wide.cc` | P0 | ch_uint specialization unit tests |
 | `test/test_pcie_wire_codec_golden.cc` | P1 | TLP wire codec golden vectors |
 | `test/test_pin_contract_pcie_controller_ip.cc` | P2 | PcieControllerIP pin-contract test |
@@ -485,7 +485,7 @@ Append to `## Maintenance Record` (last entry in this plan):
 - Modify: `src/bundles/pcie_tlp_wire_bundle.cc` (new file in P1)
 - Modify: `include/bundles/pcie_tlp_wire_bundle.hh` (from Task 6; expose `tlp_pack_to_bytes`/`tlp_unpack_from_bytes`/`crc32_compute` as thin wrappers over `PcieTlpCodec`)
 
-**CRITICAL — DO NOT REIMPLEMENT CODEC**: Per Oracle review, `include/tlm/pcie/pcie_tlp_codec.{hh,cc}` already provides:
+**CRITICAL — DO NOT REIMPLEMENT CODEC**: Per Oracle review, `include/tlm_legacy/pcie/pcie_tlp_codec.{hh,cc}` already provides:
 - `PcieTlpCodec::encode_mwr/encode_mrd/encode_cpld(...)` → `std::vector<uint8_t>` (full byte-level encoding per PCIe §2.2.1)
 - `PcieTlpCodec::decode(bytes)` → `DecodedTlp` struct
 - `PcieTlpCodec::crc32_pcie(data, len)` → `uint32_t` (poly 0x04C11DB7 reflected; `crc_self_test()` validates known-answer 0x2144DF1C)
@@ -502,7 +502,7 @@ Create `test/test_pcie_wire_codec_golden.cc`:
 // P1: TLP wire codec golden-vector tests (via PcieTlpWireBundle ↔ PcieTlpCodec bridge)
 // Per Oracle review bg_ae8d4f14 — REUSE PcieTlpCodec, do not reimplement.
 #include "bundles/pcie_tlp_wire_bundle.hh"
-#include "tlm/pcie/pcie_tlp_codec.hh"
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh"
 
 #include <catch_amalgamated.hpp>
 
@@ -570,7 +570,7 @@ Create `src/bundles/pcie_tlp_wire_bundle.cc`:
 // P1 [REVISED per Oracle]: PcieTlpWireBundle ↔ PcieTlpCodec bridge ONLY.
 // Per PCIe Base Spec §2.2.1 (TLP header byte layout is BE).
 #include "bundles/pcie_tlp_wire_bundle.hh"
-#include "tlm/pcie/pcie_tlp_codec.hh"
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh"
 
 #include <cstring>
 
@@ -906,11 +906,11 @@ git tag p1-wire-format-canonicalization
 ## Task 13: Create PcieControllerIP Header
 
 **Files:**
-- Create: `include/tlm/pcie/pcie_controller_ip.hh`
+- Create: `include/tlm_legacy/pcie/pcie_controller_ip.hh`
 
 - [ ] **Step 1: Read PcieEndpointIP public interface**
 
-Run: `grep -E "^[ ]*(public:|class|struct)" include/tlm/pcie/pcie_endpoint_ip.hh | head -20`
+Run: `grep -E "^[ ]*(public:|class|struct)" include/tlm_legacy/pcie/pcie_endpoint_ip.hh | head -20`
 
 - [ ] **Step 2: Write the failing test**
 
@@ -920,7 +920,7 @@ Create `test/test_pin_contract_pcie_controller_ip.cc`:
 // test/test_pin_contract_pcie_controller_ip.cc
 // P2: PcieControllerIP pin-contract test
 // Per docs/superpowers/specs/2026-10-06-dgpu-realip-refactor-design.md §6.1
-#include "tlm/pcie/pcie_controller_ip.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh"
 
 #include <catch_amalgamated.hpp>
 
@@ -940,7 +940,7 @@ Expected: FAIL — `PcieControllerIP` not yet defined.
 - [ ] **Step 4: Create facade header**
 
 ```cpp
-// include/tlm/pcie/pcie_controller_ip.hh
+// include/tlm_legacy/pcie/pcie_controller_ip.hh
 // PcieControllerIP facade over PcieEndpointIP + BAR decode + iATU-equivalent
 // Phase P2: dgpu-realip-refactor §6.1
 // Author: Architecture WG / Date: 2026-10-06
@@ -950,7 +950,7 @@ Expected: FAIL — `PcieControllerIP` not yet defined.
 #ifndef CPPTLM_PCIE_CONTROLLER_IP_H
 #define CPPTLM_PCIE_CONTROLLER_IP_H
 
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <cstdint>
 
@@ -985,7 +985,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add include/tlm/pcie/pcie_controller_ip.hh test/test_pin_contract_pcie_controller_ip.cc
+git add include/tlm_legacy/pcie/pcie_controller_ip.hh test/test_pin_contract_pcie_controller_ip.cc
 git commit -m "feat(pcie): PcieControllerIP facade header with BAR match (P2)"
 ```
 
@@ -1024,7 +1024,7 @@ Expected: FAIL — `match_bar` not implemented.
 
 ```cpp
 // src/tlm/pcie/pcie_controller_ip.cc
-#include "tlm/pcie/pcie_controller_ip.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh"
 
 namespace tlm::pcie {
 
@@ -1080,12 +1080,12 @@ git commit -m "feat(pcie): PcieControllerIP BAR match implementation (P2)"
 ## Task 15: Create PcieAxiBridgeIP Header + Implementation
 
 **Files:**
-- Create: `include/tlm/pcie/pcie_axi_bridge_ip.hh`
+- Create: `include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh`
 - Create: `src/tlm/pcie/pcie_axi_bridge_ip.cc`
 
 - [ ] **Step 1: Read PcieAxiAdapterTLM + AXI4Mapper public interfaces**
 
-Run: `grep -E "^[ ]*(public:|class|struct)" include/tlm/pcie/pcie_axi_adapter_tlm.hh include/framework/axi4_mapper.hh`
+Run: `grep -E "^[ ]*(public:|class|struct)" include/tlm_legacy/pcie/pcie_axi_adapter_tlm.hh include/framework/axi4_mapper.hh`
 
 - [ ] **Step 2: Write the failing test**
 
@@ -1094,7 +1094,7 @@ Create `test/test_pin_contract_pcie_axi_bridge_ip.cc`:
 ```cpp
 // test/test_pin_contract_pcie_axi_bridge_ip.cc
 // P2: PcieAxiBridgeIP pin-contract test
-#include "tlm/pcie/pcie_axi_bridge_ip.hh"
+#include "tlm_legacy/pcie/pcie_axi_bridge_ip.hh"
 #include <catch_amalgamated.hpp>
 
 TEST_CASE("PcieAxiBridgeIP constructed only via pin-contract ports", "[pcie][bridge_ip][p2]") {
@@ -1111,14 +1111,14 @@ Expected: FAIL.
 - [ ] **Step 4: Create header**
 
 ```cpp
-// include/tlm/pcie/pcie_axi_bridge_ip.hh
+// include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh
 // PcieAxiBridgeIP facade wrapping PcieAxiAdapterTLM + AXI4Mapper
 // Phase P2: dgpu-realip-refactor §6.2
 #ifndef CPPTLM_PCIE_AXI_BRIDGE_IP_H
 #define CPPTLM_PCIE_AXI_BRIDGE_IP_H
 
 #include "framework/axi4_mapper.hh"
-#include "tlm/pcie/pcie_axi_adapter_tlm.hh"
+#include "tlm_legacy/pcie/pcie_axi_adapter_tlm.hh"
 
 #include "core/sim_object.hh"
 
@@ -1149,7 +1149,7 @@ private:
 
 ```cpp
 // src/tlm/pcie/pcie_axi_bridge_ip.cc
-#include "tlm/pcie/pcie_axi_bridge_ip.hh"
+#include "tlm_legacy/pcie/pcie_axi_bridge_ip.hh"
 
 namespace tlm::pcie {
 
@@ -1174,7 +1174,7 @@ cmake --build build -j$(nproc)
 - [ ] **Step 7: Commit**
 
 ```bash
-git add include/tlm/pcie/pcie_axi_bridge_ip.hh src/tlm/pcie/pcie_axi_bridge_ip.cc test/test_pin_contract_pcie_axi_bridge_ip.cc CMakeLists.txt
+git add include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh src/tlm/pcie/pcie_axi_bridge_ip.cc test/test_pin_contract_pcie_axi_bridge_ip.cc CMakeLists.txt
 git commit -m "feat(pcie): PcieAxiBridgeIP facade merging adapter+mapper (P2)"
 ```
 
@@ -1232,7 +1232,7 @@ Find existing call sites of these flags (e.g., `mmio_write`) and replace flag ch
 
 ```cpp
 // (P2) Replace flag-based BAR routing with PcieControllerIP BAR match
-#include "tlm/pcie/pcie_controller_ip.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh"
 
 tlm::pcie::PcieControllerIP::BarTarget target;
 uint64_t offset = 0;
@@ -1288,7 +1288,7 @@ VIOLATIONS=0
 WHITELIST="src/tlm/pcie/pcie_endpoint_ip.cc|src/tlm/pcie/pcie_endpoint_ip.hh|src/tlm/pcie/pcie_controller_ip.cc|src/tlm/pcie/pcie_controller_ip.hh"
 
 # Files that should NOT touch PcieEndpointIP internals (bypass detection)
-GATED_FILES=$(find include/tlm src/tlm test -name "*.hh" -o -name "*.cc" | \
+GATED_FILES=$(find include/tlm_legacy src/tlm test -name "*.hh" -o -name "*.cc" | \
     grep -vE "($WHITELIST)")
 
 for f in $GATED_FILES; do
@@ -1446,12 +1446,12 @@ git tag p2-pcie-side-extraction
 ## Task 22: Create GpuInternalFabric
 
 **Files:**
-- Create: `include/tlm/cluster/gpu_internal_fabric.hh`
+- Create: `include/tlm_legacy/cluster/gpu_internal_fabric.hh`
 - Create: `src/tlm/cluster/gpu_internal_fabric.cc`
 
 - [ ] **Step 1: Read crossbar_tlm public interface**
 
-Run: `grep -E "^[ ]*(public:|class)" include/tlm/crossbar_tlm.hh`
+Run: `grep -E "^[ ]*(public:|class)" include/tlm_legacy/crossbar_tlm.hh`
 
 - [ ] **Step 2: Write the failing test**
 
@@ -1460,7 +1460,7 @@ Create `test/test_pin_contract_gpu_internal_fabric.cc`:
 ```cpp
 // test/test_pin_contract_gpu_internal_fabric.cc
 // P3: GpuInternalFabric pin-contract test
-#include "tlm/cluster/gpu_internal_fabric.hh"
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh"
 #include <catch_amalgamated.hpp>
 
 TEST_CASE("GpuInternalFabric constructed only via pin-contract ports", "[gpu][fabric][p3]") {
@@ -1478,14 +1478,14 @@ Expected: FAIL.
 - [ ] **Step 4: Create header**
 
 ```cpp
-// include/tlm/cluster/gpu_internal_fabric.hh
+// include/tlm_legacy/cluster/gpu_internal_fabric.hh
 // GpuInternalFabric thin wrapper over crossbar_tlm / router_tlm
 // Phase P3: dgpu-realip-refactor §6.3
 #ifndef CPPTLM_GPU_INTERNAL_FABRIC_H
 #define CPPTLM_GPU_INTERNAL_FABRIC_H
 
 #include "core/sim_object.hh"
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 
 namespace tlm::gpu {
 
@@ -1512,7 +1512,7 @@ private:
 
 ```cpp
 // src/tlm/cluster/gpu_internal_fabric.cc
-#include "tlm/cluster/gpu_internal_fabric.hh"
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh"
 
 namespace tlm::gpu {
 
@@ -1533,7 +1533,7 @@ cmake --build build -j$(nproc)
 - [ ] **Step 7: Commit**
 
 ```bash
-git add include/tlm/cluster/gpu_internal_fabric.hh src/tlm/cluster/gpu_internal_fabric.cc test/test_pin_contract_gpu_internal_fabric.cc CMakeLists.txt
+git add include/tlm_legacy/cluster/gpu_internal_fabric.hh src/tlm/cluster/gpu_internal_fabric.cc test/test_pin_contract_gpu_internal_fabric.cc CMakeLists.txt
 git commit -m "feat(gpu): GpuInternalFabric wrapper around crossbar_tlm (P3)"
 ```
 
@@ -1792,7 +1792,7 @@ class PcieAxiBridgeIP : public cpptlm::SimObject { ... };
 
 **Corrected**:
 ```cpp
-// include/tlm/pcie/pcie_axi_bridge_ip.hh
+// include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh
 namespace tlm::pcie {  // (NOT cpptlm::)
 class PcieAxiBridgeIP : public cpptlm::SimModule {  // MUST extend SimModule
     // ...
@@ -1932,7 +1932,7 @@ Per Oracle bg_c60653e0 §4 + Metis bg_4051aad9 review of PR-A PR-A revision (com
 
 - [ ] **(a) Doorbell consolidation** — fold 0x10010000 into `PcieBarRouter` BAR0 DOORBELL table (`SideEffect::DOORBELL` mechanism exists at `pcie_bar_router_mvp.hh:47-50`). Delete BAR1 synthetic-offset path OR document as explicit model exception. Add CI gate running `[pcie]/[sdma]` suites under both flag states (per Oracle §3.1).
 - [ ] **(b) `bar_size()` authority** — read from `install_bar_registers`-written config-space BAR mask, not from JSON `bar_sizes_`. Single authority avoids facade-routing vs host-programmed view divergence (per Oracle §1.5).
-- [ ] **(c) PcieAxiBridgeIP → EP composite** — alternative to PR-A simplification: move PcieAxiBridgeIP into `PcieEndpointIP::internal_factory` like `PcieLinkPhyMux`. Class definition retained in include/tlm/pcie/pcie_axi_bridge_ip.hh. Construction happens post-EP-init via `attach_composition` / `internal_factory` pattern. Kills ordering half-fail per Oracle §3.2.
+- [ ] **(c) PcieAxiBridgeIP → EP composite** — alternative to PR-A simplification: move PcieAxiBridgeIP into `PcieEndpointIP::internal_factory` like `PcieLinkPhyMux`. Class definition retained in include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh. Construction happens post-EP-init via `attach_composition` / `internal_factory` pattern. Kills ordering half-fail per Oracle §3.2.
 
 ### Task 17 dual-path routing extraction (PR-B main work)
 
@@ -1968,7 +1968,7 @@ Per Oracle `bg_9c11d0e8` + Metis `bg_fe773aed` 双评审结果 (评审于 commit
 
 #### BLOCKER B1: PcieControllerIP 继承 EP 而非组合
 
-- **现状**:`class PcieControllerIP : public PcieEndpointIP` (`include/tlm/pcie/pcie_controller_ip.hh:20`)
+- **现状**:`class PcieControllerIP : public PcieEndpointIP` (`include/tlm_legacy/pcie/pcie_controller_ip.hh:20`)
 - **问题**:RTL 不能 100% 区分 controller vs EP 的实现边界
 - **修复方向**:PcieControllerIP 改为持有 PcieEndpointIP 组合(`PcieEndpointIP* ep_`,不再继承),`match_bar()` 走自己的 BAR decode 表(从 ep 注入 cfg_pf 引用)
 - **风险**:破坏 P2 PR-A 测试 + PR-B 的 Stage C dual-path consult 验证
@@ -1976,7 +1976,7 @@ Per Oracle `bg_9c11d0e8` + Metis `bg_fe773aed` 双评审结果 (评审于 commit
 
 #### BLOCKER B2: Stage C `(void)` 丢弃 facade verdict(Strangler 退化)
 
-- **现状**:`(void)controller_ip_->match_bar(...)`  (`include/tlm/gpu/dgpu_board_shell.cc:311-315, 414-418`)
+- **现状**:`(void)controller_ip_->match_bar(...)`  (`include/tlm_legacy/gpu/dgpu_board_shell.cc:311-315, 414-418`)
 - **问题**:facade 语义未验证即风险,且无 CI 双态门禁
 - **修复方向**:加 `CHECK(target == legacy_target_)` 断言对比 facade vs legacy 决策;失败即 `abort()` 触发 CI 红
 - **预估**:0.5d(单文件,~20 行)
@@ -2008,7 +2008,7 @@ P3 Tasks 23-28 (VramControllerTLM 注册、4-IP JSON、equivalence test、demo�
 
 ### 本轮已执行动作(2026-10-06)
 
-- [x] **Step 1 Revert WIP**:`git checkout HEAD -- include/tlm/vram_controller_tlm.hh`,`cpptlm_core [100%] Built target` 绿灯
+- [x] **Step 1 Revert WIP**:`git checkout HEAD -- include/tlm_legacy/vram_controller_tlm.hh`,`cpptlm_core [100%] Built target` 绿灯
 - [x] **Step 2 冻结 P3**:本 Status Update 段(替代 P3 计划,待 BLOCKER 解后重写 P3 Tasks 23-28 详细步骤)
 - [ ] **Step 3 PR-B Phase Gate 修复**(优先级:B2 → B3 → B1):
   - [ ] B2 加 facade vs legacy 断言 (`dgpu_board_shell.cc:311-315, 414-418`)
@@ -2210,7 +2210,7 @@ Per Oracle + Metis pre-planning 双独立评审收敛 (P3 启动前修订)。原
 
 ### 三条 P3 共享铁律(每子任务头部引用)
 
-1. **4 frozen header 零触碰** (per AGENTS.md §9 #4): `include/tlm/gpu/pcie_endpoint_tlm.h`, `include/tlm/pcie/pcie_display_device.hh`, `include/bundles/pcie_bundles_tlm.hh`, `include/abi/cpptlm_emulator.h`
+1. **4 frozen header 零触碰** (per AGENTS.md §9 #4): `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`, `include/tlm_legacy/pcie/pcie_display_device.hh`, `include/bundles/pcie_bundles_tlm.hh`, `include/abi/cpptlm_emulator.h`
 2. **23 ABI 零新增** (per ADR-DGPU-08 + AGENTS.md §9 #4)
 3. **Strangler gate 不得回退 `assert()`** (per B2 v2 + AGENTS.md §4 B2a): binary `strings | grep -c "Strangler gate"` 应 = 2
 
@@ -2230,7 +2230,7 @@ Per Oracle + Metis pre-planning 双独立评审收敛 (P3 启动前修订)。原
 
 ### Spec drift 修复(Amendment 自带)
 
-- spec §6.4 VramControllerTLM 路径 `include/tlm/gpu/vram_controller_tlm.hh` → 修正为 `include/tlm/vram_controller_tlm.hh` (实际位置,与 handoff §7 一致)
+- spec §6.4 VramControllerTLM 路径 `include/tlm_legacy/gpu/vram_controller_tlm.hh` → 修正为 `include/tlm_legacy/vram_controller_tlm.hh` (实际位置,与 handoff §7 一致)
 
 ### 修订决策依据
 
@@ -2290,11 +2290,11 @@ Per Oracle 重新打分 + Metis Phase A+B 实施评审,双独立体独立命中 
 
 #### 修订 4: 三条铁律 #1 冻结面路径修正 (P1 #4)
 
-原: `include/tlm/gpu/pcie_endpoint_tlm.h`, `include/tlm/pcie/pcie_display_device.hh`, ...
+原: `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`, `include/tlm_legacy/pcie/pcie_display_device.hh`, ...
 
-改为: `include/tlm/gpu/pcie_endpoint_tlm.h`, **`include/tlm/gpu/pcie_display_device.hh`** (真身路径,由 `dgpu_soc.hh:13` 的 include 证实)。
+改为: `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`, **`include/tlm_legacy/gpu/pcie_display_device.hh`** (真身路径,由 `dgpu_soc.hh:13` 的 include 证实)。
 
-注: AGENTS.md §9 #4 列路径未带目录前缀 (裸文件名),实际两文件都在 `include/tlm/gpu/` 下。
+注: AGENTS.md §9 #4 列路径未带目录前缀 (裸文件名),实际两文件都在 `include/tlm_legacy/gpu/` 下。
 
 #### 修订 5: 8 子任务重排 → 9 子任务 (P1 #5 加 T23B.0 + T25A.1)
 

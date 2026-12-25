@@ -7,7 +7,7 @@
 //
 // 硬边界(per 规格 §1.2,不可违反):
 //   1. 单文件可丢弃 spike —— 不进 ModuleFactory / 不注册 ABI / 无公共 API
-//      (守门先例: test/test_cep_dummy_signals.cc「替身不得入 include/tlm/cep/」)
+//      (守门先例: test/test_cep_dummy_signals.cc「替身不得入 include/tlm_legacy/cep/」)
 //   2. 只验证「可组合性 + 契约自洽」,不验证正确性,不是 conformance test
 //   3. 零冻结产物改动 —— 只**读** protocol_instance.schema.json
 //
@@ -16,7 +16,7 @@
 //   · 6 态 → 4 值 perm 投影表: ArchForge 32 号 §7.2(:580-596)—— I→NONE / S→READ /
 //     E→UNIQUE / M→WRITEBACK / O→WRITEBACK / **T→无投影**;两项语义损失:
 //     ① O 与 M 在 4 值下合并 ② T 无投影 → 瞬态必须留在插件内部(INV-CEP-05-IC1)
-//   · perm 4 值锁: include/tlm/cep/protocol_instance.schema.json:77-86(**读冻结 schema
+//   · perm 4 值锁: include/tlm_legacy/cep/protocol_instance.schema.json:77-86(**读冻结 schema
 //     比对**,不硬编码值域)
 //   · **读/写路径的暴露不对称**(本场景的核心观测):
 //       —— 读路径:接口在**响应侧**(流 2)携带 perm = 授予的权限(32 号 :338「请求完成 +
@@ -268,9 +268,9 @@ namespace {
 
 int main() {
     // 0. 读冻结 schema(只读;失败即明示退出,不 terminate)
-    const auto schema_text = read_file("include/tlm/cep/protocol_instance.schema.json");
+    const auto schema_text = read_file("include/tlm_legacy/cep/protocol_instance.schema.json");
     if (schema_text.empty()) {
-        std::fprintf(stderr, "无法读取 include/tlm/cep/protocol_instance.schema.json —— "
+        std::fprintf(stderr, "无法读取 include/tlm_legacy/cep/protocol_instance.schema.json —— "
                              "必须在仓库根运行(exit 2)\n");
         return 2;
     }

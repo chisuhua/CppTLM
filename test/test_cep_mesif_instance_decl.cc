@@ -27,8 +27,8 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/adapter_contracts_loader.hh"
-#include "tlm/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/adapter_contracts_loader.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
 
 namespace {
 
@@ -36,7 +36,7 @@ namespace {
 
     json load_cep_json(const char* name) {
         return json::parse(cpptlm::cep::read_file(
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / name).string()));
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / name).string()));
     }
 
     const json& instances_doc() {
@@ -251,7 +251,7 @@ TEST_CASE("CEP MESIF 装配:3 实例共存时通道依赖闸无环且逐 (net, v
     json cfg = json::parse(cpptlm::cep::read_file(
         (cpptlm::cep::repo_root() / "configs" / "cep_mesif_pe_minimal.json").string()));
     cfg["cep"]["protocol_instances"] =
-        (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+        (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
 
     const auto gate = tlm::cep::run_channel_gate(cfg);
     REQUIRE(gate.verdict == tlm::cep::GateVerdict::PASS); // 无环

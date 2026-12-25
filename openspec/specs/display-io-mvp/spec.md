@@ -231,7 +231,7 @@ This Requirement SHALL be satisfied by the D1 v1.1.1 implementation.
 D1 SHALL NOT modify either `pcie_endpoint_tlm.h` (PcieEndpointTLM 4 端口冻结) or `cpptlm_emulator.h` (ABI 冻结)。
 
 #### Scenario: pcie_endpoint_tlm.h not modified
-- **WHEN**: `git diff HEAD -- include/tlm/gpu/pcie_endpoint_tlm.h`
+- **WHEN**: `git diff HEAD -- include/tlm_legacy/gpu/pcie_endpoint_tlm.h`
 - **THEN**: 输出为空（**PcieEndpointTLM 4 端口冻结**）
 
 #### Scenario: cpptlm_emulator.h not modified

@@ -17,8 +17,8 @@
 // 用法:probe <仓根目录>     (退出码 0 = 全部谓词成立;1 = 有谓词不成立)
 // =============================================================================
 
-#include "tlm/cep/cxl_dcoh_adapter.hh"
-#include "tlm/cep/cxl_dcoh_tracker.hh"
+#include "tlm_legacy/cep/cxl_dcoh_adapter.hh"
+#include "tlm_legacy/cep/cxl_dcoh_tracker.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -116,7 +116,7 @@ int main(int argc, char** argv) {
 
     // ══ CDX-01 —— adapter 零自有表副本 ══════════════════════════════════════
     {
-        const std::string code = read_file(root + "/include/tlm/cep/cxl_dcoh_adapter.hh");
+        const std::string code = read_file(root + "/include/tlm_legacy/cep/cxl_dcoh_adapter.hh");
         if (code.empty()) {
             std::cout << "PROBE:FAIL CDX-01-ADAPTER-UNREADABLE —— 读不到 adapter 源\n";
             ++g_fail;
@@ -129,7 +129,7 @@ int main(int argc, char** argv) {
 
     // ══ CDX-03 —— adapter 不暴露 transition API ═════════════════════════════
     {
-        const std::string code = read_file(root + "/include/tlm/cep/cxl_dcoh_adapter.hh");
+        const std::string code = read_file(root + "/include/tlm_legacy/cep/cxl_dcoh_adapter.hh");
         expect(!adapter_exposes_transition(code), "CDX-03-NO-TRANSITION",
                "adapter 暴露了 transition_*(等于自造转移表)");
     }
@@ -164,8 +164,8 @@ int main(int argc, char** argv) {
     // ══ CDX-06 / CDX-07 —— 声明面(读影子目录的 JSON)══════════════════════
     {
         const std::string inst_txt =
-            read_file(root + "/include/tlm/cep/protocol_instances.json");
-        const std::string up_txt = read_file(root + "/include/tlm/cep/perm_upgrades.json");
+            read_file(root + "/include/tlm_legacy/cep/protocol_instances.json");
+        const std::string up_txt = read_file(root + "/include/tlm_legacy/cep/perm_upgrades.json");
         if (inst_txt.empty() || up_txt.empty()) {
             std::cout << "PROBE:FAIL DECL-UNREADABLE —— 读不到声明源\n";
             ++g_fail;

@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/ssp_config_surface.hh"
+#include "tlm_legacy/cep/ssp_config_surface.hh"
 
 namespace {
 

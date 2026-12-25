@@ -2,7 +2,7 @@
 // CoherentXBarTLM 实现 (Phase 7.A/7.B: 骨架 + write-through 透传)
 //
 // 作者: CppTLM Team / 日期: 2026-06-19
-#include "tlm/coherent_xbar_tlm.hh"
+#include "tlm_legacy/coherent_xbar_tlm.hh"
 #include <algorithm> // P1: registerPeerCache dedup needs std::find_if
 #include <stdexcept>
 #include "core/packet.hh"

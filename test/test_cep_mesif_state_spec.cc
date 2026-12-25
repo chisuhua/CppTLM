@@ -16,9 +16,9 @@
 
 #include "cep_adr_parser.hh"
 
-#include "tlm/cep/chi_rnf_adapter.hh"
-#include "tlm/cep/mesif_state_spec.hh"
-#include "tlm/cep/moesi_gpu_adapter.hh"
+#include "tlm_legacy/cep/chi_rnf_adapter.hh"
+#include "tlm_legacy/cep/mesif_state_spec.hh"
+#include "tlm_legacy/cep/moesi_gpu_adapter.hh"
 
 #include <cstddef>
 #include <cstdint>

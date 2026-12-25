@@ -1,5 +1,5 @@
 {
-  "_note": "**L3 最小载体模板**（change `cep-ssp-l3-wiring` · SYN-4 S1）。四模块 = `tg`(TrafficGenTLM) + `w`(StubCacheEndpointTLM) + `ssp0`(SspDrivenProtocolEngine) + `home`(CohIfResponderTLM) ⇒ 满足 `cep_e2e` sink 谓词（`include/tlm/cep/e2e_metrics.hh:138` 的 `has_driver && has_responder && user_defined_bound`）且**有真实流量**（`tg → w.0`，照 `configs/cep_ssp_e2e.json` 的同一写法）。形态照 `configs/cep_chi_rnf_e2e_b.json`（引擎进桥 `modules` + 一条观测腿）。⚠️ `skeleton.modules[*].params` 是**生成器填充位**（⛔ 模板不得预填 `ssp_id` / `event_map_ref`，per `[GEN-04]`）。",
+  "_note": "**L3 最小载体模板**（change `cep-ssp-l3-wiring` · SYN-4 S1）。四模块 = `tg`(TrafficGenTLM) + `w`(StubCacheEndpointTLM) + `ssp0`(SspDrivenProtocolEngine) + `home`(CohIfResponderTLM) ⇒ 满足 `cep_e2e` sink 谓词（`include/tlm_legacy/cep/e2e_metrics.hh:138` 的 `has_driver && has_responder && user_defined_bound`）且**有真实流量**（`tg → w.0`，照 `configs/cep_ssp_e2e.json` 的同一写法）。形态照 `configs/cep_chi_rnf_e2e_b.json`（引擎进桥 `modules` + 一条观测腿）。⚠️ `skeleton.modules[*].params` 是**生成器填充位**（⛔ 模板不得预填 `ssp_id` / `event_map_ref`，per `[GEN-04]`）。",
   "name": "ssp_l3_minimal",
   "ssp_id": "mesh_cap_ssp",
   "ssp_capable_modules": ["ssp0"],

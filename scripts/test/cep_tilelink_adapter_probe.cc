@@ -14,8 +14,8 @@
 // 用法:probe <仓根目录>     (退出码 0 = 全部谓词成立;1 = 有谓词不成立)
 // =============================================================================
 
-#include "tlm/cep/tilelink_c_adapter.hh"
-#include "tlm/cep/tilelink_tree_manager.hh"
+#include "tlm_legacy/cep/tilelink_c_adapter.hh"
+#include "tlm_legacy/cep/tilelink_tree_manager.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -80,7 +80,7 @@ std::string strip_comments(std::string code) {
 /// P1 —— adapter 零自有表副本(静态扫描)
 void p1_zero_copy(const std::string& root) {
     const std::string code =
-        strip_comments(read_file(root + "/include/tlm/cep/tilelink_c_adapter.hh"));
+        strip_comments(read_file(root + "/include/tlm_legacy/cep/tilelink_c_adapter.hh"));
     if (code.empty()) {
         expect(false, "impl:TMA-01-ZERO-COPY", "adapter 源不可读");
         return;
@@ -203,7 +203,7 @@ void p6_join_core() {
 /// P7 —— 实例声明:13 键 · perm 3 值 · vc_binding 逐类 · 不含 writeback
 void p7_instance_decl(const std::string& root) {
     const std::string text =
-        read_file(root + "/include/tlm/cep/protocol_instances.json");
+        read_file(root + "/include/tlm_legacy/cep/protocol_instances.json");
     if (text.empty()) {
         expect(false, "decl:TMA-08-INSTANCE", "实例声明源不可读");
         return;

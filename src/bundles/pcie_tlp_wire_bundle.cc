@@ -9,7 +9,7 @@
 #include "bundles/pcie_tlp_wire_bundle.hh"
 #include "bundles/pcie_bundles_tlm.hh" // for full PcieTlpBundle definition
 
-#include "tlm/pcie/pcie_tlp_codec.hh" // P1 Task 7 bridge (stub until Task 7)
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh" // P1 Task 7 bridge (stub until Task 7)
 
 #include <cstring>
 

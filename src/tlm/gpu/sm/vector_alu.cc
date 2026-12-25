@@ -10,8 +10,8 @@
 //   lane0 = bits 0-7, lane1 = bits 8-15, lane2 = bits 16-23, lane3 = bits 24-31
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-6 真值)
-#include "tlm/gpu/sm/vector_alu.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/vector_alu.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace cpptlm {
     namespace gpu {

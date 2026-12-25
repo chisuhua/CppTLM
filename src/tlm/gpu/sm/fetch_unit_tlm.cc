@@ -10,8 +10,8 @@
 //   ring buffer → InstrDescriptor → FetchToIssueBundle → (next pipeline stage)
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-2 真值)
-#include "tlm/gpu/sm/fetch_unit_tlm.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/fetch_unit_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace tlm::sm {
 

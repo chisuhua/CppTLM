@@ -10,8 +10,8 @@
 //   FetchUnitTLM.fetched() → DecodeUnitTLM → DecodeToIssueBundle → IssueUnitTLM
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-3 真值)
-#include "tlm/gpu/sm/decode_unit_tlm.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/decode_unit_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace tlm::sm {
 

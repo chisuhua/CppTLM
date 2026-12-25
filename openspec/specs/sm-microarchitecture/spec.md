@@ -45,7 +45,7 @@ The system SHALL `include/bundles/sm_bundles_tlm.hh` SHALL定义 8 种 Bundle �
 
 ### Requirement: IComputeDevice 15 方法接口契约
 
-The system SHALL `include/tlm/gpu/i_compute_device.hh` SHALL定义 `IComputeDevice` 抽象接口，含 15 个纯虚方法，命名空间 `cpptlm::gpu`：
+The system SHALL `include/tlm_legacy/gpu/i_compute_device.hh` SHALL定义 `IComputeDevice` 抽象接口，含 15 个纯虚方法，命名空间 `cpptlm::gpu`：
 
 **11 preserved from IPtxEmuDevice**：
 - `initialize`, `shutdown`, `exe_once`, `sm_exe_once`, `warp_exe_once`
@@ -119,7 +119,7 @@ The system SHALL `BitExactGate` SHALL验证 PTX-EMU functional 与 SM Exec ALU �
 
 ### Requirement: 删除旧模块
 
-The system SHALL 下列模块SHALL从 `include/tlm/gpu/` + `src/tlm/gpu/` 删除，并从 `chstream_register.hh` 注销：
+The system SHALL 下列模块SHALL从 `include/tlm_legacy/gpu/` + `src/tlm/gpu/` 删除，并从 `chstream_register.hh` 注销：
 
 - `KernelLaunchTLM` (`.hh` + `.cc`)
 - `CudaCoreAdapterMVP` (`.hh` + `.cc`)
@@ -142,7 +142,7 @@ The system SHALL 下列模块SHALL从 `include/tlm/gpu/` + `src/tlm/gpu/` 删除
 The system SHALL 下列头文件SHALL零修改（除 `pcie_endpoint_tlm.h` 可加 `[[deprecated]]` 属性）：
 
 - `include/abi/cpptlm_emulator.h`
-- `include/tlm/gpu/pcie_endpoint_tlm.h`（仅可加 `[[deprecated]]`）
+- `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`（仅可加 `[[deprecated]]`）
 - `external/PTX-EMU/include/ptxemu/device_api.h`（HSK-8 ACCEPTED，`IPtxEmuDevice` 12/12 frozen）
 
 #### Scenario: ABI 头文件 diff 为空
@@ -243,7 +243,7 @@ PTX-EMU 端改造SHALL跟踪（14 天反馈窗口）：
 2. **`cdna-isa-abstraction` main spec 删除**:
    - 文件: `openspec/specs/cdna-isa-abstraction/spec.md` (291 行,ac95fb7 半成品 cp)
    - 原因: 描述的代码 (`CdnaPipelineTLM`/`ScoreboardTLMv2`/`cuda-core-adapter-v2-injection`) 80% 不存在
-   - 替代契约: `InstrDescriptor` POD 由 `sm-microarchitecture` 自身承载,见 `include/tlm/gpu/instruction_descriptor.hh` (commit 1068df3,SM 重构 Task 4)
+   - 替代契约: `InstrDescriptor` POD 由 `sm-microarchitecture` 自身承载,见 `include/tlm_legacy/gpu/instruction_descriptor.hh` (commit 1068df3,SM 重构 Task 4)
 
 3. **Requirement:201-209 修订声明**:本 spec 现行 Requirement:201 "archive 时同步合并 `cdna-isa-abstraction` 到本 spec" 实际**未执行**;本 Status Update 作为正式修订声明:`cdna-isa-abstraction` capability 不再独立存在,`InstrDescriptor` POD + SM 12 子模块 + 8 Bundle 全部由 `sm-microarchitecture` 完整承接。
 

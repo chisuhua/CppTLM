@@ -9,7 +9,7 @@
 // NOTE: This file is NEVER compiled into cpptlm_core. It lives under scripts/test/
 // and is consumed only by CMake's try_compile() during test_realip_legacy_flags_removed test.
 
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 
 void probe() {
     tlm::gpu::DGpuBoard board("probe");

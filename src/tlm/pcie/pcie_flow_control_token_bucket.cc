@@ -3,7 +3,7 @@
 // 作者 CppTLM Team / 日期 2026-09-08
 // 参考: openspec/changes/2026-09-01-cpptlm-dgpu-pcie-ip-microarch/decisions.md §Q2
 
-#include "tlm/pcie/pcie_flow_control_token_bucket.hh"
+#include "tlm_legacy/pcie/pcie_flow_control_token_bucket.hh"
 
 #include <algorithm>
 

@@ -81,7 +81,7 @@ namespace cpptlm {
      *    `NoCFlitBundle` 构造)⇒ 承载**其它** Bundle(如 CEP 的 `CohIfBundle`)
      *    会**编译不过**(`CohIfBundle` 无 `flit_category` / `vc_id` 字段)。
      *    ⇒ 抽成 trait:**框架层不认识任何具体 Bundle**,各 Bundle 在**自己的层**
-     *    提供特化(CEP 侧先例:`include/tlm/cep/cohif_direction_traits.hh`)。
+     *    提供特化(CEP 侧先例:`include/tlm_legacy/cep/cohif_direction_traits.hh`)。
      *
      * ⚠️ **未特化的 BundleT ⇒ 编译期报错**(不是静默用错方向)。
      */
@@ -117,7 +117,7 @@ namespace cpptlm {
         static_assert(bundle_direction_traits_dependent_false<BundleT>,
                       "BundleDirectionTraits: 该 BundleT 未特化 —— BidirectionalPortAdapter 需要"
                       "「请求/响应」方向与 credit 载体;请为该 Bundle 提供特化"
-                      "(CEP 侧先例:include/tlm/cep/cohif_direction_traits.hh)");
+                      "(CEP 侧先例:include/tlm_legacy/cep/cohif_direction_traits.hh)");
 
         static PacketType packet_type(const BundleT&) { return PKT_REQ; }
         static void fill_credit(BundleT&, unsigned) {}

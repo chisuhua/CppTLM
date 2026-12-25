@@ -3,7 +3,7 @@
 //
 // 作者 CppTLM Team / 日期 2027-02-09
 // 参考: docs/soc_arch/architecture/15-sm-microarchitecture-design.md §15.2 + §15.5
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace tlm {
 

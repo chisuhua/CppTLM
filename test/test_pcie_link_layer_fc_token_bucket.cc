@@ -7,7 +7,7 @@
 
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/pcie/pcie_flow_control_token_bucket.hh"
+#include "tlm_legacy/pcie/pcie_flow_control_token_bucket.hh"
 
 using namespace tlm::pcie;
 

@@ -16,10 +16,10 @@
 
 #include "core/event_queue.hh"
 #include "experiment/experiment_sink.hh"
-#include "tlm/cep/cohif_responder.hh"
-#include "tlm/cep/e2e_metrics.hh"
-#include "tlm/cep/ssp_driven_protocol_engine.hh"
-#include "tlm/cep/stub_cache_endpoint.hh"
+#include "tlm_legacy/cep/cohif_responder.hh"
+#include "tlm_legacy/cep/e2e_metrics.hh"
+#include "tlm_legacy/cep/ssp_driven_protocol_engine.hh"
+#include "tlm_legacy/cep/stub_cache_endpoint.hh"
 
 using nlohmann::json;
 

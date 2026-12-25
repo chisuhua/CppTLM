@@ -19,7 +19,7 @@
 
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -61,7 +61,7 @@ inline nlohmann::json load_pe_topology() {
     nlohmann::json cfg = nlohmann::json::parse(in);
 
     cfg["cep"]["protocol_instances"] =
-        (repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+        (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
     return cfg;
 }
 

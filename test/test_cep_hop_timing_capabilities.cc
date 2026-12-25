@@ -25,14 +25,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/hop_timing_capabilities.hh"
+#include "tlm_legacy/cep/hop_timing_capabilities.hh"
 
 // ── 有引擎的 5 个实例（协议头；用于编译期否定断言）──
-#include "tlm/cep/chi_rnf_protocol_engine.hh"
-#include "tlm/cep/mesif_protocol_engine.hh"
-#include "tlm/cep/moesi_gpu_protocol_engine.hh"
-#include "tlm/cep/tilelink_protocol_engine.hh"
-#include "tlm/cep/ualink_protocol_engine.hh"
+#include "tlm_legacy/cep/chi_rnf_protocol_engine.hh"
+#include "tlm_legacy/cep/mesif_protocol_engine.hh"
+#include "tlm_legacy/cep/moesi_gpu_protocol_engine.hh"
+#include "tlm_legacy/cep/tilelink_protocol_engine.hh"
+#include "tlm_legacy/cep/ualink_protocol_engine.hh"
 
 using cpptlm::cep::repo_root;
 
@@ -184,7 +184,7 @@ TEST_CASE("CEP hop_timing: 谓词变异副本负控", "[cep][hop_timing]") {
 }
 
 TEST_CASE("CEP hop_timing: 实例集双向零 orphan（J-1）", "[cep][hop_timing]") {
-    const auto path = (repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+    const auto path = (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
     std::ifstream in(path);
     REQUIRE(in.good());
     nlohmann::json doc;
@@ -224,7 +224,7 @@ TEST_CASE("CEP hop_timing: 载体 / 器件层既有 hop / 时延事实仍在（J
           "[cep][hop_timing]") {
     // ⚠️ 本用例守的是**「载体 / 器件层已有 hop / 时延」**这一事实 ⇒ 被删 ⇒ 必红
     //    （⇒ 声明面必须同步更新，而不是默默失真）。
-    const auto cep_dir = repo_root() / "include" / "tlm" / "cep";
+    const auto cep_dir = repo_root() / "include" / "tlm_legacy" / "cep";
 
     // ① 载体层：flit 的 hop 计数字段 + NIC 侧回读
     CHECK(file_contains(cep_dir / "cohif_nic.hh", "hops"));

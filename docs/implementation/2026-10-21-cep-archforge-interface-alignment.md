@@ -47,7 +47,7 @@ Plugin 内、Stub 只暴露 4 值 `perm`、能力以**数据**声明)。本清�
 | A10 | **配置 Schema** | `params.protocol = "moesi_gpu"`;`phase = 7_A/7_C/7_D`;`cpu_domain_id` / `gpu_domain_id`;`enable_bridge` / `bridge_iommu`;`enable_snoop_filter` / `snoop_filter_max_entries`;`enable_coherent_xbar` / `xbar_ports`;`cache_tlm_integration = "snoop_callback"`;`state_transition_table = "switch"` | `docs/architecture/09-coherence-protocol.md §11` |
 | A11 | CppTLM 侧文件映射 | `CoherenceProtocol` **待新建** `include/core/coherence_protocol.hh`;`CoherenceBridge` **待新建**;`SnoopFilter` **待新建**;`CoherenceDomain` 已存在;`CoherentXBar` 已存在 | `docs/architecture/09-coherence-protocol.md §10.1` |
 
-### 2.2 CppTLM CEP 侧(`include/tlm/cep/protocol_instance.schema.json`)
+### 2.2 CppTLM CEP 侧(`include/tlm_legacy/cep/protocol_instance.schema.json`)
 
 | # | 字段组 | 属性 | 契约位置 |
 |---|--------|------|----------|
@@ -371,15 +371,15 @@ ArchForge 侧承载(G6/G7/G8/G12)。
       "symbol": "INV-CEP-07A-IC2"
     },
     {
-      "file": "include/tlm/cep/protocol_instance.schema.json",
+      "file": "include/tlm_legacy/cep/protocol_instance.schema.json",
       "symbol": "ordering_assumption"
     },
     {
-      "file": "include/tlm/cep/protocol_instance.schema.json",
+      "file": "include/tlm_legacy/cep/protocol_instance.schema.json",
       "symbol": "sharer_tracker"
     },
     {
-      "file": "include/tlm/cep/protocol_instance.schema.json",
+      "file": "include/tlm_legacy/cep/protocol_instance.schema.json",
       "symbol": "combination_capabilities"
     },
     {

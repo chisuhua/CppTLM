@@ -9,9 +9,9 @@
 #include "catch_amalgamated.hpp"
 #include <nlohmann/json.hpp>
 
-#include "tlm/pcie/pcie_endpoint_ip.hh"
-#include "tlm/pcie/pcie_mock_ip.hh"
-#include "tlm/pcie/pcie_sriov_vf_pool_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_mock_ip.hh"
+#include "tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh"
 
 #include <cstring>
 #include <functional>

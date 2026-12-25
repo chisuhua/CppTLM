@@ -123,7 +123,7 @@ TEST_CASE("[cep][contract] 锁定表是规范版本唯一真源(IC2)", "[cep][co
     // ⚠️ 取值集合**从 ADR 解析**(per Entry #109 的 G-2)—— 本仓曾有**两份**硬编码副本
     //    (此处 + `test_cep_schema.cc`)⇒ 两处会各自漂移;现已收敛为「1 处独立基准 + 其余解析」。
     const auto schema = read_file(
-        (repo_root() / "include" / "tlm" / "cep" / "protocol_instance.schema.json").string());
+        (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instance.schema.json").string());
     const auto table = cpptlm::cep::parse_protocol_version_lock_table(lock);
     REQUIRE(table.size() == 8u);
     for (const auto& v : table) {
@@ -199,7 +199,7 @@ TEST_CASE("[cep][contract] 协议泄漏通用禁令:与协议无关的层无协�
     REQUIRE(stub.find("不感知") != std::string::npos);
 
     const auto schema = read_file(
-        (repo_root() / "include" / "tlm" / "cep" / "protocol_instance.schema.json").string());
+        (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instance.schema.json").string());
     std::string upper = schema;
     for (auto& c : upper)
         c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
@@ -229,11 +229,11 @@ TEST_CASE("[cep][contract] 协议泄漏通用禁令:与协议无关的层无协�
     //      不是协议名;源码里 `token` 常见于词法解析局部变量 ⇒ 纳入即假阳性)
     // ─────────────────────────────────────────────────────────────────────
     const std::vector<std::string> protocol_neutral_layers = {
-        "include/tlm/cep/stub_cache_core.hh",          // Stub Cache Core(ADR-CEP-05)
-        "include/tlm/cep/sharer_tracker.hh",           // Directory(ADR-CEP-04)
-        "include/tlm/cep/ordering_point_checker.hh",   // Ordering Plane(ADR-CEP-08)
-        "include/tlm/cep/address_resolver.hh",         // Ordering Plane(ADR-CEP-08)
-        "include/tlm/cep/channel_dependency_graph.hh", // Ordering Plane(ADR-CEP-09)
+        "include/tlm_legacy/cep/stub_cache_core.hh",          // Stub Cache Core(ADR-CEP-05)
+        "include/tlm_legacy/cep/sharer_tracker.hh",           // Directory(ADR-CEP-04)
+        "include/tlm_legacy/cep/ordering_point_checker.hh",   // Ordering Plane(ADR-CEP-08)
+        "include/tlm_legacy/cep/address_resolver.hh",         // Ordering Plane(ADR-CEP-08)
+        "include/tlm_legacy/cep/channel_dependency_graph.hh", // Ordering Plane(ADR-CEP-09)
         // CohIf 载体(2026-10-27 per 台账 Entry #84 / 队列 #7 Phase 1)——
         // 跨模块共享的**业务** Bundle(真源 1 `06 号 §3.3` 第三类),字段语义取自
         // 平台级 canonical 流契约(`ADR-CEP-02`)⇒ **与协议无关** ⇒ 纳入本扫描。
@@ -241,13 +241,13 @@ TEST_CASE("[cep][contract] 协议泄漏通用禁令:与协议无关的层无协�
         // ProtocolEngine 端口面(2026-10-27 per 台账 Entry #85 / 队列 #7 Phase 2)——
         // 持**类型擦除**的 `ProtocolBridgeEr*`,不引入任何协议语义基类
         // (per `ADR-CEP-19` 决策 8)⇒ **与协议无关** ⇒ 纳入本扫描。
-        "include/tlm/cep/protocol_engine_base.hh",
+        "include/tlm_legacy/cep/protocol_engine_base.hh",
         // ProtocolBridge 特化桥 + 协议族编号表(2026-10-28 per 台账 Entry #86 /
         // 队列 #7 Phase 3)—— 类型擦除基类 + 模板子类 + CohIf↔NoC 桥,全部**不含**
         // 任何具体协议语义(per `ADR-CEP-19` 决策 8)⇒ **与协议无关** ⇒ 纳入本扫描。
         "include/framework/protocol_bridge.hh",
-        "include/tlm/cep/protocol_family.hh",
-        "include/tlm/cep/cohif_noc_bridge.hh",
+        "include/tlm_legacy/cep/protocol_family.hh",
+        "include/tlm_legacy/cep/cohif_noc_bridge.hh",
     };
     for (const auto& rel : protocol_neutral_layers) {
         const std::string path = (repo_root() / rel).string();
@@ -265,7 +265,7 @@ TEST_CASE("[cep][contract] 协议泄漏通用禁令:与协议无关的层无协�
     //  per ADR-CEP-07 IC7,它们是 ProtocolEngine 侧的声明)
     {
         const std::string raw =
-            read_file((repo_root() / "include" / "tlm" / "cep" / "stub_cache_core.hh").string());
+            read_file((repo_root() / "include" / "tlm_legacy" / "cep" / "stub_cache_core.hh").string());
         const std::string code = cpptlm::cep::strip_comments(raw);
         for (const char* field :
              {"ordering_assumption", "vc_binding", "consistency_labels", "sharer_tracker"}) {

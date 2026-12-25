@@ -13,7 +13,7 @@
 // ⚠️ **为什么是运行期探针而不是编译期**:Phase 3 的判据是**运行期**语义
 //    (round-trip / 字段映射 / 元数据)⇒ 篡改后必须**编得过**但**判据红**。
 //    ⇒ 若篡改导致编译失败,判据就是「因错误的原因红」⇒ 反向验证无效。
-#include "tlm/cep/cohif_noc_bridge.hh"
+#include "tlm_legacy/cep/cohif_noc_bridge.hh"
 
 #include "cep_protocol_bridge_contract.hh"
 

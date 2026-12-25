@@ -6,7 +6,7 @@
 #include <thread>
 #include <vector>
 #include <catch_amalgamated.hpp>
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 
 using namespace tlm::gpu;
 

@@ -316,7 +316,7 @@ struct TxnBlock {
 - **元数据（`type_id`/`len`/`flags`）已并入 `TxnBlock`** ⇒ **不再有第二个 extension**（初版的 `ProtoMetaExt` 与 `TxnIdExt` **均已退役**；`TransactionContextExt` 的**身份职责**亦退役）。
 - `type_id` 由**单一定义单元**的显式注册表分配（`type_registry.cc` 外链单例 + `register_type`）；未注册 ⇒ 装配期 fail-loud。⚠️ `inline` 函数内 static 在**每个 DSO 各一份** ⇒ 跨 `.so` 不可靠；header-only 场景必须声明「插件 DSO 不共享注册表」。
 - ⚠️ **容量边界**：`type_id` ≤ 255、`len` ≤ 65535；越界 ⇒ 边界 fail-loud（不得静默截断/回绕）。
-- ⚠️ `set_data_length` 是 `delete[] + new + memset`（`include/tlm/tlm_stub.hh:220`）⇒ 先 resize 再写；`Packet::payload_resize` 当前是「清空」，PoC 前必须修或删。
+- ⚠️ `set_data_length` 是 `delete[] + new + memset`（`include/tlm_legacy/tlm_stub.hh:220`）⇒ 先 resize 再写；`Packet::payload_resize` 当前是「清空」，PoC 前必须修或删。
 
 ### 5.3 拷贝
 

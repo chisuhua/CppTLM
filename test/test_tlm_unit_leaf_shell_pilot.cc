@@ -23,7 +23,7 @@
 #include "framework/chstream_adapter_factory.hh"
 #include "framework/stream_adapter.hh"
 #include "framework/transaction_tracker.hh"
-#include "tlm/cache_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
 
 #include <nlohmann/json.hpp>
 

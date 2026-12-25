@@ -40,7 +40,7 @@ D-AXI (cpptlm-driver-visible-minimal-soc) 实现笔记:
 ```
 include/                 # 所有 .hh（src/ 只放 .cc，不混用）
   core/                  # SimObject / ModuleFactory / Port / ChStream 基类
-  tlm/                   # TLM 2.0 模块 + 三层容器
+  tlm_legacy/            # TLM 2.0 模块 + 三层容器
     cluster/             # ★ 9 类 SimModule 容器（CPU→CU→TPC→GPC→GPU + ApuSoC）
     gpu/                 # ★ SM 顶层 + 12 ChStream 子模块 + dGPU 板级组件
     pcie/                # ★ 7 阶段 PCIe EP 微架构（本项目主体）
@@ -79,11 +79,11 @@ test.sh                  # 统一测试入口
 
 | 我要… | 去哪 |
 |------|------|
-| 改 PCIe EP 数据路径 | `include/tlm/pcie/pcie_endpoint_ip.hh` + `src/tlm/pcie/pcie_endpoint_ip.cc`；逐阶段对照见 [`docs/REPO-MAP.md`](./docs/REPO-MAP.md) |
-| 改 CEP 平台 | `include/tlm/cep/`（header-only）+ 契约闸 `scripts/test/cep_*.sh` + 总纲 `docs/architecture/07-coherence-exploration-platform.md` |
+| 改 PCIe EP 数据路径 | `include/tlm_legacy/pcie/pcie_endpoint_ip.hh` + `src/tlm/pcie/pcie_endpoint_ip.cc`；逐阶段对照见 [`docs/REPO-MAP.md`](./docs/REPO-MAP.md) |
+| 改 CEP 平台 | `include/tlm_legacy/cep/`（header-only）+ 契约闸 `scripts/test/cep_*.sh` + 总纲 `docs/architecture/07-coherence-exploration-platform.md` |
 | **查 CEP 章节锚点** | `docs/adr/ADR-CEP-00A-real-source-anchor-map.md` —— **引用任何 CEP 章节前必查**，禁凭记忆写节号 |
-| 改多层容器 / SM | `include/tlm/cluster/`（9 类 SimModule）· `include/tlm/gpu/streaming_multiprocessor_tlm.hh` · `include/tlm/gpu/sm/` |
-| 加 TLM 模块 / 注册宏 | `include/tlm/<name>_tlm.hh` + `include/chstream_register.hh`；宏体系表见 `include/AGENTS.md` |
+| 改多层容器 / SM | `include/tlm_legacy/cluster/`（9 类 SimModule）· `include/tlm_legacy/gpu/streaming_multiprocessor_tlm.hh` · `include/tlm_legacy/gpu/sm/` |
+| 加 TLM 模块 / 注册宏 | `include/tlm_legacy/<name>_tlm.hh` + `include/chstream_register.hh`；宏体系表见 `include/AGENTS.md` |
 | 改模块工厂 / JSON 配置 | `src/core/module_factory.cc` · `configs/` · `include/utils/config_utils.hh` |
 | 改 TlmUnit 典型模块 / 端到端场景 | `examples/tlm_unit_modules/` + `test/test_tlm_unit_typical_modules.cc`（标准 TlmUnit 设计；原 `include/poc/` 已于 2026-12-23 退役） |
 | 跑构建 / 测试 | `./build.sh` · `./test.sh`（用法见 §COMMANDS；脚本索引见 `scripts/README.md`） |
@@ -261,7 +261,7 @@ openspec validate --changes --strict
 - **新增 `.disabled` 测试**: `test_config_loader.cc.disabled` 等已归档；新代码禁创建
 - **TODO 残留**: `// TODO::bind_ports_array` 等未完成逻辑必须在 Phase 关闭前清掉或归档
 - **跳过本地 CI 验证**: 推送前必跑 `cmake --build build -j$(nproc)` + `ctest`
-- **复活 legacy 层**: `include/modules/legacy/` 与 `BUILD_LEGACY_MODULES` 已于 v2.2 完全删除（per `openspec/specs/legacy-modules-removal/spec.md`）；`CPUSim` 由 `CPUTLM` 替代，新代码一律走 `include/tlm/`
+- **复活 legacy 层**: `include/modules/legacy/` 与 `BUILD_LEGACY_MODULES` 已于 v2.2 完全删除（per `openspec/specs/legacy-modules-removal/spec.md`）；`CPUSim` 由 `CPUTLM` 替代，新代码一律走 `include/tlm_legacy/`
 - **架构性变更未走 OpenSpec**: 重大变更（影响 ≥2 模块 / 公共 API / 配置文件 schema）必须先在 `openspec/changes/` 提案
 - **docs/soc_arch 直接修改**: dGPU SoC 设计文档已迁至独立 ArchForge 仓（`/workspace/project/ArchForge/`）。CppTLM 中的 `docs/soc_arch/` 仅为占位 README。设计变更 → ArchForge 仓 PR；实现变更 → CppTLM 仓 PR。`scripts/test/docs_sync_check.sh` 的 VIRTUAL_PATHS 包含 `docs/soc_arch/<sub>/` 前缀。
 
@@ -413,15 +413,15 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 
 > 本节只放**跨 change 长期成立**的事实。每 change 的实现细节 / 评审过程 / finding 编号请查对应 OpenSpec change 与 ADR `## Status Update` 段，**不要**在 AGENTS.md 复制。
 
-- **SimModule ChStream 端口能力** (P0-revision 2026-10-12): SimModule 基类**完全支持** ChStream 端口,通过 `outputs/inputs` 字段 + `getInternalInputPort/getInternalOutputPort` API 把内部子模块的 ChStream 端口暴露到父命名空间。9 个 SimModule 派生类默认走 ChStream 端口。**特定派生类**走 callback(`set_*_target` / `accept_fn`) —— 这是**该类实现选择**,不是 SimModule 类型限制: `SocInternalNoc`(archived) / `GpuInternalFabric`; 改造为 ChStream 化需加 ChStreamPort 字段 + `set_stream_adapter()` override。详见 `include/tlm/AGENTS.md` + `include/tlm/cluster/AGENTS.md`。
+- **SimModule ChStream 端口能力** (P0-revision 2026-10-12): SimModule 基类**完全支持** ChStream 端口,通过 `outputs/inputs` 字段 + `getInternalInputPort/getInternalOutputPort` API 把内部子模块的 ChStream 端口暴露到父命名空间。9 个 SimModule 派生类默认走 ChStream 端口。**特定派生类**走 callback(`set_*_target` / `accept_fn`) —— 这是**该类实现选择**,不是 SimModule 类型限制: `SocInternalNoc`(archived) / `GpuInternalFabric`; 改造为 ChStream 化需加 ChStreamPort 字段 + `set_stream_adapter()` override。详见 `include/tlm_legacy/AGENTS.md` + `include/tlm_legacy/cluster/AGENTS.md`。
 - **SoC 内部 Bundle 类型分层**: `PcieTlpBundle` **只**出现在 PCIe Controller ↔ 板级(host)边界; SoC 内部 NoC 接口用 `NoCFlitBundle`(`include/bundles/noc_bundles_tlm.hh`, v2.1 决策 16 字段, 编译期 `BUNDLE_FIELD_WIDTH` 锁), 其他内部 IP 互连用 AxiBundle / AxiStreamBundle。**当前 MVP 临时方案**: `SdmaEngineTLM` 5 端口 + `VramControllerTLM` 端口 + `GpuInternalFabric` 内部 wire 全 PcieTlpBundle,**违背该分层** —— 推进路径见 `openspec/changes/archive/2026-10-19-cpptlm-dgpu-soc-physical-ip-port-boundary/`（⏸ 暂存归档的 Proposed Draft v0.5.0, **未实施**）。真源: ADR-DGPU-06 + `docs/designs/dgpu-soc/architecture.md §2.4`。
 - **chip-internal AXI vs board-level PCIe 边界严格分离**: `AxiMemBundle`(新建, chip-internal) **SHALL NOT** 出现在 host↔board 端口; `PcieTlpBundle`(冻结, board-level TLP) 保持不变 —— per ADR-DGPU-06 Status Update 2026-10-10。
-- **23 ABI 冻结**: `include/tlm/gpu/pcie_endpoint_tlm.h` 与 `include/abi/cpptlm_emulator.h` 零修改（仅可加 `[[deprecated]]` 属性）—— per ADR-DGPU-08 §2.3 / ADR-088 §D5。
+- **23 ABI 冻结**: `include/tlm_legacy/gpu/pcie_endpoint_tlm.h` 与 `include/abi/cpptlm_emulator.h` 零修改（仅可加 `[[deprecated]]` 属性）—— per ADR-DGPU-08 §2.3 / ADR-088 §D5。
 - **PcieEndpointTLM deprecated**: `[[deprecated("use PcieEndpointIP")]]`，chstream_register 仍注册（既有 Phase 4 测试依赖），与 `PcieEndpointIP` 并存。
 - **D-AXI 单一 VRAM 真源在 DGpuBoard**: `DGpuBoard::vram_storage_`(8GB `unique_ptr<uint8_t[]>`, Linux lazy commit, stable pointer) 是 5 消费者(backdoor / BAR1 fast-path / BAR2 via memory_device / MemoryTLM backing / SDMA-GMMU legacy ptr)共享的唯一 backing; `PcieMemoryDevice` 退化为 PCIe 外观层（注入指针而非自持 backing）。bound = injected `backing_size_`（非常量）; 未注入时读写返 `-ENODEV`。双 size 字段: `bar1_window_size_`(BAR1 16MB 窗口) vs `vram_size_`(VRAM 8GB 真大小)。per ADR-DGPU-05 + `docs/pcie/driver-visible-minimal-soc.md` §4。
 - **VramControllerTLM functional vs timing 互斥**: `set_mode(VramControllerMode)` 切换 `FunctionalZeroDelay`(latency=0 cycles, 协议真实) vs `TimingCycleApproximate`(latency = `kOperatingFrequencyHz × bandwidth_gbps^-1` cycles); **默认** Timing 保证 backward compat。`DGpuBoard::bind_memory_backings()` 依 config `simulation_mode` 字段自动 set_mode + wire pcie_memory port0(缺省 `"functional"`, per ADR-DGPU-11 §6.4 schema)。Spec: `openspec/specs/vram-controller-functional-mode/spec.md`。
 - **VramControllerTLM 1 GHz 操作频率假设**: `tlm::vram::kOperatingFrequencyHz = 1'000'000'000ULL` + `kSimCycleNs = 1`, 仅文档化锚点不参与仿真逻辑。`bandwidth_gbps_` 字段语义实为 **bytes/cycle**（历史命名, 避免破坏 ABI）⇒ 真实带宽 = `bandwidth_gbps_` GB/s; `1 sim_cycle = 1 ns @ 1 GHz`。变更须同步 `docs/designs/dgpu-soc/timing-mode.md §2.4`。
-- **LWC 总线 hub 同步路由 + 32-port cap**: `include/tlm/lwc/lwc_bus_hub.hh`(header-only, 无 .cc) 同步委托 `cr_write()`(GMMU 路径) + `doorbell_write()`(SDMA 路径) —— **同步契约**(mmio_write 后必须立即生效, 异步 tick drain 不满足)。32-port cap 编译期 `BUNDLE_FIELD_WIDTH` 锁。`mmio_regs_` 保留作无-hub fallback 给 `[pcie]` characterization tests。Spec: `openspec/specs/lwc-bus-hub-mvp/spec.md`。
+- **LWC 总线 hub 同步路由 + 32-port cap**: `include/tlm_legacy/lwc/lwc_bus_hub.hh`(header-only, 无 .cc) 同步委托 `cr_write()`(GMMU 路径) + `doorbell_write()`(SDMA 路径) —— **同步契约**(mmio_write 后必须立即生效, 异步 tick drain 不满足)。32-port cap 编译期 `BUNDLE_FIELD_WIDTH` 锁。`mmio_regs_` 保留作无-hub fallback 给 `[pcie]` characterization tests。Spec: `openspec/specs/lwc-bus-hub-mvp/spec.md`。
 - **ch_uint 宽类型**: `ch_uint<W≤64>` 保留 `uint64_t value_` 存储（零行为变化, `is_trivially_copyable` + `is_standard_layout` 编译期断言）; `ch_uint<W>64>` 用 `std::array<uint64_t, N>` 多字存储(`ch_uint_wide`)。Wide 路径提供 `low()` / `slice<>` / `set_slice<>` 显式操作; `read()` / `write()` / `operator uint64_t()` 在 W>64 时**退化为低 64-bit 截断**（向后兼容 shim, 迁移到 slice/set_slice 后可移除）。详见 `docs/superpowers/specs/2026-10-06-dgpu-realip-refactor-design.md §5.1`。
 - **PCIe Cfg 地址编码**: `PcieEndpointIP::tick()` 按 PCIe 规范解码 AXI 配置请求 —— 低 2 bit 对齐保留位, `awaddr` 直接用于 cfg/BAR 路径范围判定, cfg 内部屏蔽低 2 bit 后右移得 byte offset。测试标签 `[cfg-encoding]`。
 - **framebuffer 自动分配**: `DGpuBoard::load_soc_config` 自动从 `pcie_ep.params.bar_sizes[1]` 派生 `framebuffer_size_`（顶层 `framebuffer_size_bytes` 可 override）, `init()` 自动分配 backing → driver 通过 ABI 即可闭环 SoC 全能力, 无需 `attach_framebuffer_for_testing()` 兜底。内部 `routing_enabled_*_` 成员**保留**作 ADR-DGPU-10 防劫持屏障（删 flag 会劫持 BAR0 —— `bind_display_backings` 无条件 attach display device）。
@@ -438,10 +438,10 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 
 | 线 | 当前态 | 入口 |
 |---|---|---|
-| **CEP 平台**（当前主线） | 队列 #3~#14 全部归档；当前 active 数见 `openspec list` | `docs/architecture/07-coherence-exploration-platform.md` · `docs/adr/ADR-CEP-00{,A}-*.md` · `include/tlm/cep/` |
-| **PCIe EP 微架构** | Phase 1-8 全部交付 | `include/tlm/pcie/` · `test/test_pcie_endpoint_ip_full_e2e.cc` |
+| **CEP 平台**（当前主线） | 队列 #3~#14 全部归档；当前 active 数见 `openspec list` | `docs/architecture/07-coherence-exploration-platform.md` · `docs/adr/ADR-CEP-00{,A}-*.md` · `include/tlm_legacy/cep/` |
+| **PCIe EP 微架构** | Phase 1-8 全部交付 | `include/tlm_legacy/pcie/` · `test/test_pcie_endpoint_ip_full_e2e.cc` |
 | **D-AXI 最小 SoC** | v1.4 与 timing-mode v0.5 均实施完成 | `docs/pcie/driver-visible-minimal-soc.md` · `docs/designs/dgpu-{board,soc,driver}/` |
-| **GPGPU / SoC 多层** | 9 类 SimModule + SM 重构 + DMA/Doorbell/CP/CompletionRing 完成 | `include/tlm/cluster/` · `include/tlm/gpu/` |
+| **GPGPU / SoC 多层** | 9 类 SimModule + SM 重构 + DMA/Doorbell/CP/CompletionRing 完成 | `include/tlm_legacy/cluster/` · `include/tlm_legacy/gpu/` |
 | **框架基础** | 事务 / 错误 / 复位 / 拓扑 / metrics 已实施 | `docs/architecture/`（01~13） |
 
 **实时计数（⛔ 不固化具体值）**：`ls test/test_*.cc | wc -l` · `ls -d openspec/changes/archive/*/ | wc -l` · `openspec list --json` · `ls scripts/test/cep_*.sh | wc -l` · `ls docs/adr/ADR-*.md | wc -l`。
@@ -451,11 +451,11 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 子目录级 AGENTS.md 索引（20 份；⛔ 新增/删除须同步本清单 —— `agents_md_lint.py --all` 会与磁盘对账）:
 - `include/AGENTS.md` — 头文件总览 + 注册宏体系表（`REGISTER_OBJECT` / `REGISTER_MODULE` / `REGISTER_CHSTREAM` / `REGISTER_ALL`）
 - `include/core/AGENTS.md` — 核心框架
-- `include/tlm/AGENTS.md` — TLM 2.0 模块（V2.1+ 新增）
-- `include/tlm/cluster/AGENTS.md` — SimModule 集群容器
-- `include/tlm/cep/AGENTS.md` — CEP 实现层（header-only · 协议中立 · 冻结面纪律）
-- `include/tlm/pcie/AGENTS.md` — PCIe EP 7 阶段（唯一顶层 vs composite vs facade）
-- `include/tlm/gpu/AGENTS.md` — SM 12 子模块 + dGPU 板级组件（跨仓契约 · 单一 VRAM 真源）
+- `include/tlm_legacy/AGENTS.md` — TLM 2.0 模块（V2.1+ 新增）
+- `include/tlm_legacy/cluster/AGENTS.md` — SimModule 集群容器
+- `include/tlm_legacy/cep/AGENTS.md` — CEP 实现层（header-only · 协议中立 · 冻结面纪律）
+- `include/tlm_legacy/pcie/AGENTS.md` — PCIe EP 7 阶段（唯一顶层 vs composite vs facade）
+- `include/tlm_legacy/gpu/AGENTS.md` — SM 12 子模块 + dGPU 板级组件（跨仓契约 · 单一 VRAM 真源）
 - `include/bundles/AGENTS.md` — Bundle 类型定义
 - `include/framework/AGENTS.md` — 流适配器层
 - `include/utils/AGENTS.md` — 工具类

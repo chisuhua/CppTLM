@@ -30,7 +30,7 @@ The class SHALL NOT:
 
 ### Requirement: PcieMemoryDevice 提升为 soc 顶层独立组件 (v1.3 B3+B4+B6 修订)
 
-The PcieMemoryDevice SHALL be a **soc 顶层独立组件** (ChStreamModuleBase 派生), 由 soc::internal_factory 负责生命周期管理。**Where**: `include/tlm/gpu/pcie_memory_device.hh` + `src/tlm/gpu/pcie_memory_device.cc` + `include/modules_cluster.hh`
+The PcieMemoryDevice SHALL be a **soc 顶层独立组件** (ChStreamModuleBase 派生), 由 soc::internal_factory 负责生命周期管理。**Where**: `include/tlm_legacy/gpu/pcie_memory_device.hh` + `src/tlm/gpu/pcie_memory_device.cc` + `include/modules_cluster.hh`
 
 The class SHALL:
 - 派生自 `cpptlm::ChStreamModuleBase`
@@ -125,7 +125,7 @@ The bundle SHALL NOT:
 
 ### Requirement: PcieEndpointIP 持有 PcieMemoryDevice raw pointer (N8 修订: 不再双 tick)
 
-The PcieEndpointIP SHALL 持有 `PcieMemoryDevice*` raw pointer (non-owning), 由 soc 通过 `set_memory_device()` 注入。**Where**: `include/tlm/pcie/pcie_endpoint_ip.hh` + `src/tlm/pcie/pcie_endpoint_ip.cc`
+The PcieEndpointIP SHALL 持有 `PcieMemoryDevice*` raw pointer (non-owning), 由 soc 通过 `set_memory_device()` 注入。**Where**: `include/tlm_legacy/pcie/pcie_endpoint_ip.hh` + `src/tlm/pcie/pcie_endpoint_ip.cc`
 
 The class SHALL:
 - `memory_device_` 字段类型从 `std::unique_ptr<PcieMemoryDevice>` 改为 `PcieMemoryDevice*`
@@ -175,7 +175,7 @@ The class SHALL:
 
 ### Requirement: GMMU 异步状态机 + AXI Master Port (N2 iova 匹配 + 访问器)
 
-The GmmuTLM SHALL 从 SimModule 改为 ChStreamModuleBase 派生, 添加 1 个 ChStream MasterPort 发 AxiMemBundle MEM_READ 请求读 PTE, 异步状态机 + -EAGAIN 重试; **N2 关键**: COMPLETE/WAIT 状态加 `pending_iova_` 匹配检查防乱序重试静默错配。**Where**: `include/tlm/gpu/gmmu_tlm.hh` + `src/tlm/gpu/gmmu_tlm.cc` (新)
+The GmmuTLM SHALL 从 SimModule 改为 ChStreamModuleBase 派生, 添加 1 个 ChStream MasterPort 发 AxiMemBundle MEM_READ 请求读 PTE, 异步状态机 + -EAGAIN 重试; **N2 关键**: COMPLETE/WAIT 状态加 `pending_iova_` 匹配检查防乱序重试静默错配。**Where**: `include/tlm_legacy/gpu/gmmu_tlm.hh` + `src/tlm/gpu/gmmu_tlm.cc` (新)
 
 The class SHALL:
 - 派生自 `cpptlm::ChStreamModuleBase`
@@ -206,7 +206,7 @@ The class SHALL NOT:
 
 ### Requirement: SDMA 切型范围限定 (v1.3 B2) + retry driver + slot-2 resp (N3/N7) — **v1.3 B1+B2 修订**
 
-The SdmaEngineTLM SHALL **minimal_v1 范围内 chip-internal 端口切型，board-level 端口保持**; **N3 retry driver**: tick 先 FIFO 重试 inflight_ 再收新 desc; **N7 slot-2 resp**: resp 从 `req_in_[PORT_MEM_OUT]` (slot 2) 消费; 保留 `set_vram_backdoor()` 作为 dual-mode 测试路径。**Where**: `include/tlm/gpu/sdma_engine_tlm.hh` + `src/tlm/gpu/sdma_engine_tlm.cc`
+The SdmaEngineTLM SHALL **minimal_v1 范围内 chip-internal 端口切型，board-level 端口保持**; **N3 retry driver**: tick 先 FIFO 重试 inflight_ 再收新 desc; **N7 slot-2 resp**: resp 从 `req_in_[PORT_MEM_OUT]` (slot 2) 消费; 保留 `set_vram_backdoor()` 作为 dual-mode 测试路径。**Where**: `include/tlm_legacy/gpu/sdma_engine_tlm.hh` + `src/tlm/gpu/sdma_engine_tlm.cc`
 
 The class SHALL:
 - **v1.3 B2 切型范围** (minimal_v1 限定):
@@ -320,7 +320,7 @@ The config SHALL:
 The coherent/non-coherent 系统内存语义 **SHALL NOT** 在 CppTLM 建模; 由 UsrLinuxEmu 端通过模拟 Linux 内部分配器 API (CMA / vmalloc / kmalloc) 实现不同类型系统内存的 malloc。**Where**: `specs/driver-visible-minimal-soc/spec.md` (本 spec 显式声明)
 
 #### Scenario: CppTLM 侧无任何 coherence 字段/参数
-- **WHEN**: grep `coheren` 于 `include/tlm/gpu/pcie_memory_device.*` `include/bundles/axi_mem_bundles_tlm.hh`
+- **WHEN**: grep `coheren` 于 `include/tlm_legacy/gpu/pcie_memory_device.*` `include/bundles/axi_mem_bundles_tlm.hh`
 - **THEN**: 无匹配 (除本 Requirement 文本引用)
 
 ### Requirement: 驱动视角完整最小设备 (v1.2 修订)
@@ -367,10 +367,10 @@ The 15 C ABI functions + 4 callback typedef in `include/abi/cpptlm_emulator.h` S
 
 ### Requirement: Freeze Surface Untouched
 
-D-AXI SHALL NOT modify any freeze surface file (pcie_endpoint_tlm.h / cpptlm_emulator.h / pcie_display_device.hh / pcie_bundles_tlm.hh)。**Where**: `include/tlm/gpu/pcie_endpoint_tlm.h` + `include/abi/cpptlm_emulator.h` + `include/tlm/gpu/pcie_display_device.hh` + `include/bundles/pcie_bundles_tlm.hh`
+D-AXI SHALL NOT modify any freeze surface file (pcie_endpoint_tlm.h / cpptlm_emulator.h / pcie_display_device.hh / pcie_bundles_tlm.hh)。**Where**: `include/tlm_legacy/gpu/pcie_endpoint_tlm.h` + `include/abi/cpptlm_emulator.h` + `include/tlm_legacy/gpu/pcie_display_device.hh` + `include/bundles/pcie_bundles_tlm.hh`
 
 #### Scenario: pcie_endpoint_tlm.h not modified
-- **WHEN**: `git diff HEAD -- include/tlm/gpu/pcie_endpoint_tlm.h`
+- **WHEN**: `git diff HEAD -- include/tlm_legacy/gpu/pcie_endpoint_tlm.h`
 - **THEN**: 输出为空 (PcieEndpointTLM 4 端口冻结头保持不变)
 
 #### Scenario: cpptlm_emulator.h not modified
@@ -378,7 +378,7 @@ D-AXI SHALL NOT modify any freeze surface file (pcie_endpoint_tlm.h / cpptlm_emu
 - **THEN**: 输出为空 (ABI 冻结)
 
 #### Scenario: pcie_display_device.hh not modified
-- **WHEN**: `git diff HEAD -- include/tlm/gpu/pcie_display_device.hh`
+- **WHEN**: `git diff HEAD -- include/tlm_legacy/gpu/pcie_display_device.hh`
 - **THEN**: 输出为空 (D1 保持不变)
 
 #### Scenario: pcie_bundles_tlm.hh not modified

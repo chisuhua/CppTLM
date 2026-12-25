@@ -10,7 +10,7 @@
 #include <cstring>
 #include <vector>
 #include "event_queue.hh"
-#include "tlm/vram_controller_tlm.hh"
+#include "tlm_legacy/vram_controller_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 namespace {

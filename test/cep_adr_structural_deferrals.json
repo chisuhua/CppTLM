@@ -80,7 +80,7 @@
       "disposition": "condition_unmet",
       "rationale": "DCOH 完备性契约的 PARTIAL 分支当前**无实现**（`cxl_dcoh_tracker.hh` 实测不含 `PARTIAL`）⇒ 判据的前提对象不存在 ⇒ 断言面**无可断言之物**。CONSERVATIVE 侧已由既有载体的 caps / broadcast_fallback / 宁多探不漏探覆盖。",
       "condition_probe": {
-        "target": "include/tlm/cep/cxl_dcoh_tracker.hh",
+        "target": "include/tlm_legacy/cep/cxl_dcoh_tracker.hh",
         "expect": "不含 PARTIAL"
       },
       "next_action": "按 ADR-CEP-23 决策 5 收敛：本判据的 PARTIAL 分支为**合成声明专用反向判据**，**不再等待**任何实例声明 PARTIAL（可声明域 = {EXACT, CONSERVATIVE}）；若未来另立 belief 模型（决策 4），随新 ADR 重开"
@@ -144,9 +144,9 @@
       "adr": "ADR-CEP-09-multi-vc-arbitration-and-deadlock-freedom.md",
       "chapter": "V-09-4",
       "disposition": "carrier_present_id_absent",
-      "rationale": "`vc_id ∈ 0–3` 的**闸侧检查** —— 载体 `include/tlm/cep/channel_dependency_graph.hh:61`（`kMaxVcId = 3`）+ `:538`（越界 FAIL）**已在**；`test/test_cep_channel_dependency_gate.cc` 为其测试侧。⛔ id 被 `ADR-CEP-09:186` 挡。",
+      "rationale": "`vc_id ∈ 0–3` 的**闸侧检查** —— 载体 `include/tlm_legacy/cep/channel_dependency_graph.hh:61`（`kMaxVcId = 3`）+ `:538`（越界 FAIL）**已在**；`test/test_cep_channel_dependency_gate.cc` 为其测试侧。⛔ id 被 `ADR-CEP-09:186` 挡。",
       "blocked_by": "docs/adr/ADR-CEP-09-multi-vc-arbitration-and-deadlock-freedom.md",
-      "carrier_anchor": "include/tlm/cep/channel_dependency_graph.hh",
+      "carrier_anchor": "include/tlm_legacy/cep/channel_dependency_graph.hh",
       "expected_symbol": "kMaxVcId",
       "next_action": "同上"
     },
@@ -163,9 +163,9 @@
       "adr": "ADR-CEP-14-stub-contract-tests.md",
       "chapter": "V-14-4",
       "disposition": "carrier_buildable_id_blocked",
-      "rationale": "**测试替身不入产品目录**：`include/tlm/cep/` 不得含测试替身。目录清单闸 trivial 可建。⛔ id 被 `ADR-CEP-14:155` 挡。",
+      "rationale": "**测试替身不入产品目录**：`include/tlm_legacy/cep/` 不得含测试替身。目录清单闸 trivial 可建。⛔ id 被 `ADR-CEP-14:155` 挡。",
       "blocked_by": "docs/adr/ADR-CEP-14-stub-contract-tests.md",
-      "carrier_anchor": "include/tlm/cep/",
+      "carrier_anchor": "include/tlm_legacy/cep/",
       "next_action": "建目录白名单闸（复用既有 id）"
     },
     {
@@ -224,7 +224,7 @@
       "disposition": "condition_unmet",
       "rationale": "`*Gen` 族若落地 SLICC / Rumur 后端须重评 T1 规模判据 —— 仓内**无 `*Gen` 族** ⇒ 条件未触发。",
       "condition_probe": {
-        "target": "include/tlm/cep/",
+        "target": "include/tlm_legacy/cep/",
         "expect": "不含 *Gen 族"
       },
       "next_action": "*Gen 族落地时改判"

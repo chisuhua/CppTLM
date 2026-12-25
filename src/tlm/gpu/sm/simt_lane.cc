@@ -8,7 +8,7 @@
 //   - 不调 mark_completed (mask 更新非指令完成, 推迟 Task 4.6 与真值同批)
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-8 真值)
-#include "tlm/gpu/sm/simt_lane.hh"
+#include "tlm_legacy/gpu/sm/simt_lane.hh"
 
 namespace cpptlm {
     namespace gpu {

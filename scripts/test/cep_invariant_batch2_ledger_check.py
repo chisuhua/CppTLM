@@ -28,7 +28,7 @@ LEDGER = ROOT / ".rddf" / "roadmap" / "objectives" / "obj-cep-platform.md"
 
 REQUIRED_IDS = ("INV-CEP-13-IC1", "INV-CEP-13-IC3")
 CARRIER_FILES = (
-    "include/tlm/cep/protocol_instance.schema.json",
+    "include/tlm_legacy/cep/protocol_instance.schema.json",
     "test/test_cep_combination_contract.cc",
     "test/cep_combination_contract_expected.json",
 )
@@ -72,7 +72,10 @@ def main() -> int:
     # 取**编号最大**的匹配段作本批锚（= 「新增 Entry」）；历史 Entry 提到这 2 条 id
     # 属登记溯源，不构成本批锚。
     num, body = max(hits, key=lambda h: int(h[0]))
-    missing_carriers = [f for f in CARRIER_FILES if f not in body]
+    # 路径改名兼容：台账 append-only 不可回改 ⇒ 历史 Entry 仍写 `include/tlm/cep/...`
+    # （现行路径 = `include/tlm_legacy/cep/...`）⇒ 归一化后再比。
+    body_norm = body.replace("include/tlm/cep/", "include/tlm_legacy/cep/")
+    missing_carriers = [f for f in CARRIER_FILES if f not in body and f not in body_norm]
     if missing_carriers:
         print(f"  ✗ 含 {list(REQUIRED_IDS)} 的最新 Entry = #{num}，但它不含本批载体落点 "
               f"{missing_carriers} ⇒ 本批台账锚缺失（Entry 可能被改写/删除）", file=sys.stderr)

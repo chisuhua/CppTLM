@@ -35,11 +35,11 @@
 #include "core/module_factory.hh"
 #include "core/packet_pool.hh"
 #include "metrics/stats.hh"
-#include "tlm/cep/cep_mesh_interconnect.hh"
-#include "tlm/cep/cohif_nic.hh"
-#include "tlm/cep/cohif_responder.hh"
-#include "tlm/cep/stub_cache_endpoint.hh"
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/cep/cep_mesh_interconnect.hh"
+#include "tlm_legacy/cep/cohif_nic.hh"
+#include "tlm_legacy/cep/cohif_responder.hh"
+#include "tlm_legacy/cep/stub_cache_endpoint.hh"
+#include "tlm_legacy/router_tlm.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -123,7 +123,7 @@ namespace {
         }
         json cfg = json::parse(in);
         cfg["cep"]["protocol_instances"] =
-            (root / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+            (root / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
 
         const std::string bp =
             blueprint_override.empty()
@@ -146,7 +146,7 @@ namespace {
     json load_flat_topology(bool emit_completions = true) {
         json cfg = json::parse(FLAT_BASELINE);
         cfg["cep"]["protocol_instances"] =
-            (repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+            (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
         for (auto& m : cfg["modules"]) {
             if (m.value("name", "") == "home") {
                 // ⚠️ 与层次化侧同口径:`emit_completions = false` ⇒ 开环(见 MESH-3a)

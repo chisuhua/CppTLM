@@ -9,9 +9,9 @@
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
 #include "framework/axi4_stream_adapter.hh"
-#include "tlm/gpu/pcie_endpoint_tlm.h"
-#include "tlm/pcie/pcie_axi_adapter_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
+#include "tlm_legacy/pcie/pcie_axi_adapter_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <cstdint>
 #include <nlohmann/json.hpp>

@@ -31,12 +31,12 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
-FALSIFIER_HDR="include/tlm/cep/compound_graph_falsifier.hh"
-TRACE_HDR="include/tlm/cep/memory_model_trace.hh"
+FALSIFIER_HDR="include/tlm_legacy/cep/compound_graph_falsifier.hh"
+TRACE_HDR="include/tlm_legacy/cep/memory_model_trace.hh"
 REGISTRY="test/cep_adr_structural_deferrals.json"
 STRUCT_GATE="scripts/test/cep_adr_structural_check.sh"
 TRACES="test/cep_memory_model_traces.json"
-INSTANCES="include/tlm/cep/protocol_instances.json"
+INSTANCES="include/tlm_legacy/cep/protocol_instances.json"
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/cep-cgrv.XXXXXX")"
 cleanup() { rm -rf "$TMP"; }
@@ -56,8 +56,8 @@ done
 cat > "$TMP/probe.cc" <<'PROBE_EOF'
 // 最小探针:验证 `ADR-CEP-22` V-22-3 / V-22-5 / V-22-7 三条判据的**可观测行为**。
 // ⛔ 独立于仓内 Catch2 用例 ⇒ 用例被删 / 被改时本 fixture 仍能判红。
-#include "tlm/cep/compound_graph_falsifier.hh"
-#include "tlm/cep/memory_model_trace.hh"
+#include "tlm_legacy/cep/compound_graph_falsifier.hh"
+#include "tlm_legacy/cep/memory_model_trace.hh"
 
 #include <cstdio>
 #include <cstdlib>
@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
 
     const auto traces = traces_of(root + "/test/cep_memory_model_traces.json");
     const auto labels =
-        mm::load_instance_labels(read_json(root + "/include/tlm/cep/protocol_instances.json"));
+        mm::load_instance_labels(read_json(root + "/include/tlm_legacy/cep/protocol_instances.json"));
 
     auto run = [&](const std::string& id) {
         const auto it = traces.find(id);
@@ -188,9 +188,9 @@ poison_header() {
 }
 
 echo "═══ 基线(未毒化)═══"
-mkdir -p "$TMP/base/include/tlm/cep"
-cp "$FALSIFIER_HDR" "$TMP/base/include/tlm/cep/compound_graph_falsifier.hh"
-cp "$TRACE_HDR" "$TMP/base/include/tlm/cep/memory_model_trace.hh"
+mkdir -p "$TMP/base/include/tlm_legacy/cep"
+cp "$FALSIFIER_HDR" "$TMP/base/include/tlm_legacy/cep/compound_graph_falsifier.hh"
+cp "$TRACE_HDR" "$TMP/base/include/tlm_legacy/cep/memory_model_trace.hh"
 
 if ! compile_probe "$TMP/base"; then
     echo "  ✗ 探针编译失败 —— 环境错误(exit 2);⛔ 不计入「红」" >&2
@@ -234,10 +234,10 @@ assert s.count(old) == 1, "毒化锚点不唯一/不存在 —— 头文件形�
 open(p, "w", encoding="utf-8").write(s.replace(old, new))
 print("      已毒化(影子树):任一候选成环即证伪")
 PY_EOF
-if ! poison_header "$TMP/agg/include/tlm/cep/compound_graph_falsifier.hh" "$TMP/poison_agg.py"; then
+if ! poison_header "$TMP/agg/include/tlm_legacy/cep/compound_graph_falsifier.hh" "$TMP/poison_agg.py"; then
     echo "  ✗ 毒化脚本失败(环境错误)" >&2; exit 2
 fi
-cp "$TRACE_HDR" "$TMP/agg/include/tlm/cep/memory_model_trace.hh"
+cp "$TRACE_HDR" "$TMP/agg/include/tlm_legacy/cep/memory_model_trace.hh"
 if ! compile_probe "$TMP/agg"; then
     echo "  ✗ 探针编译失败 —— 环境错误(exit 2);⛔ 不计入「红」" >&2
     sed 's/^/      /' "$TMP/probe_build.log" | head -20 >&2
@@ -274,10 +274,10 @@ assert s.count(old) == 1, "毒化锚点不唯一/不存在 —— 头文件形�
 open(p, "w", encoding="utf-8").write(s.replace(old, new))
 print("      已毒化(影子树):域内 rf 进公理面")
 PY_EOF
-if ! poison_header "$TMP/rf/include/tlm/cep/compound_graph_falsifier.hh" "$TMP/poison_rf.py"; then
+if ! poison_header "$TMP/rf/include/tlm_legacy/cep/compound_graph_falsifier.hh" "$TMP/poison_rf.py"; then
     echo "  ✗ 毒化脚本失败(环境错误)" >&2; exit 2
 fi
-cp "$TRACE_HDR" "$TMP/rf/include/tlm/cep/memory_model_trace.hh"
+cp "$TRACE_HDR" "$TMP/rf/include/tlm_legacy/cep/memory_model_trace.hh"
 if ! compile_probe "$TMP/rf"; then
     echo "  ✗ 探针编译失败 —— 环境错误(exit 2);⛔ 不计入「红」" >&2
     sed 's/^/      /' "$TMP/probe_build.log" | head -20 >&2
@@ -315,10 +315,10 @@ assert s.count(old) == 1, "毒化锚点不唯一/不存在 —— 头文件形�
 open(p, "w", encoding="utf-8").write(s.replace(old, new))
 print("      已毒化(影子树):关掉 rfe 派生")
 PY_EOF
-if ! poison_header "$TMP/rfe/include/tlm/cep/compound_graph_falsifier.hh" "$TMP/poison_rfe.py"; then
+if ! poison_header "$TMP/rfe/include/tlm_legacy/cep/compound_graph_falsifier.hh" "$TMP/poison_rfe.py"; then
     echo "  ✗ 毒化脚本失败(环境错误)" >&2; exit 2
 fi
-cp "$TRACE_HDR" "$TMP/rfe/include/tlm/cep/memory_model_trace.hh"
+cp "$TRACE_HDR" "$TMP/rfe/include/tlm_legacy/cep/memory_model_trace.hh"
 if ! compile_probe "$TMP/rfe"; then
     echo "  ✗ 探针编译失败 —— 环境错误(exit 2);⛔ 不计入「红」" >&2
     sed 's/^/      /' "$TMP/probe_build.log" | head -20 >&2

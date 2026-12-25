@@ -4,7 +4,7 @@
 
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/traffic_gen_tlm.hh"
+#include "tlm_legacy/traffic_gen_tlm.hh"
 
 #include <sstream>
 

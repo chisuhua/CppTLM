@@ -21,9 +21,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 CHECK="scripts/test/cep_decl_alignment_check.sh"
-FABRIC="include/tlm/cep/fabric.json"
+FABRIC="include/tlm_legacy/cep/fabric.json"
 # 本仓派生副本 —— ⑥ 的 ①（逐字段）与 ③（边表逐边）都拿它比对 ArchForge 声明
-REPO_DECL="include/tlm/cep/protocol_instances.json"
+REPO_DECL="include/tlm_legacy/cep/protocol_instances.json"
 # ⚠️ **2026-11-24 订正**（per 台账 Entry #543 ⑨）：本脚本**已注册进 ctest**
 #    （其文件头原写「刻意不注册进 ctest」—— 与事实相反）。
 #    且**已改为拷贝根形态**（2026-11-24）⇒ 本脚本**不再改写任何仓内文件**
@@ -69,18 +69,18 @@ DECL="$TMP/docs/architecture/32-cep-based-coherence-architecture.md"
 #    ⇒ 之后冻结闸 + 多个 CEP 闸假红（2026-11-24 实测命中）；② 与其它改写同一文件的闸
 #    存在还原竞态。⇒ 新形态：**改副本**（检查器也在拷贝根内跑 ⇒ 它读到的就是副本）。
 CP_ROOT="$TMP/root"
-mkdir -p "$CP_ROOT/scripts/test" "$CP_ROOT/include/tlm/cep"
+mkdir -p "$CP_ROOT/scripts/test" "$CP_ROOT/include/tlm_legacy/cep"
 cp "$CHECK" "$CP_ROOT/scripts/test/"
-for _f in include/tlm/cep/fabric.json \
-          include/tlm/cep/protocol_instances.json \
-          include/tlm/cep/protocol_instance.schema.json \
-          include/tlm/cep/fabric.schema.json \
-          include/tlm/cep/perm_upgrades.json \
-          include/tlm/cep/perm_upgrades.schema.json; do
+for _f in include/tlm_legacy/cep/fabric.json \
+          include/tlm_legacy/cep/protocol_instances.json \
+          include/tlm_legacy/cep/protocol_instance.schema.json \
+          include/tlm_legacy/cep/fabric.schema.json \
+          include/tlm_legacy/cep/perm_upgrades.json \
+          include/tlm_legacy/cep/perm_upgrades.schema.json; do
     cp "$_f" "$CP_ROOT/$_f"
 done
-CP_FABRIC="$CP_ROOT/include/tlm/cep/fabric.json"
-CP_REPO_DECL="$CP_ROOT/include/tlm/cep/protocol_instances.json"
+CP_FABRIC="$CP_ROOT/include/tlm_legacy/cep/fabric.json"
+CP_REPO_DECL="$CP_ROOT/include/tlm_legacy/cep/protocol_instances.json"
 FABRIC_SHA="$(sha256sum "$FABRIC" | cut -d' ' -f1)"
 REPO_DECL_SHA="$(sha256sum "$REPO_DECL" | cut -d' ' -f1)"
 

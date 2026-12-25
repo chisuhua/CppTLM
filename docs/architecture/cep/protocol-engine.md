@@ -14,7 +14,7 @@
 > **表述纪律**(per `ADR-CEP-17 §3.2`):"协议族" = **协议实例的来源集合**;"协议实例" = 一个具体可实现协议(1 个 `.slicc` / 1 个 adapter)。**adapter 数量 = 协议实例数**,不是族数。
 >
 > **当前口径**:**2 个来源族(工业 6 族 / Ruby 1 族)= 16 个 adapter 实例**(**下界 / 目标口径**,per `ADR-CEP-12` 理由句 —— 16 = §5.1.1 的 8 + §5.1.2 的 8,⛔ **非「已实现 16 个」**) + §5.1.4 的 **5 个一致性模型语义索引**(交叉视图,不重复计 adapter)。
-> ⚠️ **实现计数以声明源为唯一依据**(`include/tlm/cep/protocol_instances.json` 的 `status=implemented`):**当前已落地 8 个实例 / 8 个 adapter**(工业 7 + 学术 1 `tilelink_c`)—— **Ruby-SLICC 族 8 实例落地 0**(零 adapter / 零实例声明 / 零 main spec / 零 change;代码侧仅有 `include/tlm/cep/protocol_family.hh` 的 `ProtocolFamily::RubySlicc` 枚举常量与 schema 的 `family` 枚举值)⇒ ⇒ **「16」不得读作「已实现 16」**。
+> ⚠️ **实现计数以声明源为唯一依据**(`include/tlm_legacy/cep/protocol_instances.json` 的 `status=implemented`):**当前已落地 8 个实例 / 8 个 adapter**(工业 7 + 学术 1 `tilelink_c`)—— **Ruby-SLICC 族 8 实例落地 0**(零 adapter / 零实例声明 / 零 main spec / 零 change;代码侧仅有 `include/tlm_legacy/cep/protocol_family.hh` 的 `ProtocolFamily::RubySlicc` 枚举常量与 schema 的 `family` 枚举值)⇒ ⇒ **「16」不得读作「已实现 16」**。
 
 ### 5.1.1 工业硬件协议族(6 族 / 8 实例)
 
@@ -63,7 +63,7 @@
 
 > **注**:调研文档 `gem5-coherence-protocols-survey.md:27` 指出本快照中 `MESI_CMP_directory` 协议**不存在**(历史 gem5 曾有,现已删除,仅 MOESI 版存活);上表按调研文档原文照录。
 >
-> ⚠️ **「判定」列 = 可行性判定,不是实现状态**(2026-11-14 实测补记):「✅ 直接支持」应读作「**该族若接入,可直接映射到既有 tracker 能力**」,**不是「已支持」**。**Ruby-SLICC 族 8 实例当前落地 0** —— 零 adapter 头 / 零实例声明(`include/tlm/cep/protocol_instances.json` 无 `family=ruby-slicc` 条目)/ 零 main spec / 零 change;代码侧仅 `include/tlm/cep/protocol_family.hh` 的 `ProtocolFamily::RubySlicc` 枚举常量与 schema 的 `family` 枚举值。
+> ⚠️ **「判定」列 = 可行性判定,不是实现状态**(2026-11-14 实测补记):「✅ 直接支持」应读作「**该族若接入,可直接映射到既有 tracker 能力**」,**不是「已支持」**。**Ruby-SLICC 族 8 实例当前落地 0** —— 零 adapter 头 / 零实例声明(`include/tlm_legacy/cep/protocol_instances.json` 无 `family=ruby-slicc` 条目)/ 零 main spec / 零 change;代码侧仅 `include/tlm_legacy/cep/protocol_family.hh` 的 `ProtocolFamily::RubySlicc` 枚举常量与 schema 的 `family` 枚举值。
 > ⚠️ **本族整体尚未进入实现队列**:`ADR-CEP-17` 的 6 条 Verification 在台账登记为「**3 可执行 / 1 半有牙 / 2 文档层待建**」;§4.0 的 14 个 change **无 Ruby 队列位** ⇒ ⇒ **「16 个 adapter 实例」中的 Ruby 8 个是目标口径,非既成事实**。
 
 ### 5.1.3 协议私有状态边界(per `ADR-CEP-17 §2 Decision 4`)
@@ -81,7 +81,7 @@
 > **v0.2 证据补强**(per `docs/research/cep-coherence-protocol-space-survey.md` v0.2 §4.1.2 / §4.1.5):ProtoGen 论文实测 **MSI 协议含 18 个瞬态状态**,non-stalling MSI/MESI/MOSI 为 **18-20 状态 / 46-60 转换**(`ProtoGen_ISCA2018-draft.md:89-90`, `:1282-1285`)。→ **CEP Stub Cache 的 4 个稳定状态不是缓存模型,而是客户端侧协议状态投影**;真实协议的瞬态复杂度全部归 Protocol Engine 插件。
 
 > ⚠️ **「归属」三义的口径澄清**(2026-11-23 · per 台账 Entry #537 落地的承载能力声明面):本小节「状态类别」表的归属列、「**依据**」段末句与上段末句三处「归」,**一律指 [设计归属]** —— 即 `ADR-CEP-17 §2 Decision 4` 的**跨 ADR 边界契约**「协议瞬态状态与协议私有状态一律住在 Protocol Engine 插件内部」(该决策同时新增 `INV-CEP-05-IC1`);⛔ **非**「实现承载现状」,⛔ **非**「能力承诺」——两个排他否定**缺一不可**(缺任一 ⇒ 「现状缺口」会被误读为「设计错误」或「机制不可承载」,后者与 `ADR-CEP-20` 决策 5 直接冲突)。
-> **实例级承载现状的唯一真源** = 协议引擎承载能力声明面:`include/tlm/cep/engine_capabilities.hh` · 闸 `scripts/test/cep_engine_capabilities_check.sh` · main spec `openspec/specs/cep-protocol-engine-capability-declaration/spec.md` · 台账 Entry #537 ⇒ ⛔ **本块不复述任何实例级数值**(与本文件 `:44` 的口径澄清块**纪律不同**:彼为**声明侧静态计数**且**有机检兜底**(计数漂移即红),本处若写数值则为**实例级动态计数**,随实例集变化腐化且**无闸** ⇒ 数值**只在该声明面**)。
+> **实例级承载现状的唯一真源** = 协议引擎承载能力声明面:`include/tlm_legacy/cep/engine_capabilities.hh` · 闸 `scripts/test/cep_engine_capabilities_check.sh` · main spec `openspec/specs/cep-protocol-engine-capability-declaration/spec.md` · 台账 Entry #537 ⇒ ⛔ **本块不复述任何实例级数值**(与本文件 `:44` 的口径澄清块**纪律不同**:彼为**声明侧静态计数**且**有机检兜底**(计数漂移即红),本处若写数值则为**实例级动态计数**,随实例集变化腐化且**无闸** ⇒ 数值**只在该声明面**)。
 > ⛔ **不削弱** `ADR-CEP-17 §2 Decision 4` 的分层归属(彼谈**设计**,此谈**读法**);⛔ **不否定** `ADR-CEP-20` 决策 5「**强度上限本仓可达**」的**路由**结论(彼谈**判别力载体路由**,此谈**逐实例承载现状**,两层面正交)。
 > 本块 = **append-only 口径限定** · 零决策变更 · 新增 invariant 数 = **0**。
 

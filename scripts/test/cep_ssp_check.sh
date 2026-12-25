@@ -37,7 +37,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-INC="include/tlm/cep"
+INC="include/tlm_legacy/cep"
 ALPHA="$INC/event_alphabet.hh"
 LOADER="$INC/ssp_loader.hh"
 # ⭐ 声明面 = **目录形态**(per change `cep-ssp-config-surface` · 台账 Entry #566):
@@ -87,7 +87,7 @@ run_checks() {
     fi
 
     echo "── 判据 4（D-1）一个 schema 覆盖一族声明件 ──"
-    #   ⛔ **不要求**「一数据件 ↔ 一同名 schema」(per `include/tlm/cep/AGENTS.md` 铁律 3 的族口径):
+    #   ⛔ **不要求**「一数据件 ↔ 一同名 schema」(per `include/tlm_legacy/cep/AGENTS.md` 铁律 3 的族口径):
     #   `ssp.schema.json` **同时**覆盖 `configs/cep/std/*.json` 与 `configs/cep/user/*.json` 的每件
     #   ⇒ 判据 = 「schema 存在 ∧ `std/` 至少 1 件 ∧ 每件的形状合规」
     need "$SCHEMA" || return 1
@@ -193,8 +193,8 @@ if [ "$SELFTEST" -eq 1 ]; then
     MUT=0
     mk() {
         local tmp; tmp=$(mktemp -d)
-        mkdir -p "$tmp/include/tlm"
-        cp -r "$REPO_ROOT/$INC" "$tmp/include/tlm/" 2>/dev/null
+        mkdir -p "$tmp/include/tlm_legacy"
+        cp -r "$REPO_ROOT/$INC" "$tmp/include/tlm_legacy/" 2>/dev/null
         mkdir -p "$tmp/openspec/specs/cep-ssp-declaration"
         cp "$REPO_ROOT/$SPEC" "$tmp/openspec/specs/cep-ssp-declaration/" 2>/dev/null
         mkdir -p "$tmp/test"

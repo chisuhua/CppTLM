@@ -44,8 +44,8 @@ echo "[shadow] $SHADOW"
 
 MF="src/core/module_factory.cc"
 CLI_SRC="examples/cep_instance_assembly_gate.cc"
-LOADER="include/tlm/cep/instance_assembly_loader.hh"
-GATE_HH="include/tlm/cep/instance_assembly_gate.hh"
+LOADER="include/tlm_legacy/cep/instance_assembly_loader.hh"
+GATE_HH="include/tlm_legacy/cep/instance_assembly_gate.hh"
 CMK_SCRIPTS="scripts/CMakeLists.txt"
 CMK_EXAMPLES="examples/CMakeLists.txt"
 

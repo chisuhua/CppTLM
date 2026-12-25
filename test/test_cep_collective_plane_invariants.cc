@@ -30,7 +30,7 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/collective_plane.hh"
+#include "tlm_legacy/cep/collective_plane.hh"
 
 namespace {
 
@@ -196,7 +196,7 @@ TEST_CASE("CEP CollectiveInvariant: B2 贡献清单非空且零新增编号", "[
     CHECK(self.find("INV-CEP-04-IC5") != std::string::npos);
 
     // ④ 契约层加固载体:判据面文件存在
-    const std::string contract = read_repo_file("include/tlm/cep/collective_plane_contract.hh");
+    const std::string contract = read_repo_file("include/tlm_legacy/cep/collective_plane_contract.hh");
     REQUIRE(!contract.empty());
     CHECK(contract.find("ContractRule") != std::string::npos);
 }

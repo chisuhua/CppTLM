@@ -8,7 +8,7 @@
 #include "core/event_queue.hh"
 #include "core/ext/packet_pool.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
 
 using bundles::PcieTlpBundle;
 using tlm::gpu::GmmuTLM;

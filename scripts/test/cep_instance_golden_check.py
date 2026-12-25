@@ -3,7 +3,7 @@
 
 per Q-5 裁决（`.rddf/reviews/cep-gap-plan-adjudication-q1-q11-2026-11-20.md` §2.5）：
     canonical = 仓内 `test/cep_instance_golden.json`（**派生副本**）
-    真源        = `include/tlm/cep/protocol_instances.json`
+    真源        = `include/tlm_legacy/cep/protocol_instances.json`
     ⇒ 闸必须做**双向比对**（沿用 `cep_decl_alignment_check.sh` 的双向对账范式）
       ⇒ **单改一侧即红** ⇒ ⛔ 不得把 golden 当独立真源。
 
@@ -22,7 +22,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 GOLDEN = ROOT / "test" / "cep_instance_golden.json"
-SOURCE = ROOT / "include" / "tlm" / "cep" / "protocol_instances.json"
+SOURCE = ROOT / "include" / "tlm_legacy" / "cep" / "protocol_instances.json"
 
 KEYS = (
     "id",

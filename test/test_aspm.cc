@@ -7,8 +7,8 @@
 // 作者 CppTLM Team / 日期 2027-02-09
 #include "catch_amalgamated.hpp"
 
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
-#include "tlm/pcie/pcie_phy_digital_ctrl_tlm.hh"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/pcie/pcie_phy_digital_ctrl_tlm.hh"
 
 #include "chstream_register.hh"
 #include "core/event_queue.hh"

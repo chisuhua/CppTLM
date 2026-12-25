@@ -5,7 +5,7 @@
 #ifndef ERROR_CONTEXT_EXT_HH
 #define ERROR_CONTEXT_EXT_HH
 
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 #include "core/error_category.hh"
 #include <vector>
 #include <string>

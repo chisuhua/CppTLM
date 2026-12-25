@@ -87,7 +87,7 @@ TEST_CASE("dgpu_board_shell: 0 dynamic_cast<PcieEndpointTLM*> remain (Scenario 4
           "[dgpu][pcie][unblock][a2]") {
     std::ifstream src_ifs("src/tlm/gpu/dgpu_board_shell.cc");
     REQUIRE(src_ifs.is_open());
-    std::ifstream hdr_ifs("include/tlm/gpu/dgpu_board_shell.hh");
+    std::ifstream hdr_ifs("include/tlm_legacy/gpu/dgpu_board_shell.hh");
     REQUIRE(hdr_ifs.is_open());
 
     auto count_matches = [](std::ifstream& ifs) -> std::size_t {

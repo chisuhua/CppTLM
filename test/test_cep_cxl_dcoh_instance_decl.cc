@@ -4,9 +4,9 @@
 //     (CDX-06 13 键齐备 + `perm` 4 值 · CDX-07 不声明静默升级 · CDX-08 `AC-05` 走 SKIP)
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
-// 配套: include/tlm/cep/protocol_instances.json · include/tlm/cep/perm_upgrades.json
-//       include/tlm/cep/protocol_instance.schema.json · include/tlm/cep/adapter_schema_contracts.hh
-//       include/tlm/cep/cxl_dcoh_adapter.hh · include/tlm/cep/cxl_dcoh_tracker.hh
+// 配套: include/tlm_legacy/cep/protocol_instances.json · include/tlm_legacy/cep/perm_upgrades.json
+//       include/tlm_legacy/cep/protocol_instance.schema.json · include/tlm_legacy/cep/adapter_schema_contracts.hh
+//       include/tlm_legacy/cep/cxl_dcoh_adapter.hh · include/tlm_legacy/cep/cxl_dcoh_tracker.hh
 //       openspec/changes/cpptlm-cep-cxl-dcoh-symmetric/(delta spec CDX-06 ~ CDX-08)
 //       台账 obj-cep-platform.md Entry #154(architect 裁决)· #160(建档)· #162(Phase 2.3)
 //
@@ -30,10 +30,10 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/adapter_contracts_loader.hh"
-#include "tlm/cep/adapter_schema_contracts.hh"
-#include "tlm/cep/cxl_dcoh_adapter.hh"
-#include "tlm/cep/cxl_dcoh_tracker.hh"
+#include "tlm_legacy/cep/adapter_contracts_loader.hh"
+#include "tlm_legacy/cep/adapter_schema_contracts.hh"
+#include "tlm_legacy/cep/cxl_dcoh_adapter.hh"
+#include "tlm_legacy/cep/cxl_dcoh_tracker.hh"
 
 namespace {
 
@@ -41,7 +41,7 @@ namespace {
 
     json load_cep_json(const char* name) {
         return json::parse(cpptlm::cep::read_file(
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / name).string()));
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / name).string()));
     }
 
     const json& instances_doc() {

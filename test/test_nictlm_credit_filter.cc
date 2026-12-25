@@ -13,8 +13,8 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "metrics/stats.hh"
-#include "tlm/cep/cohif_nic.hh"
-#include "tlm/nic_tlm.hh"
+#include "tlm_legacy/cep/cohif_nic.hh"
+#include "tlm_legacy/nic_tlm.hh"
 
 #include <nlohmann/json.hpp>
 

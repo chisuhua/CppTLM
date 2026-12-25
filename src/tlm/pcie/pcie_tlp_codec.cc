@@ -11,7 +11,7 @@
 // 参考: PCIe Base Spec §2.2 (TLP header), §2.7 (CRC)
 //       test/fixtures/pcie_tlp_golden/generate_golden.py
 
-#include "tlm/pcie/pcie_tlp_codec.hh"
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh"
 
 #include <algorithm>
 #include <array>

@@ -7,7 +7,7 @@ TBD - created by archiving change cpptlm-dgpu-soc-control-hub. Update Purpose af
 
 **ControlHub (Chub) 模块 SHALL 新建**, 集中承担 4 BAR decode + MSI-X 聚合 + Error 聚合, 替代当前 LwcBusHub + PcieControllerIP 分裂承担的职责。
 
-**位置**: `include/tlm/cluster/control_hub.{hh,cc}` + `src/tlm/cluster/control_hub.cc`
+**位置**: `include/tlm_legacy/cluster/control_hub.{hh,cc}` + `src/tlm/cluster/control_hub.cc`
 
 **基类**: `SimModule` (ChStream 化, per `include/core/sim_module.hh:132-161` 既有 SimModule ChStream 化模式)
 
@@ -219,7 +219,7 @@ TBD - created by archiving change cpptlm-dgpu-soc-control-hub. Update Purpose af
 - **WHEN** 实施期本 change 触及 deferred scope
 - **THEN** 自动触发 `frozen headers 0 diff` 检查失败
 - **AND** `git diff include/abi/cpptlm_emulator.h` 必须为 0 行
-- **AND** `git diff include/tlm/gpu/pcie_endpoint_tlm.h` 必须为 0 行
+- **AND** `git diff include/tlm_legacy/gpu/pcie_endpoint_tlm.h` 必须为 0 行
 - **AND** `git diff include/bundles/pcie_bundles_tlm.hh` 必须为 0 行
 - **AND** timing-mode 测试 `[dgpu_soc_timing]` 37/12024 必须 0 失败
 

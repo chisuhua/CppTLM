@@ -1,5 +1,5 @@
 {
-  "_status": "操作级轨迹语料（v1 = **手写** litmus 迹；per `ADR-CEP-22` 决策 5⑤ + backlog What Changes #7）· ⛔ **运行期采集另立 backlog** · ⛔ 本文件**只**含操作级字段（⛔ 无通道边字段 ⇒ 与 `test/cep_compound_graph_corpus.json` **物理分离**）· 锚点 allowlist 见 `include/tlm/cep/memory_model_trace.hh` 的 `anchor_allowlist()`",
+  "_status": "操作级轨迹语料（v1 = **手写** litmus 迹；per `ADR-CEP-22` 决策 5⑤ + backlog What Changes #7）· ⛔ **运行期采集另立 backlog** · ⛔ 本文件**只**含操作级字段（⛔ 无通道边字段 ⇒ 与 `test/cep_compound_graph_corpus.json` **物理分离**）· 锚点 allowlist 见 `include/tlm_legacy/cep/memory_model_trace.hh` 的 `anchor_allowlist()`",
   "_domains": "域标识 → 协议实例 `id`（per `ADR-CEP-22` 决策 1：域身份**只**在迹数据面；⛔ 不进 schema）· 域模型（`ppo_i`）由实例的 `consistency_labels` 解析（决策 2）",
   "traces": [
     {

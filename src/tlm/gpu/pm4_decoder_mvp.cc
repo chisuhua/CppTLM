@@ -15,7 +15,7 @@
 //
 // Pm4MethodHeader 是 32-bit bitfield (inc:1, method_addr:15, subchannel:4, data_count:4,
 // reserved:8)
-#include "tlm/gpu/pm4_decoder_mvp.hh"
+#include "tlm_legacy/gpu/pm4_decoder_mvp.hh"
 
 #include <array>
 

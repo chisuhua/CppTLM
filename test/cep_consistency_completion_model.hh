@@ -40,8 +40,8 @@
 #include "cep_completion_domain_model.hh"
 #include "cep_directory_experiment.hh"
 #include "cep_experiment_harness.hh"
-#include "tlm/cep/cxl_dcoh_tracker.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/cxl_dcoh_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 namespace cep_cc {
 

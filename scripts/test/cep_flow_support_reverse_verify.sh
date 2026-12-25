@@ -6,7 +6,7 @@
 #   本脚本做**破坏 → 必须报红 → 恢复 → 必须报绿**的闭环,作为台账 Entry 的证据。
 #
 # 破坏对象(**两份副本,仓内文件零改动**):
-#   · 声明源 `include/tlm/cep/protocol_instances.json` 的**副本**
+#   · 声明源 `include/tlm_legacy/cep/protocol_instances.json` 的**副本**
 #   · 期望表 `test/cep_flow_support_expected.json` 的**副本**
 #   ⇒ 通过 env 覆盖(`CEP_FLOW_SUPPORT_DECL` / `CEP_FLOW_SUPPORT_EXPECTED`)指向副本
 #   ⇒ 本脚本**只写自己的临时目录** ⇒ **可安全进 ctest 并行运行**
@@ -23,7 +23,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 BIN="build/bin/cpptlm_tests"
-DECL="include/tlm/cep/protocol_instances.json"
+DECL="include/tlm_legacy/cep/protocol_instances.json"
 EXPECTED="test/cep_flow_support_expected.json"
 FILTER="[cep][flow-support]"
 

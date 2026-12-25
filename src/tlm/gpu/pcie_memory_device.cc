@@ -3,10 +3,10 @@
 //
 // 作者: CppTLM Team / 日期: 2026-09-26 (Phase 3 2027-02-09)
 // 参考: openspec/changes/cpptlm-driver-visible-minimal-soc/design.md §4
-#include "tlm/gpu/pcie_memory_device.hh"
+#include "tlm_legacy/gpu/pcie_memory_device.hh"
 
 #include "bundles/pcie_bundles_tlm.hh"
-#include "tlm/vram_controller_tlm.hh" // Change A: handle_functional_request 完整类型
+#include "tlm_legacy/vram_controller_tlm.hh" // Change A: handle_functional_request 完整类型
 
 #include <cerrno>
 #include <cstring>

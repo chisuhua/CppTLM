@@ -12,7 +12,7 @@
 #include "module_factory.hh"
 #include "modules.hh"
 #include "sim_core.hh"
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 // HSK-8 Phase 2 Step 4: memory_bridge.hh + ptx_emu_driver.hh 已物理删除
 // (HSK-6 deprecate by 369cf71). PTX-EMU 集成走 IComputeDevice 接口 (per SM 重构).
 // Task 13: PipelineTLM/ScoreboardTLM/TensorCoreTLM + cudart 物理删除 (功能内化到 SM 子模块).

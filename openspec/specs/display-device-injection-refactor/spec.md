@@ -118,7 +118,7 @@ D3a-2 **SHALL NOT** 修改 23 ABI 签名 (per ADR-DGPU-08 §D5)。
 #### Scenario: cpptlm_emulator.h 零 diff
 - **WHEN** D3a-2 实施完成
 - **THEN** `include/abi/cpptlm_emulator.h` SHALL 零修改
-- **AND** `include/tlm/gpu/pcie_endpoint_tlm.h` SHALL 零修改 (PcieEndpointTLM 4 端口冻结)
+- **AND** `include/tlm_legacy/gpu/pcie_endpoint_tlm.h` SHALL 零修改 (PcieEndpointTLM 4 端口冻结)
 
 #### Scenario: driver 视角闭环不破
 - **WHEN** UE driver 通过 23 ABI 调用 + 加载 `dgpu_soc_minimal_v1.json`

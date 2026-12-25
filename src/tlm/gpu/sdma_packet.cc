@@ -4,7 +4,7 @@
 //
 // 全部逻辑在 header (inline), 此 .cc 仅为 CMake 显式源文件列表完整性。
 
-#include "tlm/gpu/sdma_packet.hh"
+#include "tlm_legacy/gpu/sdma_packet.hh"
 
 namespace tlm::gpu {
     // 无需独立实现; 类方法均在 header inline 定义.

@@ -26,7 +26,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 PROBE_SRC="scripts/test/cep_mesif_adapter_probe.cc"
-CEP_DIR="include/tlm/cep"
+CEP_DIR="include/tlm_legacy/cep"
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/cep_mesif_adapter_rv.XXXXXX")"
 cleanup() { rm -rf "$TMP"; }
@@ -49,23 +49,23 @@ bad() { echo "  ✗ $1 —— **反向验证失败**"; fail=$((fail+1)); fail_ms
 #   mode = compile-lock       ⇒ expected = `static_assert` 文案片段
 FIXTURES=(
   # ── 实现层:adapter 载体 ───────────────────────────────────────────
-  "adapter-forged-table|include/tlm/cep/mesif_adapter.hh|        /// 映射轴 = **链路事务视角**|        static constexpr std::uint8_t kTable[5][6] = {};  /// 映射轴 = **链路事务视角**|runtime-predicate|impl:MA-01-ZERO-COPY"
-  "adapter-mapping-missing-row|include/tlm/cep/mesif_adapter.hh|            {\"query\", bundles::NoCFlitBundle::CATEGORY_REQUEST},|            {\"queryx\", bundles::NoCFlitBundle::CATEGORY_REQUEST},|runtime-predicate|impl:MA-03-IDENTITY"
-  "adapter-mapping-wrong-category|include/tlm/cep/mesif_adapter.hh|            {\"snoop_resp\", bundles::NoCFlitBundle::CATEGORY_RESPONSE},|            {\"snoop_resp\", bundles::NoCFlitBundle::CATEGORY_REQUEST},|runtime-predicate|impl:MA-03-IDENTITY"
-  "adapter-identity-flag-lie|include/tlm/cep/mesif_adapter.hh|        static constexpr bool kMappingIsIdentity = true;|        static constexpr bool kMappingIsIdentity = false;|runtime-predicate|impl:MA-03-IDENTITY-REASON"
-  "adapter-transient-declared|include/tlm/cep/mesif_adapter.hh|        static constexpr std::size_t kTransientStateCount = 0;|        static constexpr std::size_t kTransientStateCount = 1;|runtime-predicate|impl:MA-02-TRANSIENT"
+  "adapter-forged-table|include/tlm_legacy/cep/mesif_adapter.hh|        /// 映射轴 = **链路事务视角**|        static constexpr std::uint8_t kTable[5][6] = {};  /// 映射轴 = **链路事务视角**|runtime-predicate|impl:MA-01-ZERO-COPY"
+  "adapter-mapping-missing-row|include/tlm_legacy/cep/mesif_adapter.hh|            {\"query\", bundles::NoCFlitBundle::CATEGORY_REQUEST},|            {\"queryx\", bundles::NoCFlitBundle::CATEGORY_REQUEST},|runtime-predicate|impl:MA-03-IDENTITY"
+  "adapter-mapping-wrong-category|include/tlm_legacy/cep/mesif_adapter.hh|            {\"snoop_resp\", bundles::NoCFlitBundle::CATEGORY_RESPONSE},|            {\"snoop_resp\", bundles::NoCFlitBundle::CATEGORY_REQUEST},|runtime-predicate|impl:MA-03-IDENTITY"
+  "adapter-identity-flag-lie|include/tlm_legacy/cep/mesif_adapter.hh|        static constexpr bool kMappingIsIdentity = true;|        static constexpr bool kMappingIsIdentity = false;|runtime-predicate|impl:MA-03-IDENTITY-REASON"
+  "adapter-transient-declared|include/tlm_legacy/cep/mesif_adapter.hh|        static constexpr std::size_t kTransientStateCount = 0;|        static constexpr std::size_t kTransientStateCount = 1;|runtime-predicate|impl:MA-02-TRANSIENT"
   # ── 实现层:tracker 载体(第 6 种实现)──────────────────────────────
   # ⚠️ 2026-11-01(per 台账 Entry #136):`SharerTrackerIf` 接口面扩展 ⇒ `caps`/`behavior`
 #    从派生类**移到基类** ⇒ 派生类里只剩**构造器中的赋值语句** ⇒ 毒化锚点随之迁移
 #    (同 fixture 前两次的「状态变迁 ⇒ 锚点失效」形态,第三次复现)
-"tracker-caps-drift|include/tlm/cep/sharer_tracker.hh|        caps = kTrackerTraits[5].caps;|        caps = kTrackerTraits[0].caps;|runtime-predicate|impl:HD-01-CAPS"
-  "tracker-aggregation-degraded|include/tlm/cep/sharer_tracker.hh|        for (std::size_t l = 0; l <= level; ++l) {|        for (std::size_t l = 0; l <= kRootLevel; ++l) {|runtime-predicate|impl:HD-02-AGGREGATION"
-  "tracker-decision-topic-empty|include/tlm/cep/sharer_tracker.hh|{\"B-1\", \"层级数与层级语义(L0 最细 → L2 最粗)\",|{\"B-1\", \"\",|runtime-predicate|impl:HD-04-DECISIONS"
-  "tracker-decision-not-pending|include/tlm/cep/sharer_tracker.hh|         \" + ADR-CEP-04 §13 的「层级深度是实现参数,不是能力属性」\", true},|         \" + ADR-CEP-04 §13 的「层级深度是实现参数,不是能力属性」\", false},|runtime-predicate|impl:HD-04-DECISIONS"
-  "tracker-F-gap-dropped|include/tlm/cep/sharer_tracker.hh|    static constexpr bool kForwardPointRoleRepresentable = false;|    static constexpr bool kForwardPointRoleRepresentable = true;|runtime-predicate|impl:HD-05-GAP"
+"tracker-caps-drift|include/tlm_legacy/cep/sharer_tracker.hh|        caps = kTrackerTraits[5].caps;|        caps = kTrackerTraits[0].caps;|runtime-predicate|impl:HD-01-CAPS"
+  "tracker-aggregation-degraded|include/tlm_legacy/cep/sharer_tracker.hh|        for (std::size_t l = 0; l <= level; ++l) {|        for (std::size_t l = 0; l <= kRootLevel; ++l) {|runtime-predicate|impl:HD-02-AGGREGATION"
+  "tracker-decision-topic-empty|include/tlm_legacy/cep/sharer_tracker.hh|{\"B-1\", \"层级数与层级语义(L0 最细 → L2 最粗)\",|{\"B-1\", \"\",|runtime-predicate|impl:HD-04-DECISIONS"
+  "tracker-decision-not-pending|include/tlm_legacy/cep/sharer_tracker.hh|         \" + ADR-CEP-04 §13 的「层级深度是实现参数,不是能力属性」\", true},|         \" + ADR-CEP-04 §13 的「层级深度是实现参数,不是能力属性」\", false},|runtime-predicate|impl:HD-04-DECISIONS"
+  "tracker-F-gap-dropped|include/tlm_legacy/cep/sharer_tracker.hh|    static constexpr bool kForwardPointRoleRepresentable = false;|    static constexpr bool kForwardPointRoleRepresentable = true;|runtime-predicate|impl:HD-05-GAP"
   # ── 规约载体(编译期锁;实现层不会运行)────────────────────────────
-  "spec-rank-regression|include/tlm/cep/mesif_state_spec.hh|                Perm::WRITEBACK, // M|                Perm::READ, // M|compile-lock|MESIF 秩口径被破坏"
-  "spec-write-rule|include/tlm/cep/mesif_state_spec.hh|{1, 2, 1, 2, 1, 0}, // S :|{1, 2, 2, 2, 1, 0}, // S :|compile-lock|MESIF 写规则被破坏"
+  "spec-rank-regression|include/tlm_legacy/cep/mesif_state_spec.hh|                Perm::WRITEBACK, // M|                Perm::READ, // M|compile-lock|MESIF 秩口径被破坏"
+  "spec-write-rule|include/tlm_legacy/cep/mesif_state_spec.hh|{1, 2, 1, 2, 1, 0}, // S :|{1, 2, 2, 2, 1, 0}, // S :|compile-lock|MESIF 写规则被破坏"
   # ── 声明层 ────────────────────────────────────────────────────────
   "decl-upgrade-row-missing|perm_upgrades.json|||runtime-predicate|decl:MA-04-UPGRADE-ROW"
   "decl-current-state-lie|perm_upgrades.json|**前 4 个实例全部具备该能力**|`mesif` 无该能力|runtime-predicate|decl:MA-04-CURRENT-STATE"
@@ -179,7 +179,7 @@ PY
         *)
             # 头文件毒化:影子 include 目录优先于真实 include
             local shadow="$work/shadow"
-            local rel="${file#include/}"          # `#include "tlm/cep/x.hh"` ⇒ 影子根下同名相对路径
+            local rel="${file#include/}"          # `#include "tlm_legacy/cep/x.hh"` ⇒ 影子根下同名相对路径
             mkdir -p "$shadow/$(dirname "$rel")"
             cp "$ROOT/$file" "$shadow/$rel" || { bad "$kind 影子副本失败"; return; }
             python3 - "$shadow/$rel" "$old" "$new" <<'PY' 2>"$work/mut.log"

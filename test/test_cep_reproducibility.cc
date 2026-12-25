@@ -19,8 +19,8 @@
 #include <vector>
 
 #include "core/event_queue.hh"
-#include "tlm/cep/stub_cache_endpoint.hh"
-#include "tlm/traffic_gen_tlm.hh"
+#include "tlm_legacy/cep/stub_cache_endpoint.hh"
+#include "tlm_legacy/traffic_gen_tlm.hh"
 
 #include "cep_experiment_harness.hh"
 

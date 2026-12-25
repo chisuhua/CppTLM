@@ -11,8 +11,8 @@
 //   - desc.result_value[0] = r  (写入 SM 内部 desc 副本, 供 PTX-EMU 后续 pull)
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18 P1-3 实施)
-#include "tlm/gpu/sm/scalar_alu.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/scalar_alu.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace cpptlm {
     namespace gpu {

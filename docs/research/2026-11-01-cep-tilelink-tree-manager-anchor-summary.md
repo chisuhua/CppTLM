@@ -119,7 +119,7 @@
 
 ### 2.3bis ★ **12 格逐格 basis 核对表**(载体 `ref` 的**唯一**目标)
 
-> **用途**:规约载体 `include/tlm/cep/tilelink_state_spec.hh` 的每格 `basis.ref` **只**指向本表的
+> **用途**:规约载体 `include/tlm_legacy/cep/tilelink_state_spec.hh` 的每格 `basis.ref` **只**指向本表的
 > **条目号**(`TLC-01` ~ `TLC-12`)⇒ 载体与本表**交叉核对**(核对表生成器做**逐格**白名单比对)
 > ⇒ **手改任一侧(载体或本表)⇒ 必须因正确原因红**。
 >
@@ -389,5 +389,5 @@ GEN:OK 载体 ↔ 锚点逐格交叉核对通过(12 格)
 - **ADR**:`ADR-CEP-04`(SharerTracker caps · `TreeManager` = `SUBTREE`/`EXACT`/`LOCAL`/`TREE_PARENT` + hazard `CHAIN`)
   · `ADR-CEP-09`(多 VC 仲裁 + 死锁自由 · Decision A/B 两段式)· `ADR-CEP-02`(canonical 10 流 + `perm` 4 值锁)
   · `ADR-CEP-12`(实例声明 schema · 6 类消息类词表)· `ADR-CEP-17`(协议族接入)
-- **载体落点**(计划):`include/tlm/cep/tilelink_state_spec.hh`(规约载体)· `include/tlm/cep/tilelink_cache_adapter.hh`(实现层 adapter)
-  · `include/tlm/cep/sharer_tracker.hh` 的 `TreeManager` 行为实现(第 **4** 种 tracker)
+- **载体落点**(计划):`include/tlm_legacy/cep/tilelink_state_spec.hh`(规约载体)· `include/tlm_legacy/cep/tilelink_cache_adapter.hh`(实现层 adapter)
+  · `include/tlm_legacy/cep/sharer_tracker.hh` 的 `TreeManager` 行为实现(第 **4** 种 tracker)

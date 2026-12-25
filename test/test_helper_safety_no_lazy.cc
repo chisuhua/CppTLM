@@ -12,8 +12,8 @@
 #include <string>
 #include "core/event_queue.hh"
 #include "core/port_manager.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 // =====================================================================

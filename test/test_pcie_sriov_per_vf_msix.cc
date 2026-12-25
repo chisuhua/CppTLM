@@ -6,7 +6,7 @@
 // 参考: openspec/changes/2026-10-13-cpptlm-dgpu-pcie-sriov-vf-pool/proposal.md T-P4-2
 //       design.md §8 (per-VF MSI-X Table 独立 vector 表)
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_msix_per_vf_tlm.hh"
+#include "tlm_legacy/pcie/pcie_msix_per_vf_tlm.hh"
 
 using namespace tlm::pcie;
 

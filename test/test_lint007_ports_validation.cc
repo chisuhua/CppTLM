@@ -31,8 +31,8 @@
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/coherent_xbar_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/coherent_xbar_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 
 #include <filesystem>
 #include <fstream>

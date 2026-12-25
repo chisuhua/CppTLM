@@ -6,8 +6,8 @@
 #include <vector>
 #include "core/module_factory.hh"
 #include "event_queue.hh"
-#include "tlm/gpu/gmmu_tlm.hh"
-#include "tlm/vram_controller_tlm.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/vram_controller_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using ::VramControllerTLM;

@@ -5,7 +5,7 @@
 // Date: 2026-08-26 (T-bs-2d 修订 2026-08-29)
 
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/completion_ring_mvp.hh"
+#include "tlm_legacy/gpu/completion_ring_mvp.hh"
 
 TEST_CASE("CompletionRing: 10 sequential on_warp_complete → 10 host_notify",
           "[completion-ring][mvp]") {

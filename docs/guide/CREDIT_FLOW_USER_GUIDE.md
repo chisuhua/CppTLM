@@ -6,7 +6,7 @@
 >
 > **当前 CppTLM 实际承载 credit-based flow control 的代码路径**:
 >
-> 1. **PCIe 链路层 FC**: `include/tlm/pcie/pcie_flow_control_token_bucket.hh`（`FcTokenBucket` 类）+ `pcie_link_layer_tlm.cc`（posted/non-posted/completion 3 桶）
+> 1. **PCIe 链路层 FC**: `include/tlm_legacy/pcie/pcie_flow_control_token_bucket.hh`（`FcTokenBucket` 类）+ `pcie_link_layer_tlm.cc`（posted/non-posted/completion 3 桶）
 > 2. **NoC Router credit**: `include/framework/bidirectional_port_adapter.hh:172-209`（`pending_credits_` 队列，1 周期链路延迟建模）+ `router_tlm.hh` 完整 5 API（`has_credit/consume_credit/receive_credit/return_credit_to_upstream/send_credit_to_upstream`）
 > 3. **PCIe DLLP credit 字段**: `include/bundles/pcie_dllp_bundles_tlm.hh:46-48`（`credit_P / credit_NP / credit_Cpl` 3 字段）
 >
@@ -229,5 +229,5 @@ cmake -DCMAKE_BUILD_TYPE=Debug -DDEBUG_PRINT=ON ..
 
 - [TGMS Specification](../archive/architecture/10-tgms-specifications-archived-2026-10.md)
 - [Metrics Framework](../architecture/08-metrics-collection-framework-v2.2.md)
-- [RouterTLM Implementation](../../include/tlm/router_tlm.hh)
+- [RouterTLM Implementation](../../include/tlm_legacy/router_tlm.hh)
 - [BidirectionalPortAdapter](../../include/framework/bidirectional_port_adapter.hh)

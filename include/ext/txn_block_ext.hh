@@ -14,7 +14,7 @@
 #define EXT_TXN_BLOCK_EXT_HH
 
 #include "core/txn_block.hh"
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 #include <cstdint>
 
 /// 事务身份的 payload extension 薄包装（`TxnBlock` 是它的载荷）

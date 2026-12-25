@@ -2,7 +2,7 @@
 // Per board-soc-split design §3: SimModule::simulate_instantiate 默认递归内部组件
 // 通过 internal_factory->instantiateAll(cfg) 触发 Step 7 StreamAdapter 注入
 // 不修改 sim_module.hh / module_factory.cc (per design §3 Q1 裁决)
-#include "tlm/gpu/dgpu_soc.hh"
+#include "tlm_legacy/gpu/dgpu_soc.hh"
 #include "core/module_factory.hh"
 
 namespace cpptlm::tlm {

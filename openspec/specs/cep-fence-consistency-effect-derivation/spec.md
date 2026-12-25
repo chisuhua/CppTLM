@@ -129,7 +129,7 @@ CEP SHALL 提供**协议语义层**的 fence 一致性效果**派生声明面**�
 
 #### Scenario: 通用层 SHALL 不含协议类名
 
-- **WHEN** 扫描声明头 `include/tlm/cep/fence_effects.hh`
+- **WHEN** 扫描声明头 `include/tlm_legacy/cep/fence_effects.hh`
 - **THEN** SHALL **不**出现任何协议**类名**，SHALL **不** `#include` 协议引擎 / adapter 头
 
 #### Scenario: 声明区段 SHALL 无 G1 / G10 字段

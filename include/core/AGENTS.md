@@ -8,10 +8,10 @@
 ```
 SimObject (基类 — 所有仿真模块)
 ├── ChStreamModuleBase (ChStream 模块基类 — TLM 模块统一标识)
-│   ├── CacheTLM      (include/tlm/)
-│   ├── CrossbarTLM   (include/tlm/)
-│   └── MemoryTLM     (include/tlm/)
-└── SimModule (多层容器基类 — 见 include/tlm/cluster/)
+│   ├── CacheTLM      (include/tlm_legacy/)
+│   ├── CrossbarTLM   (include/tlm_legacy/)
+│   └── MemoryTLM     (include/tlm_legacy/)
+└── SimModule (多层容器基类 — 见 include/tlm_legacy/cluster/)
 ```
 
 ## 关键文件（非穷举）
@@ -93,29 +93,29 @@ SimObject (基类 — 所有仿真模块)
 
 `include/core/ext/` 现**仅** `packet_pool.hh`。曾在此的 `cmd_exts.hh`（TLM 扩展宏 `GEMSC_TLM_EXTENSION_DEF`）已于 **2026-06-10 删除**（随之 `packet_to_payload.hh` / `payload_to_packet.hh` 也已移除）。
 
-⚠️ 因此「`core/ext/` 允许直接依赖 `tlm/` 层」这条旧规则**已失效** —— 该目录现已无任何跨层依赖；TLM 扩展宏统一走 `include/ext/`。
+⚠️ 因此「`core/ext/` 允许直接依赖 `tlm_legacy/` 层」这条旧规则**已失效** —— 该目录现已无任何跨层依赖；TLM 扩展宏统一走 `include/ext/`。
 
 ### ext/ 层依赖
 
-`include/ext/` 层（`transaction_context_ext.hh`、`error_context_ext.hh`、`mem_exts.hh`、`credit_stream.hh`）直接依赖 `tlm/` 层——这些是 TLM 扩展的实现，按设计继承 `tlm::tlm_extension<T>`。
+`include/ext/` 层（`transaction_context_ext.hh`、`error_context_ext.hh`、`mem_exts.hh`、`credit_stream.hh`）直接依赖 `tlm_legacy/` 层——这些是 TLM 扩展的实现，按设计继承 `tlm::tlm_extension<T>`。
 
 ### core/packet.hh 的依赖链
 
-`include/core/packet.hh` 不再直接包含 `tlm/tlm_stub.hh` 或 SystemC 的 `tlm.h`，依赖通过下列传递性 include 解决：
+`include/core/packet.hh` 不再直接包含 `tlm_legacy/tlm_stub.hh` 或 SystemC 的 `tlm.h`，依赖通过下列传递性 include 解决：
 
 ```
 core/packet.hh
   ├─ core/error_category.hh
-  ├─ ext/transaction_context_ext.hh  → tlm/tlm_stub.hh
-  ├─ ext/error_context_ext.hh       → tlm/tlm_stub.hh
+  ├─ ext/transaction_context_ext.hh  → tlm_legacy/tlm_stub.hh
+  ├─ ext/error_context_ext.hh       → tlm_legacy/tlm_stub.hh
   └─ framework/transaction_tracker.hh  → 账本 hop_log（ADR-X.20 D2/D3）
 ```
 
-**结论**：`core/ext/` 和 `ext/` 是 TLM 扩展桥接层，是架构的有意例外，不是分层违规。任何新增文件若需直接依赖 `tlm/` 层，应优先放在 `ext/`，仅在 `core/ext/` 的适配器需要时才放入 `core/ext/`。
+**结论**：`core/ext/` 和 `ext/` 是 TLM 扩展桥接层，是架构的有意例外，不是分层违规。任何新增文件若需直接依赖 `tlm_legacy/` 层，应优先放在 `ext/`，仅在 `core/ext/` 的适配器需要时才放入 `core/ext/`。
 
 ### core→framework/bundles 例外边（ADR-X.20 登记）
 
-`core/txn_block.hh` 自述「不依赖 bundles/ 与 tlm/」仍成立；但 `TlmUnit` 边界 codec 必须做 Packet payload ↔ Bundle 转换，因此以下两条边是**已登记的例外**（不扩为一般规则）：
+`core/txn_block.hh` 自述「不依赖 bundles/ 与 tlm_legacy/」仍成立；但 `TlmUnit` 边界 codec 必须做 Packet payload ↔ Bundle 转换，因此以下两条边是**已登记的例外**（不扩为一般规则）：
 
 - `core/packet.hh` → `framework/transaction_tracker.hh`（身份 helper 的 `record_hop`）
 - `core/tlm_unit_codec.hh` → `bundles/*_bundles_tlm.hh` + `framework/`

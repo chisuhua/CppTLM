@@ -13,10 +13,10 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "modules.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/cpu_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/cpu_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
 #include <catch2/catch_all.hpp>
 #include <nlohmann/json.hpp>
 

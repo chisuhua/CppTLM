@@ -36,7 +36,7 @@ CEP SHALL 提供**一个通用协议引擎**（非模板 `N=2` 外壳，实现 `
 
 ### Requirement: cep-ssp-event-map
 
-事件映射 SHALL 为**独立声明源**（`include/tlm/cep/ssp_event_maps.json` + 同名 schema，`ssp_id` 为键），⛔ **不得**落入 `protocol_instances.json`（ArchForge 派生副本，逐字段严格相等）；其键集 SHALL **等于该流的载荷域全组合**（⛔ 无通配符、⛔ 无优先级、⛔ 无默认分支），值 SHALL ∈ {事件名, 事件名数组, 空数组}。
+事件映射 SHALL 为**独立声明源**（`include/tlm_legacy/cep/ssp_event_maps.json` + 同名 schema，`ssp_id` 为键），⛔ **不得**落入 `protocol_instances.json`（ArchForge 派生副本，逐字段严格相等）；其键集 SHALL **等于该流的载荷域全组合**（⛔ 无通配符、⛔ 无优先级、⛔ 无默认分支），值 SHALL ∈ {事件名, 事件名数组, 空数组}。
 
 #### Scenario: 键集等于载荷域（纯数据，不是 DSL）
 

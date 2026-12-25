@@ -14,8 +14,8 @@
 #include "core/packet_pool.hh"
 #include "core/sim_object.hh"
 #include "metrics/stats.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using tlm::tlm_generic_payload;

@@ -7,7 +7,7 @@
 **瞬态 `T` 无投影** —— 跨域接口不得出现中间态)+ 6→3 消息类 → 链路层 `CATEGORY_*` 映射
 + 逐字镜像的实例声明(12 个非 `status` 键)+ 装配期 per-network 校验(IC2 三条件)。
 
-载体 = `include/tlm/cep/moesi_gpu_adapter.hh`(**header-only**,不进 `ModuleFactory`、不注册 23 ABI、
+载体 = `include/tlm_legacy/cep/moesi_gpu_adapter.hh`(**header-only**,不进 `ModuleFactory`、不注册 23 ABI、
 不改 frozen header、**新增 invariant 数 = 0**)。
 
 **边界**:6×6 全表与 ArchForge 规约的**逐格镜像不在本能力范围**(只锁住语义关键点 `E+Write→M`);
@@ -54,7 +54,7 @@ CEP SHALL 交付 **`moesi_gpu` 协议实例**作为平台上的**首个 `impleme
 
 #### Scenario: 实例声明逐字镜像 ArchForge,且 12 个非 `status` 键**零 diff**
 
-- **WHEN** 读取 `include/tlm/cep/protocol_instances.json` 的 `moesi_gpu` 条目
+- **WHEN** 读取 `include/tlm_legacy/cep/protocol_instances.json` 的 `moesi_gpu` 条目
 - **THEN** SHALL 与 ArchForge `32 号` §6.1 的声明**逐字段相等**(除 `status` 外 —— `status` 是**本仓权威字段**,per design **D-ζ**)
 - **AND** `protocol_version` SHALL 为 `moesi-gpu-1.0`(落在 `ADR-CEP-11 §3` 锁表内 ⇒ `INV-CEP-12-IC1` 行为化)
 - **AND** `flow_support` SHALL 覆盖 canonical **10 流**全项(per `ADR-CEP-02 §2`)

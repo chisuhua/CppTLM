@@ -2,7 +2,7 @@
 
 ## Purpose
 
-记录 CppTLM v2.2 中 `include/modules/legacy/` 目录、`BUILD_LEGACY_MODULES` CMake 开关、`CPUSim` 类型的完全移除。`CpuCluster` 移至 `include/tlm/cluster/`，`CPUSim` 由 `CPUTLM` 替代，CMake 选项删除，所有相关 `AGENTS.md` / `CHANGELOG.md` / `docs/migration-v2.2.md` 同步更新。
+记录 CppTLM v2.2 中 `include/modules/legacy/` 目录、`BUILD_LEGACY_MODULES` CMake 开关、`CPUSim` 类型的完全移除。`CpuCluster` 移至 `include/tlm_legacy/cluster/`，`CPUSim` 由 `CPUTLM` 替代，CMake 选项删除，所有相关 `AGENTS.md` / `CHANGELOG.md` / `docs/migration-v2.2.md` 同步更新。
 
 ## Requirements
 
@@ -46,7 +46,7 @@
 
 ### Requirement: CPUSim 退场并由 CPUTLM 替代
 
-`CPUSim` 类型 MUST 从 `include/modules/legacy/cpu_sim.hh` 删除，**所有引用点**替换为 `CPUTLM`（`include/tlm/cpu_tlm.hh`）。`REGISTER_OBJECT` 宏不再注册 `CPUSim`。
+`CPUSim` 类型 MUST 从 `include/modules/legacy/cpu_sim.hh` 删除，**所有引用点**替换为 `CPUTLM`（`include/tlm_legacy/cpu_tlm.hh`）。`REGISTER_OBJECT` 宏不再注册 `CPUSim`。
 
 #### Scenario: CPUSim 类型符号消失
 
@@ -70,16 +70,16 @@
 
 ### Requirement: AGENTS.md 与 CHANGELOG 同步
 
-`include/AGENTS.md`、`include/tlm/AGENTS.md`、`configs/AGENTS.md`、`CHANGELOG.md` MUST **同步**更新，反映 `BUILD_LEGACY_MODULES` 移除与 `CpuCluster` 新位置。
+`include/AGENTS.md`、`include/tlm_legacy/AGENTS.md`、`configs/AGENTS.md`、`CHANGELOG.md` MUST **同步**更新，反映 `BUILD_LEGACY_MODULES` 移除与 `CpuCluster` 新位置。
 
 #### Scenario: include/AGENTS.md 注册宏段更新
 
 - **WHEN** 读 `include/AGENTS.md` "注册宏体系" 段
-- **THEN** `REGISTER_OBJECT` 描述标注 `/* no-op: CPUSim removed in v2.2; use REGISTER_CHSTREAM for CPUTLM */`；`REGISTER_MODULE` 描述标注"无条件注册 CpuCluster (位于 include/tlm/cluster/)"；**不包含** `BUILD_LEGACY_MODULES` 字符串
+- **THEN** `REGISTER_OBJECT` 描述标注 `/* no-op: CPUSim removed in v2.2; use REGISTER_CHSTREAM for CPUTLM */`；`REGISTER_MODULE` 描述标注"无条件注册 CpuCluster (位于 include/tlm_legacy/cluster/)"；**不包含** `BUILD_LEGACY_MODULES` 字符串
 
-#### Scenario: include/tlm/AGENTS.md 加 CpuCluster 行
+#### Scenario: include/tlm_legacy/AGENTS.md 加 CpuCluster 行
 
-- **WHEN** 读 `include/tlm/AGENTS.md` 模块列表
+- **WHEN** 读 `include/tlm_legacy/AGENTS.md` 模块列表
 - **THEN** 表格中**包含**一行 `| `cluster/cpu_cluster.hh` | `CpuCluster` | N (按 `modules` 字段) | 集群容器，持有 N 个 CPUTLM + CacheTLM + MemoryTLM |`
 
 #### Scenario: CHANGELOG.md v2.2 条目
@@ -87,7 +87,7 @@
 - **WHEN** 读 `CHANGELOG.md` 顶部
 - **THEN** v2.2 条目**包含**以下子项：
   - "**Removed** `BUILD_LEGACY_MODULES` CMake option (`AGENTS.md` migration path updated)"
-  - "**Removed** `include/modules/legacy/` 目录 (`cpu_sim.hh` removed; `cpu_cluster.hh` moved to `include/tlm/cluster/`)"
+  - "**Removed** `include/modules/legacy/` 目录 (`cpu_sim.hh` removed; `cpu_cluster.hh` moved to `include/tlm_legacy/cluster/`)"
   - "**Added** `CpuCluster` 增强：override `tick`/`set_config`/`get_module_type`，支持 N 层 JSON 嵌套 + `MAX_DEPTH=8` 限深"
   - "**Added** `configs/example_simmodule_nested_{2level,3level_static}.json` 示例配置"
   - "**Added** `test/test_simmodule_nested.cc` 7 用例（含跨 cluster outputs 暴露端口 E2E）+ `test/python/test_simmodule_emitter.py` 6 用例"

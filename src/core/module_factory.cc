@@ -73,16 +73,16 @@
 #include "framework/stream_adapter.hh"
 #include "metrics/stats_manager.hh"
 #include "sim_module.hh"
-#include "tlm/cep/bridge_module_membership.hh"
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/instance_assembly_gate.hh"
-#include "tlm/cep/instance_assembly_loader.hh"
-#include "tlm/cep/ordering_point_checker.hh"
-#include "tlm/cep/protocol_family.hh"
+#include "tlm_legacy/cep/bridge_module_membership.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/instance_assembly_gate.hh"
+#include "tlm_legacy/cep/instance_assembly_loader.hh"
+#include "tlm_legacy/cep/ordering_point_checker.hh"
+#include "tlm_legacy/cep/protocol_family.hh"
 // change `cep-ssp-l3-wiring`（SYN-4 S1）: SSP 生产接线需要引擎类型 + 声明面路径判定。
-#include "tlm/cep/ssp_driven_protocol_engine.hh"
-#include "tlm/cep/ssp_loader.hh"
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/cep/ssp_driven_protocol_engine.hh"
+#include "tlm_legacy/cep/ssp_loader.hh"
+#include "tlm_legacy/router_tlm.hh"
 #include "utils/config_utils.hh"
 #include "utils/json_includer.hh"
 #include "utils/module_group.hh"
@@ -1858,7 +1858,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //
     // 配置形态(挂在**既有** `cep` 段下 —— **零新增** JSON 顶层段):
     //   "cep": {
-    //     "protocol_instances": "include/tlm/cep/protocol_instances.json",
+    //     "protocol_instances": "include/tlm_legacy/cep/protocol_instances.json",
     //     "bridges": [
     //       { "name": "moesi_gpu_cohif", "protocol_instance": "moesi_gpu",
     //         "bridge_id": 1, "modules": ["pe0", "pe1"] }
@@ -1873,7 +1873,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
     //   ⑤ 目标模块不存在 / 不支持桥挂载        ⇒ 红
     //   ⑥ **结构性关口**(循环**之前**执行,先于 ① ~ ⑤):同一模块属**多个** bridge
     //      entry ⇒ 模块的 `bridge_` 单槽会被**后挂的桥静默覆盖** ⇒ 红(`[BSS-01]`)
-    //      ⇒ 判据实现在 `tlm/cep/bridge_module_membership.hh`(**唯一实现**,
+    //      ⇒ 判据实现在 `tlm_legacy/cep/bridge_module_membership.hh`(**唯一实现**,
     //      与装配闸共用 ⇒ 禁双实现,per 本文件 `:173` 的纪律)
     //
     // ⚠️ **共享语义**(per CC-03 ③):一个 bridge 条目的 `modules` 可列**多个**模块
@@ -1911,7 +1911,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
                 // ⚠️ **诊断信息**:本关口**短路** ⇒ 同一 config 若同时违反 ① ~ ⑤,
                 //    **只报** `[BSS-01]` 一类原因 ⇒ 优先级 = 结构性关口先于逐条桥校验。
                 //
-                // ⚠️ **与装配闸的口径一致**:判据在 `tlm/cep/bridge_module_membership.hh`
+                // ⚠️ **与装配闸的口径一致**:判据在 `tlm_legacy/cep/bridge_module_membership.hh`
                 //    (**唯一实现**,禁复制)⇒ 无 entry 内去重 ⇒ 跨 entry 重叠与
                 //    单 entry 内重复**都**命中。
                 {
@@ -2036,7 +2036,7 @@ bool ModuleFactory::instantiateAll(const json& config) {
                         }
                         expected_protocol_id = tlm::cep::protocol_family_id(fam);
                         // ⛔ 复用**唯一实现** `ssp::user_protocol_version_target`
-                        //    （`include/tlm/cep/ssp_loader.hh`）—— `test_cep_schema.cc`
+                        //    （`include/tlm_legacy/cep/ssp_loader.hh`）—— `test_cep_schema.cc`
                         //    有「生产层至多一处 `user:` 判定」判据 ⇒ 禁复制前缀判定。
                         bridge_ssp_id =
                             tlm::cep::ssp::user_protocol_version_target(inst->protocol_version);

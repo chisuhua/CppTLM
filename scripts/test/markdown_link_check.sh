@@ -54,7 +54,7 @@ VIRTUAL_PATH_PATTERNS=(
     "docs/architecture/多层次混合仿真.md"
     # === 2026-11-05 断链普查后补登 ===
     "docs/architecture/14-dgpu-board-ideal-arch.md"       # 已删除（2026-09-26 迁 docs/designs/dgpu-board/architecture.md）
-    "include/tlm/bundles/axi_mem_bundle.hh"                # AxiMemBundle 切型决策已撤回（ADR-DGPU-06 SU 2026-10-10），文件从未落地
+    "include/tlm_legacy/bundles/axi_mem_bundle.hh"                # AxiMemBundle 切型决策已撤回（ADR-DGPU-06 SU 2026-10-10），文件从未落地
     # 归档文档（docs/archive/）内部的历史相对路径 —— 文件移动后未同步改，保留作历史记录
     "docs/archive/"
     # 跨仓路径：ArchForge 为独立仓，本机 /workspace/project/ArchForge 未克隆

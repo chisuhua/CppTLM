@@ -16,7 +16,7 @@
 
 #include "abi/cpptlm_emulator.h"
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <cerrno>
 #include <cstdint>

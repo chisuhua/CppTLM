@@ -22,8 +22,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/collective_plane.hh"
-#include "tlm/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/collective_plane.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
 
 namespace {
 
@@ -85,7 +85,7 @@ namespace {
 // Scenario 1:声明源形态与 schema 一致 + 被消费(不产生死文件)
 // ═════════════════════════════════════════════════════════════════════
 TEST_CASE("CEP CollectiveContract: 声明源形态与 schema 一致", "[cep][collective-contract]") {
-    const std::string decl_text = read_repo_file("include/tlm/cep/collective_planes.json");
+    const std::string decl_text = read_repo_file("include/tlm_legacy/cep/collective_planes.json");
     REQUIRE(!decl_text.empty());
     const auto doc = nlohmann::json::parse(decl_text);
 
@@ -118,7 +118,7 @@ TEST_CASE("CEP CollectiveContract: 声明源形态与 schema 一致", "[cep][col
     CHECK(decl.vc_reservation_declaration.certificate_scope[0].network == "ualink_fabric");
 
     // schema 存在且必填项与声明源一致
-    const std::string schema_text = read_repo_file("include/tlm/cep/collective_planes.schema.json");
+    const std::string schema_text = read_repo_file("include/tlm_legacy/cep/collective_planes.schema.json");
     REQUIRE(!schema_text.empty());
     const auto schema = nlohmann::json::parse(schema_text);
     // ⚠️ 必须先 `.get<bool>()`:Catch2 的 `CHECK(a == b)` 展开为 `Decomposer() <= a == b`,
@@ -207,15 +207,15 @@ TEST_CASE("CEP CollectiveContract: 零调用边闸可执行", "[cep][collective-
     // 正控:仓内真实 collective 头 ⇒ PASS
     std::string detail;
     const auto v = cep::evaluate_zero_call_edge(
-        {std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/collective_plane.hh",
-         std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/collective_plane_contract.hh"},
+        {std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/collective_plane.hh",
+         std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/collective_plane_contract.hh"},
         detail);
     CHECK(v == cep::ContractVerdict::PASS);
     CHECK(detail.size() > 0u);
 
     // ── 反向 fixture:写一份含 forbidden include 的头文件 ⇒ 必须判红 ──
     const auto poisoned_path = write_temp_json(
-        "cep_collective_poisoned.hh", "#include \"tlm/cep/sharer_tracker.hh\"\n#include <map>\n");
+        "cep_collective_poisoned.hh", "#include \"tlm_legacy/cep/sharer_tracker.hh\"\n#include <map>\n");
     std::string d2;
     const auto v2 = cep::evaluate_zero_call_edge({poisoned_path}, d2);
     CHECK(v2 == cep::ContractVerdict::FAIL);
@@ -223,13 +223,13 @@ TEST_CASE("CEP CollectiveContract: 零调用边闸可执行", "[cep][collective-
 
     // 对照:干净头文件必须 PASS(否则该判据恒红)
     const auto clean_path =
-        write_temp_json("cep_collective_clean.hh", "#include \"tlm/cep/collective_plane.hh\"\n");
+        write_temp_json("cep_collective_clean.hh", "#include \"tlm_legacy/cep/collective_plane.hh\"\n");
     std::string d3;
     CHECK(cep::evaluate_zero_call_edge({clean_path}, d3) == cep::ContractVerdict::PASS);
 
     // 另一条 forbidden 变体也必须被抓
     const auto poisoned2 = write_temp_json("cep_collective_poisoned2.hh",
-                                           "#include \"tlm/cep/ordering_point_checker.hh\"\n");
+                                           "#include \"tlm_legacy/cep/ordering_point_checker.hh\"\n");
     std::string d4;
     CHECK(cep::evaluate_zero_call_edge({poisoned2}, d4) == cep::ContractVerdict::FAIL);
 }
@@ -254,7 +254,7 @@ TEST_CASE("CEP CollectiveContract: canonical 10 流零 diff", "[cep][collective-
     const auto v = cep::evaluate_canonical_flows(
         std::string(CPPTLM_SOURCE_DIR) +
             "/docs/adr/ADR-CEP-02-coherence-barrier-semantics-clarification.md",
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/collective_plane.hh", detail);
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/collective_plane.hh", detail);
     CHECK(v == cep::ContractVerdict::PASS);
 
     // ── 反向 fixture:在 collective 侧**引入**一个 canonical 流名 ⇒ 必须判红 ──
@@ -333,7 +333,7 @@ TEST_CASE("CEP CollectiveContract: CP-02 解析范围限定(§2 段)—— 4 个
         const auto broken_path = write_temp_json("cep_canonical_broken_adr.md", broken);
         std::string detail;
         const auto v = cep::evaluate_canonical_flows(
-            broken_path, std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/collective_plane.hh",
+            broken_path, std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/collective_plane.hh",
             detail);
         CHECK(v == cep::ContractVerdict::FAIL);
         CHECK(detail.find("权威源格式已变") != std::string::npos);
@@ -346,8 +346,8 @@ TEST_CASE("CEP CollectiveContract: CP-02 解析范围限定(§2 段)—— 4 个
 // ═════════════════════════════════════════════════════════════════════
 TEST_CASE("CEP CollectiveContract: collective VC 预留不冲突", "[cep][collective-contract]") {
     const auto snap = cep::load_vc_binding_snapshot(
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/protocol_instances.json",
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/fabric.json");
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/protocol_instances.json",
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/fabric.json");
     REQUIRE_FALSE(snap.source_error);
     // 实测:coherence 已占满 compute_noc / ualink_fabric 的 VC 0-3
     CHECK(snap.used.at("compute_noc").size() == 4u);
@@ -413,7 +413,7 @@ TEST_CASE("CEP CollectiveContract: collective VC 预留不冲突", "[cep][collec
 // ══════════════════════════════════════════════════════
 TEST_CASE("CEP CollectiveContract: 声明缺字段 ⇒ 报告里有 CP-03 行且判红",
           "[cep][collective-contract]") {
-    const std::string real = read_repo_file("include/tlm/cep/collective_planes.json");
+    const std::string real = read_repo_file("include/tlm_legacy/cep/collective_planes.json");
     REQUIRE(!real.empty());
     auto doc = nlohmann::json::parse(real);
     REQUIRE(doc.contains("vc_reservation_declaration"));

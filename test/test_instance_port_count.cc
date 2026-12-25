@@ -10,10 +10,10 @@
 #include "core/packet_pool.hh"
 #include "framework/bidirectional_port_adapter.hh"
 #include "framework/multi_port_stream_adapter.hh"
-#include "tlm/arbiter_tlm.hh"
-#include "tlm/coherent_xbar_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/arbiter_tlm.hh"
+#include "tlm_legacy/coherent_xbar_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
+#include "tlm_legacy/router_tlm.hh"
 
 #include <nlohmann/json.hpp>
 

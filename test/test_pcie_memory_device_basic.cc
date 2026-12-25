@@ -3,8 +3,8 @@
 // Per openspec/changes/2026-09-20-cpptlm-pcie-memory-device-mvp/tasks.md T1.1
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/pcie_memory_device.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/gpu/pcie_memory_device.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 using tlm::gpu::PcieMemoryDevice;
 

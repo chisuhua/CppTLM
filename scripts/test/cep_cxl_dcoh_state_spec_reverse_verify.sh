@@ -24,7 +24,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 PROBE_SRC="scripts/test/cep_cxl_dcoh_state_spec_probe.cc"
-CARRIER="include/tlm/cep/cxl_dcoh_state_spec.hh"
+CARRIER="include/tlm_legacy/cep/cxl_dcoh_state_spec.hh"
 CXX="${CXX:-g++}"
 
 pass=0
@@ -43,10 +43,10 @@ bad() { echo "  ✗ $1 —— **反向验证失败**"; fail=$((fail+1)); fail_ms
 #                  运行期:探针输出的 `PROBE:FAIL <id>`)
 # ⚠️ 分隔符用 `:::`(多字符)—— 单字符 `|` 会被锚点里的 `|=` 截断
 FIXTURES=(
-  "merge-state-space:::include/tlm/cep/cxl_dcoh_state_spec.hh:::            enum class DcohViewState : std::uint8_t { I = 0, S = 1, A = 2 };:::            using DcohViewState = DevCacheState;:::CDS-01"
-  "snoop-set-emptied:::include/tlm/cep/cxl_dcoh_state_spec.hh:::            inline constexpr std::array<CxlMemChannel, 1> kDeviceInitiatedSnoopSet{@NL@                {CxlMemChannel::S2M_BISnp}};:::            inline constexpr std::array<CxlMemChannel, 0> kDeviceInitiatedSnoopSet{};:::CDS-03"
-  "predicate-ignored:::include/tlm/cep/cxl_dcoh_state_spec.hh:::                return c.device_originated_bi_snoop && c.device_side_sf_or_directory &&@NL@                       c.spans_multiple_independent_hosts && c.p2p_without_host_cpu &&@NL@                       c.snooped_agent_is_caching_host;:::                return c.device_originated_bi_snoop;:::CDS-05"
-  "pending-dropped:::include/tlm/cep/cxl_dcoh_state_spec.hh:::            inline constexpr std::array<Basis, kHomeDirStateCount> kBasisHomeDirState{@NL@                {{EvidenceKind::PublicDirect, true, SourceId::S4, \"§1 / S4\"},:::            inline constexpr std::array<Basis, kHomeDirStateCount> kBasisHomeDirState{@NL@                {{EvidenceKind::PublicDirect, false, SourceId::S4, \"§1 / S4\"},:::CDS-06"
+  "merge-state-space:::include/tlm_legacy/cep/cxl_dcoh_state_spec.hh:::            enum class DcohViewState : std::uint8_t { I = 0, S = 1, A = 2 };:::            using DcohViewState = DevCacheState;:::CDS-01"
+  "snoop-set-emptied:::include/tlm_legacy/cep/cxl_dcoh_state_spec.hh:::            inline constexpr std::array<CxlMemChannel, 1> kDeviceInitiatedSnoopSet{@NL@                {CxlMemChannel::S2M_BISnp}};:::            inline constexpr std::array<CxlMemChannel, 0> kDeviceInitiatedSnoopSet{};:::CDS-03"
+  "predicate-ignored:::include/tlm_legacy/cep/cxl_dcoh_state_spec.hh:::                return c.device_originated_bi_snoop && c.device_side_sf_or_directory &&@NL@                       c.spans_multiple_independent_hosts && c.p2p_without_host_cpu &&@NL@                       c.snooped_agent_is_caching_host;:::                return c.device_originated_bi_snoop;:::CDS-05"
+  "pending-dropped:::include/tlm_legacy/cep/cxl_dcoh_state_spec.hh:::            inline constexpr std::array<Basis, kHomeDirStateCount> kBasisHomeDirState{@NL@                {{EvidenceKind::PublicDirect, true, SourceId::S4, \"§1 / S4\"},:::            inline constexpr std::array<Basis, kHomeDirStateCount> kBasisHomeDirState{@NL@                {{EvidenceKind::PublicDirect, false, SourceId::S4, \"§1 / S4\"},:::CDS-06"
 )
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/tl_cxl_dcoh.XXXXXX")"
@@ -75,9 +75,9 @@ for fx in "${FIXTURES[@]}"; do
 
     SHADOW="$TMP/shadow_$id"
     rm -rf "$SHADOW"
-    # ⚠️ **整目录**复制 `include/tlm/cep/` ⇒ 影子里的其它头齐备(探针只吃被毒化的那一个)
-    mkdir -p "$SHADOW/include/tlm"
-    cp -r "$ROOT/include/tlm/cep" "$SHADOW/include/tlm/cep"
+    # ⚠️ **整目录**复制 `include/tlm_legacy/cep/` ⇒ 影子里的其它头齐备(探针只吃被毒化的那一个)
+    mkdir -p "$SHADOW/include/tlm_legacy"
+    cp -r "$ROOT/include/tlm_legacy/cep" "$SHADOW/include/tlm_legacy/cep"
 
     # 毒化影子里的载体(仓内文件**零改动**)
     python3 - "$SHADOW/$file" "$old" "$new" <<'PY'

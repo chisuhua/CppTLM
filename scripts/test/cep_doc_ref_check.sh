@@ -101,18 +101,18 @@ VIRTUAL_PATHS=(
   # ── 2026-11-24（I2 阶段 2 改名 · 台账 Entry #540）：旧名路径在**历史 Entry** 与
   #    **冻结面移出声明行**中的引用 —— 台账 append-only 不可回改；且「冻结面移出」声明行
   #    **必须**写旧路径（`cep_freeze_check.sh` C-1b 硬要求）⇒ 闸侧豁免（现行路径 = 新名）。
-  "include/tlm/cep/litmus_falsifier.hh"  # 已改名 ⇒ include/tlm/cep/compound_graph_falsifier.hh（台账 Entry #513/#538 历史引述 + Entry #540 移出声明）
+  "include/tlm_legacy/cep/litmus_falsifier.hh"  # 已改名 ⇒ include/tlm_legacy/cep/compound_graph_falsifier.hh（台账 Entry #513/#538 历史引述 + Entry #540 移出声明）
   "openspec/specs/cep-litmus-falsification/spec.md"  # capability 已改名并退役 ⇒ openspec/specs/cep-compound-graph-falsification/spec.md（Entry #513/#540 历史/移出声明）
   "scripts/test/cep_litmus_falsification_check.sh"  # 已改名 ⇒ scripts/test/cep_compound_graph_falsification_check.sh（Entry #513 历史引述）
   "openspec/changes/cep-litmus-falsifier-compound-graph-rename/"  # 本 unit 的 change 目录**已归档**（2026-11-24；归档件不入库）⇒ Entry #540 ⑨ 关联行的 active 路径形态
   "ArchForge:docs/microarchitecture/pcie-endpoint.md"  # **跨仓 · 待建产物**(2026-11-19,per 台账 Entry #497 · ADR-DGPU-15 §D3):该文件是 ArchForge 侧「EP 键面契约」的**交付物**,由 backlog `cpptlm-ep-key-surface-reconciliation` 产出(待 planner 立项)⇒ 现阶段**本就不存在**;⚠️ 引用带 `ArchForge:` 前缀 ⇒ 走跨仓路径校验分支(对方仓在位时仍会判「文件不存在」⇒ 本条豁免)—— 契约落地后应**删除本条豁免**
   "include/core/param_rules.hh"  # **已删除**(2026-11-19,per 台账 Entry #492 —— change `cpptlm-module-param-migrate-batch2` 的 T4 退役 ParamRules 机制)⇒ 台账该 Entry 记录的是「删了什么」,引用的必然是已不存在的路径;⛔ 台账 append-only 不可回改 ⇒ 闸侧豁免（`ParamType` 已迁入 `include/core/param_parser.hh`）
-  "include/tlm/cep/ssps.json"  # **已迁出**(2026-11-28,change `cep-ssp-config-surface` · 台账 Entry #566):SSP 声明面改为**目录形态** `configs/cep/{std,user}/`,旧单件物理删除（⛔ 不留双真源）⇒ `ADR-CEP-11` 的 SU 行与台账历史 Entry 的引用**不可回改**（ADR/台账 append-only）⇒ 闸侧豁免（现行路径 = `configs/cep/std/`）
+  "include/tlm_legacy/cep/ssps.json"  # **已迁出**(2026-11-28,change `cep-ssp-config-surface` · 台账 Entry #566):SSP 声明面改为**目录形态** `configs/cep/{std,user}/`,旧单件物理删除（⛔ 不留双真源）⇒ `ADR-CEP-11` 的 SU 行与台账历史 Entry 的引用**不可回改**（ADR/台账 append-only）⇒ 闸侧豁免（现行路径 = `configs/cep/std/`）
   "docs/roadmap/cep-interface-alignment"            # 跨仓:ArchForge 侧文档
   "docs/architecture/32-cep-based-coherence"        # 跨仓:ArchForge 侧文档
   "docs/adr/ADR-SOC-25"                             # 跨仓:ArchForge 侧 ADR
   "include/core/coherence_protocol.hh"              # 设计示意:Stage 1 才新建(本仓 0 命中,per 回执 §5)
-  "include/framework/cohif_noc_bridge.hh"  # **笔误路径**(2026-11-08,per 台账 Entry #284):SU·八 关联段把桥的路径目录写错(实为 include/tlm/cep/cohif_noc_bridge.hh)⇒ 已由 SU·九 更正登记;⛔ SU·八 已签发不可回改 ⇒ 闸侧豁免
+  "include/framework/cohif_noc_bridge.hh"  # **笔误路径**(2026-11-08,per 台账 Entry #284):SU·八 关联段把桥的路径目录写错(实为 include/tlm_legacy/cep/cohif_noc_bridge.hh)⇒ 已由 SU·九 更正登记;⛔ SU·八 已签发不可回改 ⇒ 闸侧豁免
   "openspec/changes/cpptlm-cep-stub-cache-chstream-surface"  # 队列 #15 **已归档**(2026-11-09,per 台账 Entry #305;delta 已合并进 openspec/specs/cep-stub-cache-core/spec.md + openspec/specs/cep-stub-cache-chstream-surface/spec.md)⇒ 台账/ADR/07 号 历史 Entry 的路径引用(归档前路径)
   "docs/definitely-not-exists-xyz.md"                # **虚构路径**(2026-11-07,per 台账 Entry #281):Entry #279 §④ 的**决定性变异**描述里引用的「具体坏路径」样本 ⇒ 它**本就不存在**(变异要证明的正是「具体坏路径必红」)⇒ 非真实引用;⛔ **不可**被读作待建文件
   "openspec/changes/cpptlm-cep-ualink-inc-state-spec"  # 队列 #14 规约层 **已归档**(2026-11-04;delta 已合并进 openspec/specs/cep-ualink-inc-state-spec/spec.md)⇒ 台账历史 Entry 的路径引用
@@ -160,14 +160,14 @@ VIRTUAL_PATHS=(
                                                       #   ⇒ 豁免不掩盖「产物缺失」—— 产物齐备性由 `cep_e2e_reconcile_check.sh` 独立判
   "openspec/changes/archive/2026-10-28-…/"          # 省略号(散文引用)—— 同上
   "docs/architecture/07-*.md"                        # 通配
-  "include/tlm/cep/.gitkeep"                        # 占位文件
-  "include/tlm/cep/mesif_state_spec.hh"              # Phase 2 才新建(规约层载体;per 台账 Entry #98 的单一真源裁决)
+  "include/tlm_legacy/cep/.gitkeep"                        # 占位文件
+  "include/tlm_legacy/cep/mesif_state_spec.hh"              # Phase 2 才新建(规约层载体;per 台账 Entry #98 的单一真源裁决)
   "openspec/changes/archive/"                        # **新**归档件默认不入库(per `.gitignore`;历史 3 次 force-add
                                                     #   例外,已跟踪 114 件)⇒ **尚未 force-add** 的归档路径在
                                                     #   干净 clone 中不可判 ⇒ 整目录豁免(已跟踪的归档件仍可逐个判)
-  "include/tlm/cep/null_protocol_engine.hh"          # ADR-CEP-07 决策 4 草图的**落点路径**;
+  "include/tlm_legacy/cep/null_protocol_engine.hh"          # ADR-CEP-07 决策 4 草图的**落点路径**;
                                                     #   实现落 protocol_engine_base.hh(路径偏离已登记)
-  "include/tlm/pcie/pcie_endpoint_tlm.h"            # 冻结/待迁路径
+  "include/tlm_legacy/pcie/pcie_endpoint_tlm.h"            # 冻结/待迁路径
   "tools/aggregate.py"                              # 设计示意
   "tools/recommend.py"                              # 设计示意
   "docs/architecture/07-...md"                      # 省略号(散文引用)
@@ -233,11 +233,11 @@ VIRTUAL_PATHS=(
   # —— 2026-10-26(Entry #66)队列 #5:设计示意,**builder 阶段才创建** ——
   "include/bundles/collective_bundles_tlm.hh"             # 设计示意:P3 才有真实传输通道时新建(per ADR-CEP-03 Status Update 的 Bundle 化推迟登记)
   "openspec/changes/cpptlm-cep-collective-plane-base"     # 同上(2026-10-26 归档 → 2026-10-26-cpptlm-cep-collective-plane-base);历史叙述(obj 台账 Entry #66~#69、improvement 草稿)指向归档前位置 —— **双态注册**(归档日治理第 4 步)
-  "include/tlm/cep/perm_upgrades.json"                    # 设计示意:队列 #6 `cpptlm-cep-moesi-gpu-adapter` 的**静默升级声明源**,由 **builder 阶段**产出(per ADR-CEP-12 Status Update 2026-10-26 的落点裁决)
-  "include/tlm/cep/perm_upgrades.schema.json"             # 同上(配套 schema)**设计示意**
+  "include/tlm_legacy/cep/perm_upgrades.json"                    # 设计示意:队列 #6 `cpptlm-cep-moesi-gpu-adapter` 的**静默升级声明源**,由 **builder 阶段**产出(per ADR-CEP-12 Status Update 2026-10-26 的落点裁决)
+  "include/tlm_legacy/cep/perm_upgrades.schema.json"             # 同上(配套 schema)**设计示意**
   # —— 2026-10-27(Entry #74)队列 #7 `cpptlm-cep-cohif-carrier`:设计示意,**尚未签发 / 尚未创建** ——
   "include/bundles/cep_coherence_bundles_tlm.hh"              # 设计示意:CohIf 业务 Bundle(5 条 RN-side 流),builder 阶段才创建
-  "include/tlm/cep/protocol_engine_base.hh"                   # 设计示意:ProtocolEngine 基类 + ChStream 端口面,builder 阶段才创建
+  "include/tlm_legacy/cep/protocol_engine_base.hh"                   # 设计示意:ProtocolEngine 基类 + ChStream 端口面,builder 阶段才创建
   "include/framework/protocol_bridge.hh"                      # 设计示意:ProtocolBridgeEr + ProtocolBridge<InB,OutB,Ordered>,builder 阶段才创建
   "docs/research/cep-adr-19-cohif-carrier-draft.md"            # 历史路径:ADR-CEP-19 的**签发前草案形态**(2026-10-27 签发后已移除;obj 台账 Entry #74 的历史引述指向该路径)
   "openspec/specs/…"                                      # 省略号写法(obj 台账 Entry #71 ⑫ R-7 的**路径订正对照**)
@@ -266,6 +266,13 @@ VIRTUAL_PATHS=(
   "docs/cep/"  # **不存在目录 · 审计反例**(2026-11-19,per 台账 Entry #502):Entry #502 记录「`docs/architecture/07-*.md` 的 `../cep/X.md` 相对深度写错 ⇒ 解析到**不存在的** `docs/cep/`」⇒ 该目录**本就不存在**(正解是 `./cep/X.md`);⛔ 不可被读作待建目录;该相对链接已在本 Entry 授权的产物 commit 中修正,本条豁免只覆盖**台账里的反例描述**
   "docs/architecture/adr/"  # **不存在目录 · 审计反例**(2026-11-19,per 台账 Entry #502):Entry #502 记录「`docs/architecture/cep/*.md` 的 `../adr/X.md` 相对深度写错 ⇒ 解析到**不存在的** `docs/architecture/adr/`」⇒ 该目录**本就不存在**(正解是 `../../adr/X.md`);同上,反例描述豁免
   "openspec/changes/cpptlm-cep-tilelink-home-state-driver"  # change **已归档**(2026-11-21,✅ 已完成归档语义 · delta 合并进 `openspec/specs/cep-evidence-tier2-observation/spec.md`;归档名 `2026-11-21-cpptlm-cep-tilelink-home-state-driver`)⇒ `07 号` 的 SU(Entry #516 授权)关联段引用的是**立项时活路径**;⛔ 该 SU 与台账 append-only 均不可回改 ⇒ 闸侧豁免
+  # ── 2026-12-25（`include/tlm` → `include/tlm_legacy` 目录改名 · 台账 Entry #584）：
+  #    历史文档（ADR / 台账 / 归档 tasks）append-only 不可回改，仍引旧路径；现行路径 = 新树。
+  #    ⚠️ 此处只登记「旧路径在**新树也不存在**」的 4 个；在新树存在的由下方路径别名回落覆盖。
+  "include/tlm/cep/.gitkeep"                     # 占位文件（旧路径历史引述；新树无此件）
+  "include/tlm/cep/litmus_falsifier.hh"          # 已改名 ⇒ include/tlm_legacy/cep/compound_graph_falsifier.hh（历史引述）
+  "include/tlm/cep/null_protocol_engine.hh"      # ADR-CEP-07 决策 4 草图的落点路径（实现落 protocol_engine_base.hh）
+  "include/tlm/cep/ssps.json"                    # 已迁出 ⇒ configs/cep/{std,user}/（Entry #566 物理删除）
 )
 
 is_virtual_path() {
@@ -324,7 +331,14 @@ for d in "${DOCS[@]}"; do
     f="${ref%%:*}"; ln="${ref#*:}"
     [ "$ln" = "$f" ] && ln=""
     if [ ! -e "$f" ]; then
-      fail "$(basename "$d"): 引用不存在的文件 $f"; BAD_PATH=$((BAD_PATH + 1)); continue
+      # 2026-12-25（Entry #584）路径改名别名：旧树 `include/tlm/...` 的历史引用
+      #   若能解析到现行 `include/tlm_legacy/...` ⇒ 视为可达（仅在旧路径不存在时回落）。
+      #   ⛔ 不豁免「旧路径打错」—— 新树也不存在仍判红。
+      if [[ "$f" == include/tlm/* ]] && [ -e "include/tlm_legacy/${f#include/tlm/}" ]; then
+        f="include/tlm_legacy/${f#include/tlm/}"
+      else
+        fail "$(basename "$d"): 引用不存在的文件 $f"; BAD_PATH=$((BAD_PATH + 1)); continue
+      fi
     fi
     if [ -n "$ln" ] && [ "$ln" -eq "$ln" ] 2>/dev/null; then
       # 2026-11-10(per 裁定表 v3.2 §十一 S1):**台账**是 append-only,行号天然是「时点值」

@@ -8,9 +8,9 @@
 // 日期: 2026-11-09
 //
 // ── 为什么有这组判据(per 台账 Entry #319 / critic B1 + B2)────────────────
-// 契约侧判据 `[BSS-01]` 早已存在(`include/tlm/cep/instance_assembly_gate.hh`),
+// 契约侧判据 `[BSS-01]` 早已存在(`include/tlm_legacy/cep/instance_assembly_gate.hh`),
 // 但它只被**测试侧**调用 ⇒ 「只测不拦」⇒ 装配路径**不拦** ⇒ R-3 残余。
-// 本 change 补上**执行臂**:判据实现在 `include/tlm/cep/bridge_module_membership.hh`
+// 本 change 补上**执行臂**:判据实现在 `include/tlm_legacy/cep/bridge_module_membership.hh`
 // (**唯一实现**,装配闸与装配路径共用 ⇒ 禁双实现,per `src/core/module_factory.cc:173`)。
 //
 // ⚠️ **口径(与 `[BSS-01]` 现文本逐字一致)**:**无 entry 内去重** ⇒ 两个子情形都命中:
@@ -30,7 +30,7 @@
 #include "chstream_register.hh"
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/instance_assembly_gate.hh"
+#include "tlm_legacy/cep/instance_assembly_gate.hh"
 
 #include <catch2/catch_all.hpp>
 
@@ -45,7 +45,7 @@ namespace {
         REQUIRE(in.good());
         nlohmann::json cfg = nlohmann::json::parse(in);
         cfg["cep"]["protocol_instances"] = (std::filesystem::path(CPPTLM_SOURCE_DIR) / "include" /
-                                            "tlm" / "cep" / "protocol_instances.json")
+                                            "tlm_legacy" / "cep" / "protocol_instances.json")
                                                .string();
         return cfg;
     }
@@ -110,13 +110,13 @@ TEST_CASE("CEP bridge reattach guard: 单 entry 内重复 ⇒ instantiateAll 返
 TEST_CASE("CEP bridge reattach guard: 装配路径与装配闸结论一致",
           "[cep][assembly][bridge-reattach][bss-01]") {
     const auto instances = [] {
-        std::ifstream in(std::filesystem::path(CPPTLM_SOURCE_DIR) / "include" / "tlm" / "cep" /
+        std::ifstream in(std::filesystem::path(CPPTLM_SOURCE_DIR) / "include" / "tlm_legacy" / "cep" /
                          "protocol_instances.json");
         REQUIRE(in.good());
         return nlohmann::json::parse(in);
     }();
     const auto planes = [] {
-        std::ifstream in(std::filesystem::path(CPPTLM_SOURCE_DIR) / "include" / "tlm" / "cep" /
+        std::ifstream in(std::filesystem::path(CPPTLM_SOURCE_DIR) / "include" / "tlm_legacy" / "cep" /
                          "collective_planes.json");
         REQUIRE(in.good());
         return nlohmann::json::parse(in);

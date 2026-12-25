@@ -8,9 +8,9 @@
 #include "core/sim_module.hh"
 #include "modules.hh"
 #include "modules_cluster.hh"
-#include "tlm/cluster/cache_cluster.hh"
-#include "tlm/cluster/gpu_noc_cluster.hh"
-#include "tlm/cluster/memory_cluster.hh"
+#include "tlm_legacy/cluster/cache_cluster.hh"
+#include "tlm_legacy/cluster/gpu_noc_cluster.hh"
+#include "tlm_legacy/cluster/memory_cluster.hh"
 #include "utils/json_includer.hh"
 #include <catch2/catch_all.hpp>
 

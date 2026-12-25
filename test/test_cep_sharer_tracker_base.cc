@@ -23,10 +23,10 @@
 #include <string>
 #include <type_traits>
 
-#include "tlm/cep/broadcast_null_tracker.hh"
-#include "tlm/cep/cxl_dcoh_tracker.hh"
-#include "tlm/cep/sharer_tracker.hh"
-#include "tlm/cep/tilelink_tree_manager.hh"
+#include "tlm_legacy/cep/broadcast_null_tracker.hh"
+#include "tlm_legacy/cep/cxl_dcoh_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/tilelink_tree_manager.hh"
 
 namespace {
 
@@ -182,7 +182,7 @@ TEST_CASE("CEP SharerTracker: 接口恰好 4 个方法且签名逐字对齐", "[
     CHECK(std::is_same_v<decltype(&cep::SharerTrackerIf::observe_snoop), ObserveSig>);
 
     // 「恰好 4 个」的机检:虚成员计数 = 4 方法 + 1 虚析构
-    const std::string code = strip_comments(read_repo_file("include/tlm/cep/sharer_tracker.hh"));
+    const std::string code = strip_comments(read_repo_file("include/tlm_legacy/cep/sharer_tracker.hh"));
     REQUIRE(!code.empty());
     CHECK(count_member_virtuals(code) == 5);
 
@@ -537,7 +537,7 @@ TEST_CASE("CEP SharerTracker: IC2 幂等 + IC3 生命周期事件", "[cep][share
 // Scenario 8:禁用 API 去注释静态扫描(+ 正控)
 // ═════════════════════════════════════════════════════════════════════
 TEST_CASE("CEP SharerTracker: 禁用 API 零出现(去注释 + 正控)", "[cep][sharer-tracker]") {
-    const std::string code = strip_comments(read_repo_file("include/tlm/cep/sharer_tracker.hh"));
+    const std::string code = strip_comments(read_repo_file("include/tlm_legacy/cep/sharer_tracker.hh"));
     REQUIRE(!code.empty());
 
     CHECK(code.find("snoop_complete") == std::string::npos);
@@ -574,7 +574,7 @@ TEST_CASE("CEP SharerTracker: 禁用 API 零出现(去注释 + 正控)", "[cep][
 //    ⇒ 真正仍 deferred 的只剩 `BroadcastNull`。
 TEST_CASE("CEP SharerTracker: 协议专有行为类不定义在通用头内(BroadcastNull 仍 deferred)",
           "[cep][sharer-tracker]") {
-    const std::string code = strip_comments(read_repo_file("include/tlm/cep/sharer_tracker.hh"));
+    const std::string code = strip_comments(read_repo_file("include/tlm_legacy/cep/sharer_tracker.hh"));
     REQUIRE(!code.empty());
 
     // ── (a) 3 个实现的**声明层行**在表里,但**本头文件内不得**有它们的类定义 ──

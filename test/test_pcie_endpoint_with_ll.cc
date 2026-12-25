@@ -9,8 +9,8 @@
 #include "bundles/pcie_dllp_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/pcie_endpoint_tlm.h"
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
 
 #include <memory>
 #include <nlohmann/json.hpp>

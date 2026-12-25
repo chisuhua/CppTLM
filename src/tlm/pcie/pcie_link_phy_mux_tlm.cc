@@ -2,8 +2,8 @@
 // PcieLinkPhyMuxTLM 实现：LL + PHY + Mux composite (Phase 2 激活 tick)
 // 作者 CppTLM Team / 日期 2026-09-15
 // 参考: openspec/changes/2026-09-15-cpptlm-pcie-endpoint-ip-simmodule-refactor/design.md §1.2-1.3
-#include "tlm/pcie/pcie_link_phy_mux_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_link_phy_mux_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include "core/module_factory.hh"
 #include "framework/chstream_adapter_factory.hh"

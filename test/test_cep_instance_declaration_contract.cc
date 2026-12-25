@@ -12,7 +12,7 @@
 // ⚠️ **例外(per change `cpptlm-cep-flow-support-assertions`)**:`flow_support` 值层判据的
 //   期望值来自 `test/cep_flow_support_expected.json`(**逐格字面量**)⇒ 它是**程序性变更检测**
 //   (声明值变更必须同步本表 + 附台账 Entry,否则红),⛔ **不是行为断言**、⛔ **不是独立 oracle**
-//   (值的权威仍是声明源 `include/tlm/cep/protocol_instances.json`)。该例外只覆盖本文件末尾的
+//   (值的权威仍是声明源 `include/tlm_legacy/cep/protocol_instances.json`)。该例外只覆盖本文件末尾的
 //   `flow_support` 用例;⛔ 其余用例仍全部是行为/结构断言。
 //
 // 作者: CppTLM Team / 日期: 2026-11-05
@@ -30,12 +30,12 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/broadcast_null_tracker.hh"
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/moesi_gpu_adapter.hh"
-#include "tlm/cep/ordering_point_checker.hh"
-#include "tlm/cep/protocol_engine_base.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/broadcast_null_tracker.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/moesi_gpu_adapter.hh"
+#include "tlm_legacy/cep/ordering_point_checker.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 using cpptlm::cep::read_file;
 using cpptlm::cep::repo_root;
@@ -98,7 +98,7 @@ namespace {
 // INV-CARRIER: INV-CEP-12-IC1
 // 变红理由(per ADR-CEP-06 SU#4 规则 B):实例记录缺 13 顶层属性之一(字段组塌缩)⇒ 红
 TEST_CASE("INV-CEP-12-IC1:每实例含 7 字段组共 13 顶层属性", "[cep][instance-decl]") {
-    const auto schema = load_json("include/tlm/cep/protocol_instance.schema.json");
+    const auto schema = load_json("include/tlm_legacy/cep/protocol_instance.schema.json");
     REQUIRE(schema.contains("required"));
     const auto& required = schema.at("required");
     // ① schema 的 required 恰 13 项,且与 7 字段组**逐名一致**
@@ -115,7 +115,7 @@ TEST_CASE("INV-CEP-12-IC1:每实例含 7 字段组共 13 顶层属性", "[cep][i
     REQUIRE(from_groups.size() == 13u);
 
     // ② 每个实例都齐备 13 个顶层属性
-    const auto decl = load_json("include/tlm/cep/protocol_instances.json");
+    const auto decl = load_json("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE(decl.contains("instances"));
     std::size_t n = 0;
     const std::vector<std::string> req(required.begin(), required.end());
@@ -187,7 +187,7 @@ TEST_CASE("INV-CEP-04-IC7:token 类协议不跟踪 sharer set(BroadcastNull 退�
     }
 
     // ② 声明侧:凡是「不跟踪」形态的实例,其 caps.scope 必须是 NONE
-    const auto decl = load_json("include/tlm/cep/protocol_instances.json");
+    const auto decl = load_json("include/tlm_legacy/cep/protocol_instances.json");
     std::size_t non_tracking = 0;
     for (const auto& inst : decl.at("instances")) {
         const auto& st = inst.at("sharer_tracker");
@@ -231,7 +231,7 @@ namespace {
 // INV-CARRIER: INV-CEP-09-IC1
 // 变红理由(per ADR-CEP-06 SU#4 规则 B):有环的声明组合被判 PASS(或装配期不检查)⇒ 红
 TEST_CASE("INV-CEP-09-IC1:装配期通道依赖图无环性检查(有环 ⇒ 配置 fail)", "[cep][instance-decl]") {
-    const auto decl = load_json("include/tlm/cep/protocol_instances.json");
+    const auto decl = load_json("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE(decl.contains("channel_dependency_edges"));
     const auto real_edges = decl.at("channel_dependency_edges").at("per_network");
 
@@ -476,7 +476,7 @@ namespace {
 
 TEST_CASE("ADR-CEP-04-SU4-O1:每个已声明实例都有**可判定的** sharer-tracker 选型理由",
           "[cep][instance-decl][sharer-tracker]") {
-    const auto decl = load_json("include/tlm/cep/protocol_instances.json");
+    const auto decl = load_json("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE(decl.contains("instances"));
     REQUIRE_FALSE(decl.at("instances").empty());
 
@@ -514,7 +514,7 @@ TEST_CASE("ADR-CEP-04-SU4-O1:每个已声明实例都有**可判定的** sharer-
 
 TEST_CASE("ADR-CEP-04-SU4-O2:实例的 sharer-tracker caps 与 `kTrackerTraits` **逐字段**一致",
           "[cep][instance-decl][sharer-tracker]") {
-    const auto decl = load_json("include/tlm/cep/protocol_instances.json");
+    const auto decl = load_json("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE_FALSE(decl.at("instances").empty());
 
     // ① 逐实例:caps 必须**逐字段**等于其 impl 对应的 traits 行(`不参与` ⇒ 退化集)
@@ -530,7 +530,7 @@ TEST_CASE("ADR-CEP-04-SU4-O2:实例的 sharer-tracker caps 与 `kTrackerTraits` 
 
     // ② 交叉核对:traits 行的 4 个 caps 字符串必须都落在 **schema 的值域**内
     //    (⇒ traits 词表与 schema 词表**不可能**静默分叉)
-    const auto schema = load_json("include/tlm/cep/protocol_instance.schema.json");
+    const auto schema = load_json("include/tlm_legacy/cep/protocol_instance.schema.json");
     const auto& caps_schema =
         schema.at("properties").at("sharer_tracker").at("properties").at("caps");
     const auto enum_of = [&](const char* field) {
@@ -579,7 +579,7 @@ TEST_CASE("ADR-CEP-04-SU4-O2:实例的 sharer-tracker caps 与 `kTrackerTraits` 
 //   `properties.flow_support` —— 那是 **schema 形状**,⛔ 不是任何实例的形状。
 TEST_CASE("[cep][instance-decl] flow_support 60 格逐键锁 + 出处可核 + 反向控制",
           "[cep][instance-decl][flow-support]") {
-    const auto decl = load_json("include/tlm/cep/protocol_instances.json");
+    const auto decl = load_json("include/tlm_legacy/cep/protocol_instances.json");
     const auto table = load_json("test/cep_flow_support_expected.json");
 
     REQUIRE_FALSE(decl.is_null());

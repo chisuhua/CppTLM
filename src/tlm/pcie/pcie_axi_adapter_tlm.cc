@@ -5,9 +5,9 @@
 // 作者 CppTLM Team / 日期 2026-11-03
 // 参考: openspec/changes/2026-11-03-cpptlm-dgpu-axi-stream-adapter/spec.md
 
-#include "tlm/pcie/pcie_axi_adapter_tlm.hh"
+#include "tlm_legacy/pcie/pcie_axi_adapter_tlm.hh"
 
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <memory>
 #include <unordered_map>

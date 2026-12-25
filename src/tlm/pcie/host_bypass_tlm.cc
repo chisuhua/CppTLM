@@ -1,9 +1,9 @@
 // src/tlm/pcie/host_bypass_tlm.cc
 // HostBypassTLM 实现 (T-P7-1 + T-P7-2)
 // 作者 CppTLM Team / 日期 2027-01-19
-#include "tlm/pcie/host_bypass_tlm.hh"
-#include "tlm/pcie/pcie_axi_adapter_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/host_bypass_tlm.hh"
+#include "tlm_legacy/pcie/pcie_axi_adapter_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 namespace tlm::pcie {
 

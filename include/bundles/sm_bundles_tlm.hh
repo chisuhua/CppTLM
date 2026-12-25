@@ -13,7 +13,7 @@
 #define BUNDLES_SM_BUNDLES_TLM_HH
 
 #include "bundles/cpphdl_types.hh"
-#include "tlm/gpu/instruction_descriptor.hh"
+#include "tlm_legacy/gpu/instruction_descriptor.hh"
 #include <cstdint>
 
 namespace bundles::sm {

@@ -3,11 +3,11 @@
 // 通过 SimModule::incorporate_parent late-binding 钩子保留跨域 wiring 扩展点。
 // 参考: docs/superpowers/specs/2026-06-19-simmodule-complex-hierarchies-design.md §4.5.1
 // 作者: Sisyphus / 日期: 2026-06-19
-#include "tlm/cluster/apu_soc.hh"
+#include "tlm_legacy/cluster/apu_soc.hh"
 #include <string>
 #include "core/module_factory.hh"
-#include "tlm/cache_tlm.hh"         // P1: collectAndRegisterPeerCaches needs CacheTLM
-#include "tlm/coherent_xbar_tlm.hh" // P1: incorporate_parent wiring needs CoherentXBarTLM
+#include "tlm_legacy/cache_tlm.hh"         // P1: collectAndRegisterPeerCaches needs CacheTLM
+#include "tlm_legacy/coherent_xbar_tlm.hh" // P1: incorporate_parent wiring needs CoherentXBarTLM
 #include "utils/blueprint_contract.hh"
 #include "utils/json_includer.hh"
 

@@ -41,7 +41,7 @@
 | **被审对象** | 队列 #6 `cpptlm-cep-moesi-gpu-adapter` 的 planner 四件套 + 队列 #1~#5 已归档产出 |
 | **架构基线** | `01 号`(v2.1.10)· `06 号`(v0.4)· `06-bis`(v0.3)· `07 号`(v0.1) |
 | **契约基线** | `ADR-CEP-{00,00A,02,03,05,07,07A,12,13,15,16,17,18}-*.md` + `ADR-CEP-NUMBER-MAP.md` |
-| **代码基线** | `include/tlm/cep/*`(7 `.hh`)· `include/bundles/*`(17 `.hh`)· `include/framework/*` · `src/core/module_factory.cc` · `include/chstream_register.hh` |
+| **代码基线** | `include/tlm_legacy/cep/*`(7 `.hh`)· `include/bundles/*`(17 `.hh`)· `include/framework/*` · `src/core/module_factory.cc` · `include/chstream_register.hh` |
 | **方法** | 逐 `file:line` 核实,**不接受文档转述**(B-1 教训:假测量) |
 | **v2 新增实测** | 装配链全程(§2.2)· `ADR-CEP-16` 三行 · programmatic 零先例 · 文件计数 · `06 号 §3.1/§3.3` 落点 · `07 号 §8.1` 旧数 |
 
@@ -145,8 +145,8 @@
 ### C1 —— CEP 零 ChStream 承载体
 
 ```bash
-grep -rl "bundles::\|Bundle\|ChStream\|StreamAdapter" include/tlm/cep/   # → 空
-find include/tlm/cep -name "*.hh" | wc -l                               # → 7
+grep -rl "bundles::\|Bundle\|ChStream\|StreamAdapter" include/tlm_legacy/cep/   # → 空
+find include/tlm_legacy/cep -name "*.hh" | wc -l                               # → 7
 ```
 
 | 模块 | 真源要求的基类 | 实测 | 出处 |
@@ -298,7 +298,7 @@ find include/tlm/cep -name "*.hh" | wc -l                               # → 7
 | # | 交付物 | 承接来源 | 关键约束 |
 |---|---|---|---|
 | **1** | `include/bundles/cep_coherence_bundles_tlm.hh` —— `bundles::CohIfBundle` | `06-bis §5.2/§5.3/§5.4` 字段基线 | 只覆盖 **5 条 RN-side 流**;`bundle_base` + `ch_uint`/`ch_bool` + `BUNDLE_FIELD_WIDTH` 锁 + `is_trivially_copyable`;**无网络层字段**(D-1) |
-| **2** | `include/tlm/cep/protocol_engine_base.hh` —— `ChStreamModuleBase` 派生 + `InputStreamAdapter<CohIfBundle>`/`OutputStreamAdapter<CohIfBundle>` | `ADR-CEP-07:64` + `router_tlm.hh:136-142` 范式 | **JSON 装配**(D-2);持 `ProtocolBridgeEr*` |
+| **2** | `include/tlm_legacy/cep/protocol_engine_base.hh` —— `ChStreamModuleBase` 派生 + `InputStreamAdapter<CohIfBundle>`/`OutputStreamAdapter<CohIfBundle>` | `ADR-CEP-07:64` + `router_tlm.hh:136-142` 范式 | **JSON 装配**(D-2);持 `ProtocolBridgeEr*` |
 | **3** | `include/framework/protocol_bridge.hh` —— `ProtocolBridgeEr` + `ProtocolBridge<InB,OutB,Ordered>` + `AbstractProtocolBridge` | `06 号 §4.4`(**首次落地**) | 双层:类型擦除基类 + 模板子类;`Ordered` 单 bool |
 | **4** | `chstream_register.hh` 新增 `REGISTER_CHSTREAM_BIDIRECTIONAL(mod_type, bundle_t, n)`(**`registerObject` + `registerBidirectionalPortAdapter` 两件都做**)+ `module_factory.hh:313-315` 钩子扩展 | `06 号 §9.3` + `chstream_register.hh:63`(`registerObject`)+ `:119`(Bidir 注册) | 宏内 `static_assert(n > 1)`;**不**照抄 `REGISTER_CHSTREAM_DUAL` 的半截形态(零调用点的死宏,只注册 adapter);钩子**扩展**不新建类(D-3) |
 

@@ -26,11 +26,11 @@
 #include "cep_experiment_harness.hh" // `cep_exp::ExperimentMetrics`(J-6 指标自洽)
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/chi_rnf_protocol_engine.hh"
-#include "tlm/cep/cohif_noc_bridge.hh"
-#include "tlm/cep/cohif_responder.hh"
-#include "tlm/cep/instance_assembly_gate.hh"
-#include "tlm/cep/stub_cache_endpoint.hh"
+#include "tlm_legacy/cep/chi_rnf_protocol_engine.hh"
+#include "tlm_legacy/cep/cohif_noc_bridge.hh"
+#include "tlm_legacy/cep/cohif_responder.hh"
+#include "tlm_legacy/cep/instance_assembly_gate.hh"
+#include "tlm_legacy/cep/stub_cache_endpoint.hh"
 
 using Wrapper = tlm::cep::StubCacheEndpointTLM;
 using Responder = tlm::cep::CohIfResponderTLM;
@@ -85,7 +85,7 @@ namespace {
         // ⚠️ `cep.protocol_instances` 是**相对路径** ⇒ 装配期按 CWD 解析 ⇒ 改为绝对路径
         //    (与 `test_cep_ualink_engine.cc` 的既有做法一致)。
         cfg["cep"]["protocol_instances"] =
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string();
         return cfg;
     }
@@ -378,8 +378,8 @@ TEST_CASE("SCE-11: J-9 拓扑分档(A ⇒ 闸 SKIP ∧ 无 `cep.bridges` ∧ 无
           "[cep][e2e][sce-11]") {
     const auto cfg_a = load_topology("cep_chi_rnf_e2e_a.json");
     const auto cfg_b = load_topology("cep_chi_rnf_e2e_b.json");
-    const auto instances = load_cep_json("include/tlm/cep/protocol_instances.json");
-    const auto planes = load_cep_json("include/tlm/cep/collective_planes.json");
+    const auto instances = load_cep_json("include/tlm_legacy/cep/protocol_instances.json");
+    const auto planes = load_cep_json("include/tlm_legacy/cep/collective_planes.json");
 
     // ── A 档 ──
     REQUIRE_FALSE(cfg_a["cep"].contains("bridges"));
@@ -431,8 +431,8 @@ namespace {
 
 TEST_CASE("SCE-12: W4 桥单槽兜底 —— 同一模块属多个 bridge entry ⇒ FAIL(`[BSS-01]`)",
           "[cep][e2e][sce-12][bridge-single-slot]") {
-    const auto instances = load_cep_json("include/tlm/cep/protocol_instances.json");
-    const auto planes = load_cep_json("include/tlm/cep/collective_planes.json");
+    const auto instances = load_cep_json("include/tlm_legacy/cep/protocol_instances.json");
+    const auto planes = load_cep_json("include/tlm_legacy/cep/collective_planes.json");
 
     // 正控:B 原样 ⇒ 无 `[BSS-01]`
     {
@@ -622,7 +622,7 @@ TEST_CASE("SCE-17: J-7 桥投影 —— 测试级 `pack`/`unpack` 共有字段�
 TEST_CASE("SCE-18: J-8 B **不承载**「全绿 run」—— 声明面**不含** home 简化模型",
           "[cep][e2e][sce-18]") {
     // B 的装配闸 PASS 来自**装配面**,⛔ 不来自协议语义面 ⇒ 声明面不得含 home 简化模型
-    const auto instances = load_cep_json("include/tlm/cep/protocol_instances.json");
+    const auto instances = load_cep_json("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE(instances.contains("instances"));
     for (const auto& inst : instances["instances"]) {
         REQUIRE(inst.value("id", "") != "CohIfResponderTLM");
@@ -630,7 +630,7 @@ TEST_CASE("SCE-18: J-8 B **不承载**「全绿 run」—— 声明面**不含**
     }
     // ⛔ 计数不变:本 change **不**构成 B3b 的条款级证据
     const auto cfg = load_topology("cep_chi_rnf_e2e_b.json");
-    const auto planes = load_cep_json("include/tlm/cep/collective_planes.json");
+    const auto planes = load_cep_json("include/tlm_legacy/cep/collective_planes.json");
     const auto rep = tlm::cep::run_instance_assembly_gate(cfg, instances, planes);
     REQUIRE(rep.verdict == tlm::cep::InstanceAssemblyVerdict::PASS);
 }

@@ -1,7 +1,7 @@
 # CXL.cache 规约逐格核对表(4 态 × 17 事件 = 68 格)
 
 > **来源**:CppTLM 仓 change `cpptlm-cep-cxl-nonsymmetric-state-spec`(队列 #10 的**第 0 个 change** = 规约层)
-> **规范性载体**:`include/tlm/cep/cxl_state_spec.hh`(**唯一真源** —— 逐格 `basis` 只在该文件)
+> **规范性载体**:`include/tlm_legacy/cep/cxl_state_spec.hh`(**唯一真源** —— 逐格 `basis` 只在该文件)
 > **basis 唯一人工审计面**:`docs/research/2026-11-01-cep-cxl-nonsymmetric-anchor-summary.md`
 > **生成方式**:本表的 68 格由**载体直接生成** —— 生成器已入库:
 > `scripts/test/generate_cxl_anchor_checklist.sh`(+ `.cc`)

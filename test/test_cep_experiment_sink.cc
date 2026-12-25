@@ -25,7 +25,7 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "experiment/experiment_sink.hh"
-#include "tlm/cep/e2e_metrics.hh"
+#include "tlm_legacy/cep/e2e_metrics.hh"
 
 namespace {
 

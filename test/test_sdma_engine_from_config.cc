@@ -23,7 +23,7 @@
 #include "framework/chstream_adapter_factory.hh"
 #include "framework/multi_port_stream_adapter.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
 
 #include <fstream>
 #include <memory>

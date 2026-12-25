@@ -3,23 +3,23 @@
 // 作者 CppTLM Team
 // 日期 2026-04-14 (更新 2026-06-19: 末尾 include modules_cluster.hh)
 #include "modules.hh" // P2-T2.4: 提供 REGISTER_MODULE 宏 (参数化)
-#include "tlm/arbiter_tlm.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/cep/chi_rnf_protocol_engine.hh"
-#include "tlm/cep/cohif_noc_bridge.hh"
-#include "tlm/cep/cohif_protocol_engine.hh"
-#include "tlm/cep/mesif_protocol_engine.hh"
-#include "tlm/cep/ssp_driven_protocol_engine.hh"
-#include "tlm/cep/tilelink_protocol_engine.hh"
-#include "tlm/coherent_xbar_tlm.hh"
-#include "tlm/cpu_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
-#include "tlm/gpu/gpu_mesh_noc_tlm.hh"
-#include "tlm/link_tlm.hh"
-#include "tlm/memory_tlm.hh"
-#include "tlm/nic_tlm.hh"
-#include "tlm/router_tlm.hh"
-#include "tlm/traffic_gen_tlm.hh"
+#include "tlm_legacy/arbiter_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/cep/chi_rnf_protocol_engine.hh"
+#include "tlm_legacy/cep/cohif_noc_bridge.hh"
+#include "tlm_legacy/cep/cohif_protocol_engine.hh"
+#include "tlm_legacy/cep/mesif_protocol_engine.hh"
+#include "tlm_legacy/cep/ssp_driven_protocol_engine.hh"
+#include "tlm_legacy/cep/tilelink_protocol_engine.hh"
+#include "tlm_legacy/coherent_xbar_tlm.hh"
+#include "tlm_legacy/cpu_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
+#include "tlm_legacy/gpu/gpu_mesh_noc_tlm.hh"
+#include "tlm_legacy/link_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
+#include "tlm_legacy/nic_tlm.hh"
+#include "tlm_legacy/router_tlm.hh"
+#include "tlm_legacy/traffic_gen_tlm.hh"
 // Task 12: kernel_launch_tlm.hh 已物理删除
 // Task 16: minimal_warp_scheduler_tlm.hh + vector_regfile_tlm.hh + wavefront_tlm.hh 已物理删除
 // Task 9: 删除 gpu_compute_unit_tlm.hh include (rename -> StreamingMultiprocessorTLM)
@@ -28,22 +28,22 @@
 #include "core/module_factory.hh"
 #include "framework/chstream_adapter_factory.hh"
 #include "rtl/hybrid_cache_wrapper.hh"
-#include "tlm/cep/cohif_nic.hh" // 2026-11-16: CohIfNICTLM(CohIf ↔ NoCFlit 网络接口;承担 dst_node 填充)
-#include "tlm/cep/cohif_responder.hh" // 2026-11-08(Entry #297): home 简化模型(最小应答语义)
-#include "tlm/cep/moesi_gpu_protocol_engine.hh" // P3: MoesiGpuProtocolEngine(L4 E2E 的实例化载体)
-#include "tlm/cep/stub_cache_endpoint.hh" // 2026-11-08(Entry #297): 端口面 wrapper(异构 dual-port)
-#include "tlm/cep/ualink_protocol_engine.hh" // 2026-11-07: UalinkProtocolEngine(ualink_4 的记账级专用承载)
-#include "tlm/gpu/command_processor_mvp.hh" // CommandProcessorTLM
-#include "tlm/gpu/completion_ring_mvp.hh"
-#include "tlm/gpu/gmmu_tlm.hh"
-#include "tlm/gpu/pcie_endpoint_tlm.h"
-#include "tlm/gpu/pcie_memory_device.hh"
-#include "tlm/gpu/sdma_engine_tlm.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh" // SM 重构 Task 4: SM 顶层 + 12 子模块
-#include "tlm/gpu/submit_queue_mvp.hh"
-#include "tlm/lwc/lwc_bus_hub.hh" // Change B: LwcBusHub (REGISTER_CHSTREAM 注册, ChStreamModuleBase 派生)
-#include "tlm/pcie/pcie_endpoint_ip.hh"
-#include "tlm/vram_controller_tlm.hh" // Phase 4 T4: VramControllerTLM (继承 MemoryTLM)
+#include "tlm_legacy/cep/cohif_nic.hh" // 2026-11-16: CohIfNICTLM(CohIf ↔ NoCFlit 网络接口;承担 dst_node 填充)
+#include "tlm_legacy/cep/cohif_responder.hh" // 2026-11-08(Entry #297): home 简化模型(最小应答语义)
+#include "tlm_legacy/cep/moesi_gpu_protocol_engine.hh" // P3: MoesiGpuProtocolEngine(L4 E2E 的实例化载体)
+#include "tlm_legacy/cep/stub_cache_endpoint.hh" // 2026-11-08(Entry #297): 端口面 wrapper(异构 dual-port)
+#include "tlm_legacy/cep/ualink_protocol_engine.hh" // 2026-11-07: UalinkProtocolEngine(ualink_4 的记账级专用承载)
+#include "tlm_legacy/gpu/command_processor_mvp.hh" // CommandProcessorTLM
+#include "tlm_legacy/gpu/completion_ring_mvp.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
+#include "tlm_legacy/gpu/pcie_memory_device.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh" // SM 重构 Task 4: SM 顶层 + 12 子模块
+#include "tlm_legacy/gpu/submit_queue_mvp.hh"
+#include "tlm_legacy/lwc/lwc_bus_hub.hh" // Change B: LwcBusHub (REGISTER_CHSTREAM 注册, ChStreamModuleBase 派生)
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/vram_controller_tlm.hh" // Phase 4 T4: VramControllerTLM (继承 MemoryTLM)
 
 // NOTE: Legacy modules (REGISTER_OBJECT) are in modules.hh
 // Usage: include modules.hh first, then chstream_register.hh for full registration
@@ -322,6 +322,6 @@ namespace cpptlm {
 
 // ── 实验 sink 的**域侧注册点**（change `cep-ssp-e2e-demo` · design §D-2）─────────
 //   `src/main.cpp` include 本头 ⇒ 该 TU 的静态初始化会注册 CEP 的 metric collector。
-//   ⚠️ 入口（main.cpp）**零** `tlm/cep/**` 依赖：它只认 `experiment/experiment_sink.hh`。
+//   ⚠️ 入口（main.cpp）**零** `tlm_legacy/cep**` 依赖：它只认 `experiment/experiment_sink.hh`。
 //   ⚠️ `register_experiment_sink` 按名幂等 ⇒ 多 TU include 也只会留下一个 sink。
-#include "tlm/cep/e2e_metrics.hh"
+#include "tlm_legacy/cep/e2e_metrics.hh"

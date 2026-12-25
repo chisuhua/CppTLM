@@ -17,7 +17,7 @@ type {
 ```
 The system MUST define `Pm4MethodDispatch` type (替代原 `Pm4Packet`).
 
-These types MUST live in `include/tlm/gpu/pm4_types_mvp.hh` (s2 已 create header; s3 填充详细注释).
+These types MUST live in `include/tlm_legacy/gpu/pm4_types_mvp.hh` (s2 已 create header; s3 填充详细注释).
 
 #### Scenario: Pm4MethodHeader bit layout matches NVIDIA spec
 - **WHEN** a 32-bit word `0x12345678` is parsed
@@ -30,7 +30,7 @@ These types MUST live in `include/tlm/gpu/pm4_types_mvp.hh` (s2 已 create heade
 
 ### Requirement: pm4-decoder-class
 
-The system MUST provide a `Pm4Decoder` class in `include/tlm/gpu/pm4_decoder_mvp.hh` (s2 已 create) implementing `Pm4DecoderInterface` with:
+The system MUST provide a `Pm4Decoder` class in `include/tlm_legacy/gpu/pm4_decoder_mvp.hh` (s2 已 create) implementing `Pm4DecoderInterface` with:
 - `parse_method(method_header, payload, max_dwords) -> Pm4MethodDispatch`
 - Coverage of 4 `method_addr` ranges:
   - `0x4000-0x40FF` — DISPATCH_DIRECT

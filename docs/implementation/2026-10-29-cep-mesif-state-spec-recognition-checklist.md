@@ -1,7 +1,7 @@
 # MESIF 规约逐格追认清单(状态机 + 5→4 `perm` 投影表)
 
 > **来源**:CppTLM 仓 change `cpptlm-cep-mesif-state-spec`(队列 #9 `cpptlm-cep-mesif-adapter` 的**规约层**)
-> **规范性载体**:`include/tlm/cep/mesif_state_spec.hh`(唯一真源 —— 逐格 `basis` 只在该文件)
+> **规范性载体**:`include/tlm_legacy/cep/mesif_state_spec.hh`(唯一真源 —— 逐格 `basis` 只在该文件)
 > **跨仓承接**:`ArchForge:.rddf/improvements/cep-alignment-debt-cleanup.md`(跨仓)—— 债务台账 + 追认面
 > **生成方式**:本清单的**三张表**(转换表 / 投影表 / 偏离清单)**由载体直接生成**
 > —— 生成器**已入库**:`scripts/test/generate_mesif_recognition_checklist.sh`(+ `.cc`)

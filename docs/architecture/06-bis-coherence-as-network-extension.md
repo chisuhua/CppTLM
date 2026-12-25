@@ -230,7 +230,7 @@ if (is_dual) {  // dual_port_types_ set has this type
 
 ### §3.4 选 C: programmatic bridge + 与 active Draft 豁免条款 — v0.3 NEW
 
-**v0.3 选定候选 C(programmatic bridge)** (per oracle Q-α 实证), 与 `VramControllerTLM::set_fabric_source(GpuInternalFabric*)` + `GpuInternalFabric::set_vram_target(VramControllerTLM*)` 模式对位(per `include/tlm/vram_controller_tlm.hh:125` + `include/tlm/cluster/gpu_internal_fabric.hh:65` 实证)。
+**v0.3 选定候选 C(programmatic bridge)** (per oracle Q-α 实证), 与 `VramControllerTLM::set_fabric_source(GpuInternalFabric*)` + `GpuInternalFabric::set_vram_target(VramControllerTLM*)` 模式对位(per `include/tlm_legacy/vram_controller_tlm.hh:125` + `include/tlm_legacy/cluster/gpu_internal_fabric.hh:65` 实证)。
 
 **CoherenceBridge 8 端口设计修订**:
 ```cpp
@@ -808,7 +808,7 @@ R7 v0.3 修订: "CoherenceBridge 8 端口 + Step 7a 装配不可行已落地" �
 
 - [`docs/architecture/01-hybrid-architecture-v2.1.md`](01-hybrid-architecture-v2.1.md) v2.1.10 §1.1 "通信框架层 vs 总线层"
 - [`docs/designs/dgpu-soc/communication-network.md`](../designs/dgpu-soc/communication-network.md) v1.0 §1 6 层全貌
-- [`include/tlm/cluster/AGENTS.md`](../../include/tlm/cluster/AGENTS.md) "SimModule vs ChStreamModule 端口能力对照表"
+- [`include/tlm_legacy/cluster/AGENTS.md`](../../include/tlm_legacy/cluster/AGENTS.md) "SimModule vs ChStreamModule 端口能力对照表"
 - [`cpptlm/AGENTS.md`](../../cpptlm/AGENTS.md) — Python 拓扑工具链
 - [`docs/designs/dgpu-soc/architecture.md`](../designs/dgpu-soc/architecture.md) — dGPU 应用三视角(包含 coherence 完整设计)
 

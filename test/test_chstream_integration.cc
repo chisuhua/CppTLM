@@ -7,11 +7,11 @@
 #include "core/packet.hh"
 #include "core/packet_pool.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
 #include <catch2/catch_all.hpp>
 
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 
 using namespace tlm;
 

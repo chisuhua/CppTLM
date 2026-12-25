@@ -1,6 +1,6 @@
 {
   "schema": "cep-flow-support-expected/v1",
-  "note": "repo_owned 协议实例的 `flow_support` **期望值表** —— 逐格字面量,⛔ 不从声明源推导。判据载体 = `test/test_cep_instance_declaration_contract.cc`;声明源 = `include/tlm/cep/protocol_instances.json`(唯一权威)。⚠️ 本表是**变更检测器**,**不是独立 oracle** —— 值的权威仍是声明源;本表的契约力在于「声明值变更必须同步本表 + 附台账 Entry,否则红」。⛔ `coverage != full` 的实例 = 部分键无逐值出处(冻结口径)⇒ **不得**伪造出处、⛔ **不得**用「ADR-CEP-12 能力映射」做笼统背书(其 `## Verification` 无逐实例值判据)。",
+  "note": "repo_owned 协议实例的 `flow_support` **期望值表** —— 逐格字面量,⛔ 不从声明源推导。判据载体 = `test/test_cep_instance_declaration_contract.cc`;声明源 = `include/tlm_legacy/cep/protocol_instances.json`(唯一权威)。⚠️ 本表是**变更检测器**,**不是独立 oracle** —— 值的权威仍是声明源;本表的契约力在于「声明值变更必须同步本表 + 附台账 Entry,否则红」。⛔ `coverage != full` 的实例 = 部分键无逐值出处(冻结口径)⇒ **不得**伪造出处、⛔ **不得**用「ADR-CEP-12 能力映射」做笼统背书(其 `## Verification` 无逐实例值判据)。",
   "domain": {
     "field": "repo_owned_instance_ids",
     "note": "域 = 声明源 `repo_owned_instance_ids` 全集(权威在本仓);⛔ 不按 `status` 过滤;镜像实例(moesi_gpu / mesif,权威在 ArchForge)**不在本表范围**。"

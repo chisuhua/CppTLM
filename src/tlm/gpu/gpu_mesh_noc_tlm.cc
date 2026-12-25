@@ -1,7 +1,7 @@
 // src/tlm/gpu/gpu_mesh_noc_tlm.cc
 // GpuMeshNoC 实现 (Phase 8.A Task 3 + Stage 1.3b D2D payload 扩展)
 // 作者 CppTLM Team / 日期 2026-06-24 (扩展 2026-09-13)
-#include "tlm/gpu/gpu_mesh_noc_tlm.hh"
+#include "tlm_legacy/gpu/gpu_mesh_noc_tlm.hh"
 
 #include <algorithm>
 #include <cstring>

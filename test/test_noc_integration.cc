@@ -5,8 +5,8 @@
 #include "bundles/cache_bundles_tlm.hh"
 #include "bundles/noc_bundles_tlm.hh"
 #include "core/event_queue.hh"
-#include "tlm/nic_tlm.hh"
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/nic_tlm.hh"
+#include "tlm_legacy/router_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using namespace tlm;

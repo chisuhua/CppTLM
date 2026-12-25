@@ -15,8 +15,8 @@ TBD - created by archiving change 2027-01-19-cpptlm-dgpu-pcie-host-bypass-and-rc
 - E2E demo: PcieEndpointIP ↔ Host 全链路
 
 实现位置:
-- `include/tlm/pcie/host_bypass_tlm.hh` + `src/tlm/pcie/host_bypass_tlm.cc`
-- `include/tlm/pcie/pcie_root_complex_tlm.hh` + `.cc`
+- `include/tlm_legacy/pcie/host_bypass_tlm.hh` + `src/tlm/pcie/host_bypass_tlm.cc`
+- `include/tlm_legacy/pcie/pcie_root_complex_tlm.hh` + `.cc`
 - `examples/demo_pcie_full_e2e.py`
 
 #### Scenario: Host Bypass 基础桥接

@@ -26,7 +26,7 @@ CppTLM **SHALL** 提供 wire-format TLP 编码器，支持 PCIe Base Specificati
 | DLLP CRC-16 (PCIe §3.4) | 0x100B | 0xFFFF | Yes (LSB-first) | non-zero | DLLP 末尾 2 字节 |
 
 实现位置:
-- `include/tlm/pcie/pcie_tlp_codec.hh` + `src/tlm/pcie/pcie_tlp_codec.cc` (新)
+- `include/tlm_legacy/pcie/pcie_tlp_codec.hh` + `src/tlm/pcie/pcie_tlp_codec.cc` (新)
 - `include/bundles/pcie_bundles_tlm.hh` (追加 `PcieTlpWireBundle`，保留既有 `PcieTlpBundle` descriptor)
 - `test/test_pcie_tlp_codec_wire_format.cc` (新)
 
@@ -73,7 +73,7 @@ CppTLM **SHALL** 提供 `PcieCompleterEngine` 替换 `PcieSriovVfPool::dispatch_
 - BDF→BAR 路由表：从 config space BAR 寄存器动态构建（监听 BAR 写事件）
 
 实现位置:
-- `include/tlm/pcie/pcie_completer_engine.hh` + `src/tlm/pcie/pcie_completer_engine.cc` (新)
+- `include/tlm_legacy/pcie/pcie_completer_engine.hh` + `src/tlm/pcie/pcie_completer_engine.cc` (新)
 - `src/tlm/pcie/pcie_sriov_vf_pool_tlm.cc` (改: `dispatch_tlp` 委托 `PcieCompleterEngine`)
 - `src/tlm/pcie/pcie_endpoint_ip.cc` (改: `set_tlp_sink` 接到生产)
 - `test/test_pcie_completer_engine_full.cc` (新)
@@ -112,7 +112,7 @@ CppTLM **SHALL** 提供 `PcieRequesterEngine` 让 EP 主动发起 MRd/MWr（TLP 
 - 错误注入：CRC 错误 / Malformed / Poisoned (EP=1)（P13 可选）
 
 实现位置:
-- `include/tlm/pcie/pcie_requester_engine.hh` + `src/tlm/pcie/pcie_requester_engine.cc` (新)
+- `include/tlm_legacy/pcie/pcie_requester_engine.hh` + `src/tlm/pcie/pcie_requester_engine.cc` (新)
 - `src/tlm/pcie/pcie_link_layer_tlm.cc` (改: `tx_tlp` 接入 RequesterEngine)
 - `src/tlm/gpu/sdma_engine_tlm.cc` (改: SDMA 上行 MEM 读出口接 RequesterEngine)
 - `test/test_pcie_requester_engine_basic.cc` (新)
@@ -181,7 +181,7 @@ CppTLM **SHALL** 提供独立 `PcieMockIP` 组件，简化 BAR 空间模拟 + MS
 - profile JSON `"pcie_path": "mock"` 启用；与 `tlp`/`axi_bypass`/`legacy` 三态正交
 
 实现位置:
-- **`include/tlm/pcie/pcie_mock_ip.hh`** + **`src/tlm/pcie/pcie_mock_ip.cc`** (新)
+- **`include/tlm_legacy/pcie/pcie_mock_ip.hh`** + **`src/tlm/pcie/pcie_mock_ip.cc`** (新)
 - **`docs/soc_arch/adr/ADR-SOC-17-pcie-mock-ip.md`** (新：架构决策仿 gem5 风格)
 - **`test/test_pcie_mock_ip_basic.cc`** (新)
 - `configs/dgpu_soc_with_pcie_ip.json` (改: 追加 `"pcie_path": "mock"` profile 示例)
@@ -253,7 +253,7 @@ CppTLM **SHALL** 通过 profile JSON `"pcie_path"` 字段实现 **4 态选路**�
   - 需要 ADR-088 Status Update 与 Hub 侧协调同意
 
 实现位置:
-- `include/tlm/gpu/dgpu_board_shell.hh` (改: 暴露 profile 字段 + 路径分发器)
+- `include/tlm_legacy/gpu/dgpu_board_shell.hh` (改: 暴露 profile 字段 + 路径分发器)
 - `src/tlm/gpu/dgpu_board_shell.cc` (改: `mmio_write` 按 profile 分流 + tlp profile 下 `mmio_read` 循环驱动 eq_)
 - `src/abi/cpptlm_emulator.cc` (改: 透传 profile 路径)
 - `configs/dgpu_soc_with_pcie_ip.json` (改: 追加 `"pcie_path"` 字段)
@@ -326,7 +326,7 @@ CppTLM **SHALL** 通过 profile JSON `"pcie_path"` 字段实现 **4 态选路**�
 
 实现位置:
 - `src/tlm/pcie/pcie_endpoint_ip.cc` (改: `tick()` 增加 `dispatch_tlp_entry` 逻辑)
-- `include/tlm/pcie/pcie_endpoint_ip.hh` (改: 持有 `PcieCompleterEngine` 引用)
+- `include/tlm_legacy/pcie/pcie_endpoint_ip.hh` (改: 持有 `PcieCompleterEngine` 引用)
 
 #### Scenario: Full 模式过 LL
 

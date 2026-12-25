@@ -22,8 +22,8 @@
 #include <nlohmann/json.hpp>
 
 #include "cep_adr_parser.hh"
-#include "tlm/cep/address_resolver.hh"
-#include "tlm/cep/ordering_point_checker.hh"
+#include "tlm_legacy/cep/address_resolver.hh"
+#include "tlm_legacy/cep/ordering_point_checker.hh"
 
 namespace {
 
@@ -124,7 +124,7 @@ namespace {
 
     cep::ChannelDeclaration repo_declaration() {
         return cep::load_channel_declaration(std::string(CPPTLM_SOURCE_DIR) +
-                                             "/include/tlm/cep/protocol_instances.json");
+                                             "/include/tlm_legacy/cep/protocol_instances.json");
     }
 
     const cep::CriterionResult* find_result(const cep::OrderingReport& r, cep::CriterionId id) {
@@ -156,7 +156,7 @@ TEST_CASE("CEP OrderingPoint: AddressResolverIf 单方法", "[cep][ordering-poin
     CHECK(std::is_same_v<decltype(&cep::AddressResolverIf::resolve), ResolveSig>);
 
     // 「仅 1 个方法」的机检:虚成员计数 = resolve + 虚析构
-    const std::string code = strip_comments(read_repo_file("include/tlm/cep/address_resolver.hh"));
+    const std::string code = strip_comments(read_repo_file("include/tlm_legacy/cep/address_resolver.hh"));
     REQUIRE(!code.empty());
     CHECK(count_member_virtuals(code) == 2);
 
@@ -305,7 +305,7 @@ TEST_CASE("CEP OrderingPoint: S1-7 (β) 裁决登记", "[cep][ordering-point]") 
     CHECK(doc.find("第 5 判别位") != std::string::npos);
 
     // 4 值 perm 锁的权威来源:冻结 schema 的 perm enum 恰 4 个值
-    const std::string schema_text = read_repo_file("include/tlm/cep/protocol_instance.schema.json");
+    const std::string schema_text = read_repo_file("include/tlm_legacy/cep/protocol_instance.schema.json");
     REQUIRE(!schema_text.empty());
     const auto schema = nlohmann::json::parse(schema_text);
     const auto& perm_enum = schema["properties"]["perm"]["items"]["enum"];
@@ -360,7 +360,7 @@ TEST_CASE("CEP OrderingPoint: IC3 —— Ordering Point 不绑定任何物理实
     //       (目录 / 总线 / 树形 manager / in-network 排序点**皆可**承载)
     //       ⇒ 其实现**不得绑定**任何具体物理实体类型。
     const auto text = cpptlm::cep::read_file(
-        (cpptlm::cep::repo_root() / "include/tlm/cep/ordering_point_checker.hh").string());
+        (cpptlm::cep::repo_root() / "include/tlm_legacy/cep/ordering_point_checker.hh").string());
 
     // 实体词表 = 仓内**真实存在**的 OP 承载实体类型(大小写敏感,避免误伤 `switch (id)` 之类)
     static const char* kPhysicalEntities[] = {

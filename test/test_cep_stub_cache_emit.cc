@@ -48,8 +48,8 @@
 #include "cep_experiment_harness.hh"
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/cohif_responder.hh"
-#include "tlm/cep/stub_cache_endpoint.hh"
+#include "tlm_legacy/cep/cohif_responder.hh"
+#include "tlm_legacy/cep/stub_cache_endpoint.hh"
 
 namespace {
 
@@ -90,7 +90,7 @@ namespace {
         REQUIRE(in.good());
         nlohmann::json cfg = nlohmann::json::parse(in);
         cfg["cep"]["protocol_instances"] =
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string();
         return cfg;
     }

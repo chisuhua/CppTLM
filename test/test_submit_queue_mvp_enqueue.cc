@@ -4,7 +4,7 @@
 // Date: 2026-08-26
 
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/submit_queue_mvp.hh"
+#include "tlm_legacy/gpu/submit_queue_mvp.hh"
 
 TEST_CASE("SubmitQueue: enqueue returns true when FIFO not full", "[submit-queue][mvp][enqueue]") {
     tlm::gpu::SubmitQueueTLM sq("sq", nullptr);

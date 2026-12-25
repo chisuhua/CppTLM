@@ -1,10 +1,10 @@
 // src/tlm/pcie/pcie_requester_engine.cc
 // PcieRequesterEngine 实现 (T-P11-1)
-// 强制 include "tlm/pcie/pcie_tlp_codec.hh" — MRd 必须走 encode_mrd API
+// 强制 include "tlm_legacy/pcie/pcie_tlp_codec.hh" — MRd 必须走 encode_mrd API
 // 作者 CppTLM Team / 日期 2027-02-09
-#include "tlm/pcie/pcie_requester_engine.hh"
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
-#include "tlm/pcie/pcie_tlp_codec.hh"
+#include "tlm_legacy/pcie/pcie_requester_engine.hh"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh"
 
 namespace cpptlm::pcie {
 

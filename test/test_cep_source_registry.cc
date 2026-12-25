@@ -17,13 +17,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/cxl_cache_adapter.hh"
-#include "tlm/cep/cxl_state_spec.hh"
-#include "tlm/cep/mesif_state_spec.hh"
-#include "tlm/cep/source_registry.hh"
-#include "tlm/cep/tilelink_c_adapter.hh"
-#include "tlm/cep/tilelink_state_spec.hh"
-#include "tlm/cep/ualink_inc_state_spec.hh"
+#include "tlm_legacy/cep/cxl_cache_adapter.hh"
+#include "tlm_legacy/cep/cxl_state_spec.hh"
+#include "tlm_legacy/cep/mesif_state_spec.hh"
+#include "tlm_legacy/cep/source_registry.hh"
+#include "tlm_legacy/cep/tilelink_c_adapter.hh"
+#include "tlm_legacy/cep/tilelink_state_spec.hh"
+#include "tlm_legacy/cep/ualink_inc_state_spec.hh"
 
 using namespace tlm::cep;
 
@@ -146,7 +146,7 @@ TEST_CASE("SRK-02: 4 载体 basis ↔ ref_kind 映射 0 违规", "[cep][source-r
 }
 
 TEST_CASE("SRK-03: sources.json ↔ kSources[] 逐条一致", "[cep][source-registry]") {
-    const std::string path = std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/sources.json";
+    const std::string path = std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/sources.json";
     std::ifstream in(path);
     REQUIRE(in.good());
     nlohmann::json doc;

@@ -3,8 +3,8 @@
 //   —— 队列 #11 `cpptlm-cep-tilelink-tree-manager` 的**实例声明面**判据
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
-// 配套: include/tlm/cep/protocol_instances.json · include/tlm/cep/perm_upgrades.json
-//       include/tlm/cep/tilelink_c_adapter.hh · include/tlm/cep/tilelink_state_spec.hh
+// 配套: include/tlm_legacy/cep/protocol_instances.json · include/tlm_legacy/cep/perm_upgrades.json
+//       include/tlm_legacy/cep/tilelink_c_adapter.hh · include/tlm_legacy/cep/tilelink_state_spec.hh
 //       openspec/changes/cpptlm-cep-tilelink-tree-manager/(delta spec TMA-06 / TMA-08 / TMA-09 /
 //       TMA-10) 台账 obj-cep-platform.md Entry #146(Phase 3 落修)
 //
@@ -26,11 +26,11 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/adapter_contracts_loader.hh"
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/ordering_point_checker.hh"
-#include "tlm/cep/sharer_tracker.hh"
-#include "tlm/cep/tilelink_c_adapter.hh"
+#include "tlm_legacy/cep/adapter_contracts_loader.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/ordering_point_checker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/tilelink_c_adapter.hh"
 
 namespace {
 
@@ -38,7 +38,7 @@ namespace {
 
     json load_cep_json(const char* name) {
         return json::parse(cpptlm::cep::read_file(
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / name).string()));
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / name).string()));
     }
 
     const json& instances_doc() {
@@ -217,7 +217,7 @@ TEST_CASE("CEP TileLink: 派生量首次非空 + IC-2 vacuous PASS(文字与实�
     json cfg = json::object();
     cfg["cep"] = json::object();
     cfg["cep"]["protocol_instances"] =
-        (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+        (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
     const auto report = tlm::cep::run_ordering_gate(cfg);
     bool saw_tilelink_ic2 = false;
     for (const auto& line : report.results) {

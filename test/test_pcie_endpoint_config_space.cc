@@ -9,8 +9,8 @@
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/gpu/pcie_config_space_mvp.hh"
-#include "tlm/gpu/pcie_endpoint_tlm.h"
+#include "tlm_legacy/gpu/pcie_config_space_mvp.hh"
+#include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
 
 using namespace tlm::gpu;
 using namespace bundles;

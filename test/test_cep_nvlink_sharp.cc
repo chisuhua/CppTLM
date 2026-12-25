@@ -3,9 +3,9 @@
 //   —— 队列 #13 **实现层** change `cpptlm-cep-nvlink-sharp` 的**正向判据**
 //
 // 作者: CppTLM Team / 日期: 2026-11-03
-// 配套: include/tlm/cep/nvlink_adapter.hh · broadcast_null_tracker.hh
-//       include/tlm/cep/collective_plane.hh(V3)· collective_plane_contract.hh(V6-c / CP-05)
-//       include/tlm/cep/protocol_instances.json · collective_planes.json
+// 配套: include/tlm_legacy/cep/nvlink_adapter.hh · broadcast_null_tracker.hh
+//       include/tlm_legacy/cep/collective_plane.hh(V3)· collective_plane_contract.hh(V6-c / CP-05)
+//       include/tlm_legacy/cep/protocol_instances.json · collective_planes.json
 //       scripts/test/cep_nvlink_sharp_probe.cc + ..._reverse_verify.sh(**反向 fixture**)
 //       openspec/changes/cpptlm-cep-nvlink-sharp/(4 件套 + 2 份 delta spec)
 //       台账 obj-cep-platform.md Entry #187(双审修订)
@@ -29,20 +29,20 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/broadcast_null_tracker.hh"
-#include "tlm/cep/collective_plane.hh"
-#include "tlm/cep/collective_plane_contract.hh"
-#include "tlm/cep/nvlink_adapter.hh"
+#include "tlm_legacy/cep/broadcast_null_tracker.hh"
+#include "tlm_legacy/cep/collective_plane.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/nvlink_adapter.hh"
 
 namespace {
 
     using namespace tlm::cep;
 
-    constexpr const char* kAdapterRelPath = "include/tlm/cep/nvlink_adapter.hh";
-    constexpr const char* kTrackerRelPath = "include/tlm/cep/broadcast_null_tracker.hh";
-    constexpr const char* kCollectiveRelPath = "include/tlm/cep/collective_plane.hh";
-    constexpr const char* kInstancesRelPath = "include/tlm/cep/protocol_instances.json";
-    constexpr const char* kPlanesRelPath = "include/tlm/cep/collective_planes.json";
+    constexpr const char* kAdapterRelPath = "include/tlm_legacy/cep/nvlink_adapter.hh";
+    constexpr const char* kTrackerRelPath = "include/tlm_legacy/cep/broadcast_null_tracker.hh";
+    constexpr const char* kCollectiveRelPath = "include/tlm_legacy/cep/collective_plane.hh";
+    constexpr const char* kInstancesRelPath = "include/tlm_legacy/cep/protocol_instances.json";
+    constexpr const char* kPlanesRelPath = "include/tlm_legacy/cep/collective_planes.json";
     /// ⚠️ **归因 id 的可执行登记面 = main spec**(committed)——
     /// change 的 4 件套在归档后位于**不入库**的 `openspec/changes/archive/`(per `.gitignore`)
     /// ⇒ 判据**不得**依赖它们(否则归档即失效)⇒ 本文件读 **main spec**。
@@ -264,7 +264,7 @@ TEST_CASE("NVA-03: nvlink_4 实例声明 —— 13 键齐备 + caps 与 traits �
     (void)decl;
 
     // 13 键 = schema `required` **实读** + 逐键核对(源码级,不依赖第三方 JSON 解析)
-    const std::string schema = read_repo_file("include/tlm/cep/protocol_instance.schema.json");
+    const std::string schema = read_repo_file("include/tlm_legacy/cep/protocol_instance.schema.json");
     REQUIRE(!schema.empty());
     const std::string instances = raw;
     const auto pos = instances.find("\"id\": \"nvlink_4\"");
@@ -461,7 +461,7 @@ TEST_CASE("NVA-09: CP-05 —— 标识清单含 collective_region_table 且扫�
           "[cep][nvlink-sharp][completion-domain]") {
     std::string detail;
     const std::string checker =
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/ordering_point_checker.hh";
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/ordering_point_checker.hh";
     CHECK(evaluate_completion_domain(std::vector<std::string>{checker}, detail) ==
           ContractVerdict::PASS);
 

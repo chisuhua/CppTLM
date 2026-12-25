@@ -179,7 +179,7 @@ Stage 1 的 7 个 change 中,本 PoC 约对应 **3 个**的具体能力:
 
 **本仓**：`docs/adr/ADR-CEP-{04,05,06,09,11,12,13}-*.md` ·
 `docs/architecture/07-coherence-exploration-platform.md` §5.1 ·
-`include/tlm/cep/{protocol_instance,fabric}.schema.json` ·
+`include/tlm_legacy/cep/{protocol_instance,fabric}.schema.json` ·
 `scripts/test/cep_decl_reverse_verify.sh`（反向验证范式）
 
 **跨仓（只读）**：ArchForge `32 号` §6.0.1（6 类消息类词表）/ §6.0.2（per-network VC 矩阵）·

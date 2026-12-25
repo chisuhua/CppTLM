@@ -7,8 +7,8 @@
 #include "core/port_manager.hh"
 #include "core/sim_object.hh"
 #include "core/simple_port.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 // P0 死代码清理 (spec §5.2): helper 不再 lazy 注册端口, 测试须显式预注册

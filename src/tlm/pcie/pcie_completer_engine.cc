@@ -1,9 +1,9 @@
 // src/tlm/pcie/pcie_completer_engine.cc
 // PcieCompleterEngine 实现 (T-P10-1)
-// 强制 #include "tlm/pcie/pcie_tlp_codec.hh" — CplD 必须走 encode_cpld API
+// 强制 #include "tlm_legacy/pcie/pcie_tlp_codec.hh" — CplD 必须走 encode_cpld API
 // 作者 CppTLM Team / 日期 2026-09-17
-#include "tlm/pcie/pcie_completer_engine.hh"
-#include "tlm/pcie/pcie_tlp_codec.hh"
+#include "tlm_legacy/pcie/pcie_completer_engine.hh"
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh"
 
 #include <algorithm>
 #include <cstring>

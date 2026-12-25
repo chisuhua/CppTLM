@@ -13,7 +13,7 @@ CEP 一致性证据的**档 2**(协议级语义)在本仓**尚无载体** ——
 
 > **演进方式**:本 spec 经由 OpenSpec delta(**ADDED**)演进,**不直接改写**本文件。
 > **规范载体**:`docs/architecture/07-coherence-exploration-platform.md` 的新 `## Status Update` + `docs/guide/cep-usage.md`
-> **canonical 实现**:`include/tlm/cep/protocol_engine_base.hh` 的 `EventObservation` + `include/tlm/cep/mesif_protocol_engine.hh` 的两处观测落点 + `test/test_cep_tier2_observation.cc`
+> **canonical 实现**:`include/tlm_legacy/cep/protocol_engine_base.hh` 的 `EventObservation` + `include/tlm_legacy/cep/mesif_protocol_engine.hh` 的两处观测落点 + `test/test_cep_tier2_observation.cc`
 > ⚠️ **本档位不产 4 件套 run** ⇒ **无 `ic3_verdict` / 无「通过态」**(per architect 裁决 R3)⇒ ⛔ 本 spec **不**定义任何 verdict 词表。
 
 ## Requirements

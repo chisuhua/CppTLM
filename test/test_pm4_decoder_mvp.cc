@@ -6,8 +6,8 @@
 // Per design.md §2 + specs/pm4-decoder-mvp/spec.md + Oracle P1-1/P1-2 修复
 // TDD: Step 1 (FAIL) - 预期编译/链接失败因为 Pm4Decoder 未实现
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/pm4_decoder_mvp.hh"
-#include "tlm/gpu/pm4_types_mvp.hh"
+#include "tlm_legacy/gpu/pm4_decoder_mvp.hh"
+#include "tlm_legacy/gpu/pm4_types_mvp.hh"
 
 using tlm::gpu::Pm4Decoder;
 using tlm::gpu::Pm4MethodDispatch;

@@ -14,13 +14,13 @@
 #      to avoid double AXI traffic).
 #
 # Whitelist (legitimate internal access):
-#   include/tlm/pcie/pcie_endpoint_ip.*
+#   include/tlm_legacy/pcie/pcie_endpoint_ip.*
 #   src/tlm/pcie/pcie_endpoint_ip.cc
-#   include/tlm/pcie/pcie_controller_ip.*
+#   include/tlm_legacy/pcie/pcie_controller_ip.*
 #   src/tlm/pcie/pcie_controller_ip.cc
-#   include/tlm/pcie/pcie_axi_bridge_ip.*
+#   include/tlm_legacy/pcie/pcie_axi_bridge_ip.*
 #   src/tlm/pcie/pcie_axi_bridge_ip.cc
-#   include/tlm/pcie/pcie_axi_adapter_tlm.*
+#   include/tlm_legacy/pcie/pcie_axi_adapter_tlm.*
 #   src/tlm/pcie/pcie_axi_adapter_tlm.cc
 #   include/framework/axi4_mapper.*
 #   src/framework/axi4_mapper.cc
@@ -36,7 +36,7 @@ cd "$ROOT/.."
 # ── Check 1: facade bypass ──
 WHITELIST_PATTERN_1="(pcie_endpoint_ip\.(cc|hh)|pcie_controller_ip\.(cc|hh)|pcie_axi_bridge_ip\.(cc|hh)|pcie_axi_adapter_tlm\.(cc|hh)|axi4_mapper\.(cc|hh)|test_pcie_|dgpu_board_shell\.cc)"
 
-GATED_CC_HH=$(find include/tlm src/tlm src/framework -name "*.hh" -o -name "*.cc" 2>/dev/null \
+GATED_CC_HH=$(find include/tlm_legacy src/tlm src/framework -name "*.hh" -o -name "*.cc" 2>/dev/null \
     | grep -vE "$WHITELIST_PATTERN_1" || true)
 
 # Patterns indicating facade bypass
@@ -62,7 +62,7 @@ for f in configs/dgpu_soc_v2_realip*.json; do
 done
 
 # ── Self-check: gate must not flag the facade files themselves ──
-SELF_CHECK=$(find include/tlm src/tlm -name "pcie_controller_ip*" -o -name "pcie_axi_bridge_ip*" 2>/dev/null \
+SELF_CHECK=$(find include/tlm_legacy src/tlm -name "pcie_controller_ip*" -o -name "pcie_axi_bridge_ip*" 2>/dev/null \
     | xargs grep -lE "$BYPASS_PATTERNS" 2>/dev/null || true)
 if [ -n "$SELF_CHECK" ]; then
     echo "SELF-CHECK FAIL: gate flagged facade files: $SELF_CHECK"

@@ -18,11 +18,11 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "framework/protocol_bridge.hh"
-#include "tlm/cep/adapter_schema_contracts.hh"
-#include "tlm/cep/cohif_noc_bridge.hh"
-#include "tlm/cep/moesi_gpu_adapter.hh"
-#include "tlm/cep/protocol_engine_base.hh"
-#include "tlm/cep/protocol_family.hh"
+#include "tlm_legacy/cep/adapter_schema_contracts.hh"
+#include "tlm_legacy/cep/cohif_noc_bridge.hh"
+#include "tlm_legacy/cep/moesi_gpu_adapter.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/protocol_family.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -115,7 +115,7 @@ namespace {
     /// 协议实例声明的 `family`(从 `protocol_instances.json` 读 —— 单一真源在 JSON)
     std::string declared_family(const std::string& instance_id) {
         static const json doc = json::parse(cpptlm::cep::read_file(
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string()));
         for (const auto& inst : doc.at("instances")) {
             if (inst.at("id") == instance_id)
@@ -135,7 +135,7 @@ namespace {
 
         cfg["cep"] = json::object();
         cfg["cep"]["protocol_instances"] =
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string();
         cfg["cep"]["bridges"] = json::array();
         cfg["cep"]["bridges"].push_back({{"name", bridge_name_str},

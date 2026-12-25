@@ -127,14 +127,14 @@
 
 | IP 边界 | 真实芯片对应 | CppTLM 类 | 端口契约 | State ownership |
 |---------|--------------|-----------|----------|------------------|
-| **`SocInternalNoc`** (新增) | Arteris FlexNoC / Custom Mesh IP | `include/tlm/cluster/soc_internal_noc.hh` (新) | `NoCFlitBundle` (per `noc_bundles_tlm.hh:26`, 18 字段) | stateless 路由表 (4 raw 指针 + 2 计数器) |
+| **`SocInternalNoc`** (新增) | Arteris FlexNoC / Custom Mesh IP | `include/tlm_legacy/cluster/soc_internal_noc.hh` (新) | `NoCFlitBundle` (per `noc_bundles_tlm.hh:26`, 18 字段) | stateless 路由表 (4 raw 指针 + 2 计数器) |
 
 #### Scenario: 文档同步可发现
 
 - **GIVEN** `docs/designs/dgpu-soc/architecture.md §2.4` 4-IP 表格
 - **WHEN** grep `SocInternalNoc`
 - **THEN** 1 命中 (新增行)
-- **AND** 引用 `include/tlm/cluster/soc_internal_noc.hh` 路径真实存在
+- **AND** 引用 `include/tlm_legacy/cluster/soc_internal_noc.hh` 路径真实存在
 
 ---
 

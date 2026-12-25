@@ -6,9 +6,9 @@
 #include "bundles/dgpu_fabric_bundles_tlm.hh"
 #include "bundles/noc_bundles_tlm.hh" // D.4 (#4) NoCFlitBundle — chip-internal fabric↔SDMA/GMMU
 #include "core/event_queue.hh"
-#include "tlm/cluster/gpu_internal_fabric.hh"
-#include "tlm/pcie/pcie_controller_ip.hh" // match_bar 签名锁 (Change B regression guard)
-#include "tlm/vram_controller_tlm.hh"
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh" // match_bar 签名锁 (Change B regression guard)
+#include "tlm_legacy/vram_controller_tlm.hh"
 #include "utils/port_contract_asserts.hh"
 
 #include <memory>

@@ -9,7 +9,7 @@ MESIF 是 CEP 平台的**第 3 个**协议实例(第 1 个 = `moesi_gpu`,第 2 �
 `S1-3`(第 3 个 `implemented` 实例)—— Stage 1 最后一个未触发的准入前置。
 
 **规约层已归档**(`cpptlm-cep-mesif-state-spec`,Entry #101 + #102 + #103)⇒ 本能力**只消费**其载体
-(`include/tlm/cep/mesif_state_spec.hh`),**不重新推导**状态机。
+(`include/tlm_legacy/cep/mesif_state_spec.hh`),**不重新推导**状态机。
 
 > **边界**:不改 `protocol_instance.schema.json`(冻结面)· 不改 `adapter_schema_contracts.hh` ·
 > 不改 `CohIfBundle` · 不扩 `perm` 4 值 · 不扩 `CATEGORY_*` 3 类 · 不改

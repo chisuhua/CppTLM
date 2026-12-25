@@ -12,7 +12,7 @@
 #include <sstream>
 #include <vector>
 #include "event_queue.hh"
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 namespace {

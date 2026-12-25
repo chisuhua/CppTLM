@@ -4,7 +4,7 @@
 // Date: 2026-08-26
 
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/submit_queue_mvp.hh"
+#include "tlm_legacy/gpu/submit_queue_mvp.hh"
 
 TEST_CASE("SubmitQueue: multiple CTAs concurrent lifecycle", "[submit-queue][mvp][concurrent]") {
     tlm::gpu::SubmitQueueTLM sq("sq", nullptr);

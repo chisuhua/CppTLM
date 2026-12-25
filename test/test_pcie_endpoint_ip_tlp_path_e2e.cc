@@ -11,8 +11,8 @@
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/pcie/pcie_bypass_mux.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_bypass_mux.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <cstdint>
 #include <nlohmann/json.hpp>

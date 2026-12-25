@@ -12,8 +12,8 @@
 #include "framework/axi4_bundle_to_signal.hh"
 #include "framework/axi4_mapper.hh"
 #include "framework/axi4_signal_to_bundle.hh"
-#include "tlm/pcie/pcie_axi_adapter_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_axi_adapter_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <cstdint>
 #include <nlohmann/json.hpp>

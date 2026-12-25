@@ -5,7 +5,7 @@
 #include "core/sim_object.hh"
 #include "core/packet.hh"
 #include "core/packet_pool.hh"  // 添加PacketPool的头文件
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 
 // 添加缺失的枚举定义
 enum PacketTypeExt {

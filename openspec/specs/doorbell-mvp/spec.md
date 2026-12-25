@@ -5,7 +5,7 @@ TBD - created by archiving change 2026-08-21-cpptlm-v05-mvp-s2-dgpu-board. Updat
 ## Requirements
 ### Requirement: doorbell-strong-order-write
 
-The system MUST provide a `Doorbell` class in `include/tlm/gpu/doorbell_mvp.hh` + `src/tlm/gpu/doorbell_mvp.cc` implementing SQ tail register write with **strong-order write** semantics. Latency MUST fall within the 250-700ns range per PCIe ordering research.
+The system MUST provide a `Doorbell` class in `include/tlm_legacy/gpu/doorbell_mvp.hh` + `src/tlm/gpu/doorbell_mvp.cc` implementing SQ tail register write with **strong-order write** semantics. Latency MUST fall within the 250-700ns range per PCIe ordering research.
 
 #### Scenario: Doorbell write latency in PCIe range
 - **WHEN** `Doorbell::ring(stream_id, wdu_offset)` is called
@@ -18,7 +18,7 @@ The system MUST provide a `Doorbell` class in `include/tlm/gpu/doorbell_mvp.hh` 
 
 ### Requirement: completion-ring-push-and-host-notify
 
-The system MUST provide a `CompletionRing` class in `include/tlm/gpu/completion_ring_mvp.hh` + `src/tlm/gpu/completion_ring_mvp.cc` that:
+The system MUST provide a `CompletionRing` class in `include/tlm_legacy/gpu/completion_ring_mvp.hh` + `src/tlm/gpu/completion_ring_mvp.cc` that:
 - Pushes a completion entry on `on_warp_complete(task_id, status)` callback
 - Triggers `host_notify` hook for guest-side notification
 

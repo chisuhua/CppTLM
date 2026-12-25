@@ -1,5 +1,5 @@
 // src/tlm/cluster/memory_cluster.cc
-#include "tlm/cluster/memory_cluster.hh"
+#include "tlm_legacy/cluster/memory_cluster.hh"
 #include "core/module_factory.hh"
 
 namespace cpptlm::tlm {

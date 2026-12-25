@@ -12,7 +12,7 @@
 //   该限定须写入台账(防后续误读),per oracle 裁决 2026-11-04。
 //
 // ── 延迟参数来源 ────────────────────────────────────────────────
-// `snoop_latency = 2` 取自 `include/tlm/cep/stub_cache_core.hh:158` 的
+// `snoop_latency = 2` 取自 `include/tlm_legacy/cep/stub_cache_core.hh:158` 的
 // `snoop_latency_cycles = 2`(**已有**的参数化固定延迟,不是本文件新造);
 // `lookup_latency` / `data_return_latency` 是本模型**显式声明**的常量 ——
 // 它们只影响绝对量级,**不**影响「策略之间的相对差」这一 H2 判据。
@@ -23,7 +23,7 @@
 #include <cstdint>
 #include <map>
 
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 namespace cep_exp {
 

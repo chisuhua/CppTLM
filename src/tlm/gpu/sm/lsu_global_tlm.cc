@@ -11,8 +11,8 @@
 //   → [异步 N cycle, lsu_global_ head tick 推进] → 回写 scalar_regs_ + mark_completed
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-9 端口接线)
-#include "tlm/gpu/sm/lsu_global_tlm.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/lsu_global_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace tlm::sm {
 

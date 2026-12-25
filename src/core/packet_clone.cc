@@ -27,7 +27,7 @@ Packet* Packet::clone_for_split() const {
     copy->route_path = route_path;     // 值语义拷贝
 
     // payload 深拷贝：deep_copy_from 已含 data buffer + 全部 extension 的
-    // clone/copy_from（见 include/tlm/tlm_stub.hh:187-213）。
+    // clone/copy_from（见 include/tlm_legacy/tlm_stub.hh:187-213）。
     // ⚠️ `acquire()` 已为 copy 分配了 payload（复用 ⇒ 不 new，避免泄漏）。
     if (payload) {
         if (copy->payload) {

@@ -14,8 +14,8 @@
 #include "chstream_register.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/pcie/host_pcie_test_stub.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/pcie/host_pcie_test_stub.hh"
 
 #include <nlohmann/json.hpp>
 

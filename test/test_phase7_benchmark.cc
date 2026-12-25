@@ -11,7 +11,7 @@
 #include "core/module_factory.hh"
 #include "framework/chstream_adapter_factory.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/cache_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
 
 namespace {
     auto _register_bench = []() {

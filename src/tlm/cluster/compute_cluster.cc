@@ -1,6 +1,6 @@
 // src/tlm/cluster/compute_cluster.cc
 // ComputeCluster 实现 - JSON 蓝图模板 + N 份实例化
-#include "tlm/cluster/compute_cluster.hh"
+#include "tlm_legacy/cluster/compute_cluster.hh"
 #include <stdexcept>
 #include "core/module_factory.hh"
 #include "utils/blueprint_contract.hh"

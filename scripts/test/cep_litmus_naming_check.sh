@@ -49,7 +49,7 @@ cd "$ROOT" || exit 2
 # ⚠️ `SCAN_ROOT` 可覆盖扫描集根：① 闸的「影子副本」自测用（构造缺成员的扫描集）
 #    ② 与工件改名**解耦**（改名只改下面 3 个相对路径）。
 SCAN_ROOT="${SCAN_ROOT:-$ROOT}"
-HDR_REL="include/tlm/cep/compound_graph_falsifier.hh"
+HDR_REL="include/tlm_legacy/cep/compound_graph_falsifier.hh"
 TESTF_REL="test/test_cep_compound_graph_falsification.cc"
 SPEC_REL="openspec/specs/cep-compound-graph-falsification/spec.md"
 HDR="$SCAN_ROOT/$HDR_REL"
@@ -214,7 +214,7 @@ fi
 
 # 探针：消费两个常量（⛔ include 路径由 $HDR_REL 派生 ⇒ 改名时自动跟随）
 cat > "$TMP/probe.cc" <<EOF
-#include "tlm/cep/$(basename "$HDR_REL")"
+#include "tlm_legacy/cep/$(basename "$HDR_REL")"
 static_assert(tlm::cep::kFalsifierScope[0] != '\0',
               "litmus-scope: kFalsifierScope 必须非空");
 static_assert(!tlm::cep::kFalsifierIsMemoryModelLitmus,
@@ -240,12 +240,12 @@ fi
 
 # 变异：把常量改 true ⇒ 必须编译失败 **且** 命中签名
 MUT_INC="$TMP/inc"
-mkdir -p "$MUT_INC/tlm/cep"
-cp "$HDR" "$MUT_INC/tlm/cep/$(basename "$HDR_REL")"
+mkdir -p "$MUT_INC/tlm_legacy/cep"
+cp "$HDR" "$MUT_INC/tlm_legacy/cep/$(basename "$HDR_REL")"
 # 变异锚点：只改**本工装自己声明**的那一行（⛔ 不改仓内头文件 ⇒ 仓内零改动）
 sed -i 's/inline constexpr bool kFalsifierIsMemoryModelLitmus = false;/inline constexpr bool kFalsifierIsMemoryModelLitmus = true;/' \
-    "$MUT_INC/tlm/cep/$(basename "$HDR_REL")"
-if grep -q "kFalsifierIsMemoryModelLitmus = true;" "$MUT_INC/tlm/cep/$(basename "$HDR_REL")"; then
+    "$MUT_INC/tlm_legacy/cep/$(basename "$HDR_REL")"
+if grep -q "kFalsifierIsMemoryModelLitmus = true;" "$MUT_INC/tlm_legacy/cep/$(basename "$HDR_REL")"; then
     OUT2=$("$CXX_BIN" "$STD_FLAG" -fsyntax-only \
         -I"$MUT_INC" -I"$ROOT/include" -I"$ROOT/include/core" -I"$ROOT/external/json" \
         "$TMP/probe.cc" 2>&1)

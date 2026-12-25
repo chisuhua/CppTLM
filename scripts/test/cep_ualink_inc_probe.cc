@@ -23,10 +23,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/collective_plane.hh"
-#include "tlm/cep/collective_plane_contract.hh"
-#include "tlm/cep/fabric_collective_plane.hh"
-#include "tlm/cep/ualink_adapter.hh"
+#include "tlm_legacy/cep/collective_plane.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/fabric_collective_plane.hh"
+#include "tlm_legacy/cep/ualink_adapter.hh"
 
 namespace {
 
@@ -146,7 +146,7 @@ int main(int argc, char** argv) {
     // UIA-01 —— adapter **零自有表副本**(禁项文本扫描)
     // ═══════════════════════════════════════════════════════════════
     {
-        const std::string raw = read_file("include/tlm/cep/ualink_adapter.hh");
+        const std::string raw = read_file("include/tlm_legacy/cep/ualink_adapter.hh");
         expect(!raw.empty(), "UIA-01", "ualink_adapter.hh 不可读");
         const std::string code = strip_comments(raw);
         for (const auto& token : forbidden_tokens()) {
@@ -154,7 +154,7 @@ int main(int argc, char** argv) {
                    "adapter 文本含载体成员字面量 `" + token + "` ⇒ 零自有表副本判据红");
         }
         // **正控**:扫描器有牙 —— 规约载体**本身**含这些字面量
-        const std::string carrier = strip_comments(read_file("include/tlm/cep/ualink_inc_state_spec.hh"));
+        const std::string carrier = strip_comments(read_file("include/tlm_legacy/cep/ualink_inc_state_spec.hh"));
         bool carrier_has = false;
         for (const auto& token : forbidden_tokens()) {
             if (carrier.find(token) != std::string::npos) {
@@ -169,7 +169,7 @@ int main(int argc, char** argv) {
     // UIA-02 —— adapter **无 `transition_*`**
     // ═══════════════════════════════════════════════════════════════
     {
-        const std::string code = strip_comments(read_file("include/tlm/cep/ualink_adapter.hh"));
+        const std::string code = strip_comments(read_file("include/tlm_legacy/cep/ualink_adapter.hh"));
         expect(code.find("transition_") == std::string::npos, "UIA-02",
                "adapter 暴露 `transition_*` ⇒ INC 转移面被自造(转移语义仍 pending)");
     }
@@ -240,7 +240,7 @@ int main(int argc, char** argv) {
     // UIA-05 —— 声明面 `status` 取值域 = **2 值**
     // ═══════════════════════════════════════════════════════════════
     nlohmann::json planes_doc;
-    bool planes_ok = json_load("include/tlm/cep/collective_planes.json", planes_doc);
+    bool planes_ok = json_load("include/tlm_legacy/cep/collective_planes.json", planes_doc);
     cep::CollectivePlaneDeclaration decl;
     if (planes_ok)
         decl = cep::parse_collective_plane_declaration(planes_doc);
@@ -268,7 +268,7 @@ int main(int argc, char** argv) {
     // ═══════════════════════════════════════════════════════════════
     {
         nlohmann::json inst_doc;
-        const bool ok = json_load("include/tlm/cep/protocol_instances.json", inst_doc);
+        const bool ok = json_load("include/tlm_legacy/cep/protocol_instances.json", inst_doc);
         expect(ok, "UIA-07", "protocol_instances.json 不可读 / 畸形");
         if (ok) {
             std::size_t count = 0;
@@ -323,8 +323,8 @@ int main(int argc, char** argv) {
     // ═══════════════════════════════════════════════════════════════
     if (planes_ok) {
         const cep::VcBindingSnapshot snap = cep::load_vc_binding_snapshot(
-            g_root + "/include/tlm/cep/protocol_instances.json",
-            g_root + "/include/tlm/cep/fabric.json");
+            g_root + "/include/tlm_legacy/cep/protocol_instances.json",
+            g_root + "/include/tlm_legacy/cep/fabric.json");
         expect(!snap.source_error, "CP-09-IC1",
                "VC 绑定快照不可读: " + snap.source_error_detail);
         if (!snap.source_error) {

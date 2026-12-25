@@ -17,9 +17,9 @@
 #include "core/sim_module.hh"
 #include "core/tlm_unit.hh"
 #include "mock_modules.hh"
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/gpu/dgpu_soc.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_soc.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 using json = nlohmann::json;
 

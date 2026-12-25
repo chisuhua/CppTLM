@@ -43,7 +43,7 @@ CEP 的实例级装配闸 SHALL **在装配路径上执行**,且其**离线挂�
 
 - **WHEN** `ModuleFactory::instantiateAll()` 装配的拓扑中,同一模块名出现在多个 bridge entry 的 `modules` 展开序列中
 - **THEN** 装配 SHALL **失败**(返回 false)且诊断含归因 tag `[BSS-01]`
-- **AND** 装配路径与装配闸 SHALL **共用同一份判据实现**(`include/tlm/cep/bridge_module_membership.hh` —— **唯一实现**;⛔ **禁复制实现**)
+- **AND** 装配路径与装配闸 SHALL **共用同一份判据实现**(`include/tlm_legacy/cep/bridge_module_membership.hh` —— **唯一实现**;⛔ **禁复制实现**)
 - **AND** 装配路径 SHALL 在**桥挂载循环之前**执行该检查 ⇒ 挂载循环**不进入** ⇒ **零桥挂载**(桥挂载槽不被后挂的桥覆盖)
 - ⚠️ **失败原子性边界**:该失败发生在对象已创建之后 ⇒ **不新增回滚机制**;⛔ **不得**表述为「零副作用」
 - ⚠️ **诊断优先级**:该检查**短路** ⇒ 同一 config 若同时违反其它桥校验条件,**只报** `[BSS-01]` 一类原因 ⇒ **结构性关口先于逐条桥校验**
@@ -60,7 +60,7 @@ CEP 的实例级装配闸 SHALL **在装配路径上执行**,且其**离线挂�
 - **WHEN** 校验装配路径臂与离线 CLI 臂
 - **THEN** 两处 SHALL 均调用 `tlm::cep::run_instance_assembly_gate`
 - **AND** 两处 SHALL 均调用 `tlm::cep::load_instance_assembly_inputs` ⇒ ⛔ **禁双实现**
-- **AND** `include/tlm/cep/instance_assembly_gate.hh` SHALL **零 diff**(判据口径不变)
+- **AND** `include/tlm_legacy/cep/instance_assembly_gate.hh` SHALL **零 diff**(判据口径不变)
 
 #### Scenario: 离线挂点 SHALL 真在命令面内
 

@@ -27,7 +27,7 @@ CEP SHALL 提供**协议语义层**的 hop / 时序建模**声明面**，并 SHA
 
 #### Scenario: 通用层 SHALL 不含协议名
 
-- **WHEN** 扫描声明头 `include/tlm/cep/hop_timing_capabilities.hh`
+- **WHEN** 扫描声明头 `include/tlm_legacy/cep/hop_timing_capabilities.hh`
 - **THEN** SHALL **不**出现任何协议**类名**，SHALL **不** `#include` 协议引擎 / adapter 头
 - **AND** 载体 / 器件层的既有事实 SHALL 按**角色**描述（⛔ 不按协议名描述）
 
@@ -47,7 +47,7 @@ CEP SHALL 提供**协议语义层**的 hop / 时序建模**声明面**，并 SHA
 
 #### Scenario: 引擎头出现 hop / 时序 API ⇒ 必红
 
-- **WHEN** 任一 `include/tlm/cep/*_protocol_engine.hh` 在**去注释后**出现 hop / 时序 API token
+- **WHEN** 任一 `include/tlm_legacy/cep/*_protocol_engine.hh` 在**去注释后**出现 hop / 时序 API token
 - **THEN** 契约闸 SHALL 判红（红因 `hop-timing-engine-api-detected`）并**点名**该文件与 token
 - **AND** `tick` SHALL **不**计入该模式词（它是**全局步进钩子**，⛔ 不是消息级时序模型）
 
@@ -91,4 +91,4 @@ CEP SHALL 提供**协议语义层**的 hop / 时序建模**声明面**，并 SHA
 
 - **WHEN** 扫描声明表的 struct / init 区段
 - **THEN** SHALL **不**出现 `egress` / `in_flight` 字样（红因 `hop-timing-duplicate-source`）
-- **AND** 本能力 SHALL **不**改动 `include/tlm/cep/engine_capabilities.hh`（⛔ 零真源重叠）
+- **AND** 本能力 SHALL **不**改动 `include/tlm_legacy/cep/engine_capabilities.hh`（⛔ 零真源重叠）

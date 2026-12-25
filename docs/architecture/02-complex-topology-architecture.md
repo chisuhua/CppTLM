@@ -474,7 +474,7 @@ Pipeline: 1-cycle default, 可配置多周期
 ### 4.1 NetworkInterface 模块
 
 ```cpp
-// include/tlm/network_interface.hh
+// include/tlm_legacy/network_interface.hh
 class NetworkInterface : public ChStreamModuleBase {
 private:
     // 终端侧端口 (连接到 CPU/Cache)
@@ -507,7 +507,7 @@ public:
 ### 4.2 MeshRouter 模块
 
 ```cpp
-// include/tlm/mesh_router.hh
+// include/tlm_legacy/mesh_router.hh
 class RouterTLM : public ChStreamModuleBase {
 public:
     static constexpr unsigned MAX_PORTS = 6;  // N/S/E/W + local + VC
@@ -542,7 +542,7 @@ public:
 ### 4.3 Router 基类
 
 ```cpp
-// include/tlm/router.hh
+// include/tlm_legacy/router.hh
 class Router : public ChStreamModuleBase {
 protected:
     unsigned radix_;  // 端口数
@@ -804,7 +804,7 @@ src/mem/ruby/network/garnet2.0/
 ### 8.2 CppTLM 目标文件
 
 ```
-include/tlm/
+include/tlm_legacy/
     network_interface.hh  - NI 模块
     router.hh            - 路由器基类
     mesh_router.hh       - Mesh 路由器

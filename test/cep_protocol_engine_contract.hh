@@ -11,7 +11,7 @@
 // 10 流覆盖矩阵的「完整性」与「逐流行为」都是**类型层**不变量 ——
 //   · 覆盖完整性 ⇒ `null_flow_matrix_is_complete()` 的 `constexpr` 求值
 //   · 逐流行为   ⇒ `null_flow_matrix_behaviors_are_expected()` 的 `constexpr` 求值
-// 二者都以 `static_assert` 落在 `include/tlm/cep/protocol_engine_base.hh` 内 ⇒
+// 二者都以 `static_assert` 落在 `include/tlm_legacy/cep/protocol_engine_base.hh` 内 ⇒
 // 毒化副本**编译不过** = 判据红了。
 // ⚠️ **编译期锁不得只以「编译红」充当 ctest 判据** —— 本文件只提供「毒化副本」,
 //    真正的 ctest 判据是**调用方断言「编译确实失败了」**
@@ -35,7 +35,7 @@ namespace cpptlm {
 
         /// ProtocolEngine 端口面头文件(相对仓根)
         inline constexpr const char* kProtocolEngineHeader =
-            "include/tlm/cep/protocol_engine_base.hh";
+            "include/tlm_legacy/cep/protocol_engine_base.hh";
 
         /// 毒化种类(per tasks 2.6 / 2.7)
         enum class ProtocolEnginePoison {

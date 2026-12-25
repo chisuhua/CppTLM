@@ -8,7 +8,7 @@
 #include <cstring>
 #include "ext/transaction_context_ext.hh"
 #include "ext/txn_block_ext.hh"
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 #include <catch2/catch_all.hpp>
 
 TEST_CASE("TransactionContextExt 基础构造（观测字段）", "[extension][prototype]") {

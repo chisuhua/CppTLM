@@ -4,7 +4,7 @@
 // 测试标签: [pcie][host-test-stub][unit]
 #include "catch_amalgamated.hpp"
 
-#include "tlm/pcie/host_pcie_test_stub.hh"
+#include "tlm_legacy/pcie/host_pcie_test_stub.hh"
 
 #include <cstdint>
 

@@ -3,7 +3,7 @@
 //   —— 队列 #14 **规约层** change `cpptlm-cep-ualink-inc-state-spec` 的**运行期兜底判据**
 //
 // 作者: CppTLM Team / 日期: 2026-11-04
-// 配套: include/tlm/cep/ualink_inc_state_spec.hh(被检载体)
+// 配套: include/tlm_legacy/cep/ualink_inc_state_spec.hh(被检载体)
 //       openspec/changes/cpptlm-cep-ualink-inc-state-spec/(4 件套)
 //       docs/research/2026-11-04-cep-ualink-inc-anchor-summary.md(basis 唯一人工审计面)
 //       台账 obj-cep-platform.md Entry #194 / #195
@@ -26,13 +26,13 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/ualink_inc_state_spec.hh"
+#include "tlm_legacy/cep/ualink_inc_state_spec.hh"
 
 namespace {
 
     using namespace tlm::cep::ualink_inc;
 
-    constexpr const char* kCarrierRelPath = "include/tlm/cep/ualink_inc_state_spec.hh";
+    constexpr const char* kCarrierRelPath = "include/tlm_legacy/cep/ualink_inc_state_spec.hh";
 
     std::string read_repo_file(const std::string& rel) {
         std::ifstream in(std::string(CPPTLM_SOURCE_DIR) + "/" + rel);
@@ -351,7 +351,7 @@ TEST_CASE("UIS-10: 载体自足 —— 只 include 标准库 + 零平台标识 +
     REQUIRE_FALSE(includes.empty());
     for (const auto& inc : includes) {
         INFO("include: " << inc);
-        if (inc == "\"tlm/cep/source_registry.hh\"") {
+        if (inc == "\"tlm_legacy/cep/source_registry.hh\"") {
             continue;
         }
         REQUIRE(inc.front() == '<'); // 项目内头是引号形式 ⇒ 出现即红

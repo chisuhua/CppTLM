@@ -17,7 +17,7 @@ CEP 的**来源类型标签**(`RefKind`)SHALL 覆盖全部**有逐格 `basis`** 
 
 载体接入 `RefKind` 时**需要**引用来源类型注册表 ⇒ 与「载体自足性」判据(禁引号形式 include 项目内头)存在**结构性张力**。本 Requirement SHALL 登记该张力的**唯一豁免面**:
 
-- **唯一白名单成员** = `"tlm/cep/source_registry.hh"`(纯 `constexpr` / `inline constexpr` 的 `RefKind` **四档**类型标签 + 全局来源注册表 + `resolve_explicit()`);
+- **唯一白名单成员** = `"tlm_legacy/cep/source_registry.hh"`(纯 `constexpr` / `inline constexpr` 的 `RefKind` **四档**类型标签 + 全局来源注册表 + `resolve_explicit()`);
 - **准入条件**(SHALL **全部**满足才可进入白名单):① **纯 `constexpr` / `inline constexpr`**(无运行期状态、无构造副作用);② **只依赖标准库**(⛔ 不 include 任何项目内头);③ **不引入**平台标识 / 区域表 / 转移判定 / 协议语义(⇒ 不破坏「载体自足」的实质);
 - ⚠️ 白名单集合 SHALL **单一真源** = 本 Requirement ⇒ 各载体的自足性探针 SHALL **不自行扩张**该集合;探针的**实现形态** MAY 不同(如「只允许这一个」/「跳过这一个」),但**成员集合** SHALL 与本 Requirement **一致**;
 - ⚠️ 载体自足性探针与**主测试** SHALL **同步**修改(否则二者漂移);
@@ -42,8 +42,8 @@ CEP 的**来源类型标签**(`RefKind`)SHALL 覆盖全部**有逐格 `basis`** 
 
 #### Scenario: RKC-04 —— 白名单**唯一**且**三处一致**
 
-- **WHEN** 扫描 `ualink_inc` 的自足性探针(UIS-10)与 `nvlink_sharp` 的自足性探针(CP-05)源码中形如 `"tlm/cep/*.hh"` 的引号路径
-- **THEN** 每处探针的该路径集合 SHALL **恰好** == `{ "tlm/cep/source_registry.hh" }`(多一个 ⇒ 必红)
+- **WHEN** 扫描 `ualink_inc` 的自足性探针(UIS-10)与 `nvlink_sharp` 的自足性探针(CP-05)源码中形如 `"tlm_legacy/cep/*.hh"` 的引号路径
+- **THEN** 每处探针的该路径集合 SHALL **恰好** == `{ "tlm_legacy/cep/source_registry.hh" }`(多一个 ⇒ 必红)
 - **AND** 契约面 `cep-refkind-coverage` SHALL 登记**同一**白名单路径与**准入条件**(三处一致)
 
 #### Scenario: RKC-05 —— 第 4 档 `user_defined` 的语义与「两轴正交」

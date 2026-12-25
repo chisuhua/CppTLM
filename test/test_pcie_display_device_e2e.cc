@@ -12,9 +12,9 @@
 #include <vector>
 
 #include <catch_amalgamated.hpp>
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/gpu/msix_table_mvp.hh"
-#include "tlm/gpu/pcie_display_device.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/msix_table_mvp.hh"
+#include "tlm_legacy/gpu/pcie_display_device.hh"
 
 using namespace tlm::gpu;
 

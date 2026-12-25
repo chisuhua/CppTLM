@@ -22,7 +22,7 @@
 #include <vector>
 
 #include <catch_amalgamated.hpp>
-#include "tlm/gpu/pcie_display_device.hh"
+#include "tlm_legacy/gpu/pcie_display_device.hh"
 
 using namespace tlm::gpu;
 

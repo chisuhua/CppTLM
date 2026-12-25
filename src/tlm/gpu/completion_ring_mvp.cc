@@ -4,7 +4,7 @@
 // Author: CppTLM Team
 // Date: 2026-08-31
 
-#include "tlm/gpu/completion_ring_mvp.hh"
+#include "tlm_legacy/gpu/completion_ring_mvp.hh"
 
 namespace tlm::gpu {
 

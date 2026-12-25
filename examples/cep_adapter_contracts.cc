@@ -1,7 +1,7 @@
 // examples/cep_adapter_contracts.cc
 // CEP adapter 契约判据的**离线 CLI**(per delta capability `cep-adapter-schema-contracts`)
 //
-// 功能:跑 `include/tlm/cep/adapter_schema_contracts.hh` 的 5 条判据并打印逐条 verdict。
+// 功能:跑 `include/tlm_legacy/cep/adapter_schema_contracts.hh` 的 5 条判据并打印逐条 verdict。
 //       判据实现与 Catch2 测试**共用同一份**(`adapter_schema_contracts.hh` +
 //       `adapter_contracts_loader.hh`)⇒ 两端结论必然一致。
 // 作者: CppTLM Team / 日期: 2026-10-27
@@ -18,8 +18,8 @@
 #include <cstdio>
 #include <string>
 
-#include "tlm/cep/adapter_contracts_loader.hh"
-#include "tlm/cep/tilelink_c_adapter.hh"
+#include "tlm_legacy/cep/adapter_contracts_loader.hh"
+#include "tlm_legacy/cep/tilelink_c_adapter.hh"
 
 int main(int argc, char** argv) {
     std::string repo_root = ".";

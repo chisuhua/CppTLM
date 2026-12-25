@@ -14,7 +14,7 @@ CEP SHALL 将**传输层 flit 类别 → 物理 VC 桶**的映射关系、每个
 
 #### Scenario: 传输层 `CATEGORY_*` → VC 桶的映射 SHALL 保持值域连续(索引对齐)
 
-- **WHEN** 读取 `include/bundles/noc_bundles_tlm.hh` 的 `CATEGORY_*` 声明与 `include/tlm/cluster/soc_internal_noc.hh` 的 `VC_*` 声明
+- **WHEN** 读取 `include/bundles/noc_bundles_tlm.hh` 的 `CATEGORY_*` 声明与 `include/tlm_legacy/cluster/soc_internal_noc.hh` 的 `VC_*` 声明
 - **THEN** `CATEGORY_*` SHALL **恰为 3 个**声明,取值 SHALL 为连续 `0,1,2`
 - **AND** `CATEGORY_REQUEST` SHALL 落 `VC_REQ`、`CATEGORY_RESPONSE` SHALL 落 `VC_RSP`、`CATEGORY_CREDIT` SHALL 落 `VC_DAT`
 - **AND** 该连续性 SHALL 使**任何** `CATEGORY_*` 都**不会**被 `route_flit()` 的越界守卫 `(cat < VC_COUNT) ? cat : VC_SNP` **静默折叠**
@@ -48,7 +48,7 @@ CEP SHALL 将**传输层 flit 类别 → 物理 VC 桶**的映射关系、每个
 - **WHEN** 构造一个 `vc_id = VC_DAT` 且 `flit_category = CATEGORY_REQUEST` 的 flit
 - **THEN** **计数归属** SHALL 为 `flit_category` —— 该 flit SHALL 计入 `vc_req_count()`,**不**计入 `vc_dat_count()`
 - **AND** **编码归属** SHALL 为 `vc_id` —— `chip_select = (vc << 4) | src` SHALL 用 `vc_id` 的值参与计算
-- **AND** 该规则 SHALL 在 `include/tlm/cluster/soc_internal_noc.hh` 的注释中**显式陈述**(供下一个读者直接引用)
+- **AND** 该规则 SHALL 在 `include/tlm_legacy/cluster/soc_internal_noc.hh` 的注释中**显式陈述**(供下一个读者直接引用)
 
 > **锚点**:`test_cep_vc_mapping_contract.cc` 的冲突输入断言 + `cep_docs_sync_check.sh` 第 10 组断言 ⑤
 
@@ -63,7 +63,7 @@ CEP SHALL 将**传输层 flit 类别 → 物理 VC 桶**的映射关系、每个
 
 #### Scenario: `VC_DAT` 的语义描述 SHALL **NOT** 声称「统计 credit 流量」
 
-- **WHEN** 读取 `include/tlm/cluster/soc_internal_noc.hh` 中 `VC_DAT` 与 `vc_dat_count()` 的说明
+- **WHEN** 读取 `include/tlm_legacy/cluster/soc_internal_noc.hh` 中 `VC_DAT` 与 `vc_dat_count()` 的说明
 - **THEN** 该说明 SHALL **不得**出现「`vc_dat_count()` 实际统计的是 credit 流量」这类**描述从未发生之流量**的措辞
 - **AND** 该说明 SHALL 陈述:该桶是**预留 DAT 桶**,当前**无** `CATEGORY_*` 数据类,`CATEGORY_CREDIT` 落此桶是**索引对齐的副产物**
 - **AND** 同理,`test/test_soc_internal_noc_data_flow.cc` SHALL **不得**保留「但 `vc_counts_[2]` (DAT VC) 仍增」这类**陈旧注释** —— 该用例实际写 `CATEGORY_REQUEST` 且**只**断言 `flits_dispatched()` / `unknown_dst_count()`

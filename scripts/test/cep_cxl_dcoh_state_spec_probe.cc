@@ -4,7 +4,7 @@
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
 // 配套: scripts/test/cep_cxl_dcoh_state_spec_reverse_verify.sh(驱动本探针)
-//       include/tlm/cep/cxl_dcoh_state_spec.hh(被毒化的对象)
+//       include/tlm_legacy/cep/cxl_dcoh_state_spec.hh(被毒化的对象)
 //       openspec/changes/cpptlm-cep-cxl-dcoh-symmetric-state-spec/(delta spec CDS-01 ~ CDS-07)
 //
 // ── 用途 ──────────────────────────────────────────────────────────────────
@@ -19,7 +19,7 @@
 // 用法:probe        (退出码 0 = 全部谓词成立;1 = 有谓词不成立)
 // =============================================================================
 
-#include "tlm/cep/cxl_dcoh_state_spec.hh"
+#include "tlm_legacy/cep/cxl_dcoh_state_spec.hh"
 
 #include <cstdio>
 #include <string>

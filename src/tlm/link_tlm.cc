@@ -2,7 +2,7 @@
 // LinkTLM: 物理链路模块实现
 // 功能描述：链路延迟建模和 Credit-based Flow Control
 // 作者 CppTLM Team / 日期 2026-04-27
-#include "tlm/link_tlm.hh"
+#include "tlm_legacy/link_tlm.hh"
 #include "core/module_factory.hh"
 
 namespace tlm {

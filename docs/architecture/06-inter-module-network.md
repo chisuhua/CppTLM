@@ -99,7 +99,7 @@ CppTLM v1 的模块互联网络目标 = **协议中立基线 + Python 拓扑生�
 
 ### 1.3 不在范围的 5 个边界约束
 
-1. **不引入 NetworkModule 基类**(per metis B5): 互联网络功能上是 SimModule,但**不新建基类**,而是显式标注"NOC 角色 module type"在文档中(per `include/tlm/cluster/AGENTS.md` "未实施原因"段已明确:NoC 是中间件不是端点)
+1. **不引入 NetworkModule 基类**(per metis B5): 互联网络功能上是 SimModule,但**不新建基类**,而是显式标注"NOC 角色 module type"在文档中(per `include/tlm_legacy/cluster/AGENTS.md` "未实施原因"段已明确:NoC 是中间件不是端点)
 2. **不引入 DSL**(per `cpptlm-dgpu-soc-arch-truth-cleanup §6` 既有先例 + gem5 SLICC 教训)
 3. **不引入新 Bundle 类型**: 复用既有 18 个 .hh(per glob 实地,`ls include/bundles/*.hh` = **18**)—— **例外**:`bundles::CohIfBundle`(2026-10-27 per 台账 Entry #84 / `ADR-CEP-19` 决策 1)由 **CEP 队列 #7** 交付,属 §3.3 第三类(**跨模块共享的业务 Bundle**),不在本文件 §3.1 二分类的讨论范围内
 4. **不破 Packet 既有 14 字段**(per oracle BLOCKER 1 修订: v1 写 12 是错的)
@@ -237,7 +237,7 @@ inline bool SimplePort::send(Packet* pkt) {
 | NetworkLink | SimplePort + PortPair | `core/simple_port.hh` | 80% |
 | CreditLink | `BidirectionalPortAdapter::pending_credits_` | `framework/bidirectional_port_adapter.hh` | 85% |
 | Topology (Python) | JSON `connections[]` + `cpptlm.library.mesh_cluster()` Python | `cpptlm/topo/orchestrator.py` + `library/interconnect.py` | 90% |
-| SLICC 协议控制器 | 手写 C++ | `tlm/pcie/pcie_link_layer_tlm.cc` 等 | 40% |
+| SLICC 协议控制器 | 手写 C++ | `tlm_legacy/pcie/pcie_link_layer_tlm.cc` 等 | 40% |
 | **Simple vs Garnet** | `simulation_mode: functional\|timing` + 本方案 2 模式 | `dgpu_soc_timing_v1.json:4` + §5 | 90% |
 
 **已超 gem5 的能力**: CppTLM 的 L2 SimplePort 同步直调 + L4 StreamAdapter 模板绑定,**比 gem5 Ruby 的 MessageBuffer 更轻量**(无 triggerQueue/mandatoryQueue/optionalQueue 三分类,业务流直接走)。
@@ -442,7 +442,7 @@ class AbstractProtocolBridge : public ProtocolBridge<FlitT, FlitT, false> {
 
 ### 4.4.1 落地登记(2026-10-28 · per 台账 Entry #86 · 队列 #7 Phase 3)
 
-**本节原型已首次落地**,落点 `include/framework/protocol_bridge.hh` + `include/tlm/cep/cohif_noc_bridge.hh`。
+**本节原型已首次落地**,落点 `include/framework/protocol_bridge.hh` + `include/tlm_legacy/cep/cohif_noc_bridge.hh`。
 **原型正文不改**,此处登记落地形态与 3 处**有意的差异**:
 
 | 项 | 原型 | 落地 | 理由 |
@@ -482,7 +482,7 @@ per 用户 E 决策 + 最新要求"不需要过多组合"。
 
 ### 5.1 单一 JSON 维度: `simulation_mode`
 
-`simulation_mode` 是已有 JSON 字段(per `dgpu_soc_timing_v1.json:4` + ADR-DGPU-11 + `include/tlm/vram_controller_tlm.hh::set_mode`)。本方案不引入新轴。
+`simulation_mode` 是已有 JSON 字段(per `dgpu_soc_timing_v1.json:4` + ADR-DGPU-11 + `include/tlm_legacy/vram_controller_tlm.hh::set_mode`)。本方案不引入新轴。
 
 ```json
 {
@@ -512,7 +512,7 @@ per 用户 E 决策 + 最新要求"不需要过多组合"。
 
 | 模式 | 实际机制 | 路径 |
 |------|---------|------|
-| `functional` | `VramControllerTLM::set_mode(FunctionalZeroDelay)` + `simulation_mode=functional` JSON 字段 | `include/tlm/vram_controller_tlm.hh:74` |
+| `functional` | `VramControllerTLM::set_mode(FunctionalZeroDelay)` + `simulation_mode=functional` JSON 字段 | `include/tlm_legacy/vram_controller_tlm.hh:74` |
 | `timing` | `VramControllerTLM::set_mode(TimingCycleApproximate)` + `simulation_mode=timing` JSON 字段 | 同上 |
 
 **注**: 网络 Bundle 字段不随 simulation_mode 改变 — 都是 NoCFlitBundle 16 字段。模块自己实现 `advance_cycle()`(时序模式)或 no-op(functional 模式) — per `chstream_module.hh:74` `virtual void advance_cycle() noexcept {}`
@@ -537,9 +537,9 @@ per 用户 E 决策 + 最新要求"不需要过多组合"。
    - `CrossbarTLM` / `CoherentXBarTLM` / `ArbiterTLM` / `LinkTLM` 等
 
 2. **SimModule 容器已存在**:
-   - `GpuInternalFabric`: `include/tlm/cluster/gpu_internal_fabric.hh` — programmatic bridge via `set_vram_target`
-   - `SocInternalNoc`: `include/tlm/cluster/soc_internal_noc.hh:88-106` — `set_*_target` + `AcceptFn` callback
-   - `VramControllerTLM`: `include/tlm/vram_controller_tlm.hh:58` 继承 `MemoryTLM`(ChStreamModuleBase) + `set_fabric_source`
+   - `GpuInternalFabric`: `include/tlm_legacy/cluster/gpu_internal_fabric.hh` — programmatic bridge via `set_vram_target`
+   - `SocInternalNoc`: `include/tlm_legacy/cluster/soc_internal_noc.hh:88-106` — `set_*_target` + `AcceptFn` callback
+   - `VramControllerTLM`: `include/tlm_legacy/vram_controller_tlm.hh:58` 继承 `MemoryTLM`(ChStreamModuleBase) + `set_fabric_source`
    - `ApuSoC`: 顶层 SimModule,包含 CPU 侧 + GPU 侧 + Crossbar
 
 3. **架构债务**(per `01-hybrid-architecture-v2.1.md` §1.1 + `port_contract_asserts.hh:42-45`):
@@ -550,13 +550,13 @@ per 用户 E 决策 + 最新要求"不需要过多组合"。
 
 | Module Type | 角色 | 现有路径 |
 |-------------|------|----------|
-| `RouterTLM` | Network router(per-hop routing + credit + bidirectional) | `include/tlm/router_tlm.hh` |
-| `CrossbarTLM` | Network switch(centralized) | `include/tlm/crossbar_tlm.hh` |
-| `LinkTLM` | Network link(one-hop connection) | `include/tlm/link_tlm.hh` |
-| `NICTLM` | Network interface(PE↔Network boundary) | `include/tlm/nic_tlm.hh` |
-| **`SocInternalNoc`** | Network container(DataNoC only, per e1 v1.1) | `include/tlm/cluster/soc_internal_noc.hh` |
-| **`GpuInternalFabric`** | Network container(GPU internal fabric) | `include/tlm/cluster/gpu_internal_fabric.hh` |
-| **`VramControllerTLM`** | Memory controller + Network interface | `include/tlm/vram_controller_tlm.hh` |
+| `RouterTLM` | Network router(per-hop routing + credit + bidirectional) | `include/tlm_legacy/router_tlm.hh` |
+| `CrossbarTLM` | Network switch(centralized) | `include/tlm_legacy/crossbar_tlm.hh` |
+| `LinkTLM` | Network link(one-hop connection) | `include/tlm_legacy/link_tlm.hh` |
+| `NICTLM` | Network interface(PE↔Network boundary) | `include/tlm_legacy/nic_tlm.hh` |
+| **`SocInternalNoc`** | Network container(DataNoC only, per e1 v1.1) | `include/tlm_legacy/cluster/soc_internal_noc.hh` |
+| **`GpuInternalFabric`** | Network container(GPU internal fabric) | `include/tlm_legacy/cluster/gpu_internal_fabric.hh` |
+| **`VramControllerTLM`** | Memory controller + Network interface | `include/tlm_legacy/vram_controller_tlm.hh` |
 
 **零代码改动**, 仅 `docs/architecture/06-inter-module-network.md`(本方案) + `docs/designs/dgpu-soc/architecture.md` 显式标注这些 type 为 NOC 角色。
 
@@ -584,7 +584,7 @@ from cpptlm.library.standard import cpu_l1_cluster, memory_cluster
 soc = SoC("dgpu_soc_with_dual_noc")
 
 # 1. 顶层 CrossbarTLM(单端口 MultiPortStreamAdapter 路径)
-# 注: CrossbarTLM 固定 4 端口(per include/tlm/crossbar_tlm.hh:33 constexpr), 不传 n_ports
+# 注: CrossbarTLM 固定 4 端口(per include/tlm_legacy/crossbar_tlm.hh:33 constexpr), 不传 n_ports
 soc.add_module("cpu_gpu_xbar", "CrossbarTLM")  # 不传 n_ports, 默认 4
 
 # 2. 多套独立 NoC(用法 A flat)
@@ -1409,7 +1409,7 @@ soc.connect("group:gpu", "noc_cdc_bridge.dst", latency=2)
 - [`docs/designs/dgpu-soc/communication-network.md`](../designs/dgpu-soc/communication-network.md) v1.0 — 6 层 + 5-hop + 8 架构债务
 - [`docs/designs/dgpu-soc/architecture.md`](../designs/dgpu-soc/architecture.md) — dGPU 应用三视角
 - [`cpptlm/AGENTS.md`](../../cpptlm/AGENTS.md) — Python 拓扑工具链
-- [`include/tlm/cluster/AGENTS.md`](../../include/tlm/cluster/AGENTS.md) — SimModule vs ChStreamModule 边界
+- [`include/tlm_legacy/cluster/AGENTS.md`](../../include/tlm_legacy/cluster/AGENTS.md) — SimModule vs ChStreamModule 边界
 
 ### 17.2 新起草文档
 

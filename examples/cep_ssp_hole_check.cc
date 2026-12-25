@@ -24,8 +24,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/ssp_interpreter.hh"
-#include "tlm/cep/ssp_loader.hh"
+#include "tlm_legacy/cep/ssp_interpreter.hh"
+#include "tlm_legacy/cep/ssp_loader.hh"
 
 int main(int argc, char** argv) {
     if (argc < 3) {

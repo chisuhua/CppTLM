@@ -43,7 +43,7 @@ BUILD_DIR="${BUILD_DIR:-build}"
 BIN="$BUILD_DIR/bin/cpptlm_tests"
 TRACES="test/cep_memory_model_traces.json"
 CORPUS="test/cep_compound_graph_corpus.json"
-SCHEMA="include/tlm/cep/protocol_instance.schema.json"
+SCHEMA="include/tlm_legacy/cep/protocol_instance.schema.json"
 
 if [ ! -x "$BIN" ]; then
   echo "  · [SKIP] 未找到测试二进制($BIN) —— 判定需先构建(cpptlm_tests)"

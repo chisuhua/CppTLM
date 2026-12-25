@@ -198,7 +198,7 @@ p.write_text(t.replace("S1_VALIDITY_UNTIL=queue6-perm-schema-evolution", "S1_VAL
 run_case "旧锚届满条件命中 + 重评已登记 → ⑧ 必须 GREEN(旧条件已历史化)" 0 '
 from pathlib import Path
 import json
-p = Path(os.environ["RT"] + "/include/tlm/cep/protocol_instance.schema.json")
+p = Path(os.environ["RT"] + "/include/tlm_legacy/cep/protocol_instance.schema.json")
 d = json.loads(p.read_text(encoding="utf-8"))
 d["properties"]["perm_form"] = {"type": "string"}
 p.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")'
@@ -208,7 +208,7 @@ p.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")'
 run_case "新锚届满条件:perm 枚举 ≠ 4 值 → ⑧ 必须 fire" 1 '
 from pathlib import Path
 import json
-p = Path(os.environ["RT"] + "/include/tlm/cep/protocol_instance.schema.json")
+p = Path(os.environ["RT"] + "/include/tlm_legacy/cep/protocol_instance.schema.json")
 d = json.loads(p.read_text(encoding="utf-8"))
 d["properties"]["perm"]["items"]["enum"].append("ATOMIC")
 p.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")'
@@ -351,7 +351,7 @@ run_case "第 10 组基线(无变异)" 0 'pass' 10
 # 断言 ④:把 VC_DAT 的语义改回「credit 流量计数器」→ 必须 fire
 run_case "断言 ④:VC_DAT 改回「credit 流量计数器」→ 必须 fire" 1 '
 from pathlib import Path
-p = Path(os.environ["RT"] + "/include/tlm/cluster/soc_internal_noc.hh")
+p = Path(os.environ["RT"] + "/include/tlm_legacy/cluster/soc_internal_noc.hh")
 t = p.read_text(encoding="utf-8")
 old = "· 本桶**不是** credit 通道"
 assert t.count(old) == 1, "锚点漂移:未找到「本桶**不是** credit 通道」"
@@ -361,7 +361,7 @@ p.write_text(t, encoding="utf-8")' 10
 # 断言 ④:删掉「预留」语义 → 必须 fire
 run_case "断言 ④:删除「预留」语义 → 必须 fire" 1 '
 from pathlib import Path
-p = Path(os.environ["RT"] + "/include/tlm/cluster/soc_internal_noc.hh")
+p = Path(os.environ["RT"] + "/include/tlm_legacy/cluster/soc_internal_noc.hh")
 t = p.read_text(encoding="utf-8")
 n = t.count("预留")
 assert n > 0, "锚点漂移:未找到「预留」"
@@ -373,7 +373,7 @@ p.write_text(t, encoding="utf-8")' 10
 #      否则「子项行删了、标题还在」会漏检(判据④:夹具的判别属性必须自守)。
 run_case "断言 ⑤:删除「不仲裁」子项 → 必须 fire" 1 '
 from pathlib import Path
-p = Path(os.environ["RT"] + "/include/tlm/cluster/soc_internal_noc.hh")
+p = Path(os.environ["RT"] + "/include/tlm_legacy/cluster/soc_internal_noc.hh")
 t = p.read_text(encoding="utf-8")
 old = "**不仲裁**"
 n = t.count(old)
@@ -385,7 +385,7 @@ p.write_text(t, encoding="utf-8")' 10
 # (只查注释是不够的 —— 注释可以说谎,代码不会)
 run_case "断言 ⑤:计数下标改成 vc_id → 必须 fire" 1 '
 from pathlib import Path
-p = Path(os.environ["RT"] + "/include/tlm/cluster/soc_internal_noc.hh")
+p = Path(os.environ["RT"] + "/include/tlm_legacy/cluster/soc_internal_noc.hh")
 t = p.read_text(encoding="utf-8")
 old = "flit.flit_category.read()"
 assert t.count(old) == 1, "锚点漂移:未找到 `flit.flit_category.read()`"
@@ -396,7 +396,7 @@ p.write_text(t, encoding="utf-8")' 10
 #   (判据⑥:误报与漏报同为缺陷 —— 断言不得因等价形态而判红)
 run_case "断言 ⑤:等价改写 auto vc(应不 fire)" 0 '
 from pathlib import Path
-p = Path(os.environ["RT"] + "/include/tlm/cluster/soc_internal_noc.hh")
+p = Path(os.environ["RT"] + "/include/tlm_legacy/cluster/soc_internal_noc.hh")
 t = p.read_text(encoding="utf-8")
 old = "const unsigned vc = (cat < VC_COUNT) ? cat : VC_SNP;"
 assert t.count(old) == 1, "锚点漂移:未找到 vc 声明"
@@ -433,7 +433,7 @@ assert hits >= 1, "锚点漂移:openspec 内未找到新有效期锚"' 11
 #   ② Stub 请求侧出现 perm_upgrade 扩展 ⇒ **新**锚届满 ⇒ 必须 fire
 run_case "断言 ⑧:Stub 请求侧 perm_upgrade 扩展 ⇒ 新锚届满" 1 '
 from pathlib import Path
-p = Path(os.environ["RT"] + "/include/tlm/cep/stub_cache_core.hh")
+p = Path(os.environ["RT"] + "/include/tlm_legacy/cep/stub_cache_core.hh")
 t = p.read_text(encoding="utf-8")
 anchor = "namespace tlm::cep {"
 assert t.count(anchor) == 1, "锚点漂移:未找到 namespace"

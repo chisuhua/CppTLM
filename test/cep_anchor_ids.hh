@@ -3,7 +3,7 @@
 //   —— 锚点摘要**条目号**收集器(test 内部工具头;生成器与 ctest 判据**同源**)
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
-// 配套: include/tlm/cep/tilelink_state_spec.hh
+// 配套: include/tlm_legacy/cep/tilelink_state_spec.hh
 //       openspec/changes/cpptlm-cep-tilelink-state-spec/(delta spec TSS-07 子条件 ④ / ⑥)
 //
 // ── 为什么需要这个头 ─────────────────────────────────────────────────────────

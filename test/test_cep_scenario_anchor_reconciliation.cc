@@ -177,8 +177,8 @@ TEST_CASE("CEP delta: 锚点点名的仓内文件真实存在", "[cep][scenario-
                 fs::exists(fs::path(CPPTLM_SOURCE_DIR) / "test" / f) ||
                 fs::exists(fs::path(CPPTLM_SOURCE_DIR) / "scripts" / "test" / f) ||
                 fs::exists(fs::path(CPPTLM_SOURCE_DIR) / "include" / f) ||
-                fs::exists(fs::path(CPPTLM_SOURCE_DIR) / "include" / "tlm" / f) ||
-                fs::exists(fs::path(CPPTLM_SOURCE_DIR) / "include" / "tlm" / "cep" / f);
+                fs::exists(fs::path(CPPTLM_SOURCE_DIR) / "include" / "tlm_legacy" / f) ||
+                fs::exists(fs::path(CPPTLM_SOURCE_DIR) / "include" / "tlm_legacy" / "cep" / f);
             CHECK(found);
         }
     }

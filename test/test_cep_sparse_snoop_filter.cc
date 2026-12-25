@@ -2,7 +2,7 @@
 //   —— `SparseSnoopFilter` 行为实现的契约测试 + 反向 fixture
 //
 // 作者: CppTLM Team / 日期: 2026-11-01
-// 配套: include/tlm/cep/sharer_tracker.hh(SparseSnoopFilter)
+// 配套: include/tlm_legacy/cep/sharer_tracker.hh(SparseSnoopFilter)
 //       openspec/changes/cpptlm-cep-cxl-nonsymmetric/specs/cep-sparse-snoop-filter/spec.md
 //       台账 obj-cep-platform.md Entry #124(R11 归属复核)· #128(change 转正)
 //
@@ -16,7 +16,7 @@
 
 #include "catch_amalgamated.hpp"
 
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 #include <cstdint>
 

@@ -7,8 +7,8 @@
 //   - bank conflict 检测推迟 Task 4.6
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-10 stub)
-#include "tlm/gpu/sm/lsu_lds.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/lsu_lds.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace cpptlm {
     namespace gpu {

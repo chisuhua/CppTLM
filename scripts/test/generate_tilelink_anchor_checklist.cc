@@ -23,7 +23,7 @@
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
 
-#include "tlm/cep/tilelink_state_spec.hh"
+#include "tlm_legacy/cep/tilelink_state_spec.hh"
 
 #include "cep_anchor_ids.hh"
 

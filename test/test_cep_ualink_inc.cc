@@ -22,10 +22,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/collective_plane.hh"
-#include "tlm/cep/collective_plane_contract.hh"
-#include "tlm/cep/fabric_collective_plane.hh"
-#include "tlm/cep/ualink_adapter.hh"
+#include "tlm_legacy/cep/collective_plane.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/fabric_collective_plane.hh"
+#include "tlm_legacy/cep/ualink_adapter.hh"
 
 namespace {
 
@@ -142,7 +142,7 @@ namespace {
 // UIA-01 —— `UalinkAdapter` **零自有表副本**
 // ══════════════════════════════════════════════════════════════════════════
 TEST_CASE("UIA-01: UalinkAdapter 零自有表副本(禁项文本扫描)", "[cep][ualink-inc][adapter]") {
-    const std::string raw = read_repo_file("include/tlm/cep/ualink_adapter.hh");
+    const std::string raw = read_repo_file("include/tlm_legacy/cep/ualink_adapter.hh");
     REQUIRE(!raw.empty());
     const std::string code = strip_comments(raw);
     for (const auto& token : forbidden_tokens())
@@ -150,7 +150,7 @@ TEST_CASE("UIA-01: UalinkAdapter 零自有表副本(禁项文本扫描)", "[cep]
 
     // **正控**:扫描器有牙 —— 规约载体**本身**含这些字面量
     const std::string carrier =
-        strip_comments(read_repo_file("include/tlm/cep/ualink_inc_state_spec.hh"));
+        strip_comments(read_repo_file("include/tlm_legacy/cep/ualink_inc_state_spec.hh"));
     bool carrier_has = false;
     for (const auto& token : forbidden_tokens()) {
         if (carrier.find(token) != std::string::npos) {
@@ -178,7 +178,7 @@ TEST_CASE("UIA-01: UalinkAdapter 零自有表副本(禁项文本扫描)", "[cep]
 // UIA-02 —— `UalinkAdapter` **无 `transition_*`**
 // ══════════════════════════════════════════════════════════════════════════
 TEST_CASE("UIA-02: UalinkAdapter 不暴露 INC 转移面", "[cep][ualink-inc][adapter]") {
-    const std::string code = strip_comments(read_repo_file("include/tlm/cep/ualink_adapter.hh"));
+    const std::string code = strip_comments(read_repo_file("include/tlm_legacy/cep/ualink_adapter.hh"));
     REQUIRE(!code.empty());
     REQUIRE(code.find("transition_") == std::string::npos);
     // **正控**:扫描器有牙
@@ -350,7 +350,7 @@ TEST_CASE("UIA-04: C-3 —— in-flight 期间拒绝控制面操作", "[cep][ual
 // ══════════════════════════════════════════════════════════════════════════
 TEST_CASE("UIA-05/06: 声明面 status 取值域 = 2 值 + certificate_scope 登记",
           "[cep][ualink-inc][declaration]") {
-    const std::string decl_text = read_repo_file("include/tlm/cep/collective_planes.json");
+    const std::string decl_text = read_repo_file("include/tlm_legacy/cep/collective_planes.json");
     REQUIRE(!decl_text.empty());
     const auto doc = nlohmann::json::parse(decl_text);
     const auto decl = cep::parse_collective_plane_declaration(doc);
@@ -364,8 +364,8 @@ TEST_CASE("UIA-05/06: 声明面 status 取值域 = 2 值 + certificate_scope 登
     REQUIRE(decl.vc_reservation_declaration.certificate_scope[0].network == "ualink_fabric");
 
     const auto snap = cep::load_vc_binding_snapshot(
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/protocol_instances.json",
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/fabric.json");
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/protocol_instances.json",
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/fabric.json");
     REQUIRE_FALSE(snap.source_error);
 
     // 正控:当前声明 ⇒ PASS
@@ -405,7 +405,7 @@ TEST_CASE("UIA-05/06: 声明面 status 取值域 = 2 值 + certificate_scope 登
 // ══════════════════════════════════════════════════════════════════════════
 TEST_CASE("UIA-07: ualink_4 实例已声明(路径 A 落地的有意变异点)",
           "[cep][ualink-inc][declaration]") {
-    const std::string text = read_repo_file("include/tlm/cep/protocol_instances.json");
+    const std::string text = read_repo_file("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE(!text.empty());
     const auto doc = nlohmann::json::parse(text);
     REQUIRE(doc.contains("instances"));
@@ -466,8 +466,8 @@ TEST_CASE("UIA-07: ualink_4 实例已声明(路径 A 落地的有意变异点)",
 TEST_CASE("V6-d 快照: per_network_orderings 收集口径与实例集合",
           "[cep][ualink-inc][certificate][snapshot]") {
     const auto snap = cep::load_vc_binding_snapshot(
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/protocol_instances.json",
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/fabric.json");
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/protocol_instances.json",
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/fabric.json");
     REQUIRE_FALSE(snap.source_error);
 
     // ── 正控:`ualink_fabric` 上**恰 3 个**实例有 `vc_binding` ──
@@ -528,12 +528,12 @@ TEST_CASE("V6-d 快照: per_network_orderings 收集口径与实例集合",
 //   (第 22 位是 `]` vs `/`)⇒ 但仍须回归钉住(AC-14)。
 TEST_CASE("V6-d: R1-b 排序假设逐 VC 一致(值不一致 / 条目缺失 / key 非数字 / 前导零 / 越界)",
           "[cep][ualink-inc][certificate][r1-b]") {
-    const std::string decl_text = read_repo_file("include/tlm/cep/collective_planes.json");
+    const std::string decl_text = read_repo_file("include/tlm_legacy/cep/collective_planes.json");
     const auto doc = nlohmann::json::parse(decl_text);
     const auto decl = cep::parse_collective_plane_declaration(doc);
     const auto snap = cep::load_vc_binding_snapshot(
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/protocol_instances.json",
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/fabric.json");
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/protocol_instances.json",
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/fabric.json");
     REQUIRE_FALSE(snap.source_error);
 
     constexpr const char* kR1b = "[CP-03-VC-CERTIFICATE/R1-b] ";
@@ -621,12 +621,12 @@ TEST_CASE("V6-d: R1-b 排序假设逐 VC 一致(值不一致 / 条目缺失 / ke
 //   ⛔ **不是**「plane 未登记」(s-2)⇒ 两者归因文本不同。
 TEST_CASE("V6-d: R1-c scope 完备性(插键不在 scope / 绑定 plane 但无 VC 绑定)",
           "[cep][ualink-inc][certificate][r1-c]") {
-    const std::string decl_text = read_repo_file("include/tlm/cep/collective_planes.json");
+    const std::string decl_text = read_repo_file("include/tlm_legacy/cep/collective_planes.json");
     const auto doc = nlohmann::json::parse(decl_text);
     const auto decl = cep::parse_collective_plane_declaration(doc);
     const auto snap = cep::load_vc_binding_snapshot(
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/protocol_instances.json",
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/fabric.json");
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/protocol_instances.json",
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/fabric.json");
     REQUIRE_FALSE(snap.source_error);
 
     constexpr const char* kR1c = "[CP-03-VC-CERTIFICATE/R1-c] ";
@@ -719,7 +719,7 @@ TEST_CASE("V6-d: R1-b / R1-c 在真实 gate 路径可触达(折进 CP-03 行 + �
         std::filesystem::create_directories(tmp);
         // 读真实 protocol_instances ⇒ 改 mesif.ualink_fabric.vc3 = unordered ⇒ 写影子
         {
-            std::ifstream in(std::string(root) + "/include/tlm/cep/protocol_instances.json");
+            std::ifstream in(std::string(root) + "/include/tlm_legacy/cep/protocol_instances.json");
             REQUIRE(in);
             nlohmann::json doc;
             in >> doc;
@@ -760,7 +760,7 @@ TEST_CASE("V6-d: R1-b / R1-c 在真实 gate 路径可触达(折进 CP-03 行 + �
             std::filesystem::temp_directory_path() / ("cpptlm_c2_r1c_gate" + proc_token());
         std::filesystem::create_directories(tmp);
         {
-            std::ifstream in(std::string(root) + "/include/tlm/cep/collective_planes.json");
+            std::ifstream in(std::string(root) + "/include/tlm_legacy/cep/collective_planes.json");
             REQUIRE(in);
             nlohmann::json doc;
             in >> doc;
@@ -791,12 +791,12 @@ TEST_CASE("V6-d: R1-b / R1-c 在真实 gate 路径可触达(折进 CP-03 行 + �
 // V6-d —— 四条证书(C-1′ / C-2 / C-3 / C-4)
 // ══════════════════════════════════════════════════════════════════════════
 TEST_CASE("V6-d: M-2 共享模式证书全绿(C-1′/C-2/C-3/C-4)", "[cep][ualink-inc][certificate]") {
-    const std::string decl_text = read_repo_file("include/tlm/cep/collective_planes.json");
+    const std::string decl_text = read_repo_file("include/tlm_legacy/cep/collective_planes.json");
     const auto doc = nlohmann::json::parse(decl_text);
     const auto decl = cep::parse_collective_plane_declaration(doc);
     const auto snap = cep::load_vc_binding_snapshot(
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/protocol_instances.json",
-        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/fabric.json");
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/protocol_instances.json",
+        std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/fabric.json");
     REQUIRE_FALSE(snap.source_error);
 
     std::string detail;

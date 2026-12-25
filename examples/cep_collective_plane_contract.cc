@@ -22,7 +22,7 @@
 #include <cstdio>
 #include <string>
 
-#include "tlm/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
 
 int main(int argc, char** argv) {
     if (argc > 1) {

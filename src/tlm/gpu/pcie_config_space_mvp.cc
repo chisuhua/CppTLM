@@ -2,7 +2,7 @@
 // PcieConfigSpace 实现
 // 作者 CppTLM Team / 日期 2026-08-26
 
-#include "tlm/gpu/pcie_config_space_mvp.hh"
+#include "tlm_legacy/gpu/pcie_config_space_mvp.hh"
 #include <cstring>
 #include <stdexcept>
 

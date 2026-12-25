@@ -19,8 +19,8 @@
 
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/completion_ring_mvp.hh"
-#include "tlm/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/completion_ring_mvp.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
 
 #include <atomic>
 #include <chrono>

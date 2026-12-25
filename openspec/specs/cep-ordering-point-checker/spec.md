@@ -16,7 +16,7 @@ CEP SHALL 将 **AddressResolverIf 单接口 + J1/J2/J3 装配期静态判据 + I
 
 #### Scenario: `AddressResolverIf` SHALL 存在且仅含单方法 `resolve(pa)→home_node`
 
-- **WHEN** 读取 `include/tlm/cep/address_resolver.hh`
+- **WHEN** 读取 `include/tlm_legacy/cep/address_resolver.hh`
 - **THEN** SHALL 存在**且仅存在** 1 个方法 `resolve(pa) → home_node_id`,**命名逐字对齐** canonical 流 8 的语义
 - **AND** 断言 SHALL 针对**签名**(C++ decltype)
 - **AND** SHALL **不**新增 `canonical 流 8`(只定义接口路径;**不**改变 canonical 10 流语义)

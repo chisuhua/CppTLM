@@ -157,7 +157,7 @@
 | **`MsixBundle`** | **将新增于** `include/bundles/` (per Change B) | vector + addr_lo/hi + data + masked | Gap L (MSI-X 中断交付, D3+) |
 | **(复用)** `ErrBundle` | (future) | err_pin + severity + ext_data | Gap O (Error Aggregation, D3+ long-term) |
 
-**`LightweightInterconnect` LWC Bus Hub** (**将新增于** `include/tlm/lwc/` (per Change B)):
+**`LightweightInterconnect` LWC Bus Hub** (**将新增于** `include/tlm_legacy/lwc/` (per Change B)):
 - **非 mesh 结构** (与 `SocInternalNoc` 区别, 树形/星形 / 单一 Hub + N IP port)
 - 1 个 Hub + N 个 IP port (每个 IP 添加 1 个 ChStream SlavePort 接 LWC)
 - LWC Bundle 可配置为 CR/Doorbell/Msix 三种语义 (决定 ready/valid 握手时序与 posted 标志)
@@ -491,11 +491,11 @@ DGpuBoard (shell, 23 ABI 冻结, v2.0.2)
 
 | IP 边界 | 真实芯片对应 | CppTLM 类 (现状) | 端口契约 | State ownership |
 |---------|--------------|---------------------|------------|------------------|
-| **`PcieControllerIP`** (顶层 facade) | DWC i5122 / Cadence PCIe Controller | `include/tlm/pcie/pcie_controller_ip.hh` (B1 组合 refactor: `SimModule` + `PcieEndpointIP* ep_` non-owning) | 4 BAR decode (`Bar0Mmio` / `Bar1FbFastPath` / `Bar2VramAperture` / `Unknown`) | **stateless facade** — 所有 state 经 `ep_->...` 委托 |
-| **`PcieAxiBridgeIP`** (EP composite, NOT 顶层) | Synopsys AXI↔PCIe bridge / ChipLink | `include/tlm/pcie/pcie_axi_bridge_ip.hh` (类保留, `REGISTER_MODULE` REMOVED per Oracle bg_c60653e0 §4) | AXI4-slave → EP-internal composite (lazy_init) | EP-internal, JSON 顶层不可实例化 |
-| **`GpuInternalFabric`** (新增, P3 T22) | Custom mesh / Arteris NoC IP | `include/tlm/cluster/gpu_internal_fabric.hh` (scaffold commit `95a68889`; T22b pin-contract test commit `139534ac` + Phase A.2 短名注册 commit pending) | 4 端口 (默认 = CrossbarTLM::NUM_PORTS) | non-owning `crossbar_` raw ptr (ModuleFactory owns) |
-| **`SocInternalNoc`** (E0 路由骨架, 2026-10-08, soc-internal-noc-minimal; **E.1 v1.1 DataNoC only**, 2026-10-09 ✅ archived 2026-10-09 — 代码已落地 per `soc_internal_noc.hh:114-151`, 设计意图源保留) | Arteris FlexNoC / Custom Mesh IP (per Driver 视角 driver 路径闭环); **ARM CHI 4 通道 + 4 VC 物理对应** (per Oracle RTL 调研) | `include/tlm/cluster/soc_internal_noc.hh` (E0 stub; **E.1 v1.1 升级 route_flit 实际推送 + send_request/response API + vc_counts_[4] 计数器**) | `NoCFlitBundle` **16 字段** (per `include/bundles/noc_bundles_tlm.hh:26-50`, v2.1 决策: 统一类型 + `flit_category` 区分 REQ/RESP); **E.1 v1.1 0 新增 dual bundle** (与既有 v2.1 决策对齐); 编译期 `BUNDLE_FIELD_WIDTH` 锁 16 字段宽度 | **E.1 v1.1 范围缩减**: stateless 路由骨架 + **DataNoC only** (per e1 v1.1): 仅承载 **SDMA bulk DMA 流量** (SDMA→VRAM); PT_BASE / doorbell / page walk 走**独立通道** deferred to E.2 (ArchForge); 4 raw target ptr (PcieControllerIP / SdmaEngineTLM / GmmuTLM / VramControllerTLM) + **2 计数器** (`flits_routed_`/`unknown_dst_count_` 既有 + **`flits_dispatched_` + `vc_counts_[4]` 新增**); **2 adapter** (SDMANocAdapter + VramNocAdapter, **删 PcieNocAdapter/GMMUNocAdapter** per CRITICAL C1/C2); VC 计数器按 `flit_category` 分桶 (REQ=VC0/RSP=VC1/DAT=VC2/SNP=VC3) 为 E.2 multi-VC 铺设; **code already implemented per `soc_internal_noc.hh:114-151`** (per Metis M-1/M-2, 实际已实现, 非 Proposed) |
-| **`VramControllerTLM`** (timing-mode 已有, P3 promote) | NVIDIA FB / AMD MC (HBM PHY, DFI interface) | `include/tlm/vram_controller_tlm.hh` (Phase 4 T4 timing-mvp 已实现; P3 promote via JSON top-level per spec §6.4 E5) | AXI4-slave (from GpuInternalFabric) + DRAM command abstraction (DFI-lite) internal | Backing ptr (injected from DGpuBoard `vram_storage_` per ADR-DGPU-05) + row buffer + bandwidth counters |
+| **`PcieControllerIP`** (顶层 facade) | DWC i5122 / Cadence PCIe Controller | `include/tlm_legacy/pcie/pcie_controller_ip.hh` (B1 组合 refactor: `SimModule` + `PcieEndpointIP* ep_` non-owning) | 4 BAR decode (`Bar0Mmio` / `Bar1FbFastPath` / `Bar2VramAperture` / `Unknown`) | **stateless facade** — 所有 state 经 `ep_->...` 委托 |
+| **`PcieAxiBridgeIP`** (EP composite, NOT 顶层) | Synopsys AXI↔PCIe bridge / ChipLink | `include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh` (类保留, `REGISTER_MODULE` REMOVED per Oracle bg_c60653e0 §4) | AXI4-slave → EP-internal composite (lazy_init) | EP-internal, JSON 顶层不可实例化 |
+| **`GpuInternalFabric`** (新增, P3 T22) | Custom mesh / Arteris NoC IP | `include/tlm_legacy/cluster/gpu_internal_fabric.hh` (scaffold commit `95a68889`; T22b pin-contract test commit `139534ac` + Phase A.2 短名注册 commit pending) | 4 端口 (默认 = CrossbarTLM::NUM_PORTS) | non-owning `crossbar_` raw ptr (ModuleFactory owns) |
+| **`SocInternalNoc`** (E0 路由骨架, 2026-10-08, soc-internal-noc-minimal; **E.1 v1.1 DataNoC only**, 2026-10-09 ✅ archived 2026-10-09 — 代码已落地 per `soc_internal_noc.hh:114-151`, 设计意图源保留) | Arteris FlexNoC / Custom Mesh IP (per Driver 视角 driver 路径闭环); **ARM CHI 4 通道 + 4 VC 物理对应** (per Oracle RTL 调研) | `include/tlm_legacy/cluster/soc_internal_noc.hh` (E0 stub; **E.1 v1.1 升级 route_flit 实际推送 + send_request/response API + vc_counts_[4] 计数器**) | `NoCFlitBundle` **16 字段** (per `include/bundles/noc_bundles_tlm.hh:26-50`, v2.1 决策: 统一类型 + `flit_category` 区分 REQ/RESP); **E.1 v1.1 0 新增 dual bundle** (与既有 v2.1 决策对齐); 编译期 `BUNDLE_FIELD_WIDTH` 锁 16 字段宽度 | **E.1 v1.1 范围缩减**: stateless 路由骨架 + **DataNoC only** (per e1 v1.1): 仅承载 **SDMA bulk DMA 流量** (SDMA→VRAM); PT_BASE / doorbell / page walk 走**独立通道** deferred to E.2 (ArchForge); 4 raw target ptr (PcieControllerIP / SdmaEngineTLM / GmmuTLM / VramControllerTLM) + **2 计数器** (`flits_routed_`/`unknown_dst_count_` 既有 + **`flits_dispatched_` + `vc_counts_[4]` 新增**); **2 adapter** (SDMANocAdapter + VramNocAdapter, **删 PcieNocAdapter/GMMUNocAdapter** per CRITICAL C1/C2); VC 计数器按 `flit_category` 分桶 (REQ=VC0/RSP=VC1/DAT=VC2/SNP=VC3) 为 E.2 multi-VC 铺设; **code already implemented per `soc_internal_noc.hh:114-151`** (per Metis M-1/M-2, 实际已实现, 非 Proposed) |
+| **`VramControllerTLM`** (timing-mode 已有, P3 promote) | NVIDIA FB / AMD MC (HBM PHY, DFI interface) | `include/tlm_legacy/vram_controller_tlm.hh` (Phase 4 T4 timing-mvp 已实现; P3 promote via JSON top-level per spec §6.4 E5) | AXI4-slave (from GpuInternalFabric) + DRAM command abstraction (DFI-lite) internal | Backing ptr (injected from DGpuBoard `vram_storage_` per ADR-DGPU-05) + row buffer + bandwidth counters |
 
 **保留模块 (P3 promote 后)**:
 - `PcieEndpointIP` — 保留为 EP-internal composite (PcieAxiBridgeIP 与 PcieControllerIP facade 都依赖其 bar_router/bar_store/bar_sizes)
@@ -650,7 +650,7 @@ Per [cpptlm-pcie-host-test-flr-rebar v1.1 design.md §3.1](../../../openspec/cha
 HostPcieTestStub(DGpuBoard* board, const std::string& config_path);
 ```
 
-**API surface** (in `include/tlm/pcie/host_pcie_test_stub.hh`):
+**API surface** (in `include/tlm_legacy/pcie/host_pcie_test_stub.hh`):
 ```cpp
 class HostPcieTestStub {
 public:

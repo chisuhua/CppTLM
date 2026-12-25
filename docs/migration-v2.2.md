@@ -17,7 +17,7 @@ v2.2 主要完成三件事：
 
 新增能力：
 
-- `CpuCluster` 增强（`include/tlm/cluster/cpu_cluster.hh`）：override `tick`/`set_config`/`get_module_type`，支持 N 层 JSON 嵌套 + `MAX_DEPTH=8` 限深保护
+- `CpuCluster` 增强（`include/tlm_legacy/cluster/cpu_cluster.hh`）：override `tick`/`set_config`/`get_module_type`，支持 N 层 JSON 嵌套 + `MAX_DEPTH=8` 限深保护
 - SimModule 暴露端口 API（`outputs`/`inputs` 字段）端到端可用
 - 多层嵌套 JSON 配置示例（`configs/example_simmodule_nested_{2level,3level_static}.json`）
 
@@ -75,7 +75,7 @@ include/
 | v2.1.x 路径 | v2.2.0 路径 | 备注 |
 |-------------|-------------|------|
 | `include/modules/legacy/cpu_sim.hh` | **删除** | `CPUSim` 已由 `CPUTLM` 替代 |
-| `include/modules/legacy/cpu_cluster.hh` | `include/tlm/cluster/cpu_cluster.hh` | 内容已重写, 增强 override |
+| `include/modules/legacy/cpu_cluster.hh` | `include/tlm_legacy/cluster/cpu_cluster.hh` | 内容已重写, 增强 override |
 | `include/modules/legacy/README.md` | **删除** | 目录整体退场 |
 
 ---
@@ -95,8 +95,8 @@ cpu->tick();
 **v2.2.0**:
 
 ```cpp
-#include "tlm/cpu_tlm.hh"
-#include "tlm/cluster/cpu_cluster.hh"
+#include "tlm_legacy/cpu_tlm.hh"
+#include "tlm_legacy/cluster/cpu_cluster.hh"
 
 // CPUTLM 替代 CPUSim
 CPUTLM* cpu = new CPUTLM("cpu0", eq);
@@ -135,11 +135,11 @@ CpuCluster* cluster = new CpuCluster("cluster0", eq);
 
 | v2.1.x | v2.2.0 |
 |--------|--------|
-| `#include "modules/legacy/cpu_sim.hh"` | `#include "tlm/cpu_tlm.hh"` |
-| `#include "modules/legacy/cpu_cluster.hh"` | `#include "tlm/cluster/cpu_cluster.hh"` |
+| `#include "modules/legacy/cpu_sim.hh"` | `#include "tlm_legacy/cpu_tlm.hh"` |
+| `#include "modules/legacy/cpu_cluster.hh"` | `#include "tlm_legacy/cluster/cpu_cluster.hh"` |
 | `type: "CPUSim"` (JSON) | `type: "CPUTLM"` (JSON) |
 | `CPUSim` (C++ class) | `CPUTLM` |
-| `CpuCluster` (旧 `cpu_cluster.hh` 实现) | `CpuCluster` (新 `tlm/cluster/cpu_cluster.hh` 实现, API 兼容) |
+| `CpuCluster` (旧 `cpu_cluster.hh` 实现) | `CpuCluster` (新 `tlm_legacy/cluster/cpu_cluster.hh` 实现, API 兼容) |
 | `BUILD_LEGACY_MODULES=ON` | (删除, 默认行为) |
 | `BUILD_LEGACY_MODULES=OFF` | (删除, 默认行为) |
 
@@ -149,7 +149,7 @@ CpuCluster* cluster = new CpuCluster("cluster0", eq);
 
 ### 3.1 CpuCluster 增强
 
-**位置**: `include/tlm/cluster/cpu_cluster.hh` + `include/tlm/cluster/cpu_cluster.cc`
+**位置**: `include/tlm_legacy/cluster/cpu_cluster.hh` + `include/tlm_legacy/cluster/cpu_cluster.cc`
 
 **派生关系**: `CpuCluster : public SimModule`
 
@@ -273,19 +273,19 @@ v2.2 移除 legacy 模块与 `BUILD_LEGACY_MODULES` 后,以下文档仍含过时
 
 | 文档 | 位置 | 过期内容 | 建议修复方式 |
 |------|------|----------|--------------|
-| `AGENTS.md` (根) | §STRUCTURE 注释 (`modules/legacy/` 引用) | 提及 `modules/legacy/CPUSim/CpuCluster` 与 `BUILD_LEGACY_MODULES=OFF` | 替换为 `include/tlm/cluster/` 描述, 移除 `BUILD_LEGACY_MODULES` 守卫说明 |
-| `AGENTS.md` (根) | §ANTI-PATTERNS (line 75) | "添加 Legacy 模块 → `include/modules/legacy/`" | 替换为 "添加 SimModule 容器 → `include/tlm/cluster/`" |
-| `AGENTS.md` (根) | §归档索引 (line 182) | "`cpu_cluster` DEPRECATED" 描述需更新 | 简化为 v2.2 已迁移到 `include/tlm/cluster/` |
-| `docs/ONBOARDING.md` | §2.6 (line 81) | "**Legacy**(`include/modules/legacy/`):`cpu_cluster.hh`、`cpu_sim.hh`" | 删除此行, 指向 `include/tlm/cluster/cpu_cluster.hh` + `include/tlm/cpu_tlm.hh` |
-| `docs/ONBOARDING.md` | §9 反模式 (line 436) | "**Legacy 模块** — `include/modules/legacy/` 仅修严重 bug" | 替换为 "**SimModule 容器** — `include/tlm/cluster/` 添加新容器" |
-| `docs/architecture/01-hybrid-architecture-v2.1.md` | §4 目录树 (line 449) | "[迁移] include/modules/legacy/" 节点 | 替换为 `include/tlm/cluster/` |
-| `docs/architecture/01-hybrid-architecture-v2.1.md` | §CPUSim 引用 (line 120) | "cpu_sim.hh # CPUSim" 节点 | 替换为 `include/tlm/cpu_tlm.hh # CPUTLM` |
-| `docs/architecture/02-complex-topology-architecture.md` | §示例代码 (line 125) | `// include/modules/legacy/cpu_cluster.hh` 注释 | 更新为 `// include/tlm/cluster/cpu_cluster.hh` |
-| `docs/soc_arch/modules/README.md` | §模块表 (line 38) | `CPUSim` → `include/modules/legacy/cpu_sim.hh` | 标记 DEPRECATED, 指向 `CPUTLM` (`include/tlm/cpu_tlm.hh`) |
+| `AGENTS.md` (根) | §STRUCTURE 注释 (`modules/legacy/` 引用) | 提及 `modules/legacy/CPUSim/CpuCluster` 与 `BUILD_LEGACY_MODULES=OFF` | 替换为 `include/tlm_legacy/cluster/` 描述, 移除 `BUILD_LEGACY_MODULES` 守卫说明 |
+| `AGENTS.md` (根) | §ANTI-PATTERNS (line 75) | "添加 Legacy 模块 → `include/modules/legacy/`" | 替换为 "添加 SimModule 容器 → `include/tlm_legacy/cluster/`" |
+| `AGENTS.md` (根) | §归档索引 (line 182) | "`cpu_cluster` DEPRECATED" 描述需更新 | 简化为 v2.2 已迁移到 `include/tlm_legacy/cluster/` |
+| `docs/ONBOARDING.md` | §2.6 (line 81) | "**Legacy**(`include/modules/legacy/`):`cpu_cluster.hh`、`cpu_sim.hh`" | 删除此行, 指向 `include/tlm_legacy/cluster/cpu_cluster.hh` + `include/tlm_legacy/cpu_tlm.hh` |
+| `docs/ONBOARDING.md` | §9 反模式 (line 436) | "**Legacy 模块** — `include/modules/legacy/` 仅修严重 bug" | 替换为 "**SimModule 容器** — `include/tlm_legacy/cluster/` 添加新容器" |
+| `docs/architecture/01-hybrid-architecture-v2.1.md` | §4 目录树 (line 449) | "[迁移] include/modules/legacy/" 节点 | 替换为 `include/tlm_legacy/cluster/` |
+| `docs/architecture/01-hybrid-architecture-v2.1.md` | §CPUSim 引用 (line 120) | "cpu_sim.hh # CPUSim" 节点 | 替换为 `include/tlm_legacy/cpu_tlm.hh # CPUTLM` |
+| `docs/architecture/02-complex-topology-architecture.md` | §示例代码 (line 125) | `// include/modules/legacy/cpu_cluster.hh` 注释 | 更新为 `// include/tlm_legacy/cluster/cpu_cluster.hh` |
+| `docs/soc_arch/modules/README.md` | §模块表 (line 38) | `CPUSim` → `include/modules/legacy/cpu_sim.hh` | 标记 DEPRECATED, 指向 `CPUTLM` (`include/tlm_legacy/cpu_tlm.hh`) |
 | `docs/soc_arch/modules/cpu-cpusim_legacy.md` | 整个文件 | 整个文件以 `cpu_sim.hh` 为核心 | 在文件顶部加 DEPRECATED 横幅, 引导至 `CPUTLM` 文档 |
 | `test/README.md` | 多个位置 | 提及 `CPUSim` 或 `BUILD_LEGACY_MODULES` | 后续 change 清理（test/ 不在 Stage 7 修改范围） |
 
-**Stage 7 不修复原因**: Stage 7 范围限定为 `include/AGENTS.md`、`include/tlm/AGENTS.md`、`configs/AGENTS.md`、`CHANGELOG.md` 与新建 `docs/migration-v2.2.md`。其他文档（`docs/architecture/*`、`docs/ONBOARDING.md`、`AGENTS.md` 根、`test/README.md`、`docs/soc_arch/*`）的清理属于后续 change, 见 [`openspec/changes/json-nested-simmodule/`](../openspec/changes/archive/2026-06-18-json-nested-simmodule/) 的"待归档后开新 change"段。
+**Stage 7 不修复原因**: Stage 7 范围限定为 `include/AGENTS.md`、`include/tlm_legacy/AGENTS.md`、`configs/AGENTS.md`、`CHANGELOG.md` 与新建 `docs/migration-v2.2.md`。其他文档（`docs/architecture/*`、`docs/ONBOARDING.md`、`AGENTS.md` 根、`test/README.md`、`docs/soc_arch/*`）的清理属于后续 change, 见 [`openspec/changes/json-nested-simmodule/`](../openspec/changes/archive/2026-06-18-json-nested-simmodule/) 的"待归档后开新 change"段。
 
 ---
 
@@ -329,8 +329,8 @@ A: 无。`SimModule::simulate_instantiate` 的 `static thread_local` 计数器�
   - C++: `test/test_simmodule_nested.cc` (7 用例, `[simmodule]` 标签)
   - Python: `test/python/test_simmodule_emitter.py` (6 用例)
 - **源文件**:
-  - `include/tlm/cluster/cpu_cluster.hh` / `cpu_cluster.cc`
-  - `include/tlm/cpu_tlm.hh` (`CPUTLM` 替代 `CPUSim`)
+  - `include/tlm_legacy/cluster/cpu_cluster.hh` / `cpu_cluster.cc`
+  - `include/tlm_legacy/cpu_tlm.hh` (`CPUTLM` 替代 `CPUSim`)
   - `include/core/sim_module.hh` (限深保护 + `simulate_instantiate` 公共方法)
   - `include/modules.hh` (`REGISTER_OBJECT` no-op + `REGISTER_MODULE` 无条件注册)
 

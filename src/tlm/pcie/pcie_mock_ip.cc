@@ -1,7 +1,7 @@
 // src/tlm/pcie/pcie_mock_ip.cc
 // PcieMockIP 实现
 // 作者 CppTLM Team / 日期 2027-09-17
-#include "tlm/pcie/pcie_mock_ip.hh"
+#include "tlm_legacy/pcie/pcie_mock_ip.hh"
 
 #include <algorithm>
 #include <cstring>

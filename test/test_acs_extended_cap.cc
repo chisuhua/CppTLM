@@ -8,8 +8,8 @@
 // 作者 CppTLM Team / 日期 2027-02-09
 #include "catch_amalgamated.hpp"
 
-#include "tlm/gpu/pcie_config_space_mvp.hh"
-#include "tlm/pcie/pcie_acs_extended_cap.hh"
+#include "tlm_legacy/gpu/pcie_config_space_mvp.hh"
+#include "tlm_legacy/pcie/pcie_acs_extended_cap.hh"
 
 using tlm::gpu::PcieConfigSpace;
 using tlm::pcie::install_acs_extended_cap;

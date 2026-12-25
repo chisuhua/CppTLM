@@ -2,7 +2,7 @@
 //   —— `CxlCacheAdapter` 的契约测试 + 零副本扫描 + 反向 fixture
 //
 // 作者: CppTLM Team / 日期: 2026-11-01
-// 配套: include/tlm/cep/cxl_cache_adapter.hh · include/tlm/cep/cxl_state_spec.hh
+// 配套: include/tlm_legacy/cep/cxl_cache_adapter.hh · include/tlm_legacy/cep/cxl_state_spec.hh
 //       openspec/changes/cpptlm-cep-cxl-nonsymmetric/specs/cep-cxl-nonsymmetric/spec.md
 //       台账 obj-cep-platform.md Entry #122(口径)· #127(规约层归档)· #128(实现层转正)
 //
@@ -12,7 +12,7 @@
 
 #include "catch_amalgamated.hpp"
 
-#include "tlm/cep/cxl_cache_adapter.hh"
+#include "tlm_legacy/cep/cxl_cache_adapter.hh"
 
 #include <cstddef>
 #include <cstdint>
@@ -71,7 +71,7 @@ namespace {
     /// adapter 的去注释后文本(零副本静态扫描的输入)
     std::string adapter_code() {
         static const std::string code =
-            strip_comments(read_repo_file("include/tlm/cep/cxl_cache_adapter.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/cxl_cache_adapter.hh"));
         return code;
     }
 

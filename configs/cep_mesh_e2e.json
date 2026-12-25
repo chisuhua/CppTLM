@@ -90,6 +90,6 @@
     { "src": "nic_b.1", "dst": "fabric.node3_resp_in", "latency": 1, "bandwidth": 100 }
   ],
   "cep": {
-    "protocol_instances": "include/tlm/cep/protocol_instances.json"
+    "protocol_instances": "include/tlm_legacy/cep/protocol_instances.json"
   }
 }

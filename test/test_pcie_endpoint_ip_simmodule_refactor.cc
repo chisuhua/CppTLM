@@ -16,9 +16,9 @@
 #include "core/module_factory.hh"
 #include "core/sim_module.hh"
 #include "framework/chstream_adapter_factory.hh"
-#include "tlm/pcie/host_bypass_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
-#include "tlm/pcie/pcie_link_phy_mux_tlm.hh"
+#include "tlm_legacy/pcie/host_bypass_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_link_phy_mux_tlm.hh"
 
 #include <algorithm>
 #include <nlohmann/json.hpp>

@@ -7,7 +7,7 @@
 // 作者 CppTLM Team / 日期 2027-02-09
 #include "catch_amalgamated.hpp"
 
-#include "tlm/gpu/pcie_config_space_mvp.hh"
+#include "tlm_legacy/gpu/pcie_config_space_mvp.hh"
 
 #include <cstdint>
 

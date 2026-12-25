@@ -2,8 +2,8 @@
 //   —— `cxl_2_0` 实例声明面的契约测试
 //
 // 作者: CppTLM Team / 日期: 2026-11-01
-// 配套: include/tlm/cep/protocol_instances.json · include/tlm/cep/perm_upgrades.json
-//       include/tlm/cep/cxl_cache_adapter.hh · include/tlm/cep/cxl_state_spec.hh
+// 配套: include/tlm_legacy/cep/protocol_instances.json · include/tlm_legacy/cep/perm_upgrades.json
+//       include/tlm_legacy/cep/cxl_cache_adapter.hh · include/tlm_legacy/cep/cxl_state_spec.hh
 //       openspec/changes/cpptlm-cep-cxl-nonsymmetric/specs/cep-cxl-nonsymmetric/spec.md
 //       台账 obj-cep-platform.md Entry #122(口径)· #128(实现层转正)
 //
@@ -12,8 +12,8 @@
 
 #include "catch_amalgamated.hpp"
 
-#include "tlm/cep/cxl_cache_adapter.hh"
-#include "tlm/cep/cxl_state_spec.hh"
+#include "tlm_legacy/cep/cxl_cache_adapter.hh"
+#include "tlm_legacy/cep/cxl_state_spec.hh"
 
 #include <fstream>
 #include <sstream>
@@ -96,7 +96,7 @@ namespace {
 // ─────────────────────────────────────────────────────────────────────────────
 
 TEST_CASE("CEP CXL 实例声明:13 必填键 + 不参与 tracker + 权威分区", "[cep][cxl][instance-decl]") {
-    const std::string decl = read_file("include/tlm/cep/protocol_instances.json");
+    const std::string decl = read_file("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE(!decl.empty());
     const std::string blk = cxl_instance_block(decl);
     REQUIRE(!blk.empty());
@@ -166,7 +166,7 @@ TEST_CASE("CEP CXL 实例声明:13 必填键 + 不参与 tracker + 权威分区"
 }
 
 TEST_CASE("CEP CXL 实例声明:静默升级登记 + 四实例齐备", "[cep][cxl][instance-decl]") {
-    const std::string pu = read_file("include/tlm/cep/perm_upgrades.json");
+    const std::string pu = read_file("include/tlm_legacy/cep/perm_upgrades.json");
     REQUIRE(!pu.empty());
 
     // `cxl_2_0` 的 UNIQUE → WRITEBACK 一行

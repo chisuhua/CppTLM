@@ -15,8 +15,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/ssp_config_surface.hh"
-#include "tlm/cep/ssp_loader.hh"
+#include "tlm_legacy/cep/ssp_config_surface.hh"
+#include "tlm_legacy/cep/ssp_loader.hh"
 
 #include "cep_adr_parser.hh"
 

@@ -31,7 +31,7 @@ Stage 0 交付的是**契约层**:把 21 份 ADR 里的 **66 条实际守门 inv
 | `test/test_cep_module_factory_seam.cc` | 真实注册机制 + **冻结面 0 diff 守门**(钉死基线 + fail-loud + 机制自证) + CacheTLM 零协议知识(大小写归一) |
 | `test/test_cep_tools_contract.cc` | tools **行为断言**(真跑 `--help` / `--check` / `py_compile`)+ ast 零依赖判定 + runner 契约 |
 | `test/test_cep_contracts_crosscheck.cc` | 4 个「spec 声称了但测试没断言」的 requirement 补齐(numbering / version locking / route mapping / 06bis disposition) |
-| `include/tlm/cep/protocol_instance.schema.json` | 协议实例能力声明 schema(**7 字段组 / 13 个顶层属性**) |
+| `include/tlm_legacy/cep/protocol_instance.schema.json` | 协议实例能力声明 schema(**7 字段组 / 13 个顶层属性**) |
 | `experimental/metrics.schema.json` | `metrics.json` schema(13 必纳 + 可选 + verification) |
 | `experimental/.gitkeep` | 实验目录占位 |
 | `tools/render_report.py` | 输入 3 件套 → `report.html`;**一致性闸门** + metric 类型校验 + 违例 ❌ 横幅 |

@@ -1,9 +1,9 @@
 // src/tlm/pcie/pcie_sriov_vf_pool_tlm.cc
 // PcieSriovVfPool 实现：dispatch_tlp / dispatch_msix / next_seq / FLR (T-P4-4/5)
 // 作者 CppTLM Team / 日期 2026-10-13
-#include "tlm/pcie/pcie_sriov_vf_pool_tlm.hh"
-#include "tlm/pcie/pcie_completer_engine.hh"
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh"
+#include "tlm_legacy/pcie/pcie_completer_engine.hh"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
 
 namespace tlm::pcie {
 

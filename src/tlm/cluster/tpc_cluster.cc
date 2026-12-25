@@ -1,5 +1,5 @@
 // src/tlm/cluster/tpc_cluster.cc
-#include "tlm/cluster/tpc_cluster.hh"
+#include "tlm_legacy/cluster/tpc_cluster.hh"
 #include <stdexcept>
 #include "core/module_factory.hh"
 #include "utils/json_includer.hh"

@@ -14,9 +14,9 @@
 #include <cstring>
 #include <vector>
 #include "core/event_queue.hh"
-#include "tlm/gpu/dma_descriptor_mvp.hh"
-#include "tlm/gpu/gmmu_tlm.hh"
-#include "tlm/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/dma_descriptor_mvp.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
 #include <catch2/catch_all.hpp>
 #include <nlohmann/json.hpp>
 

@@ -13,7 +13,7 @@
 #include "core/tlm_unit_packet_port.hh"
 #include "core/tlm_unit_packet_shell.hh"
 #include "ext/txn_block_ext.hh"
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/router_tlm.hh"
 #include "utils/module_group.hh"
 
 #include <nlohmann/json.hpp>

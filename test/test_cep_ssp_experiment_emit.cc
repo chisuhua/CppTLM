@@ -25,7 +25,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/ssp_interpreter.hh"
+#include "tlm_legacy/cep/ssp_interpreter.hh"
 #include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 
 namespace {

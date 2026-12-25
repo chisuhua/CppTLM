@@ -8,10 +8,10 @@
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/pcie_bar_router_mvp.hh"
-#include "tlm/gpu/pcie_endpoint_tlm.h"
+#include "tlm_legacy/gpu/pcie_bar_router_mvp.hh"
+#include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
 // Stage 1.3a: BAR1+0x10010000 doorbell 路由 (per openspec/changes/2026-09-10-...)
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <chrono>
 #include <thread>

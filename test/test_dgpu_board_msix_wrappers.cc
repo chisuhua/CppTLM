@@ -4,7 +4,7 @@
 // D15 (5425c45): 永久回归 — load_soc_config 后 SOC 真正实例化,wrapper 转发
 #include <catch_amalgamated.hpp>
 #include "core/event_queue.hh"
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 #include <nlohmann/json.hpp>
 
 using namespace tlm::gpu;

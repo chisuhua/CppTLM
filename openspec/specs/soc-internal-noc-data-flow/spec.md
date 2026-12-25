@@ -86,7 +86,7 @@ E.1 SHALL 仅承载 **DataNoC** (SDMA bulk DMA 路径), 显式排除 PT_BASE / d
 
 ### Requirement: e1-sdma-noc-adapter (v1.0 保留, 增强)
 
-`SDMANocAdapter` SHALL 在 `include/tlm/gpu/sdma_noc_adapter.hh` 提供 PcieTlpBundle ↔ NoCFlitBundle 双向转换 (per AC-E1-2.8).
+`SDMANocAdapter` SHALL 在 `include/tlm_legacy/gpu/sdma_noc_adapter.hh` 提供 PcieTlpBundle ↔ NoCFlitBundle 双向转换 (per AC-E1-2.8).
 
 #### Scenario: PcieTlpBundle → NoCFlitBundle 转换 (per AC-E1-2.8 T1)
 
@@ -111,7 +111,7 @@ E.1 SHALL 仅承载 **DataNoC** (SDMA bulk DMA 路径), 显式排除 PT_BASE / d
 
 ### Requirement: e1-vram-noc-adapter-axi4-mapping (v1.1 新增, per MAJOR M4)
 
-`VramNocAdapter` SHALL 在 `include/tlm/vram_noc_adapter.hh` 提供 NoCFlitBundle → Fabric2VramCtrlBundle + AXI4-like 字段映射 (per AC-E1-2.7).
+`VramNocAdapter` SHALL 在 `include/tlm_legacy/vram_noc_adapter.hh` 提供 NoCFlitBundle → Fabric2VramCtrlBundle + AXI4-like 字段映射 (per AC-E1-2.7).
 
 #### Scenario: VramNocAdapter thin wrapper (per AC-E1-2.7 T1)
 

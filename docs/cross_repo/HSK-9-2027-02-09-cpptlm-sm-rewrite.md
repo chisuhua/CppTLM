@@ -21,7 +21,7 @@ stub + producer-side `set_instr_descriptor_buf`。
 ## CppTLM 端落地动作
 
 - [x] **Phase 1 — IComputeDevice 契约钉死** (PR #25 commit `463f69ef`, 2027-02-09)
-  - `include/tlm/gpu/i_compute_device.hh`: 加 `ICOMPUTE_API_VERSION=1` 宏 + 15 条逐方法签名 `static_assert` (per HSK-9 §3 + Oracle Round 4 Fix 5)
+  - `include/tlm_legacy/gpu/i_compute_device.hh`: 加 `ICOMPUTE_API_VERSION=1` 宏 + 15 条逐方法签名 `static_assert` (per HSK-9 §3 + Oracle Round 4 Fix 5)
   - `test/test_i_compute_device_interface.cc`: 加 1 个 `TEST_CASE` 验证 `ICOMPUTE_API_VERSION==1`
   - Build + [icompute] tag tests + 全量 44785/44785 assertions 全 pass
 - [x] **Phase 2 — PTX-EMU 端 consumer patch** (PTX-EMU 仓 commit `c1fd5ed5`, 待 PTX-EMU PR owner review)

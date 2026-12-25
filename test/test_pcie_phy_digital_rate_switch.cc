@@ -14,8 +14,8 @@
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
-#include "tlm/pcie/pcie_phy_digital_ctrl_tlm.hh"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/pcie/pcie_phy_digital_ctrl_tlm.hh"
 
 using namespace tlm::pcie;
 using namespace bundles;

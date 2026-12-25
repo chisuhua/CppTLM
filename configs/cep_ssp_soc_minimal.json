@@ -7,7 +7,7 @@
       "type": "SspDrivenProtocolEngine",
       "params": {
         "ssp_id": "mesif_ssp",
-        "event_map_ref": "include/tlm/cep/ssp_event_maps.json"
+        "event_map_ref": "include/tlm_legacy/cep/ssp_event_maps.json"
       }
     },
     {
@@ -15,7 +15,7 @@
       "type": "SspDrivenProtocolEngine",
       "params": {
         "ssp_id": "mesif_ssp",
-        "event_map_ref": "include/tlm/cep/ssp_event_maps.json"
+        "event_map_ref": "include/tlm_legacy/cep/ssp_event_maps.json"
       }
     }
   ],
@@ -30,7 +30,7 @@
     }
   ],
   "cep": {
-    "protocol_instances": "include/tlm/cep/protocol_instances.json",
+    "protocol_instances": "include/tlm_legacy/cep/protocol_instances.json",
     "bridges": [
       {
         "name": "cohif_noc",

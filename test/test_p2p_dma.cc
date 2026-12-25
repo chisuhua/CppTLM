@@ -7,7 +7,7 @@
 // 作者 CppTLM Team / 日期 2027-02-09
 #include "catch_amalgamated.hpp"
 
-#include "tlm/pcie/pcie_bypass_mux_p2p.hh"
+#include "tlm_legacy/pcie/pcie_bypass_mux_p2p.hh"
 
 #include <cstdint>
 

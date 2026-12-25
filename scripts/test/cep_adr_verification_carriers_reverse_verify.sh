@@ -6,7 +6,7 @@
 #   本脚本做**破坏 → 必须报红 → 恢复 → 必须报绿**的闭环,作为台账 Entry 的证据。
 #
 # 破坏对象(**全部在影子树 / 临时目录,仓内文件零改动**):
-#   · ① 宽度毒化  —— 影子树复制 `include/tlm/cep/sharer_tracker.hh` ⇒ 改 `kResponderMappedBits`
+#   · ① 宽度毒化  —— 影子树复制 `include/tlm_legacy/cep/sharer_tracker.hh` ⇒ 改 `kResponderMappedBits`
 #                    4 → 8 ⇒ 编译**最小探针 TU** ⇒ 探针**运行期退出码**即判决
 #   · ② 覆盖毒化  —— 影子树复制 `docs/adr` ⇒ 删 `ADR-CEP-20` 的一个 `### 决策 N` 段
 #                    ⇒ 决策块闸(`--root` 影子树)必须红,且输出含文件名
@@ -32,7 +32,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 BIN="build/bin/cpptlm_tests"
-DECL_HDR="include/tlm/cep/sharer_tracker.hh"
+DECL_HDR="include/tlm_legacy/cep/sharer_tracker.hh"
 SNAPSHOT="test/cep_decision_block_snapshot.json"
 ADR20="docs/adr/ADR-CEP-20-topology-ic3-evidence-strength.md"
 GATE="scripts/test/cep_decision_block_check.py"
@@ -86,7 +86,7 @@ fi
 # ── 探针源(运行期判定 ⇒ 退出码即判决)──────────────────────────────────
 #    ⚠️ **不**编译仓内测试二进制 ⇒ 探针**独立于** C++ 用例 ⇒ 用例被删时本 fixture 仍红。
 cat > "$TMP/probe.cc" <<'PROBE_EOF'
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 #include <cstdio>
 int main() {
     const bool ok = (tlm::cep::kResponderMappedBits == 4u) &&
@@ -110,9 +110,9 @@ compile_probe() {
 
 echo ""
 echo "═══ 破坏 ①:宽度毒化 —— 影子树改 kResponderMappedBits 4 → 8 ═══"
-mkdir -p "$TMP/shadow/include/tlm/cep"
-cp "$DECL_HDR" "$TMP/shadow/include/tlm/cep/sharer_tracker.hh"
-python3 - "$TMP/shadow/include/tlm/cep/sharer_tracker.hh" <<'PYEOF'
+mkdir -p "$TMP/shadow/include/tlm_legacy/cep"
+cp "$DECL_HDR" "$TMP/shadow/include/tlm_legacy/cep/sharer_tracker.hh"
+python3 - "$TMP/shadow/include/tlm_legacy/cep/sharer_tracker.hh" <<'PYEOF'
 import sys
 p = sys.argv[1]
 s = open(p).read()

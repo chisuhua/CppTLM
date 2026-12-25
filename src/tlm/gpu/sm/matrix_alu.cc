@@ -8,8 +8,8 @@
 //   - Task 4.6 填充 MFMA 4x4/16x16/32x32 真值
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-7 stub)
-#include "tlm/gpu/sm/matrix_alu.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/matrix_alu.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace cpptlm {
     namespace gpu {

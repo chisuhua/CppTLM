@@ -119,7 +119,7 @@
 **内容**:
 - 审计 Legacy 模块使用情况
 - 添加 deprecation 标记
-- 文档说明新代码应使用 `include/tlm/`
+- 文档说明新代码应使用 `include/tlm_legacy/`
 
 **预估工时**: 1-2 小时
 

@@ -72,7 +72,7 @@ build/bin/cpptlm_sim configs/<my>_topo.json --cycles 300 --experiment-dir /tmp/o
 bash scripts/test/cep_ssp_e2e_check.sh /tmp/opencode/<my>-run --runtime
 ```
 
-> ⚠️ **两个「实例」面不是同一面**：`include/tlm/cep/protocol_instances.json` 是 **ArchForge 的逐字段派生副本**
+> ⚠️ **两个「实例」面不是同一面**：`include/tlm_legacy/cep/protocol_instances.json` 是 **ArchForge 的逐字段派生副本**
 > （冻结 / 对齐闸保护，⛔ 别手改）；`configs/cep_instances/*.json` 是本仓的**独立声明源**（用户自定义实例落这里）。
 
 ## 3. 产物长什么样

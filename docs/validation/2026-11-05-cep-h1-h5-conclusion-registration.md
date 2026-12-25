@@ -35,7 +35,7 @@
 
 | # | 依据 | 实测 |
 |---|---|---|
-| **①** | **原判据第②半「全部 adapter 共用同一 stub」字面为假** | `grep -rn "StubCacheCore\|stub_cache" include/tlm/cep/{chi_rnf,mesif,moesi_gpu}_adapter.hh \| grep -v "^.*://"` ⇒ **零命中** ⇒ 这 3 个 adapter **只在注释里**提 stub，**不构造也不使用**。其余 5 个（`cxl_cache` / `cxl_dcoh` / `nvlink` / `tilelink_c` / `ualink`）**连注释都没提**，其文件头写的是「状态机 = **协议自身的** N 态语义(与 Stub Cache 的 5 态投影是**两个不同的东西**)」 |
+| **①** | **原判据第②半「全部 adapter 共用同一 stub」字面为假** | `grep -rn "StubCacheCore\|stub_cache" include/tlm_legacy/cep/{chi_rnf,mesif,moesi_gpu}_adapter.hh \| grep -v "^.*://"` ⇒ **零命中** ⇒ 这 3 个 adapter **只在注释里**提 stub，**不构造也不使用**。其余 5 个（`cxl_cache` / `cxl_dcoh` / `nvlink` / `tilelink_c` / `ualink`）**连注释都没提**，其文件头写的是「状态机 = **协议自身的** N 态语义(与 Stub Cache 的 5 态投影是**两个不同的东西**)」 |
 | **②** | **这正是 `ADR-CEP-05` 的签发形态，不是缺陷** | `ADR-CEP-05` 决策 1 = 「**(α) RN 侧投影(α')+ 命名复用 CohIf canonical 10 流清单**」;`:38` 定位澄清：「Stub Cache Core **不是缓存性能模型**，而是**客户端侧协议状态投影**(RN projection)」⇒ 各 adapter 持有**协议自身**的状态语义、**不持有** stub，**正是 (α) 的实现形态** |
 | **③** | **原判据第③半「stub 0 diff」无法用既有基线落地** | `stub_cache_core.hh` 在 CEP 基线 `4ae6bfc4` 处**不存在**（创建于 `7a2efe23` 队列 #3）⇒ 用既有 `kCepBaselineCommit` 查 stub **必然恒红** ⇒ 必须用 **per-file 基线**（自创建起前向冻结） |
 
@@ -83,7 +83,7 @@
 | **R3** 注册三步原子 | 同上（NSS-03） | drain 失败 ⇒ `DrainFailed` + **不建 epoch** |
 | **R4** 注销 | 同上（NSS-04） | 注销 ⇒ 失效化并**回归 coherence 域**;注销失败 ⇒ 仍 divert（**泄露可观测**） |
 | **R5** fail-stop | 同上（NSS-05） | `is_fail_stop` **3 bool 输入 = 8 组合**;**2026-11-05 补齐后 8/8 显式断言**（此前仅 4/8 ⇒ 「穷尽」是 overstated） |
-| **R1/R2 ↔ R5 交叉锁** | `include/tlm/cep/nvlink_sharp_state_spec.hh`（**2026-11-05 新增**） | `static_assert` × 5 钉住 `is_fail_stop(r,e,c) == (classify_at_fabric_ingress(r,e)==DiverT && c)` ⇒ 两者输入语义分叉即**编译红** |
+| **R1/R2 ↔ R5 交叉锁** | `include/tlm_legacy/cep/nvlink_sharp_state_spec.hh`（**2026-11-05 新增**） | `static_assert` × 5 钉住 `is_fail_stop(r,e,c) == (classify_at_fabric_ingress(r,e)==DiverT && c)` ⇒ 两者输入语义分叉即**编译红** |
 | ordering A/B/C/D | 同上（NSS-06） | 四类各一组**正反例**;C 的 tie 未定义已显式登记 |
 
 ### 3.3 反向 fixture（判据「因正确原因红」的实测）
@@ -91,7 +91,7 @@
 | # | 注入 | 实测红因 |
 |---|---|---|
 | **1** | `classify_at_fabric_ingress` 去掉 `epoch_committed` 条件（与 `is_fail_stop` 分叉） | `error: static assertion failed: R5 fail-stop 的输入语义必须与 R1/R2 分流一致(交叉锁)`（**编译红**） |
-| **2** | `chi_rnf_adapter.hh` 注入 `StubCacheCore` 引用 | `FAILED: adapter 构造/持有 StubCacheCore: include/tlm/cep/chi_rnf_adapter.hh` |
+| **2** | `chi_rnf_adapter.hh` 注入 `StubCacheCore` 引用 | `FAILED: adapter 构造/持有 StubCacheCore: include/tlm_legacy/cep/chi_rnf_adapter.hh` |
 | **3** | `stub_cache_core.hh` 追加一行 | `FAILED: stub 自创建起被改动` |
 
 ⇒ **3 条全部因正确原因红**;恢复后 `test_cep_module_factory_seam` **238 assertions / 11 cases** 全绿。

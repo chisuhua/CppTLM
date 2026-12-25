@@ -7,10 +7,10 @@
 // TDD: Step 1 (FAIL) - 预期部分失败 (scheduler_cache_ 未实现, dep chain 推进待 T-s3-3 落地)
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/submit_queue_mvp.hh"
-#include "tlm/gpu/tmu_dispatch_processor_tlm.hh"
-#include "tlm/gpu/tmu_handler_mvp.hh"
-#include "tlm/gpu/tmu_types_mvp.hh"
+#include "tlm_legacy/gpu/submit_queue_mvp.hh"
+#include "tlm_legacy/gpu/tmu_dispatch_processor_tlm.hh"
+#include "tlm_legacy/gpu/tmu_handler_mvp.hh"
+#include "tlm_legacy/gpu/tmu_types_mvp.hh"
 
 #include <memory>
 #include <vector>

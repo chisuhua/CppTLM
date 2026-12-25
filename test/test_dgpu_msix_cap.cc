@@ -11,7 +11,7 @@
 // 复用 D15 inline JSON pattern (test_dgpu_board_msix_wrappers.cc:52-74) 避免 cwd 依赖
 #include <catch_amalgamated.hpp>
 #include "core/event_queue.hh"
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 #include <nlohmann/json.hpp>
 
 using namespace tlm::gpu;

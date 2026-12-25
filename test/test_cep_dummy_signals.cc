@@ -185,8 +185,8 @@ TEST_CASE("[cep][dummy-signals] Stub 净侧接口 5 条 + core-side 1 条", "[ce
 //     (architect 验收 2026-11-05:此处曾误挂 `INV-CEP-14-IC1` ⇒ 借壳,已移除标记)
 TEST_CASE("[cep][dummy-signals] 测试替身不入产品目录(per ADR-CEP-14 决策 5)",
           "[cep][dummy-signals]") {
-    // 替身只允许在 test/ 下;include/tlm/cep/ 不得含替身类
-    const auto prod = repo_root() / "include" / "tlm" / "cep";
+    // 替身只允许在 test/ 下;include/tlm_legacy/cep/ 不得含替身类
+    const auto prod = repo_root() / "include" / "tlm_legacy" / "cep";
     REQUIRE(std::filesystem::exists(prod));
     for (const auto& entry : std::filesystem::directory_iterator(prod)) {
         const std::string name = entry.path().filename().string();
@@ -260,7 +260,7 @@ TEST_CASE("[cep][dummy-signals] 合同测试集含负向断言(C9)且该断言�
     // ③ 该负向断言**真的施加在产品层**(C9「Stub 不泄漏协议信息」的可执行形态):
     //    去注释后扫 Stub 源码 ⇒ 协议名命中集为空
     const auto stub =
-        read_file((repo_root() / "include" / "tlm" / "cep" / "stub_cache_core.hh").string());
+        read_file((repo_root() / "include" / "tlm_legacy" / "cep" / "stub_cache_core.hh").string());
     REQUIRE_FALSE(stub.empty());
     const auto hits = cpptlm::cep::protocol_identifier_hits(cpptlm::cep::strip_comments(stub));
     std::string joined;

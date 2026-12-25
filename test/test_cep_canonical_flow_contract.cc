@@ -36,10 +36,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/moesi_gpu_adapter.hh"
-#include "tlm/cep/ordering_point_checker.hh"
-#include "tlm/cep/protocol_engine_base.hh"
-#include "tlm/cep/stub_cache_core.hh"
+#include "tlm_legacy/cep/moesi_gpu_adapter.hh"
+#include "tlm_legacy/cep/ordering_point_checker.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/stub_cache_core.hh"
 
 namespace {
 
@@ -255,7 +255,7 @@ TEST_CASE("CEP 组合接缝: IC7 —— 插件只声明排序假设与 VC 绑定
     REQUIRE_FALSE(kEngineHoldsVcBinding);
 
     // ── ② 接缝在声明侧持久化:每个协议实例都声明两者(per-network 非空)──────
-    const auto decl_text = read_repo_file_7("include/tlm/cep/protocol_instances.json");
+    const auto decl_text = read_repo_file_7("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE(!decl_text.empty());
     const auto decl = nlohmann::json::parse(decl_text);
     REQUIRE(decl.contains("instances"));
@@ -478,7 +478,7 @@ TEST_CASE("CEN-Ib11:atomic 走独立属性,perm 维持 4 值锁", "[cep][canonic
 
     // ② schema 的 perm 取值域恰 4 值(反向 fixture:加 ATOMIC ⇒ 判否)
     const auto schema =
-        nlohmann::json::parse(read_repo_file_7("include/tlm/cep/protocol_instance.schema.json"));
+        nlohmann::json::parse(read_repo_file_7("include/tlm_legacy/cep/protocol_instance.schema.json"));
     std::string why;
     INFO("perm 取值域: " << why);
     REQUIRE(perm_domain_is_four_values(schema.at("properties").at("perm"), &why));
@@ -494,7 +494,7 @@ TEST_CASE("CEN-Ib11:atomic 走独立属性,perm 维持 4 值锁", "[cep][canonic
     // ③ atomic 是**独立顶层属性**(不在 perm 里),且每个实例都声明
     REQUIRE(schema.at("properties").contains("atomic"));
     const auto decl =
-        nlohmann::json::parse(read_repo_file_7("include/tlm/cep/protocol_instances.json"));
+        nlohmann::json::parse(read_repo_file_7("include/tlm_legacy/cep/protocol_instances.json"));
     for (const auto& inst : decl.at("instances")) {
         INFO("实例未声明独立的 atomic 属性: " << inst.value("id", std::string("?")));
         REQUIRE(inst.contains("atomic"));
@@ -619,10 +619,10 @@ namespace {
 TEST_CASE("INV-CEP-07A-IC2:与协议无关的层代码中无协议标识符", "[cep][canonical-flow]") {
     // 协议无关层 = 框架/契约层(不含各协议 adapter/engine 插件)
     static const char* kNeutral[] = {
-        "include/tlm/cep/stub_cache_core.hh",      "include/tlm/cep/ordering_point_checker.hh",
-        "include/tlm/cep/collective_plane.hh",     "include/tlm/cep/address_resolver.hh",
-        "include/tlm/cep/protocol_engine_base.hh", "include/tlm/cep/channel_dependency_graph.hh",
-        "include/tlm/cep/sharer_tracker.hh",
+        "include/tlm_legacy/cep/stub_cache_core.hh",      "include/tlm_legacy/cep/ordering_point_checker.hh",
+        "include/tlm_legacy/cep/collective_plane.hh",     "include/tlm_legacy/cep/address_resolver.hh",
+        "include/tlm_legacy/cep/protocol_engine_base.hh", "include/tlm_legacy/cep/channel_dependency_graph.hh",
+        "include/tlm_legacy/cep/sharer_tracker.hh",
     };
     for (const char* f : kNeutral) {
         const auto src = read_repo_file_7(f);

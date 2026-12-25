@@ -12,9 +12,9 @@
 //   misclassified ⇒ "FREE-KIND mismatch s=<n> e=<n>" 且 rc=1
 #include <cstdio>
 
-#include "tlm/cep/cxl_cache_adapter.hh"
-#include "tlm/cep/cxl_state_spec.hh"
-#include "tlm/cep/tilelink_state_spec.hh"
+#include "tlm_legacy/cep/cxl_cache_adapter.hh"
+#include "tlm_legacy/cep/cxl_state_spec.hh"
+#include "tlm_legacy/cep/tilelink_state_spec.hh"
 
 using namespace tlm::cep;
 

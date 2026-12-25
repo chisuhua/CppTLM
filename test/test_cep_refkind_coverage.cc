@@ -15,9 +15,9 @@
 #include <array>
 #include <string>
 
-#include "tlm/cep/cxl_dcoh_state_spec.hh"
-#include "tlm/cep/nvlink_sharp_state_spec.hh"
-#include "tlm/cep/source_registry.hh"
+#include "tlm_legacy/cep/cxl_dcoh_state_spec.hh"
+#include "tlm_legacy/cep/nvlink_sharp_state_spec.hh"
+#include "tlm_legacy/cep/source_registry.hh"
 
 using namespace tlm::cep;
 

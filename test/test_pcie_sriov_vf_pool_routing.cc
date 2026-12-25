@@ -8,7 +8,7 @@
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/pcie/pcie_sriov_vf_pool_tlm.hh"
+#include "tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh"
 
 using namespace tlm::pcie;
 

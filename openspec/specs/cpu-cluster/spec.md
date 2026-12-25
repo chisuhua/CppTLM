@@ -2,16 +2,16 @@
 
 ## Purpose
 
-定义 CpuCluster 集群容器模块：从 v2.1 legacy 位置（`include/modules/legacy/cpu_cluster.hh`，空心类，受 `BUILD_LEGACY_MODULES` 守卫）移出至 v2.2 新位置（`include/tlm/cluster/cpu_cluster.hh`），重新实现 `tick`/`set_config`/`get_module_type`，支持 N 层 JSON 嵌套实例化 + `outputs`/`inputs` 暴露端口 + E2E req/resp 数据流验证。
+定义 CpuCluster 集群容器模块：从 v2.1 legacy 位置（`include/modules/legacy/cpu_cluster.hh`，空心类，受 `BUILD_LEGACY_MODULES` 守卫）移出至 v2.2 新位置（`include/tlm_legacy/cluster/cpu_cluster.hh`），重新实现 `tick`/`set_config`/`get_module_type`，支持 N 层 JSON 嵌套实例化 + `outputs`/`inputs` 暴露端口 + E2E req/resp 数据流验证。
 ## Requirements
 ### Requirement: CpuCluster 增强并移出 legacy
 
-`CpuCluster` MUST 从 `include/modules/legacy/cpu_cluster.hh` 移出至 `include/tlm/cluster/cpu_cluster.hh`，重新实现 `tick()`、`set_config(params)`、`get_module_type()`，并通过 `REGISTER_MODULE` 宏在 `include/modules.hh` 中**无条件注册**（不再受 `BUILD_LEGACY_MODULES` 守卫）。
+`CpuCluster` MUST 从 `include/modules/legacy/cpu_cluster.hh` 移出至 `include/tlm_legacy/cluster/cpu_cluster.hh`，重新实现 `tick()`、`set_config(params)`、`get_module_type()`，并通过 `REGISTER_MODULE` 宏在 `include/modules.hh` 中**无条件注册**（不再受 `BUILD_LEGACY_MODULES` 守卫）。
 
 #### Scenario: CpuCluster 位置迁移
 
 - **WHEN** 编译 `BUILD_LEGACY_MODULES=OFF`（默认）
-- **THEN** `include/tlm/cluster/cpu_cluster.hh` 存在；`include/modules/legacy/cpu_cluster.hh` **不存在**；`#include "tlm/cluster/cpu_cluster.hh"` 编译通过
+- **THEN** `include/tlm_legacy/cluster/cpu_cluster.hh` 存在；`include/modules/legacy/cpu_cluster.hh` **不存在**；`#include "tlm_legacy/cluster/cpu_cluster.hh"` 编译通过
 
 #### Scenario: CpuCluster 无条件注册
 

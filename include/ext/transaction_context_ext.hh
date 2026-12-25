@@ -9,7 +9,7 @@
 #ifndef TRANSACTION_CONTEXT_EXT_HH
 #define TRANSACTION_CONTEXT_EXT_HH
 
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 #include <vector>
 #include <string>
 #include <cstdint>

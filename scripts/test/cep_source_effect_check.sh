@@ -31,9 +31,9 @@ trap _cleanup_shadow EXIT
 echo "[shadow] $SHADOW"
 
 PROBE="scripts/test/cep_source_effect_check_probe.cc"
-HEADER="include/tlm/cep/source_registry.hh"
-JSON="include/tlm/cep/sources.json"
-CXL_ADAPTER="include/tlm/cep/cxl_cache_adapter.hh"
+HEADER="include/tlm_legacy/cep/source_registry.hh"
+JSON="include/tlm_legacy/cep/sources.json"
+CXL_ADAPTER="include/tlm_legacy/cep/cxl_cache_adapter.hh"
 
 mkdir -p "$SHADOW"
 pass=0
@@ -48,8 +48,8 @@ sha_before_a="$(sha256sum "$CXL_ADAPTER" | cut -d' ' -f1)"
 # ── 影子树准备:复制整个 cep 头目录(影子优先于真源) ────────────────────────
 prepare_shadow() {
     rm -rf "$SHADOW/include"
-    mkdir -p "$SHADOW/include/tlm"
-    cp -r include/tlm/cep "$SHADOW/include/tlm/cep"
+    mkdir -p "$SHADOW/include/tlm_legacy"
+    cp -r include/tlm_legacy/cep "$SHADOW/include/tlm_legacy/cep"
 }
 
 # ── 一致性检查(JSON ↔ 头文件 id 集合) ─────────────────────────────────────
@@ -107,8 +107,8 @@ fi
 echo "══ ③ downgraded(影子头 tilelink-c → PublicNonnormative)══"
 prepare_shadow
 sed -i 's/{"tilelink-c", RefKind::SpecClause,/{"tilelink-c", RefKind::PublicNonnormative,/' \
-    "$SHADOW/include/tlm/cep/source_registry.hh"
-if ! grep -q '{"tilelink-c", RefKind::PublicNonnormative,' "$SHADOW/include/tlm/cep/source_registry.hh"; then
+    "$SHADOW/include/tlm_legacy/cep/source_registry.hh"
+if ! grep -q '{"tilelink-c", RefKind::PublicNonnormative,' "$SHADOW/include/tlm_legacy/cep/source_registry.hh"; then
     ng "downgraded 变异未生效(影子头未改)"
 elif "$CXX" -std=c++23 -I "$SHADOW/include" -I include "$PROBE" -o "$SHADOW/probe_dg" 2>"$SHADOW/dg.err"; then
     if "$SHADOW/probe_dg" >"$SHADOW/dg.out" 2>&1; then
@@ -125,8 +125,8 @@ fi
 echo "══ ④ misclassified(影子头 transition_is_free → 判 Unknown)══"
 prepare_shadow
 sed -i 's/return CxlStateSpec::transition(s, e).kind == CellKind::Free;/return CxlStateSpec::transition(s, e).kind == CellKind::Unknown;/' \
-    "$SHADOW/include/tlm/cep/cxl_cache_adapter.hh"
-if ! grep -q 'kind == CellKind::Unknown;' "$SHADOW/include/tlm/cep/cxl_cache_adapter.hh"; then
+    "$SHADOW/include/tlm_legacy/cep/cxl_cache_adapter.hh"
+if ! grep -q 'kind == CellKind::Unknown;' "$SHADOW/include/tlm_legacy/cep/cxl_cache_adapter.hh"; then
     ng "misclassified 变异未生效(影子头未改)"
 elif "$CXX" -std=c++23 -I "$SHADOW/include" -I include "$PROBE" -o "$SHADOW/probe_mc" 2>"$SHADOW/mc.err"; then
     if "$SHADOW/probe_mc" >"$SHADOW/mc.out" 2>&1; then

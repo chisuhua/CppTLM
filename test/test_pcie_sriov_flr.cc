@@ -8,7 +8,7 @@
 //       decisions.md §Q10 (简化 FLR: PF 全状态 + Vx 状态)
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_sriov_vf_pool_tlm.hh"
+#include "tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh"
 
 using namespace tlm::pcie;
 

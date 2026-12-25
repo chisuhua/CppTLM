@@ -7,10 +7,10 @@
 #include "core/module_factory.hh"
 #include "core/sim_module.hh"
 #include "core/sim_object.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/cpu_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/cpu_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using json = nlohmann::json;

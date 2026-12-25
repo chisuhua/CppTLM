@@ -8,8 +8,8 @@
 //       decisions.md §Q12 (Completion Timeout out-of-scope + trans_id 关联)
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_completion_tracker_tlm.hh"
-#include "tlm/pcie/pcie_sriov_vf_pool_tlm.hh"
+#include "tlm_legacy/pcie/pcie_completion_tracker_tlm.hh"
+#include "tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh"
 
 using namespace tlm::pcie;
 

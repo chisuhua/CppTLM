@@ -21,10 +21,10 @@
 #include "catch_amalgamated.hpp"
 
 #include "core/event_queue.hh"
-#include "tlm/cep/mesif_adapter.hh"
-#include "tlm/cep/mesif_protocol_engine.hh"
-#include "tlm/cep/protocol_engine_base.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/mesif_adapter.hh"
+#include "tlm_legacy/cep/mesif_protocol_engine.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 #include <cstddef>
 #include <cstdint>

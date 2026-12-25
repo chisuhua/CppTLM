@@ -10,8 +10,8 @@
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
 #include "framework/axi4_stream_adapter.hh"
-#include "tlm/pcie/host_bypass_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/host_bypass_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <cstdint>
 #include <memory>

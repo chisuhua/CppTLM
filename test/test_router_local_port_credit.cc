@@ -6,7 +6,7 @@
 #include <cstdint>
 #include "bundles/noc_bundles_tlm.hh"
 #include "core/event_queue.hh"
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/router_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using namespace tlm;

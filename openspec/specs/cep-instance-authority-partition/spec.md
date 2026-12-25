@@ -4,7 +4,7 @@
 定义 CEP **协议实例声明源**的**权威归属分区**契约:「哪些协议实例由 ArchForge 声明、哪些由本仓声明」
 如何在**同一份声明文件**中机器可查地表达,以及 ⑥ 镜像闸如何在**不放宽**既有约束的前提下支持该分区。
 
-**背景**:`include/tlm/cep/protocol_instances.json` 是 ArchForge 32 号 §6.1/§6.2 的**逐字段派生副本**;
+**背景**:`include/tlm_legacy/cep/protocol_instances.json` 是 ArchForge 32 号 §6.1/§6.2 的**逐字段派生副本**;
 `scripts/test/cep_decl_alignment_check.sh` 第 ⑥ 项据此强制「`instances[]` 全集 = ArchForge 声明全集」。
 队列 #8 `cpptlm-cep-chi-rnf-subset` 交付**第 1 个**「非 ArchForge 贡献」的工业协议实例
 (`chi_rnf`,per `07 号 §5.1.1` 的框架级工业族口径)⇒ 该前提在**实例粒度**上首次不成立。

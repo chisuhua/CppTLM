@@ -38,7 +38,7 @@ CEP SHALL 为 **CXL 3.0 对称(DCOH)**提供一份**可执行实现层契约**:
 
 #### Scenario: CDX-01 —— `CxlDcohAdapter` SHALL **零自有表副本**
 
-- **WHEN** 扫描 `include/tlm/cep/cxl_dcoh_adapter.hh` 的**去注释后**文本
+- **WHEN** 扫描 `include/tlm_legacy/cep/cxl_dcoh_adapter.hh` 的**去注释后**文本
 - **THEN** 子条件 ① SHALL 成立:其 SHALL **不**含 `DevCacheState::` / `DcohViewState::` / `HomeDirState::` /
   `CxlMemChannel::` / `CxlCacheChannel::` / `ChannelDirection::` / `Perm::` **任何成员字面量**
 - **AND** 子条件 ② SHALL 成立:其 SHALL **不**含任何**表名**(`kPermProjection` / `kDeviceInitiatedSnoopSet` /
@@ -77,7 +77,7 @@ CEP SHALL 为 **CXL 3.0 对称(DCOH)**提供一份**可执行实现层契约**:
 - **AND** 行为 SHALL **逐字段**可核对(数据级断言,非仅「常量存在」)
 - **AND** 每条行为断言 SHALL **配正控**(对照实现 `FullMapDirectory` / `SparseSnoopFilter` /
   `TreeManager`)⇒ 否则「断言恒绿」= 判据可能没生效
-- **AND** 实现 SHALL 落**独立头** `include/tlm/cep/cxl_dcoh_tracker.hh`
+- **AND** 实现 SHALL 落**独立头** `include/tlm_legacy/cep/cxl_dcoh_tracker.hh`
   (⇒ `sharer_tracker.hh` **零改动** ⇒ 既有 deferred 判据零改动)
 
 > **锚点**:`test/test_cep_cxl_dcoh_tracker.cc`(7 cases / 57 assertions · **每条行为断言配正控**)

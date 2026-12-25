@@ -11,7 +11,7 @@
 // `experimental/metrics.schema.json` 已定义 13 必纳 metric,但 `include/` + `src/` 里
 // **零产出者**(`avg_latency_cycles` / `deadlock_violations` / `vc_stall_per_vc` 均 grep 零命中)。
 // `test_cep_simulation_mode_lock.cc` 只断言「schema 里有这个字段名」⇒ 字段存在 ≠ 有数值。
-// 本层是**第一处真实产出者**;它住在 `test/` 而非 `include/tlm/cep/`
+// 本层是**第一处真实产出者**;它住在 `test/` 而非 `include/tlm_legacy/cep/`
 // (per `examples/cep_poc_spike_s3.cc` 的 spike 硬边界先例:实验装置不得升格为契约面)。
 //
 // ── 反向 fixture 的设计(判据须能因正确原因红)──────────────────

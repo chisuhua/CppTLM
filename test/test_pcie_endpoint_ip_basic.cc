@@ -9,8 +9,8 @@
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
 #include "framework/multi_port_stream_adapter.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
-#include "tlm/pcie/pcie_link_phy_mux_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_link_phy_mux_tlm.hh"
 
 #include <memory>
 #include <nlohmann/json.hpp>

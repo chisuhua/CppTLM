@@ -22,7 +22,7 @@ Phase 8 **SHALL** 整合 Phase 1-7 全部产物，交付完整 dGPU SOC + PCIe E
 - `examples/dgpu_soc_with_pcie_ip.json`
 - `test/test_pcie_endpoint_ip_full_e2e.cc`
 - `include/chstream_register.hh`（保留 `PcieEndpointTLM` 注册以维持 Phase 4 测试 + dgpu_board_shell.cc 等既有依赖；并行注册 `PcieEndpointIP`，新增代码统一使用后者）
-- `include/tlm/gpu/pcie_endpoint_tlm.h`（加 [[deprecated]]）
+- `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`（加 [[deprecated]]）
 
 #### Scenario: 架构文档完整迁移
 

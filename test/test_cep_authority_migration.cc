@@ -14,7 +14,7 @@
 
 #include "cep_adr_parser.hh"
 
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -36,7 +36,7 @@ namespace {
     }
 
     std::filesystem::path cep_file(const char* name) {
-        return cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / name;
+        return cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / name;
     }
 
     /// 迁移登记的**必填字段 + id 存在性**谓词

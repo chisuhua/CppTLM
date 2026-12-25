@@ -29,7 +29,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/fence_effects.hh"
+#include "tlm_legacy/cep/fence_effects.hh"
 
 using cpptlm::cep::repo_root;
 
@@ -217,7 +217,7 @@ TEST_CASE("CEP fence_effects: 自洽谓词变异副本负控", "[cep][fence_effe
 
 TEST_CASE("CEP fence_effects: 输入副本漂移 ⇄ protocol_instances.json（AC-3 / AC-5）",
           "[cep][fence_effects]") {
-    const auto path = (repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+    const auto path = (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
     std::ifstream in(path);
     REQUIRE(in.good());
     nlohmann::json doc;
@@ -255,7 +255,7 @@ TEST_CASE("CEP fence_effects: 输入副本漂移 ⇄ protocol_instances.json（A
 }
 
 TEST_CASE("CEP fence_effects: 实例集双向零 orphan（AC-6）", "[cep][fence_effects]") {
-    const auto path = (repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+    const auto path = (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
     std::ifstream in(path);
     REQUIRE(in.good());
     nlohmann::json doc;

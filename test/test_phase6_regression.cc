@@ -11,10 +11,10 @@
 #include "ext/transaction_context_ext.hh"
 #include "framework/debug_tracker.hh"
 #include "framework/transaction_tracker.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
-#include "tlm/memory_tlm.hh"
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
+#include "tlm_legacy/tlm_stub.hh"
 #include <catch2/catch_all.hpp>
 #include <nlohmann/json.hpp>
 

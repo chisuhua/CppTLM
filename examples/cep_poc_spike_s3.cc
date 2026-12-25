@@ -7,7 +7,7 @@
 //
 // 硬边界(per 规格 §1.2,不可违反):
 //   1. 单文件可丢弃 spike —— 不进 ModuleFactory / 不注册 ABI / 无公共 API
-//      (守门先例: test/test_cep_dummy_signals.cc「替身不得入 include/tlm/cep/」)
+//      (守门先例: test/test_cep_dummy_signals.cc「替身不得入 include/tlm_legacy/cep/」)
 //   2. 只验证「可组合性 + 契约自洽」,不验证正确性,不是 conformance test
 //   3. 零冻结产物改动 —— 只**读** fabric.json 与 protocol_instance.schema.json
 //
@@ -26,7 +26,7 @@
 //     不得用本 ADR 的无环判据放行任何协议实例」→ 本 spike 的结论**不得**用作放行依据
 //   · 合并边的双向风险: 同上 :223-224 —— 「合并边既可能制造**假环**,也可能掩盖真环」
 //     ⇒ verdict 必须**逐 (network, vc) 标注**,不得只给全局结论
-//   · 网络命名空间与槽位上界: include/tlm/cep/fabric.json(运行时**读**;
+//   · 网络命名空间与槽位上界: include/tlm_legacy/cep/fabric.json(运行时**读**;
 //     该文件自陈「只承载网络命名空间与槽位上界,不承载消息类 → vc_id 的分配表」)
 //
 // 观测纪律(承 S1/S2 先例):
@@ -249,10 +249,10 @@ namespace {
 
 int main() {
     // 0. 读冻结声明(只读;失败即明示退出,不 terminate)
-    const auto fabric_text = read_file("include/tlm/cep/fabric.json");
-    const auto schema_text = read_file("include/tlm/cep/protocol_instance.schema.json");
+    const auto fabric_text = read_file("include/tlm_legacy/cep/fabric.json");
+    const auto schema_text = read_file("include/tlm_legacy/cep/protocol_instance.schema.json");
     if (fabric_text.empty() || schema_text.empty()) {
-        std::fprintf(stderr, "无法读取 include/tlm/cep/{fabric.json,protocol_instance.schema.json}"
+        std::fprintf(stderr, "无法读取 include/tlm_legacy/cep/{fabric.json,protocol_instance.schema.json}"
                              " —— 必须在仓库根运行(exit 2)\n");
         return 2;
     }

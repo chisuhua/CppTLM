@@ -19,7 +19,7 @@ D1 在 CppTLM 中新增**第一类可驱动验证的 PCIe 设备**——显示 I
 
 | 文件 | 行数 | 角色 |
 |------|------|------|
-| `include/tlm/gpu/pcie_display_device.hh` | 110 | PcieDisplayDevice 类声明（4KB 寄存器 + 32MB FB + VBLANK） |
+| `include/tlm_legacy/gpu/pcie_display_device.hh` | 110 | PcieDisplayDevice 类声明（4KB 寄存器 + 32MB FB + VBLANK） |
 | `src/tlm/gpu/pcie_display_device.cc` | 125 | PcieDisplayDevice 实现 |
 | `test/test_pcie_board_routing_characterization.cc` | 154 | T0 锁定当前 DGpuBoard 行为（防回归） |
 | `test/test_pcie_display_device_e2e.cc` | 138 | T4 E2E 测试（8 个 case） |
@@ -28,8 +28,8 @@ D1 在 CppTLM 中新增**第一类可驱动验证的 PCIe 设备**——显示 I
 
 | 文件 | 修改内容 |
 |------|---------|
-| `src/CMakeLists.txt` | 注册 `tlm/gpu/pcie_display_device.cc` |
-| `include/tlm/pcie/pcie_endpoint_ip.hh` | 注入 `display_device_` unique_ptr + accessors |
+| `src/CMakeLists.txt` | 注册 `tlm_legacy/gpu/pcie_display_device.cc` |
+| `include/tlm_legacy/pcie/pcie_endpoint_ip.hh` | 注入 `display_device_` unique_ptr + accessors |
 | `src/tlm/pcie/pcie_endpoint_ip.cc` | 构造器初始化 + `tick()` 推进 VBLANK |
 
 ## 关键设计决策

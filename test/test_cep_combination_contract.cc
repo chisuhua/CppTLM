@@ -47,7 +47,7 @@ namespace {
 
     json load_schema() {
         const std::string text = read_file(
-            (repo_root() / "include" / "tlm" / "cep" / "protocol_instance.schema.json").string());
+            (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instance.schema.json").string());
         REQUIRE_FALSE(text.empty());
         return json::parse(text);
     }
@@ -188,7 +188,7 @@ namespace {
 TEST_CASE("[cep][combination-contract] IC3 —— early_ack 枚举封闭 + 必填 + 本仓权威域逐实例声明",
           "[cep][combination-contract][invariant]") {
     const json schema = load_schema();
-    const json decl = load_json("include/tlm/cep/protocol_instances.json");
+    const json decl = load_json("include/tlm_legacy/cep/protocol_instances.json");
     const json table = load_json("test/cep_combination_contract_expected.json");
 
     REQUIRE(table.value("schema", std::string()) == "cep-combination-contract-expected/v1");

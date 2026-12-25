@@ -21,7 +21,7 @@
 
 > **注意**:`REGISTER_CHSTREAM`(`include/chstream_register.hh:50`)与 `REGISTER_OBJECT`(`include/modules.hh:30`)**均无参数**,不存在 `REGISTER_CHSTREAM(T)` / `REGISTER_OBJECT(T)` 形式。
 
-**冻结面**:CEP 不进 `cpptlm_emulator.h`(23 ABI 零 diff);不改 `include/tlm/pcie/pcie_endpoint_tlm.h` `[[deprecated]]` 状态;不接管 `dgpu_board_shell.cc`;不破 `include/tlm/cache_tlm.hh`。⚠️ **口径限定(2026-11-18,per `ADR-CEP-15` Status Update)**:该文件已由 **dGPU 侧**的参数语义落地(容量模型 + 6 键读取面)解冻 ⇒ 本行的「不破」指 **CEP 侧不改它**,而非「该文件全局冻结」。CEP 与它的交互**仍只允许**经 adapter(决策 4 不变)。
+**冻结面**:CEP 不进 `cpptlm_emulator.h`(23 ABI 零 diff);不改 `include/tlm_legacy/pcie/pcie_endpoint_tlm.h` `[[deprecated]]` 状态;不接管 `dgpu_board_shell.cc`;不破 `include/tlm_legacy/cache_tlm.hh`。⚠️ **口径限定(2026-11-18,per `ADR-CEP-15` Status Update)**:该文件已由 **dGPU 侧**的参数语义落地(容量模型 + 6 键读取面)解冻 ⇒ 本行的「不破」指 **CEP 侧不改它**,而非「该文件全局冻结」。CEP 与它的交互**仍只允许**经 adapter(决策 4 不变)。
 
 
 ### 6.3.1 「经网络」的定义与拓扑分档(J-9)
@@ -65,7 +65,7 @@
 ## 混排装配规则(多协议实例共享同一 fabric)
 
 > **本节回答什么**:同一张 `fabric`(network)上**混排多个协议实例**时,VC 分配与通道依赖如何协调。
-> ⚠️ **本节是规则面,不是状态面** —— 逐实例的声明取值在 `include/tlm/cep/protocol_instances.json`,机器判定在 `include/tlm/cep/collective_plane_contract.hh`(C-1′)与 `include/tlm/cep/channel_dependency_graph.hh`。
+> ⚠️ **本节是规则面,不是状态面** —— 逐实例的声明取值在 `include/tlm_legacy/cep/protocol_instances.json`,机器判定在 `include/tlm_legacy/cep/collective_plane_contract.hh`(C-1′)与 `include/tlm_legacy/cep/channel_dependency_graph.hh`。
 
 ### R1 · 跨实例 VC 语义一致性(**混排准入条件**)
 
@@ -110,7 +110,7 @@
 > ⇒ 本节的**真实增量 = 补上要求 b(排序假设逐 VC 一致)**—— 这一维度 C-1′ **不覆盖**;并把 C-1′ 的**适用域限制**显式化。
 
 **诚实边界(⚠️ 精确表述)**:
-- ⛔ **不是「无机器判定」** —— C-1′ 的实现**已存在**(`include/tlm/cep/collective_plane_contract.hh` 的逐实例逐类比较,不等 ⇒ FAIL,归因 `[CP-03-VC-CERTIFICATE/C-1′]`,折进 **CP-03** 行);
+- ⛔ **不是「无机器判定」** —— C-1′ 的实现**已存在**(`include/tlm_legacy/cep/collective_plane_contract.hh` 的逐实例逐类比较,不等 ⇒ FAIL,归因 `[CP-03-VC-CERTIFICATE/C-1′]`,折进 **CP-03** 行);
 - ✅ **适用域由 `certificate_scope` 声明,且自 **2026-11-12** 起**受校验** —— 新增 `R1-c`(scope 完备性)判据:对每个 `plane_binding` 指向**非本地模型** plane 的实例,其 `vc_binding` 中的每个 **`(plane, network)` 对** MUST 在 `certificate_scope` 内(归因 `[CP-03-VC-CERTIFICATE/R1-c]`)。**⇒ 「写漏一个 network 就静默不覆盖」的洞已关闭。**
 - ✅ **要求 b(排序假设)已有机器判定 —— `R1-b`**:**同一 network** 上**全部有 `vc_binding` 的实例**的 `ordering_assumption[network][vc]` MUST **逐 VC 全等** ∧ **每实例 VC 完备**(key 集合 == `0..vc_count-1`)∧ **key 形态规范**(非数字 / 前导零 / 越界 ⇒ FAIL)(归因 `[CP-03-VC-CERTIFICATE/R1-b]`)。
 - ⛔ **`compute_noc` 的「无判定」不是能力缺失** —— 它按 `ADR-CEP-01 §E.3.3` **不属 M-2**(不使用共享 VC 池)⇒ **按裁决不判**,⛔ **不是「未覆盖」**;其 VC 映射差异(`tilelink_c`)是**合法协议差异**。

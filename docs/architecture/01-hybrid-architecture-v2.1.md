@@ -281,7 +281,7 @@ include/
 
 **原则**: 使用轻量级 POD 结构（继承空基类 `bundles::bundle_base`，无 CppHDL AST/vtable），TLM/RTL 共用同一字段语义。
 
-> **权威说明**: 详见 `include/tlm/AGENTS.md:39`（原文："Bundle 定义见 `include/bundles/cache_bundles_tlm.hh`（轻量级，非 Ch 原生 Bundle）"）
+> **权威说明**: 详见 `include/tlm_legacy/AGENTS.md:39`（原文："Bundle 定义见 `include/bundles/cache_bundles_tlm.hh`（轻量级，非 Ch 原生 Bundle）"）
 
 ```cpp
 // include/bundles/cache_bundles_tlm.hh（实际实现 — 轻量级 TLM 侧）
@@ -324,7 +324,7 @@ struct CacheRespBundle : public bundle_base {
 > **注**: 实际实现使用 `InputStreamAdapter<BundleT>` 和 `OutputStreamAdapter<BundleT>` 提供 `valid()/ready()/data()/consume()/write()` 等 ch_stream 语义方法，而非直接使用 CppHDL 的 `ch_stream<T>`。参见 `include/framework/stream_adapter.hh`。
 
 ```cpp
-// include/tlm/cache_tlm.hh (Phase 1 即将实现)
+// include/tlm_legacy/cache_tlm.hh (Phase 1 即将实现)
 #include "bundles/cache_bundles_tlm.hh"
 #include "core/chstream_module.hh"
 #include "framework/stream_adapter.hh"
@@ -383,7 +383,7 @@ public:
 
 ### 4.3 TLM 模块清单
 
-已实现的所有 TLM 模块（位于 `include/tlm/`）：
+已实现的所有 TLM 模块（位于 `include/tlm_legacy/`）：
 
 | 模块 | 类型 | 说明 |
 |------|------|------|
@@ -563,7 +563,7 @@ Phase 0: 基础设施就绪
   └─ [新建] include/core/chstream_module.hh (基类)
 
 Phase 1: 单模块试点
-  ├─ [新建] include/tlm/cache_tlm.hh (CacheTLM)
+  ├─ [新建] include/tlm_legacy/cache_tlm.hh (CacheTLM)
   └─ [验证] CacheTLM JSON 配置加载 + StreamAdapter 自动创建
 
 Phase 2: Legacy 迁移
@@ -571,8 +571,8 @@ Phase 2: Legacy 迁移
   └─ 保持 Legacy 模块正常工作（向后兼容
 
 Phase 3: 多模块 + 连接
-  ├─ [新建] include/tlm/crossbar_tlm.hh (多端口 ch_stream)
-  ├─ [新建] include/tlm/memory_tlm.hh
+  ├─ [新建] include/tlm_legacy/crossbar_tlm.hh (多端口 ch_stream)
+  ├─ [新建] include/tlm_legacy/memory_tlm.hh
   └─ 验证完整系统连接
 
 Phase 4: Mapper + RTL (未来)
@@ -696,7 +696,7 @@ struct bundle_base {};
 | 文件 | 职责 | 包含 |
 |------|------|------|
 | `modules.hh` | Legacy 模块注册 + `REGISTER_CHSTREAM` 宏定义 | 所有 `modules/` 头文件 |
-| `chstream_register.hh` | ChStream 模块注册入口 | `modules.hh` + `tlm/cache_tlm.hh` + `tlm/memory_tlm.hh` |
+| `chstream_register.hh` | ChStream 模块注册入口 | `modules.hh` + `tlm_legacy/cache_tlm.hh` + `tlm_legacy/memory_tlm.hh` |
 | `main.cpp` | 主入口 | `chstream_register.hh` + `REGISTER_ALL` 宏 |
 
 #### 8.3.3 StreamAdapter 模板与命名空间
@@ -730,9 +730,9 @@ namespace bundles {
 | `MultiPortStreamAdapter<M,Rq,Rp,N>` | `framework/multi_port_stream_adapter.hh` | ✅ Phase 5（多端口） |
 | `ChStreamAdapterFactory`（多端口注册） | `framework/chstream_adapter_factory.hh` | ✅ Phase 5 |
 | ModuleFactory Step 7（多端口感知） | `module_factory.cc` | ✅ Phase 5 |
-| CacheTLM | `tlm/cache_tlm.hh` | ✅ Phase 1 |
-| MemoryTLM | `tlm/memory_tlm.hh` | ✅ Phase 1 |
-| CrossbarTLM | `tlm/crossbar_tlm.hh` | ✅ Phase 4 |
+| CacheTLM | `tlm_legacy/cache_tlm.hh` | ✅ Phase 1 |
+| MemoryTLM | `tlm_legacy/memory_tlm.hh` | ✅ Phase 1 |
+| CrossbarTLM | `tlm_legacy/crossbar_tlm.hh` | ✅ Phase 4 |
 | JSON 端口索引语法（xbar.0） | `configs/crossbar_test.json` | ✅ Phase 5 |
 | 单元测试（chstream） | `test/test_*.cc` | ✅ 75 用例全通过 |
 
@@ -825,7 +825,7 @@ APU 顶层跨域 snoop 广播总线，继承 `CrossbarTLM`。
 
 > **⚠️ 2026-10-27 cross-ref 补登(per 台账 Entry #82)** —— 上条「未来(Phase 7.C) 引入 6×6 表」的**意图已由 CEP 承接并落地**,本节原文未同步:
 > - **承接者**:CEP(Coherence Exploration Platform)—— 顶层真源 [`07-coherence-exploration-platform.md`](07-coherence-exploration-platform.md),决策真源 `docs/adr/ADR-CEP-*`。
-> - **已落地**:6×6 MOESI 状态转换表 = `include/tlm/cep/moesi_gpu_adapter.hh` 的 `kStateTransition[6][6]`(队列 #6 `cpptlm-cep-moesi-gpu-adapter`,2026-10-27 归档;6 态 × 6 事件,`E→M` 静默升级)。
+> - **已落地**:6×6 MOESI 状态转换表 = `include/tlm_legacy/cep/moesi_gpu_adapter.hh` 的 `kStateTransition[6][6]`(队列 #6 `cpptlm-cep-moesi-gpu-adapter`,2026-10-27 归档;6 态 × 6 事件,`E→M` 静默升级)。
 > - **CoherentXBarTLM 的职责边界不变**:它仍是**传输平面**的 snoop broadcast 通道(write-through 透传),**不下场做 coherence 决策**;6×6 状态判定归 CEP 的 ProtocolEngine 载体(per `ADR-CEP-07A` 决策 1 第 2 项 ③「其文件头自述的 6×6 意图 → 由 CEP 的 ProtocolEngine 承接,**该文件不改**」)。
 > - ⇒ **本节正文不改**(per ADR 不可变 + Status Update 先例);上条「未来(Phase 7.C)」表述**保留为历史描述**,以本 cross-ref 为现行口径。
 

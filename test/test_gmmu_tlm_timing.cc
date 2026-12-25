@@ -14,7 +14,7 @@
 #include <memory>
 #include <vector>
 #include "event_queue.hh"
-#include "tlm/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using tlm::gpu::GmmuTLM;

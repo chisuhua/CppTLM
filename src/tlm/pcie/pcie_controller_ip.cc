@@ -3,7 +3,7 @@
 //
 // Per H2 (Metis/Oracle review): consumes PcieEndpointIP::bar_router().
 // No BAR match reimplementation — single source of truth.
-#include "tlm/pcie/pcie_controller_ip.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh"
 
 namespace tlm::pcie {
 

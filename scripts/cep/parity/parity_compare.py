@@ -174,7 +174,7 @@ def compare(cpptlm, gem5, tolerance, hit_rate_tol_pp=5.0):
                     f"偏差 {dev_pp:.2f}pp {'在' if dev_pp <= hit_rate_tol_pp else '**超**'}阈值 —— "
                     "**结构性差异(三重)**(per `14 号` §4.2):"
                     "① **填充策略**:本仓 `CacheTLM` 的 `cache_lines_[addr]` **只在 `is_write` 时写入**"
-                    "(per `include/tlm/cache_tlm.hh`)⇒ **读 miss 不填充**(read-no-allocate)"
+                    "(per `include/tlm_legacy/cache_tlm.hh`)⇒ **读 miss 不填充**(read-no-allocate)"
                     "⇒ **纯读序列的命中率恒为 0**;gem5 侧读 miss **会填充**;"
                     "② **容量**:本仓无限容量 + 精确地址 map,gem5 = 16KiB/2-way/LRU;"
                     "③ **命中判据**:本仓 = 「该地址曾被命中/写入」,gem5 = 「容量内命中」;"

@@ -67,7 +67,7 @@
   per 台账 **Entry #238** §⑤。
 
 ### B-2. **TileLink-C** —— ✅ **已闭合**（2026-11-06 改判 + 同日收口）：T3 普查完成 + **运行时引擎落地**
-- **实测**（`include/tlm/cep/tilelink_state_spec.hh`，per 台账 Entry #237 §1.1）：
+- **实测**（`include/tlm_legacy/cep/tilelink_state_spec.hh`，per 台账 Entry #237 §1.1）：
   转移矩阵 **12 格全 `Known`**、逐格 `basis` **全 `Direct`**（规范 `tilelink-c-1.7.1`，SiFive 免费开放标准，
   PDF sha256 钉版）、**0 格 `Unknown`** ⇒ **该载体确实有转移表真源** ⇒ 2026-11-04 的阻塞理由**不成立**。
 - **判定式**（`07 号` Status Update 2026-11-06 的 **T1–T4**）：**T1✅ T2✅ T4✅ T3❌**

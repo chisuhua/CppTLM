@@ -19,14 +19,14 @@
 
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/adapter_contracts_loader.hh"
-#include "tlm/cep/adapter_schema_contracts.hh"
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/chi_rnf_protocol_engine.hh"
-#include "tlm/cep/cohif_protocol_engine.hh"
-#include "tlm/cep/collective_plane_contract.hh"
-#include "tlm/cep/protocol_family.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/adapter_contracts_loader.hh"
+#include "tlm_legacy/cep/adapter_schema_contracts.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/chi_rnf_protocol_engine.hh"
+#include "tlm_legacy/cep/cohif_protocol_engine.hh"
+#include "tlm_legacy/cep/collective_plane_contract.hh"
+#include "tlm_legacy/cep/protocol_family.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -134,7 +134,7 @@ namespace {
             throw std::runtime_error("无法打开 CHI 装配配置: " + path.string());
         nlohmann::json cfg = nlohmann::json::parse(in);
         cfg["cep"]["protocol_instances"] =
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string();
         return cfg;
     }
@@ -520,9 +520,9 @@ namespace {
 
     using nlohmann::json;
 
-    /// 仓库根下的 `include/tlm/cep/<name>` 路径
+    /// 仓库根下的 `include/tlm_legacy/cep/<name>` 路径
     std::filesystem::path cep_path(const char* name) {
-        return cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / name;
+        return cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / name;
     }
 
     json load_json(const std::filesystem::path& p) {

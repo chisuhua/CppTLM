@@ -5,13 +5,13 @@ TBD - created by archiving change 2026-08-21-cpptlm-v05-mvp-s2-dgpu-board. Updat
 ## Requirements
 ### Requirement: tmu-dispatch-skeleton-interface
 
-The system MUST provide a `TmuDispatchProcessor` class in `include/tlm/gpu/tmu_dispatch_processor_mvp.hh` + `src/tlm/gpu/tmu_dispatch_processor_mvp.cc` (~150 LOC 骨架) with:
+The system MUST provide a `TmuDispatchProcessor` class in `include/tlm_legacy/gpu/tmu_dispatch_processor_mvp.hh` + `src/tlm/gpu/tmu_dispatch_processor_mvp.cc` (~150 LOC 骨架) with:
 - `set_handler(std::unique_ptr<TmuHandlerInterface> handler)` — s3 注入实际 handler
 - Internal capacity management (32 pending slots)
 - Back-pressure signal to SubmitQueue when capacity full
 - s2 no-op: tick() 仅管理容量状态，不实际调度
 
-The system MUST also provide `include/tlm/gpu/tmu_handler_mvp.hh` declaring pure-virtual `TmuHandlerInterface` (s3 fills).
+The system MUST also provide `include/tlm_legacy/gpu/tmu_handler_mvp.hh` declaring pure-virtual `TmuHandlerInterface` (s3 fills).
 
 #### Scenario: TMU skeleton back-pressure when full
 - **WHEN** pending slots = 32 (full)

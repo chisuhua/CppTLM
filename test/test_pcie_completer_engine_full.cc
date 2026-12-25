@@ -6,8 +6,8 @@
 // 参考: openspec/changes/2026-09-16-cpptlm-pcie-tlp-wire-datapath/tasks.md T-P10-1
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_completer_engine.hh"
-#include "tlm/pcie/pcie_tlp_codec.hh"
+#include "tlm_legacy/pcie/pcie_completer_engine.hh"
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh"
 
 #include <cstdint>
 

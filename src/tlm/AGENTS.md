@@ -38,5 +38,5 @@
 ## 注意事项
 
 - Phase 7 新增（RouterTLM/NICTLM/LinkTLM）
-- 头文件在 `include/tlm/`（router_tlm.hh, nic_tlm.hh, link_tlm.hh）
+- 头文件在 `include/tlm_legacy/`（router_tlm.hh, nic_tlm.hh, link_tlm.hh）
 - 与 SystemC TLM 2.0 无关，是内部 TLM（Transaction Level Modeling）实现

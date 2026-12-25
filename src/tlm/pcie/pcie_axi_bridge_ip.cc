@@ -1,7 +1,7 @@
 // src/tlm/pcie/pcie_axi_bridge_ip.cc
 // PcieAxiBridgeIP EP-internal composite implementation (P2 PR-B Stage B (c))
-#include "tlm/pcie/pcie_axi_bridge_ip.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_axi_bridge_ip.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 namespace tlm::pcie {
 

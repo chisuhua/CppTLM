@@ -28,7 +28,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 PROBE_SRC="scripts/test/cep_ualink_inc_state_spec_probe.cc"
-CARRIER="include/tlm/cep/ualink_inc_state_spec.hh"
+CARRIER="include/tlm_legacy/cep/ualink_inc_state_spec.hh"
 CXX="${CXX:-g++}"
 
 pass=0
@@ -135,9 +135,9 @@ for fx in "${FIXTURES[@]}"; do
 
     SHADOW="$TMP/shadow_$id"
     rm -rf "$SHADOW"
-    # ⚠️ **整目录**复制 `include/tlm/cep/` ⇒ 影子里的其它头齐备
-    mkdir -p "$SHADOW/include/tlm"
-    cp -r "$ROOT/include/tlm/cep" "$SHADOW/include/tlm/cep"
+    # ⚠️ **整目录**复制 `include/tlm_legacy/cep/` ⇒ 影子里的其它头齐备
+    mkdir -p "$SHADOW/include/tlm_legacy"
+    cp -r "$ROOT/include/tlm_legacy/cep" "$SHADOW/include/tlm_legacy/cep"
 
     poison "$SHADOW" "$old" "$new"
     if [ $? -eq 3 ]; then
@@ -179,9 +179,9 @@ echo "═══ 探针鉴别力自测(运行期分支 ⇒ 探针必须红)══
 #    ⇒ 只有**探针的禁项扫描**能观测到 ⇒ 证明运行期分支有牙。
 #    ⚠️ **不计入** §4 的 11 组 fixture(那是「编译期红」组)⇒ 避免破坏「11 组 ⟺ 11 个归因 id」的 1:1。
 SHADOW="$TMP/shadow_probe_selftest"
-rm -rf "$SHADOW"; mkdir -p "$SHADOW/include/tlm"
-cp -r "$ROOT/include/tlm/cep" "$SHADOW/include/tlm/cep"
-poison "$SHADOW" '#include <cstdint>' '#include <cstdint>@NL@#include "tlm/cep/collective_plane.hh"'
+rm -rf "$SHADOW"; mkdir -p "$SHADOW/include/tlm_legacy"
+cp -r "$ROOT/include/tlm_legacy/cep" "$SHADOW/include/tlm_legacy/cep"
+poison "$SHADOW" '#include <cstdint>' '#include <cstdint>@NL@#include "tlm_legacy/cep/collective_plane.hh"'
 if [ $? -eq 3 ]; then
     bad "probe-selftest —— 毒化锚点未恰好命中 1 次 ⇒ 自测本身失效"
 else

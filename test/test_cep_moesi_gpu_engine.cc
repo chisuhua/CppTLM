@@ -22,10 +22,10 @@
 #include "cep_adr_parser.hh"    // `cpptlm::cep::repo_root()`(测试侧仓根定位)
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/adapter_contracts_loader.hh"
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/instance_assembly_gate.hh"
-#include "tlm/cep/moesi_gpu_protocol_engine.hh"
+#include "tlm_legacy/cep/adapter_contracts_loader.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/instance_assembly_gate.hh"
+#include "tlm_legacy/cep/moesi_gpu_protocol_engine.hh"
 
 using Engine = tlm::cep::MoesiGpuProtocolEngine;
 using State = tlm::cep::MoesiGpuAdapter::State;
@@ -59,7 +59,7 @@ namespace {
             throw std::runtime_error(std::string("无法打开装配配置: ") + file);
         nlohmann::json cfg = nlohmann::json::parse(in);
         cfg["cep"]["protocol_instances"] =
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string();
         return cfg;
     }
@@ -175,8 +175,8 @@ TEST_CASE("MGE-04: 补偿语义 —— O + Wr 离开合并态且无 tracker ⇒ 
 
 TEST_CASE("MGE-05: 装配闭环 —— 拓扑挂载 + 装配闸 + channel 闸", "[cep][moesi][engine][mge-05]") {
     const auto cfg = load_topology("cep_moesi_gpu_pe_minimal.json");
-    const auto instances = load_cep_json("include/tlm/cep/protocol_instances.json");
-    const auto planes = load_cep_json("include/tlm/cep/collective_planes.json");
+    const auto instances = load_cep_json("include/tlm_legacy/cep/protocol_instances.json");
+    const auto planes = load_cep_json("include/tlm_legacy/cep/collective_planes.json");
 
     // ⚠️ `moesi_gpu` 的 collective 平面绑定为 **null**(不启用 collective)⇒ 合法 ⇒ 不判红。
     const auto rep = tlm::cep::run_instance_assembly_gate(cfg, instances, planes);

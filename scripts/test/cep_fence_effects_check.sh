@@ -36,8 +36,8 @@ while [ $# -gt 0 ]; do
 done
 cd "$ROOT" || exit 2
 
-HDR="include/tlm/cep/fence_effects.hh"
-INST="include/tlm/cep/protocol_instances.json"
+HDR="include/tlm_legacy/cep/fence_effects.hh"
+INST="include/tlm_legacy/cep/protocol_instances.json"
 TEST_SRC="test/test_cep_fence_effects.cc"
 SPEC="openspec/specs/cep-fence-consistency-effect-derivation/spec.md"
 
@@ -243,7 +243,7 @@ for line in sys.stdin.read().splitlines():
     else
         pass "AC-8 零协议类名"
     fi
-    if grep -qE '#include[[:space:]]+"tlm/cep/[^"]*(protocol_engine|_adapter)\.hh"' "$HDR"; then
+    if grep -qE '#include[[:space:]]+"tlm_legacy/cep/[^"]*(protocol_engine|_adapter)\.hh"' "$HDR"; then
         fail "fence-generic-protocol-include: $(grep -oE '#include.*' "$HDR" | grep -E 'protocol_engine|_adapter')"
     else
         pass "AC-8 零 include 协议头"
@@ -282,10 +282,10 @@ if [ "$SELFTEST" -eq 1 ]; then
     trap 'rm -rf "$BASE"' EXIT
 
     copy_root() { # <dst>
-        local d="$1"; rm -rf "$d"; mkdir -p "$d/scripts/test" "$d/include/tlm/cep" "$d/test" "$d/openspec/specs/cep-fence-consistency-effect-derivation"
+        local d="$1"; rm -rf "$d"; mkdir -p "$d/scripts/test" "$d/include/tlm_legacy/cep" "$d/test" "$d/openspec/specs/cep-fence-consistency-effect-derivation"
         cp "$REPO_ROOT/scripts/test/cep_fence_effects_check.sh" "$d/scripts/test/"
-        cp "$REPO_ROOT/include/tlm/cep/fence_effects.hh" "$d/include/tlm/cep/"
-        cp "$REPO_ROOT/include/tlm/cep/protocol_instances.json" "$d/include/tlm/cep/"
+        cp "$REPO_ROOT/include/tlm_legacy/cep/fence_effects.hh" "$d/include/tlm_legacy/cep/"
+        cp "$REPO_ROOT/include/tlm_legacy/cep/protocol_instances.json" "$d/include/tlm_legacy/cep/"
         cp "$REPO_ROOT/test/test_cep_fence_effects.cc" "$d/test/"
         cp "$REPO_ROOT/openspec/specs/cep-fence-consistency-effect-derivation/spec.md" \
            "$d/openspec/specs/cep-fence-consistency-effect-derivation/" 2>/dev/null || true
@@ -302,7 +302,7 @@ if [ "$SELFTEST" -eq 1 ]; then
 
     # 变异 1：注入域外标签组合 ⇒ AC-4 红（fence-derivation-out-of-domain）
     copy_root "$BASE/m1"
-    python3 - "$BASE/m1/include/tlm/cep/fence_effects.hh" <<'PYEOF'
+    python3 - "$BASE/m1/include/tlm_legacy/cep/fence_effects.hh" <<'PYEOF'
 import re, sys
 p = sys.argv[1]; t = open(p, encoding="utf-8").read()
 m = re.search(r'\{"mesif", "RC-acquire", "RC-release", true,', t)
@@ -325,7 +325,7 @@ PYEOF
 
     # 变异 2：改 JSON 的标签而头文件副本不动 ⇒ AC-3 红（fence-input-copy-drift）
     copy_root "$BASE/m2"
-    python3 - "$BASE/m2/include/tlm/cep/protocol_instances.json" <<'PYEOF'
+    python3 - "$BASE/m2/include/tlm_legacy/cep/protocol_instances.json" <<'PYEOF'
 import json, sys
 p = sys.argv[1]
 d = json.load(open(p, encoding="utf-8"))

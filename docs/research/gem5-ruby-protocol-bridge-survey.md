@@ -580,26 +580,26 @@ CHI 的 REQ/SNP/RSP/DAT 四通道直接一对一映射到 4 个 Ruby vnet，
 | **CacheMemory** | `InputStreamAdapter<BundleT>` + `OutputStreamAdapter<BundleT>` | `framework/stream_adapter.hh:30-180` | **70%**（valid/ready 类似 MessageBuffer） |
 | **MessageBuffer** | `InputStreamAdapter<BundleT>::stream_data_/stream_valid_` | `framework/stream_adapter.hh:32-93` | **70%**（缺 priority/ordered 显式 API；Ruby `triggerQueue ordered=True` 需复刻） |
 | **NetworkInterface** | `DualPortStreamAdapter` | `framework/dual_port_stream_adapter.hh:95-226` | **80%**（已实现 PE↔Net 协议转换；缺 flit-level credit 边到边追踪） |
-| **Router (5-stage pipeline)** | `RouterTLM` | `include/tlm/router_tlm.hh:129` | **50%**（已有 credit + 简单路由，缺 cycle-accurate 5-stage 详情） |
+| **Router (5-stage pipeline)** | `RouterTLM` | `include/tlm_legacy/router_tlm.hh:129` | **50%**（已有 credit + 简单路由，缺 cycle-accurate 5-stage 详情） |
 | **GarnetNetwork** | `ModuleFactory` 装配 | `src/core/module_factory.cc:142-866` | **90%**（Step 1-9 9 步装配流水线） |
 | **NetworkLink** | `SimplePort + PortPair` | `core/simple_port.hh:13-58` | **80%**（已有 delay_cycles + bind pair） |
 | **CreditLink** | `BidirectionalPortAdapter::pending_credits_` | `framework/bidirectional_port_adapter.hh:172-209` | **85%**（已有 1 周期 credit 延迟） |
 | **Topology (Python)** | JSON `connections[]` + port_index 语法 | `src/core/module_factory.cc:420-490` | **85%**（已有 group/regex/delay；缺 weight bias 路由） |
-| **SLICC 协议控制器** | 手写 C++（无 DSL） | `tlm/pcie/pcie_link_layer_tlm.cc` 等 | **40%**（缺 DSL 编译链 + state machine 抽象——PNN P1 改 `ProtocolBridge<InB, OutB>`） |
+| **SLICC 协议控制器** | 手写 C++（无 DSL） | `tlm_legacy/pcie/pcie_link_layer_tlm.cc` 等 | **40%**（缺 DSL 编译链 + state machine 抽象——PNN P1 改 `ProtocolBridge<InB, OutB>`） |
 | **Simple vs Garnet (性能/精度)** | `simulation_mode` JSON 字段 | `dgpu_soc_timing_v1.json:4` | **90%**（已落地 functional/timing 双模式） |
 
 ### 6.2 一致性协议层映射（PNN P2 候选）
 
 | Gem5 一致性协议 | CppTLM 现有 | 路径 | 匹配度 |
 |---|---|---|---|
-| **MOESI_CMP_directory**（vnet=3） | 隐式（CPUTLM CacheTLM + DirectoryTLM） | `include/tlm/cache_tlm.hh`、`memory_tlm.hh` | **30%**（缺 Sharers/Owner 显式位图） |
-| **GPU_VIPER**（vnet=11, I/V/A/F + GLC/SLC bypass） | 隐式（DMA descriptor + doorbell） | `include/tlm/gpu/doorbell_mvp.hh` 等 | **25%**（缺 kernel-boundary flush/inv 协议） |
+| **MOESI_CMP_directory**（vnet=3） | 隐式（CPUTLM CacheTLM + DirectoryTLM） | `include/tlm_legacy/cache_tlm.hh`、`memory_tlm.hh` | **30%**（缺 Sharers/Owner 显式位图） |
+| **GPU_VIPER**（vnet=11, I/V/A/F + GLC/SLC bypass） | 隐式（DMA descriptor + doorbell） | `include/tlm_legacy/gpu/doorbell_mvp.hh` 等 | **25%**（缺 kernel-boundary flush/inv 协议） |
 | **CHI 协议**（vnet=4 REQ/SNP/RSP/DAT） | e1 v1.1 `vc_counts_[4]` flit_category 分桶 | `openspec/changes/archive/2026-10-09-cpptlm-dgpu-soc-internal-noc-e1/design.md`（**第三轮校正**：e1 已归档到 archive/） | **40%**（数量对齐；**语义不等价**——`noc_bundles_tlm.hh:60-62` 实测只有 3 类 CATEGORY，缺 CATEGORY_DAT，2026-10-16 critic 校正） |
 | **MOESI_hammer**（probe filter 可替换） | 无 | — | **0%**（PNN P3 候选） |
 | **MOESI_CMP_token**（max_tokens=1024） | 无 | — | **0%**（学术，PNN 不直接采纳；仅借鉴 soft-state 思想） |
 | **MESI_Three_Level_HTM**（HTM 内嵌 L0） | 无 | — | **0%**（非 dGPU 范围） |
 | **Simple Network**（message 粒度） | 隐式（`simulation_mode=functional`） | `dgpu_soc_minimal_v1.json` | **70%**（与 funmode 同效） |
-| **Garnet 3.0**（5-stage + flit + credit） | `RouterTLM` partial（缺 cycle 准确 5-stage） | `include/tlm/router_tlm.hh` | **50%**（PNN P3 深化） |
+| **Garnet 3.0**（5-stage + flit + credit） | `RouterTLM` partial（缺 cycle 准确 5-stage） | `include/tlm_legacy/router_tlm.hh` | **50%**（PNN P3 深化） |
 
 ### 6.3 SLICC 编译链分阶段映射（PNN 借鉴）
 

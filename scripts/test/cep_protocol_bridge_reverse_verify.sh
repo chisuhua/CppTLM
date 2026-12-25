@@ -22,7 +22,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
-HDR="include/tlm/cep/cohif_noc_bridge.hh"
+HDR="include/tlm_legacy/cep/cohif_noc_bridge.hh"
 PROBE_SRC="scripts/test/cep_protocol_bridge_probe.cc"
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/cep_pb_rv.XXXXXX")"
@@ -60,9 +60,9 @@ done
 
 # ── 3. 毒化副本生成(各自独立目录 —— 共用会互相覆盖 ⇒ 判据假绿)──────
 for kind in perm_to_category swap_addr_data; do
-    mkdir -p "$TMP/shadow/$kind/tlm/cep"
+    mkdir -p "$TMP/shadow/$kind/tlm_legacy/cep"
     if ! "$TMP/probe" --poison "$kind" "$HDR" \
-            "$TMP/shadow/$kind/tlm/cep/cohif_noc_bridge.hh" 2>"$TMP/poison_$kind.log"; then
+            "$TMP/shadow/$kind/tlm_legacy/cep/cohif_noc_bridge.hh" 2>"$TMP/poison_$kind.log"; then
         bad "毒化副本生成失败:$kind —— $(cat "$TMP/poison_$kind.log")"
     else
         ok "毒化副本生成成功:$kind"
@@ -74,7 +74,7 @@ run_expect_red() {  # run_expect_red <kind>
     local kind="$1" log="$TMP/compile_$kind.log" rc
     # 4a. 编译**必须成功**(毒化是运行期语义 ⇒ 编译失败 = 判据「因错误的原因红」)
     # ⚠️ shadow 目录**放最前**(include 路径按序查找)⇒ 毒化头优先命中;
-    #    `$ROOT/include` 仍保留 —— 否则 `tlm/cep/...` 这种带前缀的路径找不到。
+    #    `$ROOT/include` 仍保留 —— 否则 `tlm_legacy/cep/...` 这种带前缀的路径找不到。
     if ! "$CXX" -std=c++17 -I "$TMP/shadow/$kind" "${INCLUDES[@]}" \
             -o "$TMP/probe_$kind" "$PROBE_SRC" >"$log" 2>&1; then
         bad "$kind 编译失败 —— 判据会「因错误的原因红」(rc=编译错误)"

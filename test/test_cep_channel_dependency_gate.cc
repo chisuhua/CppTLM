@@ -26,8 +26,8 @@
 #include "chstream_register.hh"
 #include "cep_adr_parser.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/ordering_point_checker.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/ordering_point_checker.hh"
 
 namespace {
 
@@ -80,7 +80,7 @@ namespace {
     }
 
     std::string declaration_path() {
-        return std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/protocol_instances.json";
+        return std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/protocol_instances.json";
     }
 
     cep::ChannelDeclaration repo_declaration() {
@@ -198,7 +198,7 @@ TEST_CASE("CEP ChannelGate: 边由声明导出", "[cep][channel-gate]") {
     std::size_t compute_noc_bound = 0;
     {
         const auto raw =
-            nlohmann::json::parse(read_repo_file("include/tlm/cep/protocol_instances.json"));
+            nlohmann::json::parse(read_repo_file("include/tlm_legacy/cep/protocol_instances.json"));
         for (const auto& inst : raw.at("instances"))
             if (inst.at("vc_binding").contains("compute_noc"))
                 ++compute_noc_bound;
@@ -223,12 +223,12 @@ TEST_CASE("CEP ChannelGate: 边由声明导出", "[cep][channel-gate]") {
 
     // ③ 抗硬编码:判据实现里不得出现网络名(否则「镜像」被冻进了代码)
     const std::string code =
-        strip_comments(read_repo_file("include/tlm/cep/channel_dependency_graph.hh"));
+        strip_comments(read_repo_file("include/tlm_legacy/cep/channel_dependency_graph.hh"));
     REQUIRE(!code.empty());
     CHECK(code.find("compute_noc") == std::string::npos);
     CHECK(code.find("ualink_fabric") == std::string::npos);
     // 正控:同一机制必须能在**声明**里找到这两个名字(否则上面的零命中可能是扫错文件)
-    const std::string decl_text = read_repo_file("include/tlm/cep/protocol_instances.json");
+    const std::string decl_text = read_repo_file("include/tlm_legacy/cep/protocol_instances.json");
     REQUIRE(!decl_text.empty());
     CHECK(decl_text.find("compute_noc") != std::string::npos);
     CHECK(decl_text.find("ualink_fabric") != std::string::npos);
@@ -501,7 +501,7 @@ TEST_CASE("CEP ChannelGate: IC3 —— 变更 `ordering_assumption` ⇒ 闸层**
     //    (环的边来自声明边表,不由这两字段推导 ⇒ 不存在「无环变有环」的 delta)。
     using nlohmann::json;
 
-    const auto decl_path = cpptlm::cep::repo_root() / "include/tlm/cep/protocol_instances.json";
+    const auto decl_path = cpptlm::cep::repo_root() / "include/tlm_legacy/cep/protocol_instances.json";
     const auto decl_text = cpptlm::cep::read_file(decl_path.string());
     const json decl = json::parse(decl_text);
 

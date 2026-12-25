@@ -1,5 +1,5 @@
 // src/tlm/cluster/cache_cluster.cc
-#include "tlm/cluster/cache_cluster.hh"
+#include "tlm_legacy/cluster/cache_cluster.hh"
 #include "core/module_factory.hh"
 
 namespace cpptlm::tlm {

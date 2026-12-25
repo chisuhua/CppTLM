@@ -142,10 +142,10 @@ TEST_CASE("[vram_controller][functional] functional-mode path", "[vram_controlle
 - **WHEN** `git diff HEAD -- <4-frozen-headers>` 检查
 - **THEN** 4 frozen headers 各自 **0 行变化**:
   - `include/abi/cpptlm_emulator.h` (per ADR-088 §D5)
-  - `include/tlm/gpu/pcie_endpoint_tlm.h`
-  - `include/tlm/gpu/pcie_display_device.hh`
-  - `include/tlm/pcie/pcie_bundles_tlm.hh`
-  - `include/tlm/pcie/pcie_endpoint_ip.hh`
+  - `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`
+  - `include/tlm_legacy/gpu/pcie_display_device.hh`
+  - `include/tlm_legacy/pcie/pcie_bundles_tlm.hh`
+  - `include/tlm_legacy/pcie/pcie_endpoint_ip.hh`
 
 #### Scenario: 23 ABI 签名零变更
 

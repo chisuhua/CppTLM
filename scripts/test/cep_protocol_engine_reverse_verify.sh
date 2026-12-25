@@ -18,7 +18,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
-HDR="include/tlm/cep/protocol_engine_base.hh"
+HDR="include/tlm_legacy/cep/protocol_engine_base.hh"
 PROBE_SRC="scripts/test/cep_protocol_engine_compile_probe.cc"
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/cep_pe_rv.XXXXXX")"

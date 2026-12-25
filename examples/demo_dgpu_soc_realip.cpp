@@ -16,10 +16,10 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "core/sim_module.hh"
-#include "tlm/cluster/gpu_internal_fabric.hh"
-#include "tlm/gpu/dgpu_soc.hh"
-#include "tlm/pcie/pcie_controller_ip.hh"
-#include "tlm/vram_controller_tlm.hh"
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh"
+#include "tlm_legacy/gpu/dgpu_soc.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh"
+#include "tlm_legacy/vram_controller_tlm.hh"
 
 #include <cstdio>
 #include <fstream>

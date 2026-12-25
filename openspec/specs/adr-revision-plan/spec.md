@@ -42,7 +42,7 @@ The system SHALL `docs/soc_arch/adr/ADR-SOC-11-pcie-endpoint-ip.md` 必须存在
   - D1 PcieEndpointTLM 加 `[[deprecated("use PcieEndpointIP")]]`（已实施,429327d）
   - D2 chstream_register.hh 保留 PcieEndpointTLM 注册（既有测试依赖）
   - D3 新代码统一使用 PcieEndpointIP
-  - D4 23 ABI 冻结（include/tlm/gpu/pcie_endpoint_tlm.h layout 不变）
+  - D4 23 ABI 冻结（include/tlm_legacy/gpu/pcie_endpoint_tlm.h layout 不变）
 
 #### Scenario: ADR-SOC-11 通过 Oracle 评审
 
@@ -101,7 +101,7 @@ The system SHALL 8 份现有 ADR（ADR-SOC-01..08）必须包含 `## Status Upda
 - ADR-SOC-02: Superseded by ADR-SOC-06 D2
 - ADR-SOC-03: Superseded by ADR-SOC-06 D2
 - ADR-SOC-04: §4 矛盾标注
-- ADR-SOC-05: 目录扩展（tlm/pcie/ + tlm/cluster/）
+- ADR-SOC-05: 目录扩展（tlm_legacy/pcie + tlm_legacy/cluster）
 - ADR-SOC-06: 状态升级 Accepted + 证据清单
 - ADR-SOC-07: 状态升级 Accepted + 证据清单
 - ADR-SOC-08: 5 测试 + 4 跨仓 + 23 ABI 状态

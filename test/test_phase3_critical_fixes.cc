@@ -11,7 +11,7 @@
 #include <catch2/catch_all.hpp>
 #include <nlohmann/json.hpp>
 
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 
 using json = nlohmann::json;
 using tlm::tlm_generic_payload;

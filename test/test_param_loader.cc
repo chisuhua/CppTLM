@@ -13,7 +13,7 @@
 #include "core/param_errors.hh"
 #include "core/sim_module.hh"
 #include "param_fixture_module.hh"
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/router_tlm.hh"
 
 #include <string>
 

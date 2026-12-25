@@ -22,8 +22,8 @@
 #include "core/sim_object.hh"
 #include "framework/chstream_adapter_factory.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/gpu/dma_descriptor_mvp.hh"
-#include "tlm/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/dma_descriptor_mvp.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
 
 #include <cstdio>
 #include <cstring>

@@ -80,17 +80,53 @@ namespace {
         return false;
     }
 
+    // 2026-12-24：include/tlm → include/tlm_legacy 目录改名（纯路径迁移，语义零变更）。
+    // 基线 commit 中路径为旧名；归一化后再比内容 ⇒ 保留“非路径改动即红”的判别力。
+    std::string normalize_tlm_legacy_path(std::string s) {
+        auto replace_all = [](std::string& in, const std::string& a, const std::string& b) {
+            std::size_t p = 0;
+            while ((p = in.find(a, p)) != std::string::npos) {
+                in.replace(p, a.size(), b);
+                p += b.size();
+            }
+        };
+        replace_all(s, "\"tlm/", "\"tlm_legacy/");
+        replace_all(s, "<tlm/", "<tlm_legacy/");
+        replace_all(s, "include/tlm/", "include/tlm_legacy/");
+        return s;
+    }
+
+    std::string legacy_path_of(const std::string& rel) {
+        const std::string needle = "include/tlm_legacy/";
+        const auto p = rel.find(needle);
+        if (p == std::string::npos) return rel;
+        return rel.substr(0, p) + "include/tlm/" + rel.substr(p + needle.size());
+    }
+
     // 某路径相对 baseline 是否被改动(工作树 vs baseline,含 staged + unstaged)
     bool modified_since(const std::string& rel, const std::string& baseline) {
         const std::string out = run_git("diff --name-only " + baseline + " -- '" + rel + "'");
+        bool listed = false;
         std::size_t pos = 0;
-        while ((pos = out.find('\n', pos)) != std::string::npos) {
-            const std::string line = out.substr(0, pos);
-            if (line == rel)
-                return true;
-            pos += 1;
+        std::size_t start = 0;
+        while (start < out.size()) {
+            auto nl = out.find('\n', start);
+            auto line = out.substr(start, (nl == std::string::npos ? out.size() : nl) - start);
+            if (line == rel) { listed = true; break; }
+            if (nl == std::string::npos) break;
+            start = nl + 1;
         }
-        return false;
+        if (!listed) return false;
+        // 路径迁移场景：基线里是旧路径名。内容归一化后相同 ⇒ 仅路径改名，不算语义改动。
+        const std::string old_rel = legacy_path_of(rel);
+        std::string base_content;
+        try {
+            base_content = run_git("show " + baseline + ":" + old_rel);
+        } catch (...) {
+            return true;
+        }
+        const std::string cur = read_file((repo_root() / rel).string());
+        return normalize_tlm_legacy_path(base_content) != normalize_tlm_legacy_path(cur);
     }
 
     // 基线 ref（环境变量仅作调试覆盖）
@@ -141,12 +177,12 @@ TEST_CASE("[cep][module-factory-seam] 23 ABI 零 diff", "[cep][module-factory-se
 // 注(architect 验收 2026-11-05 S-4):本 case 内的 PCIe 冻结头断言**属
 //     `INV-CEP-07-IC5` 的判据面**,与 15-IC1 无关 —— 保留为同址合并校验,不重复挂标记。
 // 2026-12-15 (d7 AC-2): `pcie_endpoint_ip.hh` 不属 4 头冻结契约（ADR-DGPU-08 §2.4）
-//   ⇒ 从 frozen 向量移除；3 条 bogus 路径改为真实位置（`tlm/gpu/` / `bundles/` / `tlm/gpu/`）。
+//   ⇒ 从 frozen 向量移除；3 条 bogus 路径改为真实位置（`tlm_legacy/gpu` / `bundles/` / `tlm_legacy/gpu`）。
 TEST_CASE("[cep][module-factory-seam] 3 个 PCIe frozen headers 零 diff", "[cep][module-factory-seam]") {
     const std::vector<std::string> frozen = {
-        "include/tlm/gpu/pcie_endpoint_tlm.h",
+        "include/tlm_legacy/gpu/pcie_endpoint_tlm.h",
         "include/bundles/pcie_bundles_tlm.hh",
-        "include/tlm/gpu/pcie_display_device.hh",
+        "include/tlm_legacy/gpu/pcie_display_device.hh",
     };
     for (const auto& f : frozen) {
         require_exists_and_tracked(f);
@@ -178,7 +214,7 @@ TEST_CASE("[cep][module-factory-seam] CacheTLM 拒绝 protocol 键(协议语义�
 // ⛔ 短式 id 已在本标题消除 ⇒ 目标唯一
 TEST_CASE("[cep][module-factory-seam] CacheTLM 零协议知识(per ADR-CEP-15 IC1/IC3)",
           "[cep][module-factory-seam]") {
-    const auto text = read_file((repo_root() / "include/tlm/cache_tlm.hh").string());
+    const auto text = read_file((repo_root() / "include/tlm_legacy/cache_tlm.hh").string());
     REQUIRE_FALSE(text.empty());
     // ⚠️ 此前是**大小写敏感**的 find() → "Snoop" / "Directory" / "Coherence" 逃过。
     //    与 test_cep_schema.cc 的 C9 检查(大写归一)口径统一。
@@ -198,7 +234,7 @@ TEST_CASE("[cep][module-factory-seam] H1:stub 自创建起**前向 0 diff**(per 
     //   ⇒ 用 `kCepBaselineCommit` 查它**必然恒红** ⇒ 必须用 **per-file 基线**(自创建起前向冻结)。
     //   ⇒ 「stub 0 diff」这句判据的可落地形态就在这里。
     constexpr const char* kStubCreatedCommit = "7a2efe23";
-    const auto stub = "include/tlm/cep/stub_cache_core.hh";
+    const auto stub = "include/tlm_legacy/cep/stub_cache_core.hh";
     INFO("stub 自创建 commit 不存在");
     REQUIRE(run_git("cat-file -e " + std::string(kStubCreatedCommit) + "^{commit}").empty());
     INFO("stub 自创建起被改动");
@@ -214,10 +250,10 @@ TEST_CASE("[cep][module-factory-seam] H1:全部 adapter 与缓存核心**零耦�
     //   ⇒ 订正后的可判定形态 = **adapter ↔ 缓存核心零耦合**。
     //   ⇒ 判定方式:逐个 adapter 头文件断言**零构造 / 零持有**(注释级提及不计)。
     const std::vector<std::string> adapters = {
-        "include/tlm/cep/chi_rnf_adapter.hh",    "include/tlm/cep/cxl_cache_adapter.hh",
-        "include/tlm/cep/cxl_dcoh_adapter.hh",   "include/tlm/cep/mesif_adapter.hh",
-        "include/tlm/cep/moesi_gpu_adapter.hh",  "include/tlm/cep/nvlink_adapter.hh",
-        "include/tlm/cep/tilelink_c_adapter.hh", "include/tlm/cep/ualink_adapter.hh"};
+        "include/tlm_legacy/cep/chi_rnf_adapter.hh",    "include/tlm_legacy/cep/cxl_cache_adapter.hh",
+        "include/tlm_legacy/cep/cxl_dcoh_adapter.hh",   "include/tlm_legacy/cep/mesif_adapter.hh",
+        "include/tlm_legacy/cep/moesi_gpu_adapter.hh",  "include/tlm_legacy/cep/nvlink_adapter.hh",
+        "include/tlm_legacy/cep/tilelink_c_adapter.hh", "include/tlm_legacy/cep/ualink_adapter.hh"};
     for (const auto& a : adapters) {
         const auto text = read_file((repo_root() / a).string());
         INFO("adapter 头文件缺失: " << a);
@@ -231,7 +267,7 @@ TEST_CASE("[cep][module-factory-seam] H1:全部 adapter 与缓存核心**零耦�
     // ⚠️ 防「默认绿」自证:本用例本身若因扫描逻辑写错而恒绿 ⇒ 无价值。
     //   ⇒ 用一个**已知含 stub 引用**的正控文件验证扫描逻辑有牙。
     const auto positive =
-        read_file((repo_root() / "include/tlm/cep/protocol_engine_base.hh").string());
+        read_file((repo_root() / "include/tlm_legacy/cep/protocol_engine_base.hh").string());
     INFO("正控:protocol_engine_base.hh 应含 StubCacheCore 引用(证明扫描有牙)");
     REQUIRE(positive.find("StubCacheCore") != std::string::npos);
 }
@@ -287,7 +323,7 @@ TEST_CASE("[cep][module-factory-seam] 冻结面守门机制自证:能检出真�
 // ⛔ 短式 id 已在本标题消除 ⇒ 目标唯一
 TEST_CASE("[cep][module-factory-seam] CEP 侧只有一个缓存实现(per ADR-CEP-15 IC2)",
           "[cep][module-factory-seam]") {
-    const auto prod = repo_root() / "include" / "tlm" / "cep";
+    const auto prod = repo_root() / "include" / "tlm_legacy" / "cep";
     REQUIRE(std::filesystem::exists(prod));
     // ⚠️ 此前只查**文件名**不含 cache_tlm —— 而目录里当时只有 1 个 .json,
     //    该断言**完全空转**。现改为**内容**扫描(目录内所有文件全文查

@@ -5,7 +5,7 @@ TBD - created by archiving change 2026-08-21-cpptlm-v05-mvp-s2-dgpu-board. Updat
 ## Requirements
 ### Requirement: usrlxemu-ioctl-stub-4-codes
 
-The system MUST provide a `UsrLinuxEmuIoctlStub` class in `include/tlm/gpu/usrlxemu_ioctl_stub_mvp.hh` + `src/tlm/gpu/usrlxemu_ioctl_stub_mvp.cc` implementing exactly **4 IOCTL codes**:
+The system MUST provide a `UsrLinuxEmuIoctlStub` class in `include/tlm_legacy/gpu/usrlxemu_ioctl_stub_mvp.hh` + `src/tlm/gpu/usrlxemu_ioctl_stub_mvp.cc` implementing exactly **4 IOCTL codes**:
 - `0x27` (`GPU_IOCTL_LOAD_KERNEL_MODULE`) — load kernel image
 - `0x28` — return `-ENOSYS` (not implemented stub)
 - `0x29` (`GPU_IOCTL_UNLOAD_KERNEL_MODULE`) — unload kernel

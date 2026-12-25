@@ -7,7 +7,7 @@
 
 输 入：**生成模板**（`configs/cep_templates/*.template.json` · `skeleton` / `protocol_slots` / `fillable` / `ssp_id`）
        + **SSP 声明面**（`--ssp-file` · 校验 `ssp_id` 已登记）
-       + **实例声明**（`--instance` · 省略时用本仓默认 `include/tlm/cep/protocol_instances.json`）
+       + **实例声明**（`--instance` · 省略时用本仓默认 `include/tlm_legacy/cep/protocol_instances.json`）
 输 出：**具体拓扑 JSON**（`--out`）+ **旁挂 provenance**（`<out>.provenance.json`）
 
 ## 四条不变量（每条可机判）
@@ -60,12 +60,12 @@ WRITE_OPS = {
 }
 
 # 出厂声明源（相对仓根 · ⛔ 绝对路径 ⇒ 保幂等）
-EVENT_MAP_REF = "include/tlm/cep/ssp_event_maps.json"
-DEFAULT_INSTANCES = "include/tlm/cep/protocol_instances.json"
+EVENT_MAP_REF = "include/tlm_legacy/cep/ssp_event_maps.json"
+DEFAULT_INSTANCES = "include/tlm_legacy/cep/protocol_instances.json"
 
 # ── user-defined SSP 的事件映射件（change `cep-ssp-l3-wiring`）──────────────────
 #   ⚠️ 落**免授权区** `configs/cep_event_maps/user/`（与 `configs/cep/user/` 同构）：
-#      · ⛔ 不落 `include/tlm/cep/`（通用层 ⇒ 会破 `ADR-CEP-07A` 例外集口径）
+#      · ⛔ 不落 `include/tlm_legacy/cep/`（通用层 ⇒ 会破 `ADR-CEP-07A` 例外集口径）
 #      · ⛔ 不落 `configs/cep/user/`（该目录每件必须是**完整 SSP 声明文档**）
 USER_EVENT_MAP_DIR = "configs/cep_event_maps/user"
 

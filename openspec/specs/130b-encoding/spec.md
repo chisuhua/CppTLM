@@ -17,7 +17,7 @@ PcieEndpointIP **SHALL** 建模 128b/130b 编码延迟(Gen1-5 各 Gen 速率对�
 - 多 lane 并行加速:`total_latency = block_latency / active_lanes`
 
 实现位置:
-- `include/tlm/pcie/pcie_encoding_latency_model.hh`
+- `include/tlm_legacy/pcie/pcie_encoding_latency_model.hh`
 - `src/tlm/pcie/pcie_encoding_latency_model.cc`
 
 #### Scenario: Gen5 链路延迟(x1 lane)

@@ -10,7 +10,7 @@
 
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_tlp_codec.hh"
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh"
 
 #include <cstdint>
 #include <cstring>

@@ -10,7 +10,7 @@
     { "src": "mesif1.0", "dst": "mesif0.0" }
   ],
   "cep": {
-    "protocol_instances": "include/tlm/cep/protocol_instances.json",
+    "protocol_instances": "include/tlm_legacy/cep/protocol_instances.json",
     "bridges": [
       {
         "name": "cohif_noc",

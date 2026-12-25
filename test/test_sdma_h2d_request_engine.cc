@@ -9,9 +9,9 @@
 #include "bundles/pcie_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/sdma_engine_tlm.hh"
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
-#include "tlm/pcie/pcie_requester_engine.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/pcie/pcie_requester_engine.hh"
 
 #include <cstdint>
 

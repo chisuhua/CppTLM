@@ -16,7 +16,7 @@
 //
 // 作者: CppTLM Team / 日期: 2026-11-01
 
-#include "tlm/cep/cxl_state_spec.hh"
+#include "tlm_legacy/cep/cxl_state_spec.hh"
 
 #include <cctype>
 #include <cstdio>

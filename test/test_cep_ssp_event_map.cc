@@ -19,7 +19,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/ssp_event_map_loader.hh"
+#include "tlm_legacy/cep/ssp_event_map_loader.hh"
 
 namespace {
 
@@ -82,7 +82,7 @@ json map_doc(const std::string& ssp_id, const json& flows) {
 TEST_CASE("[cep][ssp][event-map] 出厂形态：空 maps 合法（本 change 不转写任何内置协议映射）",
           "[cep][ssp][event-map]") {
     // 读**真文件**（出厂形态必须是合法的空表）
-    std::ifstream in(std::string(CPPTLM_SOURCE_DIR) + "/include/tlm/cep/ssp_event_maps.json");
+    std::ifstream in(std::string(CPPTLM_SOURCE_DIR) + "/include/tlm_legacy/cep/ssp_event_maps.json");
     REQUIRE(in.good());
     json real;
     in >> real;

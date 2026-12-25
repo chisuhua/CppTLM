@@ -4,7 +4,7 @@
 TBD - created by archiving change cpptlm-d1-p1-pipeline-scoreboard. Update Purpose after archive.
 ## Requirements
 ### Requirement: cpptlm-scoreboard
-The system MUST provide a `ScoreboardTLM` class in `include/tlm/gpu/scoreboard_tlm.hh` + `src/tlm/gpu/scoreboard_tlm.cc` inheriting **directly** from `IScoreboard` (vendored from PTX-EMU `8acfd2d1` in `include/cudart/scoreboard_interface.h`) implementing a **global** hazard table (shared across all warps in an SM, indexed by `(reg_id, warp_id)` tuple) with **O(1) lookup via `std::unordered_map` and CAPACITY=2048** (covers 64 warps/SM × 8 in-flight instructions × 3 dest regs × 1.33 margin; see design.md §2.1 for容量依据). The class MUST provide:
+The system MUST provide a `ScoreboardTLM` class in `include/tlm_legacy/gpu/scoreboard_tlm.hh` + `src/tlm/gpu/scoreboard_tlm.cc` inheriting **directly** from `IScoreboard` (vendored from PTX-EMU `8acfd2d1` in `include/cudart/scoreboard_interface.h`) implementing a **global** hazard table (shared across all warps in an SM, indexed by `(reg_id, warp_id)` tuple) with **O(1) lookup via `std::unordered_map` and CAPACITY=2048** (covers 64 warps/SM × 8 in-flight instructions × 3 dest regs × 1.33 margin; see design.md §2.1 for容量依据). The class MUST provide:
 - `bool has_free_entry() const` — O(1)
 - `bool allocate(uint32_t reg_id, uint32_t warp_id)` — O(1) via `unordered_map::emplace`, rejects duplicate `(reg_id, warp_id)` allocation (returns `false`); see design.md §2.1 for决议依据
 - `bool release(uint32_t reg_id, uint32_t warp_id)` — O(1) via `unordered_map::erase`
@@ -21,7 +21,7 @@ The system MUST provide a `ScoreboardTLM` class in `include/tlm/gpu/scoreboard_t
 ---
 
 ### Requirement: cpptlm-pipeline
-The system MUST provide a `PipelineTLM` class in `include/tlm/gpu/pipeline_tlm.hh` + `src/tlm/gpu/pipeline_tlm.cc` inheriting **directly** from `IPipelineLatencyProvider` (vendored from PTX-EMU `9e7361b9` in `include/cudart/pipeline_interface.h`) implementing fractional cycle latency queries. The class MUST provide:
+The system MUST provide a `PipelineTLM` class in `include/tlm_legacy/gpu/pipeline_tlm.hh` + `src/tlm/gpu/pipeline_tlm.cc` inheriting **directly** from `IPipelineLatencyProvider` (vendored from PTX-EMU `9e7361b9` in `include/cudart/pipeline_interface.h`) implementing fractional cycle latency queries. The class MUST provide:
 - `double get_fractional_cycles(const std::string& instruction, PipelineId pipe) const`
 - `double get_fractional_cycles_by_type(int statement_type, PipelineId pipe) const`
 
@@ -35,7 +35,7 @@ The system MUST provide a `PipelineTLM` class in `include/tlm/gpu/pipeline_tlm.h
 ---
 
 ### Requirement: cpptlm-tensorcore
-The system MUST provide a `TensorCoreTLM` class in `include/tlm/gpu/tensor_core_tlm.hh` + `src/tlm/gpu/tensor_core_tlm.cc` inheriting **directly** from `ITensorCoreTiming` (vendored from PTX-EMU `463038e0` in `include/cudart/tensor_core_interface.h`) supporting 6 precisions (FP4 / FP6 / FP8 / FP16 / BF16 / TF32). The class MUST provide:
+The system MUST provide a `TensorCoreTLM` class in `include/tlm_legacy/gpu/tensor_core_tlm.hh` + `src/tlm/gpu/tensor_core_tlm.cc` inheriting **directly** from `ITensorCoreTiming` (vendored from PTX-EMU `463038e0` in `include/cudart/tensor_core_interface.h`) supporting 6 precisions (FP4 / FP6 / FP8 / FP16 / BF16 / TF32). The class MUST provide:
 - `uint32_t get_latency(TcPrecision prec) const`
 - `uint32_t get_throughput_cycles(TcPrecision prec) const`
 - `uint32_t get_latency_mnk(TcPrecision prec, uint32_t M, uint32_t N, uint32_t K) const` — 不 override，使用 PTX-EMU 头文件 default impl 退化到 `get_latency(prec)`
@@ -77,7 +77,7 @@ Additionally, to guard against silent ABI drift when PTX-EMU changes method sign
 ---
 
 ### Requirement: cpptlm-async-completion
-The system MUST provide an `AsyncCompletionAdapter` class in `include/tlm/gpu/async_completion_adapter.hh` (header-only, no `.cc`) implementing `IAsyncCompletion`. The class MUST provide:
+The system MUST provide an `AsyncCompletionAdapter` class in `include/tlm_legacy/gpu/async_completion_adapter.hh` (header-only, no `.cc`) implementing `IAsyncCompletion`. The class MUST provide:
 - `void register_completion_callback(uint64_t id, std::function<void()> cb)`
 - `void fire_completion(uint64_t id)`
 
@@ -96,7 +96,7 @@ In Phase 8.B, `fire_completion()` MUST be a **placeholder** (no-op stub) that re
 
 ### Requirement: cpptlm-ptxemu-driver
 
-The system MUST provide a narrow driver abstraction (`IPtxEmuDriver`) in `include/tlm/gpu/ptx_emu_driver.hh` that decouples CppTLM (C++17) from PTX-EMU (C++20) types. The interface MUST be pure virtual with zero PTX-EMU header dependencies. The class MUST provide:
+The system MUST provide a narrow driver abstraction (`IPtxEmuDriver`) in `include/tlm_legacy/gpu/ptx_emu_driver.hh` that decouples CppTLM (C++17) from PTX-EMU (C++20) types. The interface MUST be pure virtual with zero PTX-EMU header dependencies. The class MUST provide:
 
 - `uint32_t advance(uint32_t max_cycles)` — 推进 PTX-EMU 执行并返回实际推进 cycle 数
 - `bool is_kernel_complete(uint64_t kernel_id)` — 查询 kernel 完成状态

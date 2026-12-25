@@ -5,7 +5,7 @@ TBD - created by archiving change 2026-08-21-cpptlm-v05-mvp-s2-dgpu-board. Updat
 ## Requirements
 ### Requirement: dgpu-board-8-component-wrapper
 
-The system MUST provide a `DGpuBoardTLM` class in `include/tlm/gpu/dgpu_board_mvp.hh` + `src/tlm/gpu/dgpu_board_mvp.cc` inheriting from `ChStreamModuleBase` that wraps **8 components** as a single ChStream module (per Phase F-H.2 of design.md). The 8 components MUST be:
+The system MUST provide a `DGpuBoardTLM` class in `include/tlm_legacy/gpu/dgpu_board_mvp.hh` + `src/tlm/gpu/dgpu_board_mvp.cc` inheriting from `ChStreamModuleBase` that wraps **8 components** as a single ChStream module (per Phase F-H.2 of design.md). The 8 components MUST be:
 1. `DGpuBar` (BAR0 MMIO + BAR1 VRAM, vendored from `dgpu_bar.hh` v0.4)
 2. `Doorbell` (SQ tail register + strong-order write)
 3. `SubmitQueue` (WDU distribution network, single-SM MVP)

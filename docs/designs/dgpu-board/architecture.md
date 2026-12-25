@@ -6,7 +6,7 @@
 > **前置**: `DGpuBoard v1.0 设计审查报告` (W24 末, 44998 assertions 全绿但含 11 项已知缺陷)
 > **配套 ADR**: ADR-DGPU-01 ~ ADR-DGPU-04
 > **Owner**: CppTLM Team
-> **影响**: `include/tlm/gpu/dgpu_board_shell.{hh,cc}` + `include/tlm/gpu/dgpu_soc.{hh,cc}` + 5 个新内部组件
+> **影响**: `include/tlm_legacy/gpu/dgpu_board_shell.{hh,cc}` + `include/tlm_legacy/gpu/dgpu_soc.{hh,cc}` + 5 个新内部组件
 
 ---
 
@@ -653,8 +653,8 @@ git diff HEAD -- include/abi/cpptlm_emulator.h | grep -E '^[+-]' \
 
 | 项 | 要求 |
 |----|------|
-| 零 detached 线程 | `grep -r "std::thread.*detach\(\)" include/tlm/gpu/dgpu_board_shell.cc` 必须为空 |
-| 零动态 cast 热路径 | `grep -r "dynamic_cast" include/tlm/gpu/dgpu_board_shell.cc` 仅保留 init 时一次 |
+| 零 detached 线程 | `grep -r "std::thread.*detach\(\)" include/tlm_legacy/gpu/dgpu_board_shell.cc` 必须为空 |
+| 零动态 cast 热路径 | `grep -r "dynamic_cast" include/tlm_legacy/gpu/dgpu_board_shell.cc` 仅保留 init 时一次 |
 | 23 ABI 字节级兼容 | git diff 必须为空 |
 | 析构协议强制 | 所有 ABI 调用校验 LifecycleProtocol state |
 
@@ -676,8 +676,8 @@ git diff HEAD -- include/abi/cpptlm_emulator.h | grep -E '^[+-]' \
 - **DGpuBoard v1.0 设计审查报告** (W24 末, 44998 assertions 全绿)
 - **ADR-X.13**: tlm_stub 多 Extension 升级 (生命周期模式参考)
 - **ADR-X.2**: 错误处理策略 (last_exception_ 跨线程模式参考)
-- **PcieBarRouter** (`include/tlm/gpu/pcie_bar_router_mvp.hh`): data-driven 注册表设计参考
-- **PcieSriovVfPool** (`include/tlm/pcie/pcie_sriov_vf_pool_tlm.hh`): 资源所有权模式参考
+- **PcieBarRouter** (`include/tlm_legacy/gpu/pcie_bar_router_mvp.hh`): data-driven 注册表设计参考
+- **PcieSriovVfPool** (`include/tlm_legacy/pcie/pcie_sriov_vf_pool_tlm.hh`): 资源所有权模式参考
 - **D1 v1.1.1 修订总结** (`docs/pcie/display-device-mvp.md`): Oracle 复审模式参考
 
 ---

@@ -34,10 +34,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/event_alphabet.hh"
-#include "tlm/cep/protocol_engine_base.hh"  // kCanonicalFlowNames（C1 的 10 流真源）
-#include "tlm/cep/ssp_interpreter.hh"
-#include "tlm/cep/ssp_loader.hh"
+#include "tlm_legacy/cep/event_alphabet.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"  // kCanonicalFlowNames（C1 的 10 流真源）
+#include "tlm_legacy/cep/ssp_interpreter.hh"
+#include "tlm_legacy/cep/ssp_loader.hh"
 #include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
 
 namespace {
@@ -163,7 +163,7 @@ TEST_CASE("[cep][ssp][contract] C9 协议信息不泄漏 —— 通用层零协�
           "[cep][ssp][contract]") {
     // ① 通用层（SSP loader / 解释器）**零协议名**（`ADR-CEP-24` 决策 2.1 第四类允许面）
     const char* proto[] = {"MESI", "MOESI", "MESIF", "CHI", "CXL", "TileLink", "NVLink", "UALink"};
-    for (const char* rel : {"include/tlm/cep/ssp_loader.hh", "include/tlm/cep/ssp_interpreter.hh"}) {
+    for (const char* rel : {"include/tlm_legacy/cep/ssp_loader.hh", "include/tlm_legacy/cep/ssp_interpreter.hh"}) {
         const std::string src = read_src(rel);
         REQUIRE_FALSE(src.empty());
         for (const char* p : proto) {

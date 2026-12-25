@@ -64,7 +64,7 @@ SoC 内部 IP 端口类型**SHALL**按真实 dGPU 物理 IP 边界切型,不可�
 
 `SocInternalNoc` + `GpuInternalFabric` **SHALL** ChStream 化,允许 JSON `connections[]` 声明,取消 programmatic bridge。
 
-**关键实现** (per `include/core/sim_module.hh:132-161` + `include/tlm/AGENTS.md` "SimModule vs SimObject 端口能力对照表"):
+**关键实现** (per `include/core/sim_module.hh:132-161` + `include/tlm_legacy/AGENTS.md` "SimModule vs SimObject 端口能力对照表"):
 
 - **WHEN** SimModule 派生类要 ChStream 化
 - **THEN** 在类中加 N 组 ChStreamPort 字段 (req_in + req_out + resp_in + resp_out)
@@ -230,7 +230,7 @@ SoC 内部 IP 端口类型**SHALL**按真实 dGPU 物理 IP 边界切型,不可�
 - **WHEN** 实施期本 change 触及 deferred scope
 - **THEN** 自动触发 `frozen headers 0 diff` 检查失败
 - **AND** `git diff include/abi/cpptlm_emulator.h` 必须为 0 行
-- **AND** `git diff include/tlm/gpu/pcie_endpoint_tlm.h` 必须为 0 行
+- **AND** `git diff include/tlm_legacy/gpu/pcie_endpoint_tlm.h` 必须为 0 行
 - **AND** `git diff include/bundles/pcie_bundles_tlm.hh` 必须为 0 行
 - **AND** timing-mode 测试 `[dgpu_soc_timing]` 37/12024 必须 0 失败
 

@@ -77,7 +77,7 @@ github 大传输在本机 TLS 中断(`GnuTLS recv error (-110)` / `Failed to con
 
 ### 3.1 本仓侧(参数**从实现源码抽取**,非手抄)
 
-`scripts/cep/parity/cpptlm_params.py` ⇒ 从 `include/tlm/cache_tlm.hh` 的
+`scripts/cep/parity/cpptlm_params.py` ⇒ 从 `include/tlm_legacy/cache_tlm.hh` 的
 `uint64_t access_latency = hit ? 5 : 50;` 抽取 ⇒ 命中 **5 cycles** / 未命中 **50 cycles**;
 时基 **1 cycle = 1 ns**(锚点自检:`AGENTS.md` 的「1 sim_cycle = 1 ns @ 1 GHz」仍在 ⇒ 口径未漂移)。
 

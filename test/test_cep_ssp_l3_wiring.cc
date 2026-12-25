@@ -24,8 +24,8 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "core/param_admission.hh"
-#include "tlm/cep/channel_dependency_graph.hh"
-#include "tlm/cep/ssp_driven_protocol_engine.hh"
+#include "tlm_legacy/cep/channel_dependency_graph.hh"
+#include "tlm_legacy/cep/ssp_driven_protocol_engine.hh"
 
 using nlohmann::json;
 
@@ -171,12 +171,12 @@ TEST_CASE("[cep][ssp][l3] 判别力：两份 SSP 仅一格不同 ⇒ state_of �
 }
 
 TEST_CASE("[cep][ssp][l3] 注入 fail-closed：event_map 缺该 ssp_id ⇒ 装配红", "[cep][ssp][l3]") {
-    // 出厂映射源（`include/tlm/cep/ssp_event_maps.json`）的 `maps` 为空 ⇒ 无 `mesh_cap_ssp`
+    // 出厂映射源（`include/tlm_legacy/cep/ssp_event_maps.json`）的 `maps` 为空 ⇒ 无 `mesh_cap_ssp`
     // ⇒ `set_ssp_tables` 必报 `SSPENG-01` ⇒ 装配失败（⛔ 不再静默）。
     EventQueue eq;
     ModuleFactory factory(&eq);
     REQUIRE_FALSE(
-        factory.instantiateAll(minimal_config(kUserSspId, "include/tlm/cep/ssp_event_maps.json")));
+        factory.instantiateAll(minimal_config(kUserSspId, "include/tlm_legacy/cep/ssp_event_maps.json")));
 }
 
 TEST_CASE("[cep][ssp][l3] 跨一致性：params.ssp_id ≠ 实例 user:<ssp-id> ⇒ 装配红", "[cep][ssp][l3]") {

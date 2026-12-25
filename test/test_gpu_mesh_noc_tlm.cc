@@ -11,7 +11,7 @@
 #include "core/module_factory.hh"
 #include "framework/chstream_adapter_factory.hh"
 #include "modules.hh"
-#include "tlm/gpu/gpu_mesh_noc_tlm.hh"
+#include "tlm_legacy/gpu/gpu_mesh_noc_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 using namespace tlm;

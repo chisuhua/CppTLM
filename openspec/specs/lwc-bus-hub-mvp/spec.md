@@ -96,7 +96,7 @@
 **替代 Requirement**: 见 `cpptlm-pcie-tlp-entry-layer` Change D Phase 1.3 (PcieEndpointIP::submit_tlp() 整合 LWC 总线入口, defer to Phase 1). ⚠️ **2026-10-20 更新**:Change D 已 **⏸ 暂存归档**(未实施 0/56,见 `openspec/changes/archive/2026-10-20-cpptlm-pcie-tlp-entry-layer/`),本 Requirement 仍**未生效**。
 
 **冻结面要求 (per v1.0.1 B-H1 + B-H5)**: 本 SHALL 锁定:
-- `include/tlm/pcie/pcie_endpoint_ip.hh` 在本 change 实施前后必须 `git diff HEAD -- ...` **输出为空** (0 改动, frozen surface diff 0, 既有 17 端口 signature 全保留)
+- `include/tlm_legacy/pcie/pcie_endpoint_ip.hh` 在本 change 实施前后必须 `git diff HEAD -- ...` **输出为空** (0 改动, frozen surface diff 0, 既有 17 端口 signature 全保留)
 - 既有 17 端口 signature 零 diff
 
 ---
@@ -222,10 +222,10 @@
 #### Scenario: 5 frozen headers 仅新增 API (per H-B5 + H-B8)
 
 - `include/abi/cpptlm_emulator.h`: 0 diff
-- `include/tlm/gpu/pcie_endpoint_tlm.h`: 0 diff
-- `include/tlm/gpu/pcie_display_device.hh`: 0 diff
-- `include/tlm/pcie/pcie_bundles_tlm.hh`: 0 diff
-- `include/tlm/pcie/pcie_endpoint_ip.hh`: 0 改动 (per v1.0.1 B-H1, 整段移除; quasi-frozen 0)
+- `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`: 0 diff
+- `include/tlm_legacy/gpu/pcie_display_device.hh`: 0 diff
+- `include/tlm_legacy/pcie/pcie_bundles_tlm.hh`: 0 diff
+- `include/tlm_legacy/pcie/pcie_endpoint_ip.hh`: 0 改动 (per v1.0.1 B-H1, 整段移除; quasi-frozen 0)
 
 ---
 

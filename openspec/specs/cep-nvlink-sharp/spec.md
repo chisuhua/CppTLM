@@ -35,7 +35,7 @@ adapter 载体 · tracker 行为 · 实例声明 · 集体面绑定 · 判据接
 
 #### Scenario: NVA-01 —— `NvlinkAdapter` SHALL **零自有表副本**且**无转移表**
 
-- **WHEN** 读取 `include/tlm/cep/nvlink_adapter.hh` 的**去注释后**文本
+- **WHEN** 读取 `include/tlm_legacy/cep/nvlink_adapter.hh` 的**去注释后**文本
 - **THEN** SHALL **不**含任何**成员字面量 / 表名**(`IngressDecision::` / `RegisterResult::` / `EpochState::` /
   `OrderingRule::` / `VcReservationState::` / `CollectiveScope::` / `EvidenceKind::` / `SourceId::` /
   `Basis{` / `kSourceLicenseConfirmed` / `all_basis_valid` / `PendingSemanticItem` / `kBasis*` / `kPendingSemanticItems`)
@@ -48,7 +48,7 @@ adapter 载体 · tracker 行为 · 实例声明 · 集体面绑定 · 判据接
 
 #### Scenario: NVA-02 —— `BroadcastNull` SHALL 有**行为实现**且 caps **逐字段取自 traits**
 
-- **WHEN** 读取 `include/tlm/cep/broadcast_null_tracker.hh` 并构造其实例
+- **WHEN** 读取 `include/tlm_legacy/cep/broadcast_null_tracker.hh` 并构造其实例
 - **THEN** 其 `caps` / `behavior` SHALL **逐字段取自** `kTrackerTraits` 中 `TrackerImpl::BroadcastNull` 行
   (SHALL **不**另写 caps 字面量;SHALL 用**查找函数**而非硬编码下标 ⇒ 行序变化不静默错位)
 - **AND** `scope = NONE` ⇒ `lookup` SHALL **恒**返回 `BROADCAST` 且 `view.valid == false`
@@ -62,7 +62,7 @@ adapter 载体 · tracker 行为 · 实例声明 · 集体面绑定 · 判据接
 
 #### Scenario: NVA-03 —— `nvlink_4` 实例声明 SHALL **13 键齐备**且与 traits **不漂移**
 
-- **WHEN** 加载 `include/tlm/cep/protocol_instances.json` 并取出 `nvlink_4`
+- **WHEN** 加载 `include/tlm_legacy/cep/protocol_instances.json` 并取出 `nvlink_4`
 - **THEN** SHALL 齐备 `protocol_instance.schema.json` 的 `required` **实读**的 **13 键**(缺一 ⇒ 判红)
 - **AND** `protocol_version` SHALL 为 `nvlink-4.0`(per `ADR-CEP-11 §3` 锁表)
 - **AND** `sharer_tracker.impl` SHALL 为 `BroadcastNull`,且其 `caps` 4 项 SHALL 与 traits 行 **逐字段相等**
@@ -100,7 +100,7 @@ adapter 载体 · tracker 行为 · 实例声明 · 集体面绑定 · 判据接
 
 #### Scenario: NVA-07 —— 集体面绑定 SHALL 表达**节点内本地模型**且 region 走 **non-cacheable 降级**
 
-- **WHEN** 读取 `include/tlm/cep/collective_planes.json`
+- **WHEN** 读取 `include/tlm_legacy/cep/collective_planes.json`
 - **THEN** `plane_binding` SHALL 含 `nvlink_4` → **本地模型**(`LocalCollectivePlane`)
 - **AND** `registered_regions` SHALL 含**本 change 引入的那一条**(以 `lo`/`hi`/`group` 锚定),
   且其 `mode` SHALL 为 `nc_drop_cacheable`(per `ADR-CEP-03 §3.1` R3:同一地址不得同时「SHARP 已注册」且「coherence-cacheable」)

@@ -133,7 +133,7 @@ set_tests_properties(cep_poc_spike_s3 PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURC
 # 与 `src/core/module_factory.cc::instantiateAll()` 的装配闸**共享同一组判据函数**
 # (tlm/cep/channel_dependency_graph.hh + tlm/cep/ordering_point_checker.hh),禁双实现。
 # `scripts/CMakeLists.txt` 的 `validate_topology` target 追加本 CLI 调用。
-# WORKING_DIRECTORY = 仓库根 —— CLI 按相对路径读 include/tlm/cep/protocol_instances.json。
+# WORKING_DIRECTORY = 仓库根 —— CLI 按相对路径读 include/tlm_legacy/cep/protocol_instances.json。
 add_executable(cep_channel_dependency_gate cep_channel_dependency_gate.cc)
 target_link_libraries(cep_channel_dependency_gate PRIVATE cpptlm_core)
 target_include_directories(cep_channel_dependency_gate PRIVATE ${EXAMPLES_INCLUDE_DIRS})
@@ -158,10 +158,10 @@ set_tests_properties(cep_instance_assembly_gate PROPERTIES
 
 # 队列 #5:collective plane 契约判据的离线挂点 CLI(per delta capability
 # `cep-collective-plane-contract`)。与 test 侧**同一份**判据实现
-# (`include/tlm/cep/collective_plane_contract.hh`)⇒ 守卫与被守卫对象不漂移。
+# (`include/tlm_legacy/cep/collective_plane_contract.hh`)⇒ 守卫与被守卫对象不漂移。
 # SSP 声明面**定位面**(`cep.ssps` 四形态 + 10 条布局规则)的离线挂点 CLI
 # (change `cep-ssp-config-surface` · 台账 Entry #566):判据实现 = `tlm::cep::ssp_surface`
-# (`include/tlm/cep/ssp_config_surface.hh`)⇒ 与消费面**同一份**实现(禁双实现)。
+# (`include/tlm_legacy/cep/ssp_config_surface.hh`)⇒ 与消费面**同一份**实现(禁双实现)。
 # ⚠️ 契约闸 `scripts/test/cep_ssp_layout_check.sh` **只认红因码命中** ⇒ 必须有能吐码的 CLI。
 add_executable(cep_ssp_surface_gate cep_ssp_surface_gate.cc)
 target_link_libraries(cep_ssp_surface_gate PRIVATE cpptlm_core)
@@ -193,7 +193,7 @@ set_tests_properties(cep_collective_plane_contract PROPERTIES
 
 # 队列 #6:adapter 契约判据的离线挂点 CLI(per delta capability
 # `cep-adapter-schema-contracts`)。与 test 侧**同一份**判据实现
-# (`include/tlm/cep/adapter_schema_contracts.hh` + `adapter_contracts_loader.hh`)
+# (`include/tlm_legacy/cep/adapter_schema_contracts.hh` + `adapter_contracts_loader.hh`)
 # ⇒ CLI 与测试的 verdict 输出必然逐条相同(测试直接跑本 CLI 做逐条比对)。
 add_executable(cep_adapter_contracts cep_adapter_contracts.cc)
 target_link_libraries(cep_adapter_contracts PRIVATE cpptlm_core)

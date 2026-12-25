@@ -2,7 +2,7 @@
 // RegFileUnit 真值类实现 (per SM 微架构 §15.5.6)
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-11 真值, per Oracle 预审 Task 2.11)
-#include "tlm/gpu/sm/reg_file.hh"
+#include "tlm_legacy/gpu/sm/reg_file.hh"
 
 namespace cpptlm {
     namespace gpu {

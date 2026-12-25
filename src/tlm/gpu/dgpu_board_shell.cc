@@ -1,6 +1,6 @@
 // Per board-soc-split design §2 + §2.5 thread model (10 约束)
 // Owner: CppTLM Team · Date: 2026-08-31
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 #include <algorithm>
 #include <cassert>
 #include <cerrno>
@@ -9,12 +9,12 @@
 #include <iostream>
 #include "bundles/cr_bundles_tlm.hh"
 #include "bundles/doorbell_bundles_tlm.hh"
-#include "tlm/cluster/gpu_internal_fabric.hh" // A.5: complete type for dynamic_cast<tlm::cluster::GpuInternalFabric*>
-#include "tlm/cluster/soc_internal_noc.hh" // soc-internal-noc-minimal: complete type for dynamic_cast<tlm::cluster::SocInternalNoc*>
-#include "tlm/gpu/pcie_endpoint_tlm.h"
-#include "tlm/gpu/sdma_engine_tlm.hh"     // 1.3d M6: SdmaEngineTLM::kSdmaFenceVector 单点常量引用
-#include "tlm/pcie/pcie_controller_ip.hh" // P2 PR-B Stage C: facade match_bar in mmio paths
-#include "tlm/vram_controller_tlm.hh" // A.5 (cpptlm-driver-visible-minimal-soc 2026-10-08): complete type for dynamic_cast<VramControllerTLM*>
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh" // A.5: complete type for dynamic_cast<tlm::cluster::GpuInternalFabric*>
+#include "tlm_legacy/cluster/soc_internal_noc.hh" // soc-internal-noc-minimal: complete type for dynamic_cast<tlm::cluster::SocInternalNoc*>
+#include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"     // 1.3d M6: SdmaEngineTLM::kSdmaFenceVector 单点常量引用
+#include "tlm_legacy/pcie/pcie_controller_ip.hh" // P2 PR-B Stage C: facade match_bar in mmio paths
+#include "tlm_legacy/vram_controller_tlm.hh" // A.5 (cpptlm-driver-visible-minimal-soc 2026-10-08): complete type for dynamic_cast<VramControllerTLM*>
 
 namespace tlm::gpu {
 

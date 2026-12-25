@@ -5,7 +5,7 @@ TBD - created by archiving change 2026-08-21-cpptlm-v05-mvp-s2-dgpu-board. Updat
 ## Requirements
 ### Requirement: command-processor-skeleton-interface
 
-The system MUST provide a `CommandProcessor` class in `include/tlm/gpu/command_processor_mvp.hh` + `src/tlm/gpu/command_processor_mvp.cc` (~150 LOC 骨架, ~30 LOC no-op 实现) with the following interface:
+The system MUST provide a `CommandProcessor` class in `include/tlm_legacy/gpu/command_processor_mvp.hh` + `src/tlm/gpu/command_processor_mvp.cc` (~150 LOC 骨架, ~30 LOC no-op 实现) with the following interface:
 - `enum class State { IDLE, FETCH, DECODE, DISPATCH, COMPLETE }`
 - `State state() const { return state_; }`
 - `void wake()` — DGpuBoardTLM 在 Doorbell ring 后调用

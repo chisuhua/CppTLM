@@ -2,7 +2,7 @@
 #include <cstring>
 #include "bundles/cache_bundles_tlm.hh"
 #include "core/event_queue.hh"
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
 #include <catch2/catch_all.hpp>
 
 static void inject_req(MemoryTLM* mem, uint64_t tid, uint64_t addr, bool wr, uint64_t data = 0) {

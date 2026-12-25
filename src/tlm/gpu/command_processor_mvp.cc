@@ -15,7 +15,7 @@
 //   5 transition FSM 的 if/switch + 状态寄存器操作需小心 ABI 返回。
 //   此处 CP 类成员较多,return 时编译器会拆分成多个寄存器赋值;
 //   我们用单一 dispatch 入口 + 单 return 保证所有状态路径一致 ABI 行为。
-#include "tlm/gpu/command_processor_mvp.hh"
+#include "tlm_legacy/gpu/command_processor_mvp.hh"
 
 #include <cstring>
 

@@ -21,8 +21,8 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/mesif_protocol_engine.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/mesif_protocol_engine.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 namespace {
 

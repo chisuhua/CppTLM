@@ -6,7 +6,7 @@
 // 参考: openspec/changes/2026-10-13-cpptlm-dgpu-pcie-sriov-vf-pool/proposal.md T-P4-1
 //       design.md §8 (per-VF Config Space 4KB 独立基址)
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_config_space_per_vf_tlm.hh"
+#include "tlm_legacy/pcie/pcie_config_space_per_vf_tlm.hh"
 
 using namespace tlm::pcie;
 

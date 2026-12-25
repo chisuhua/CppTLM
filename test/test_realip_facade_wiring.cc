@@ -1,9 +1,9 @@
 #include "chstream_register.hh"
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/pcie/pcie_controller_ip.hh"
-#include "tlm/vram_controller_tlm.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh"
+#include "tlm_legacy/vram_controller_tlm.hh"
 
 #include <fstream>
 #include <memory>

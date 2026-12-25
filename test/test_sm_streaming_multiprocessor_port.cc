@@ -15,7 +15,7 @@
 #include "core/event_queue.hh"
 #include "framework/chstream_adapter_factory.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 using namespace tlm;
 

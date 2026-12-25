@@ -246,7 +246,7 @@ DGpuBoard (shell, 23 ABI 冻结)
 ### 3.3 MemoryTLM 时序扩展
 
 ```cpp
-// include/tlm/memory_tlm.hh (扩展 v0.1, 新增 defer_response 路径)
+// include/tlm_legacy/memory_tlm.hh (扩展 v0.1, 新增 defer_response 路径)
 class MemoryTLM : public ChStreamModuleBase {
 private:
     // ... 既有 backing_ptr_/size_cap_/stats_ 不变 ...
@@ -363,7 +363,7 @@ private:
 ### 3.4 GmmuTLM 时序扩展
 
 ```cpp
-// include/tlm/gpu/gmmu_tlm.{hh,cc} (v0.1 扩展)
+// include/tlm_legacy/gpu/gmmu_tlm.{hh,cc} (v0.1 扩展)
 class GmmuTLM : public ::SimModule {
 public:
     // ... 既有 API (set_pt_base_lo/hi/enabled + set_backing + translate) ...
@@ -453,7 +453,7 @@ private:
 > 3. **无** outstanding / AXI master port / rid 关联 / 拆 chunk
 
 ```cpp
-// include/tlm/gpu/sdma_engine_tlm.{hh,cc} (v0.2 简化: 不新增端口)
+// include/tlm_legacy/gpu/sdma_engine_tlm.{hh,cc} (v0.2 简化: 不新增端口)
 class SdmaEngineTLM : public ChStreamModuleBase {
 public:
     // ... 既有 5 端口 + set_vram_backdoor + set_translate_cb **不变** ...
@@ -782,7 +782,7 @@ host mmio_write(BAR1, 0x10010000, wptr)        ← hardcoded doorbell offset
 > - 原 v0.1 提案写 `REGISTER_CHSTREAM(VramControllerTLM)` 是**错误**的 (`REGISTER_CHSTREAM` 是无参宏,`chstream_register.hh:46`)
 > - v0.2 正确做法: 在宏体内追加 `registerObject<VramControllerTLM>`(与既有 `MemoryTLM` 同一模式)
 > - **不**需要 `REGISTER_MODULE(VramControllerTLM)`:MemoryTLM 继承自 `ChStreamModuleBase` → `SimObject`,`REGISTER_MODULE` 的 `is_base_of<SimModule>` 静态断言**会**失败
-> - `CrossbarTLM` 已在 `include/tlm/crossbar_tlm.hh` 注册,本提案**复用既有**(`registerObject<CrossbarTLM>("CrossbarTLM")` 已在宏体内)
+> - `CrossbarTLM` 已在 `include/tlm_legacy/crossbar_tlm.hh` 注册,本提案**复用既有**(`registerObject<CrossbarTLM>("CrossbarTLM")` 已在宏体内)
 > - `VramControllerTLM` 继承 `MemoryTLM`,共享同一 registerObject + registerAdapter 框架
 
 ---
@@ -1039,7 +1039,7 @@ TEST_CASE("dgpu-soc-timing: H2D throughput regression", "[dgpu_soc_timing]") {
 - **ADR-DGPU-05~10**: 单一 VRAM 所有权 + AxiMemBundle 边界 + 演进 seam + 命名约定
 - **[ADR-DGPU-11-timing-mode-soc-scope.md](../../adr/ADR-DGPU-11-timing-mode-soc-scope.md) (✅ 已签发 2027-02-09, Oracle 八轮复评 PASS)**: timing-mode SoC 范围与 functional-mode 共存边界
 - **Phase 6 AXI4Mapper**: `include/framework/axi4_mapper.{hh,cc}` (pattern 借鉴,v0.2 已删除 outstanding, per H3)
-- **Phase 5 PcieAxiAdapter**: `include/tlm/pcie/pcie_axi_adapter_tlm.{hh,cc}` (PCIe TLP 时序已建模)
+- **Phase 5 PcieAxiAdapter**: `include/tlm_legacy/pcie/pcie_axi_adapter_tlm.{hh,cc}` (PCIe TLP 时序已建模)
 - **D-AXI v1.4**: `openspec/specs/driver-visible-minimal-soc/` (functional-mode 实施真相)
 - **D2 PcieMemoryDevice**: `openspec/changes/2026-09-20-cpptlm-pcie-memory-device-mvp/` (archived, BAR2 路由基础)
 - **GMMU MVP Proposal**: `openspec/changes/2026-09-19-cpptlm-dgpu-gmmu-mvp/` (D3/D4 完整版路线)

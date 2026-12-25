@@ -24,7 +24,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 PROBE_SRC="scripts/test/cep_nvlink_sharp_state_spec_probe.cc"
-CARRIER="include/tlm/cep/nvlink_sharp_state_spec.hh"
+CARRIER="include/tlm_legacy/cep/nvlink_sharp_state_spec.hh"
 CXX="${CXX:-g++}"
 
 pass=0
@@ -48,7 +48,7 @@ FIXTURES=(
   # NSS-01a —— 给分类函数加 opcode 参数 ⇒ **签名锁**编译红
   "nss-01a-opcode-param:::${CARRIER}:::constexpr IngressDecision classify_at_fabric_ingress(bool region_hit,:::constexpr IngressDecision classify_at_fabric_ingress(std::uint32_t opcode, bool region_hit,:::CP-OPCODE-CLASSIFIER"
   # NSS-01b —— include 项目内头 ⇒ **运行期源扫描**红
-  "nss-01b-project-include:::${CARRIER}:::#include <type_traits>:::#include <type_traits>@NL@#include \"tlm/cep/collective_plane.hh\":::CP-05"
+  "nss-01b-project-include:::${CARRIER}:::#include <type_traits>:::#include <type_traits>@NL@#include \"tlm_legacy/cep/collective_plane.hh\":::CP-05"
   # NSS-02 —— R4 反向(未 commit ⇒ divert)⇒ 编译红
   "nss-02-epoch-reversed:::${CARRIER}:::return state == EpochState::Committed;:::return state == EpochState::Uncommitted;:::CP-EPOCH-SEMANTICS"
   # NSS-03 —— drain 失败仍返 Ok ⇒ 编译红
@@ -96,9 +96,9 @@ for fx in "${FIXTURES[@]}"; do
 
     SHADOW="$TMP/shadow_$id"
     rm -rf "$SHADOW"
-    # ⚠️ **整目录**复制 `include/tlm/cep/` ⇒ 影子里的其它头齐备(探针只吃被毒化的那一个)
-    mkdir -p "$SHADOW/include/tlm"
-    cp -r "$ROOT/include/tlm/cep" "$SHADOW/include/tlm/cep"
+    # ⚠️ **整目录**复制 `include/tlm_legacy/cep/` ⇒ 影子里的其它头齐备(探针只吃被毒化的那一个)
+    mkdir -p "$SHADOW/include/tlm_legacy"
+    cp -r "$ROOT/include/tlm_legacy/cep" "$SHADOW/include/tlm_legacy/cep"
 
     # 毒化影子里的载体(仓内文件**零改动**)
     python3 - "$SHADOW/$file" "$old" "$new" <<'PY'

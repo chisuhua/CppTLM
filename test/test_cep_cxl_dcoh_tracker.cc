@@ -4,7 +4,7 @@
 //     (CDX-04 行为逐字段符合 traits · CDX-05 `LOCAL_HINT` 语义代价 · 可观测差异)
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
-// 配套: include/tlm/cep/cxl_dcoh_tracker.hh · include/tlm/cep/sharer_tracker.hh
+// 配套: include/tlm_legacy/cep/cxl_dcoh_tracker.hh · include/tlm_legacy/cep/sharer_tracker.hh
 //       openspec/changes/cpptlm-cep-cxl-dcoh-symmetric/(delta spec CDX-04 / CDX-05)
 //       docs/research/2026-11-02-cep-cxl-dcoh-symmetric-anchor-summary.md
 //
@@ -29,9 +29,9 @@
 #include <system_error>
 #include <vector>
 
-#include "tlm/cep/cxl_dcoh_tracker.hh"
-#include "tlm/cep/sharer_tracker.hh"
-#include "tlm/cep/tilelink_tree_manager.hh"
+#include "tlm_legacy/cep/cxl_dcoh_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/tilelink_tree_manager.hh"
 
 namespace {
 
@@ -345,7 +345,7 @@ TEST_CASE("CDX-05:LOCAL_HINT 的语义代价(双重语义)已显式登记且可�
     //    ⇒ 消费方只读头文件即知「`forward_to` 前须先读 `result`」
     //    (⚠️ 台账 / main spec 的**登记**属 Phase 3.5 的**冻结面追加段**
     //     ⇒ 那侧的「可寻址」断言落 Phase 3 的实例声明用例,不在此重复)
-    const std::string hdr = read_repo_file("include/tlm/cep/cxl_dcoh_tracker.hh");
+    const std::string hdr = read_repo_file("include/tlm_legacy/cep/cxl_dcoh_tracker.hh");
     REQUIRE_FALSE(hdr.empty());
     CHECK(hdr.find("LOCAL_HINT") != std::string::npos);
     CHECK(hdr.find("CDX-05") != std::string::npos);

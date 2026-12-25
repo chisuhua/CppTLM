@@ -21,21 +21,21 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/engine_capabilities.hh"
+#include "tlm_legacy/cep/engine_capabilities.hh"
 
 // ── 有引擎的 5 个实例（协议头；用于类型级能力特化 + SFINAE 反射）──
-#include "tlm/cep/chi_rnf_protocol_engine.hh"
-#include "tlm/cep/mesif_protocol_engine.hh"
-#include "tlm/cep/moesi_gpu_protocol_engine.hh"
-#include "tlm/cep/tilelink_protocol_engine.hh"
-#include "tlm/cep/ualink_protocol_engine.hh"
+#include "tlm_legacy/cep/chi_rnf_protocol_engine.hh"
+#include "tlm_legacy/cep/mesif_protocol_engine.hh"
+#include "tlm_legacy/cep/moesi_gpu_protocol_engine.hh"
+#include "tlm_legacy/cep/tilelink_protocol_engine.hh"
+#include "tlm_legacy/cep/ualink_protocol_engine.hh"
 
 // ── 持 `kTransientStateCount` 的 5 个 adapter（J-3 的范围；⚠️ ualink/nvlink 无该字段）──
-#include "tlm/cep/chi_rnf_adapter.hh"
-#include "tlm/cep/cxl_cache_adapter.hh"
-#include "tlm/cep/mesif_adapter.hh"
-#include "tlm/cep/moesi_gpu_adapter.hh"
-#include "tlm/cep/tilelink_c_adapter.hh"
+#include "tlm_legacy/cep/chi_rnf_adapter.hh"
+#include "tlm_legacy/cep/cxl_cache_adapter.hh"
+#include "tlm_legacy/cep/mesif_adapter.hh"
+#include "tlm_legacy/cep/moesi_gpu_adapter.hh"
+#include "tlm_legacy/cep/tilelink_c_adapter.hh"
 
 #include <fstream>
 
@@ -155,7 +155,7 @@ TEST_CASE("CEP engine_capabilities: 枚举名映射（egress / in_flight）", "[
 }
 
 TEST_CASE("CEP engine_capabilities: 实例集双向零 orphan（J-2 / AC-2）", "[cep][engine_capabilities]") {
-    const auto path = (repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+    const auto path = (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
     std::ifstream in(path);
     REQUIRE(in.good());
     nlohmann::json doc;

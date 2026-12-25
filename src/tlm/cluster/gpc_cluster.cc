@@ -1,5 +1,5 @@
 // src/tlm/cluster/gpc_cluster.cc
-#include "tlm/cluster/gpc_cluster.hh"
+#include "tlm_legacy/cluster/gpc_cluster.hh"
 #include "core/module_factory.hh"
 
 namespace cpptlm::tlm {

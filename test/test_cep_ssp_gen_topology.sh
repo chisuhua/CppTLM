@@ -31,7 +31,7 @@ cd "$ROOT" || exit 2
 GEN="tools/ssp_gen_topology.py"
 TPL="configs/cep_templates/minimal_ssp_soc.template.json"
 SSPS="configs/cep/std/mesif_ssp.json"   # 目录形态:逐件内置声明(change `cep-ssp-config-surface`)
-INST="include/tlm/cep/protocol_instances.json"
+INST="include/tlm_legacy/cep/protocol_instances.json"
 EXAMPLE="configs/cep_ssp_soc_minimal.json"
 CLI="${BUILD_DIR:-build}/bin/examples/cep_instance_assembly_gate"
 
@@ -66,12 +66,12 @@ for m in d["modules"]:
     p = m.get("params") or {}
     if m["name"] in declared:
         assert p.get("ssp_id") == "mesif_ssp", m
-        assert p.get("event_map_ref") == "include/tlm/cep/ssp_event_maps.json", m
+        assert p.get("event_map_ref") == "include/tlm_legacy/cep/ssp_event_maps.json", m
     else:
         assert "ssp_id" not in p and "event_map_ref" not in p, m
 assert d["cep"]["bridges"][0]["bridge_id"] == 1, d["cep"]["bridges"][0]
 assert d["cep"]["bridges"][0]["protocol_instance"] == "mesif"
-assert d["cep"]["protocol_instances"] == "include/tlm/cep/protocol_instances.json"
+assert d["cep"]["protocol_instances"] == "include/tlm_legacy/cep/protocol_instances.json"
 PY
 else
     ng "G1 生成失败"
@@ -263,9 +263,9 @@ fi
 #                        拓扑设计真源 · 闭合了仿真回环
 #   ⚠️ 排除**禁令语境的同一行**（含 `⛔` / `不得` / `SHALL NOT`）—— 那是「禁止表述」而不是「作出了该表述」
 PRODUCTS=(
-    "include/tlm/cep/ssp_driven_protocol_engine.hh"
-    "include/tlm/cep/ssp_event_maps.json"
-    "include/tlm/cep/ssp_event_maps.schema.json"
+    "include/tlm_legacy/cep/ssp_driven_protocol_engine.hh"
+    "include/tlm_legacy/cep/ssp_event_maps.json"
+    "include/tlm_legacy/cep/ssp_event_maps.schema.json"
     "tools/ssp_gen_topology.py"
     "configs/cep_templates/minimal_ssp_soc.template.json"
     "configs/cep_ssp_soc_minimal.json"

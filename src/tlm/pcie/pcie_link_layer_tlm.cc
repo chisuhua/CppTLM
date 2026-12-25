@@ -3,9 +3,9 @@
 // 作者 CppTLM Team / 日期 2026-09-08
 // 参考: openspec/changes/2026-09-01-cpptlm-dgpu-pcie-ip-microarch/design.md §4
 
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
 
-#include "tlm/pcie/pcie_link_phy_mux_tlm_fwd.hh"
+#include "tlm_legacy/pcie/pcie_link_phy_mux_tlm_fwd.hh"
 
 #include <algorithm>
 #include <unordered_map>

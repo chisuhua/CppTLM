@@ -4,10 +4,10 @@
 TBD - created by archiving change hsk9-icompute-api-v1-consumer-pinning. Update Purpose after archive.
 ## Requirements
 ### Requirement: ICOMPUTE_API_VERSION=1 constant defined
-The system SHALL define the preprocessor macro `ICOMPUTE_API_VERSION` with the integer value `1` in the global namespace, visible to any translation unit that includes `include/tlm/gpu/i_compute_device.hh`.
+The system SHALL define the preprocessor macro `ICOMPUTE_API_VERSION` with the integer value `1` in the global namespace, visible to any translation unit that includes `include/tlm_legacy/gpu/i_compute_device.hh`.
 
 #### Scenario: Constant is defined
-- **WHEN** a translation unit includes `include/tlm/gpu/i_compute_device.hh`
+- **WHEN** a translation unit includes `include/tlm_legacy/gpu/i_compute_device.hh`
 - **THEN** `ICOMPUTE_API_VERSION` SHALL expand to the integer literal `1`
 - **AND** `static_assert(ICOMPUTE_API_VERSION == 1, "IComputeDevice contract version mismatch")` SHALL compile without error
 
@@ -20,7 +20,7 @@ The system SHALL define the preprocessor macro `ICOMPUTE_API_VERSION` with the i
 The CppTLM `IComputeDevice` class SHALL enforce 15 method-signature `static_assert`s (one per HSK-9 §3 method) preventing any future change to method signatures, parameter types, or return types without bumping `ICOMPUTE_API_VERSION`. C++ has no idiomatic compile-time virtual-method-count expression, so per-method signature asserts are the practical enforcement mechanism.
 
 #### Scenario: Per-method signature assertion set
-- **WHEN** a translation unit includes `include/tlm/gpu/i_compute_device.hh`
+- **WHEN** a translation unit includes `include/tlm_legacy/gpu/i_compute_device.hh`
 - **THEN** the header SHALL contain 15 `static_assert` declarations, each verifying one of the 15 HSK-9 §3 method signatures (using `std::is_same_v<decltype(&IComputeDevice::method), ExpectedSignature>` or equivalent)
 - **AND** the compilation SHALL fail if any of the 15 method signatures (name, parameter types, return type, const-ness) changes
 
@@ -33,7 +33,7 @@ The CppTLM `IComputeDevice` class SHALL enforce 15 method-signature `static_asse
 The CppTLM `IComputeDevice` header SHALL NOT contain a placeholder `static_assert(sizeof(...) > 0, ...)` or any non-contract-enforcing assertion.
 
 #### Scenario: No meaningless assertions
-- **WHEN** the source of `include/tlm/gpu/i_compute_device.hh` is inspected
+- **WHEN** the source of `include/tlm_legacy/gpu/i_compute_device.hh` is inspected
 - **THEN** every `static_assert` in the file SHALL enforce a contract (version, method count, or method signature)
 - **AND** no `static_assert(sizeof(X) > 0, ...)` placeholder SHALL remain
 

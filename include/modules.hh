@@ -23,9 +23,9 @@
 // 作者: CppTLM Team
 // 日期: 2026-06-18 (更新 2026-06-19)
 
-#include "tlm/cluster/cpu_cluster.hh"
+#include "tlm_legacy/cluster/cpu_cluster.hh"
 
-// v2.2: CPUSim 已由 CPUTLM (include/tlm/cpu_tlm.hh + REGISTER_CHSTREAM) 替代
+// v2.2: CPUSim 已由 CPUTLM (include/tlm_legacy/cpu_tlm.hh + REGISTER_CHSTREAM) 替代
 // 新代码统一使用 REGISTER_CHSTREAM (include/chstream_register.hh)
 #define REGISTER_OBJECT  /* no-op: CPUSim removed in v2.2; use REGISTER_CHSTREAM for CPUTLM */
 

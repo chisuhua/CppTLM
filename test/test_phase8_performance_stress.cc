@@ -10,7 +10,7 @@
 #include "framework/transaction_tracker.hh"
 #include <catch2/catch_all.hpp>
 
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 
 using tlm::tlm_generic_payload;
 

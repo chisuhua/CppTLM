@@ -14,10 +14,10 @@
 #include "metrics/stats_manager.hh"
 #include "modules.hh"
 #include "modules_cluster.hh"
-#include "tlm/cluster/cache_cluster.hh"
-#include "tlm/cluster/gpu_cluster.hh"
-#include "tlm/cluster/gpu_noc_cluster.hh"
-#include "tlm/cluster/memory_cluster.hh"
+#include "tlm_legacy/cluster/cache_cluster.hh"
+#include "tlm_legacy/cluster/gpu_cluster.hh"
+#include "tlm_legacy/cluster/gpu_noc_cluster.hh"
+#include "tlm_legacy/cluster/memory_cluster.hh"
 #include <catch2/catch_all.hpp>
 
 using json = nlohmann::json;

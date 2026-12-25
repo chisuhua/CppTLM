@@ -21,7 +21,7 @@
 
 ## 本目录铁律
 
-1. **每件 = 完整声明文档**：`{schema:"cep-ssp-declaration/v1", ssps:[...]}` ⇒ 一个 schema（`include/tlm/cep/ssp.schema.json`）**覆盖一族**声明件（⛔ **不要求**「一数据件 ↔ 一同名 schema」）。
+1. **每件 = 完整声明文档**：`{schema:"cep-ssp-declaration/v1", ssps:[...]}` ⇒ 一个 schema（`include/tlm_legacy/cep/ssp.schema.json`）**覆盖一族**声明件（⛔ **不要求**「一数据件 ↔ 一同名 schema」）。
 2. **`std/` 与 `user/` 是唯一合法的子目录** ⇒ 其它子目录 / 根级 `.json` ⇒ **红**（`SSPCFG-02`）。
 3. **`std/` 必须非空**（`SSPCFG-01`）⇒ 空 glob 会**静默冻结 0 件** ⇒ 冻结闸另有「该 glob 匹配数 > 0」断言。
 4. **`source: user_defined` 按「条目」判**：`std/` 条目**禁带**、`user/` 条目**必带**（与 `[IAG-10]` 同源）。
@@ -34,4 +34,4 @@
 - **别在 `std/` 里放子目录** —— 不递归 ⇒ 但**判红**（`SSPCFG-11`），⛔ 不静默忽略。
 - **写完声明面要重生成 SYN-2 的示例拓扑**（`configs/cep_ssp_soc_minimal.json`）⇒ 其 `provenance` 记着 `ssp_file` 路径。
 
-**关联**: `include/tlm/cep/ssp_config_surface.hh`（定位面 · 10 条规则 + 红因码 `SSPCFG-01..12`）· `include/tlm/cep/ssp_loader.hh`（语义面 · `E1`~`E16`）· `scripts/test/cep_ssp_layout_check.sh`（布局闸）· `scripts/test/cep_freeze_check.sh`（冻结面）· `openspec/specs/cep-ssp-declaration/spec.md`
+**关联**: `include/tlm_legacy/cep/ssp_config_surface.hh`（定位面 · 10 条规则 + 红因码 `SSPCFG-01..12`）· `include/tlm_legacy/cep/ssp_loader.hh`（语义面 · `E1`~`E16`）· `scripts/test/cep_ssp_layout_check.sh`（布局闸）· `scripts/test/cep_freeze_check.sh`（冻结面）· `openspec/specs/cep-ssp-declaration/spec.md`

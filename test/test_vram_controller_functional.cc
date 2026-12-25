@@ -8,7 +8,7 @@
 // 作者: CppTLM Team · 日期: 2026-10-09
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/vram_controller_tlm.hh"
+#include "tlm_legacy/vram_controller_tlm.hh"
 
 #include <cstdint>
 #include <vector>

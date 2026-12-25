@@ -6,8 +6,8 @@
 
 #include "bundles/dgpu_fabric_bundles_tlm.hh"
 #include "bundles/noc_bundles_tlm.hh"
-#include "tlm/cluster/soc_internal_noc.hh"
-#include "tlm/vram_noc_adapter.hh"
+#include "tlm_legacy/cluster/soc_internal_noc.hh"
+#include "tlm_legacy/vram_noc_adapter.hh"
 
 #include <cstdint>
 

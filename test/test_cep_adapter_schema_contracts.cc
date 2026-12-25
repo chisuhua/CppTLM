@@ -14,9 +14,9 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/adapter_contracts_loader.hh"
-#include "tlm/cep/adapter_schema_contracts.hh"
-#include "tlm/cep/tilelink_c_adapter.hh"
+#include "tlm_legacy/cep/adapter_contracts_loader.hh"
+#include "tlm_legacy/cep/adapter_schema_contracts.hh"
+#include "tlm_legacy/cep/tilelink_c_adapter.hh"
 
 using cpptlm::cep::read_file;
 using cpptlm::cep::repo_root;

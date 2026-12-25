@@ -1,6 +1,6 @@
 # TLM 模块示例
 
-> **目录**: `include/tlm/`  
+> **目录**: `include/tlm_legacy/`  
 > **原则**: 纯 ch_stream 接口，无 Port/Adapter 复杂度
 
 ---
@@ -8,7 +8,7 @@
 ## cache_tlm.hh
 
 ```cpp
-// include/tlm/cache_tlm.hh
+// include/tlm_legacy/cache_tlm.hh
 #ifndef CACHE_TLM_HH
 #define CACHE_TLM_HH
 
@@ -76,7 +76,7 @@ public:
 ## crossbar_tlm.hh
 
 ```cpp
-// include/tlm/crossbar_tlm.hh
+// include/tlm_legacy/crossbar_tlm.hh
 #ifndef CROSSBAR_TLM_HH
 #define CROSSBAR_TLM_HH
 
@@ -153,7 +153,7 @@ private:
 ## nic_tlm.hh
 
 ```cpp
-// include/tlm/nic_tlm.hh
+// include/tlm_legacy/nic_tlm.hh
 #ifndef NIC_TLM_HH
 #define NIC_TLM_HH
 
@@ -245,7 +245,7 @@ private:
 ## memory_tlm.hh
 
 ```cpp
-// include/tlm/memory_tlm.hh
+// include/tlm_legacy/memory_tlm.hh
 #ifndef MEMORY_TLM_HH
 #define MEMORY_TLM_HH
 

@@ -3,7 +3,7 @@
 // 功能描述: 包含 CrossbarTLM 的 ChStream helper 方法实现 (P3 partial, 不依赖 D.1)
 // 作者: CppTLM Team
 // 日期: 2026-06-19
-#include "tlm/crossbar_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
 #include <stdexcept>
 #include "core/chstream_module.hh"
 #include "core/master_port.hh"

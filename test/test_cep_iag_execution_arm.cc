@@ -6,7 +6,7 @@
 // 作者: CppTLM Team / 日期: 2026-11-12
 //
 // ── 为什么需要本文件(per 台账 Entry #379)──────────────────────────────
-//   `include/tlm/cep/instance_assembly_gate.hh` 的 IAG 族此前**只被测试侧调用**
+//   `include/tlm_legacy/cep/instance_assembly_gate.hh` 的 IAG 族此前**只被测试侧调用**
 //   ⇒ 装配路径**不拦**(与 `test_cep_bridge_reattach_guard.cc` 头注对 `[BSS-01]`
 //   的记述同型)⇒ 本文件补上**执行臂**的行为级证据。
 //
@@ -19,7 +19,7 @@
 //    `tlm::cep::run_instance_assembly_gate`(装配闸本体)与真 `instantiateAll`,
 //    断言两者对同一 config **结论一致** ⇒ 杜绝「一边红一边不红」。
 //    ⚠️ 两臂的**加载规则**亦共用 `tlm::cep::load_instance_assembly_inputs`
-//    (include/tlm/cep/instance_assembly_loader.hh)⇒ ⛔ 不得各自实现。
+//    (include/tlm_legacy/cep/instance_assembly_loader.hh)⇒ ⛔ 不得各自实现。
 
 #include <unistd.h>
 #include <cstdio>
@@ -33,8 +33,8 @@
 #include "chstream_register.hh"
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/instance_assembly_gate.hh"
-#include "tlm/cep/instance_assembly_loader.hh"
+#include "tlm_legacy/cep/instance_assembly_gate.hh"
+#include "tlm_legacy/cep/instance_assembly_loader.hh"
 
 #include <catch2/catch_all.hpp>
 
@@ -48,7 +48,7 @@ namespace {
         REQUIRE(in.good());
         nlohmann::json cfg = nlohmann::json::parse(in);
         cfg["cep"]["protocol_instances"] = (std::filesystem::path(CPPTLM_SOURCE_DIR) / "include" /
-                                            "tlm" / "cep" / "protocol_instances.json")
+                                            "tlm_legacy" / "cep" / "protocol_instances.json")
                                                .string();
         return cfg;
     }

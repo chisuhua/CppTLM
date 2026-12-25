@@ -10,8 +10,8 @@
 //   ring buffer → Fetch → Decode → Issue → ScalarALU → VectorALU → MatrixCore → RegFile
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-7 stub 接线)
-#include "tlm/gpu/sm/matrix_core_tlm.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/matrix_core_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace tlm::sm {
 

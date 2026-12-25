@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 using json = nlohmann::json;
 using cpptlm::cep::read_file;
@@ -29,7 +29,7 @@ namespace {
 
     const json& decl_doc() {
         static const json doc = json::parse(read_file(
-            (repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string()));
+            (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string()));
         return doc;
     }
 

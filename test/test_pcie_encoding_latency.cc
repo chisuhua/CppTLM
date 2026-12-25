@@ -11,7 +11,7 @@
 //   - 速率切换延迟: ~µs 级(含 Gen3+ 均衡协商)
 
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_encoding_latency_model.hh"
+#include "tlm_legacy/pcie/pcie_encoding_latency_model.hh"
 
 using namespace tlm::pcie;
 

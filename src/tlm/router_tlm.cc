@@ -2,7 +2,7 @@
 // RouterTLM: 5 端口多跳路由器实现
 // 功能描述：实现六阶段流水线 (BW→RC→VA→SA→ST→LT) 和 Credit-based Flow Control
 // 作者 CppTLM Team / 日期 2026-04-23
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/router_tlm.hh"
 #include <algorithm>
 #include <cassert>
 #include <stdexcept>

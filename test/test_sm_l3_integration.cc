@@ -13,7 +13,7 @@
 //   - 双指令流水连续计算
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 using namespace tlm;
 using namespace cpptlm::gpu;

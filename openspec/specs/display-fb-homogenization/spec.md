@@ -113,7 +113,7 @@ D3a-1 **SHALL NOT** 修改 23 ABI 签名 (per ADR-DGPU-08 §D5)。
 #### Scenario: cpptlm_emulator.h 零 diff
 - **WHEN** D3a-1 实施完成
 - **THEN** `include/abi/cpptlm_emulator.h` SHALL 零修改 (签名级 + 二进制级)
-- **AND** `include/tlm/gpu/pcie_endpoint_ip.h` SHALL 零修改 (per ADR-DGPU-08 冻结面)
+- **AND** `include/tlm_legacy/gpu/pcie_endpoint_ip.h` SHALL 零修改 (per ADR-DGPU-08 冻结面)
 - **AND** PcieDisplayDevice 新增 `set_backing_store()` **不**是 ABI 函数 (per ADR-088 §D5 例外条款: 内部 C++ API)
 
 #### Scenario: driver 视角闭环不破

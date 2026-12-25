@@ -2,7 +2,7 @@
 // MsiXTable 实现
 // 作者 CppTLM Team / 日期 2026-08-26
 
-#include "tlm/gpu/msix_table_mvp.hh"
+#include "tlm_legacy/gpu/msix_table_mvp.hh"
 
 #include <algorithm>
 #include <stdexcept>

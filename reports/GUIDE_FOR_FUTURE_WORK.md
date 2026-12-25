@@ -90,7 +90,7 @@ P2 债务:                         待清理
 
 | # | 问题 | 文件 | 影响 | 修复方案 |
 |---|------|------|------|---------|
-| 1 | **RouterTLM 流水线状态未清零** | `include/tlm/router_tlm.hh` | 高流量下丢包/乱序 | 每周期开始时保存上周期等待状态，不要直接覆盖 `pipe_reg_` |
+| 1 | **RouterTLM 流水线状态未清零** | `include/tlm_legacy/router_tlm.hh` | 高流量下丢包/乱序 | 每周期开始时保存上周期等待状态，不要直接覆盖 `pipe_reg_` |
 | 2 | **PacketPool::acquire() 引用计数** | `include/core/ext/packet_pool.hh` | 多线程共享 PacketPool 时隐患 | 使用 `atomic<uint32_t>` 替代手动 ref_count |
 
 > **审计注**: 当前 `add_ref()` 为**私有死代码**（未被任何调用方使用），`remove_ref()` 仅在持有锁的 `release()` 内调用。若未来多线程场景下共享 PacketPool 实例，此设计会导致竞态。触发条件：多线程共享 PacketPool 时必须修复。
@@ -99,7 +99,7 @@ P2 债务:                         待清理
 
 | # | 问题 | 文件 | 确认状态 | 修复方案 |
 |---|------|------|---------|---------|
-| 3 | **CrossbarTLM 总线冲突未检测** | `include/tlm/crossbar_tlm.hh:86` | ✅ 确认存在 — `resp_out[dst].write(resp)` 无冲突检测 | 添加 `port_busy[]` 检测数组 |
+| 3 | **CrossbarTLM 总线冲突未检测** | `include/tlm_legacy/crossbar_tlm.hh:86` | ✅ 确认存在 — `resp_out[dst].write(resp)` 无冲突检测 | 添加 `port_busy[]` 检测数组 |
 | 4 | **TransactionTracker::record_hop Extension 同步缺失** | `include/framework/transaction_tracker.hh:133` | ✅ 确认存在 — `(void)event` 注释 | 补全 extension 同步逻辑 |
 
 ### 🟢 P2-P3 — 中等优先级

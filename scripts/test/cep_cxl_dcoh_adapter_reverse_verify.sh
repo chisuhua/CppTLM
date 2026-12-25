@@ -42,15 +42,15 @@ bad() { echo "  ✗ $1 —— **反向验证失败**"; fail=$((fail+1)); fail_ms
 #   · expected-id = 探针失败时**必须命中**的判据 id 片段
 FIXTURES=(
   # ① 植入**成员字面量**(零副本禁词表命中)
-  "adapter-member-literal:::include/tlm/cep/cxl_dcoh_adapter.hh:::    using Perm = cxl_dcoh::Perm;:::    using Perm = cxl_dcoh::Perm; static constexpr auto kX = cxl_dcoh::Perm::UNIQUE;:::CDX-01-ZEROCOPY"
+  "adapter-member-literal:::include/tlm_legacy/cep/cxl_dcoh_adapter.hh:::    using Perm = cxl_dcoh::Perm;:::    using Perm = cxl_dcoh::Perm; static constexpr auto kX = cxl_dcoh::Perm::UNIQUE;:::CDX-01-ZEROCOPY"
   # ② 植入**表名**(零副本禁词表命中)
-  "adapter-table-name:::include/tlm/cep/cxl_dcoh_adapter.hh:::    static constexpr const char* kAdapterName = \"CxlDcohAdapter\";:::    static constexpr const char* kAdapterName = \"CxlDcohAdapter\"; static constexpr auto kY = cxl_dcoh::kPermProjection;:::CDX-01-ZEROCOPY"
+  "adapter-table-name:::include/tlm_legacy/cep/cxl_dcoh_adapter.hh:::    static constexpr const char* kAdapterName = \"CxlDcohAdapter\";:::    static constexpr const char* kAdapterName = \"CxlDcohAdapter\"; static constexpr auto kY = cxl_dcoh::kPermProjection;:::CDX-01-ZEROCOPY"
   # ③ 暴露 `transition_*`(⇒ 等于自造转移表)
-  "adapter-transition-api:::include/tlm/cep/cxl_dcoh_adapter.hh:::    static constexpr Perm perm_of(DevCacheState s) noexcept {:::    static constexpr int transition_kind(int s) noexcept { return s; } static constexpr Perm perm_of(DevCacheState s) noexcept {:::CDX-03-NO-TRANSITION"
+  "adapter-transition-api:::include/tlm_legacy/cep/cxl_dcoh_adapter.hh:::    static constexpr Perm perm_of(DevCacheState s) noexcept {:::    static constexpr int transition_kind(int s) noexcept { return s; } static constexpr Perm perm_of(DevCacheState s) noexcept {:::CDX-03-NO-TRANSITION"
   # ④ 实例 `perm` 加第 5 值(⇒ 破 4 值锁)
-  "decl-perm-5th-value:::include/tlm/cep/protocol_instances.json:::        \"back_invalidate\": true,@NL@        \"address_resolve\": false,@NL@        \"barrier\": false,@NL@        \"snoop_completion_ack\": false@NL@      },@NL@      \"perm\": [@NL@        \"NONE\",@NL@        \"READ\",@NL@        \"UNIQUE\",@NL@        \"WRITEBACK\"@NL@      ],:::        \"back_invalidate\": true,@NL@        \"address_resolve\": false,@NL@        \"barrier\": false,@NL@        \"snoop_completion_ack\": false@NL@      },@NL@      \"perm\": [@NL@        \"NONE\",@NL@        \"READ\",@NL@        \"UNIQUE\",@NL@        \"WRITEBACK\",@NL@        \"ATOMIC\"@NL@      ],:::CDX-06-PERM-COUNT"
+  "decl-perm-5th-value:::include/tlm_legacy/cep/protocol_instances.json:::        \"back_invalidate\": true,@NL@        \"address_resolve\": false,@NL@        \"barrier\": false,@NL@        \"snoop_completion_ack\": false@NL@      },@NL@      \"perm\": [@NL@        \"NONE\",@NL@        \"READ\",@NL@        \"UNIQUE\",@NL@        \"WRITEBACK\"@NL@      ],:::        \"back_invalidate\": true,@NL@        \"address_resolve\": false,@NL@        \"barrier\": false,@NL@        \"snoop_completion_ack\": false@NL@      },@NL@      \"perm\": [@NL@        \"NONE\",@NL@        \"READ\",@NL@        \"UNIQUE\",@NL@        \"WRITEBACK\",@NL@        \"ATOMIC\"@NL@      ],:::CDX-06-PERM-COUNT"
   # ⑤ `perm_upgrades` 加假声明行(⇒ 声明即假声明)
-  'decl-fake-upgrade-row:::include/tlm/cep/perm_upgrades.json:::        "instance_id": "cxl_2_0",@NL@        "from": "UNIQUE",@NL@        "to": "WRITEBACK"@NL@      }@NL@    ]:::        "instance_id": "cxl_2_0",@NL@        "from": "UNIQUE",@NL@        "to": "WRITEBACK"@NL@      },@NL@      {"instance_id": "cxl_3_0_symmetric",@NL@        "from": "UNIQUE",@NL@        "to": "WRITEBACK"@NL@      }@NL@    ]:::CDX-07-NO-UPGRADE-DECL'
+  'decl-fake-upgrade-row:::include/tlm_legacy/cep/perm_upgrades.json:::        "instance_id": "cxl_2_0",@NL@        "from": "UNIQUE",@NL@        "to": "WRITEBACK"@NL@      }@NL@    ]:::        "instance_id": "cxl_2_0",@NL@        "from": "UNIQUE",@NL@        "to": "WRITEBACK"@NL@      },@NL@      {"instance_id": "cxl_3_0_symmetric",@NL@        "from": "UNIQUE",@NL@        "to": "WRITEBACK"@NL@      }@NL@    ]:::CDX-07-NO-UPGRADE-DECL'
 )
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/dcoh_rv.XXXXXX")"
@@ -77,10 +77,10 @@ for fx in "${FIXTURES[@]}"; do
     old="${_r%%:::*}"; _r="${_r#*:::}"; new="${_r%%:::*}"; expected="${_r#*:::}"
     SHADOW="$TMP/shadow_$id"
     rm -rf "$SHADOW"
-    # ⚠️ **整目录**复制 `include/tlm/cep/` ⇒ 探针既能吃到**被毒化**的头,
+    # ⚠️ **整目录**复制 `include/tlm_legacy/cep/` ⇒ 探针既能吃到**被毒化**的头,
     #    也能读到 JSON 声明源(未被毒化的文件照常解析)⇒ 数据面 fixture 也可判红
-    mkdir -p "$SHADOW/include/tlm"
-    cp -r "$ROOT/include/tlm/cep" "$SHADOW/include/tlm/cep"
+    mkdir -p "$SHADOW/include/tlm_legacy"
+    cp -r "$ROOT/include/tlm_legacy/cep" "$SHADOW/include/tlm_legacy/cep"
     if [ -n "$old" ]; then
         python3 - "$ROOT/$file" "$SHADOW/$file" "$old" "$new" <<'PY'
 import sys

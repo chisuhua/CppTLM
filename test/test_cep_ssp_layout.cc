@@ -15,7 +15,7 @@
 #include "catch_amalgamated.hpp"   // 本地预编译 Catch2(per test/CMakeLists.txt 约定)
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/ssp_config_surface.hh"
+#include "tlm_legacy/cep/ssp_config_surface.hh"
 
 namespace {
 

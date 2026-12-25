@@ -41,7 +41,7 @@
 
 ---
 
-## 3. 实验装置（新增文件，均在 `test/`，不入 `include/tlm/cep/`）
+## 3. 实验装置（新增文件，均在 `test/`，不入 `include/tlm_legacy/cep/`）
 
 | 文件 | 职责 |
 |---|---|
@@ -54,10 +54,10 @@
 | `test/test_cep_experiment_emit.cc` | 4 件套产出（仅 `CEP_EXP_DIR` 设置时） |
 | `scripts/test/cep_experiment_run.sh` | 跑三组实验 → 补 `trace.h5` → `render_report.py` → `--check` |
 
-**为什么放 `test/` 而不是 `include/tlm/cep/`**：实验装置不是契约面。放进 `include/` 会让每次
+**为什么放 `test/` 而不是 `include/tlm_legacy/cep/`**：实验装置不是契约面。放进 `include/` 会让每次
 harness 修订都要走冻结面授权（per `examples/cep_poc_spike_s3.cc` 的 spike 硬边界先例）。
 
-**延迟参数来源**：`snoop_latency = 2` 取自 `include/tlm/cep/stub_cache_core.hh:158`
+**延迟参数来源**：`snoop_latency = 2` 取自 `include/tlm_legacy/cep/stub_cache_core.hh:158`
 的既有参数化值；`lookup_latency = 4` / `data_return_latency = 6` 是本模型显式声明的常量
 （只影响绝对量级，不影响策略间相对差）。
 

@@ -17,8 +17,8 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "framework/chstream_adapter_factory.hh"
-#include "tlm/cep/cohif_noc_bridge.hh"
-#include "tlm/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/cohif_noc_bridge.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
 
 #include <nlohmann/json.hpp>
 

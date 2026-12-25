@@ -19,7 +19,7 @@
 //
 // =============================================================================
 
-#include "tlm/cep/tilelink_protocol_engine.hh"
+#include "tlm_legacy/cep/tilelink_protocol_engine.hh"
 
 #include <cstdio>
 

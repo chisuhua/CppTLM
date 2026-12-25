@@ -7,7 +7,7 @@
 #include "core/packet_pool.hh"
 #include "core/sim_core.hh"
 #include "core/sim_object.hh"
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 
 // Mock 模块用于测试
 class DebugTestModule : public SimObject {

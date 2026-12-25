@@ -6,7 +6,7 @@
 //    `TxnBlock` 提供（旧 `TransactionContextExt` 身份字段已退役）。
 #include "core/packet_pool.hh"
 #include "rtl/fragment_mapper.hh"
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 #include <catch2/catch_all.hpp>
 
 using namespace cpptlm;

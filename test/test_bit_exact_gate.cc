@@ -11,7 +11,7 @@
 //   - get_register_value 跨 cycle 一致
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 using namespace tlm;
 using namespace cpptlm::gpu;

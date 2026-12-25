@@ -28,10 +28,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "tlm/cep/ssp_interpreter.hh"
-#include "tlm/cep/ssp_loader.hh"
+#include "tlm_legacy/cep/ssp_interpreter.hh"
+#include "tlm_legacy/cep/ssp_loader.hh"
 #include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
-#include "tlm/cep/tilelink_state_spec.hh"
+#include "tlm_legacy/cep/tilelink_state_spec.hh"
 
 namespace {
 

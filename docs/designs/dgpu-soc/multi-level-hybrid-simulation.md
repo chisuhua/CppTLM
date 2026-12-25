@@ -1,4 +1,4 @@
-> **📦 [2026-10-18 迁出]**: 本文档原位于 `docs/architecture/多层次混合仿真.md`, 因主题是 GPGPU 多层 SimModule 容器 (CPU→CU→TPC→GPC→GPU Cluster, per `include/tlm/cluster/`) (dGPU 应用架构), 不在通用基础架构 (per [`docs/architecture/README.md`](../../architecture/README.md) 2026-09-26 v1.1 分工: 通用基础架构 vs dGPU 应用架构), 迁至 `docs/designs/dgpu-soc/` 目录.
+> **📦 [2026-10-18 迁出]**: 本文档原位于 `docs/architecture/多层次混合仿真.md`, 因主题是 GPGPU 多层 SimModule 容器 (CPU→CU→TPC→GPC→GPU Cluster, per `include/tlm_legacy/cluster/`) (dGPU 应用架构), 不在通用基础架构 (per [`docs/architecture/README.md`](../../architecture/README.md) 2026-09-26 v1.1 分工: 通用基础架构 vs dGPU 应用架构), 迁至 `docs/designs/dgpu-soc/` 目录.
 > 
 > **原 README 引用**: 本文档原在 docs/architecture/ 目录但 README.md v1.1 未列入"核心架构"清单 (2026-09-26 重构时漏列, 现一并修正).
 
@@ -241,7 +241,7 @@ TLM 模型可以识别模块级瓶颈，但可能遗漏微架构级根因。解�
 
 | 配置 | 行为 |
 |---|---|
-| `impl_type = "tlm"` | 使用 TLM 微模块实现。快速仿真，近似时序。 |
+| `impl_type = "tlm_legacy"` | 使用 TLM 微模块实现。快速仿真，近似时序。 |
 | `impl_type = "rtl"` | 使用 RTL（CppHDL）实现。周期精确，仿真速度较慢。 |
 | `impl_type = "compare"` | 并行运行两种实现。对比输出验证功能等价性。开发和验证模式。 |
 | `impl_type = "shadow"` | RTL 以影子模式运行（接收输入但输出丢弃）。记录 RTL 行为用于对比，不影响系统行为。 |

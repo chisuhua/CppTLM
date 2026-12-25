@@ -6,8 +6,8 @@
 //   - 不消费 ring, 不做 pipe 判断 (per Oracle F-2 re-scope, WB 由 producer 经 truth enqueue)
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-12 端口接线)
-#include "tlm/gpu/sm/writeback_unit_tlm.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/writeback_unit_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace tlm::sm {
 

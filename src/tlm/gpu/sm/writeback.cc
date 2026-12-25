@@ -2,8 +2,8 @@
 // WritebackUnit 真值类实现 (per SM 微架构 §15.3.3.10, per Oracle F-2 re-scope)
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-12 真值)
-#include "tlm/gpu/sm/writeback.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/writeback.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace cpptlm {
     namespace gpu {

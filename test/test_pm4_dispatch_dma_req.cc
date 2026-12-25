@@ -16,8 +16,8 @@
 // TDD 状态 (RED): 1.3c 实施前 LUT[0x46..0x49] 返回 UNKNOWN.
 
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/pm4_decoder_mvp.hh"
-#include "tlm/gpu/pm4_types_mvp.hh"
+#include "tlm_legacy/gpu/pm4_decoder_mvp.hh"
+#include "tlm_legacy/gpu/pm4_types_mvp.hh"
 
 #include <cstdint>
 

@@ -6,8 +6,8 @@
 //   - 判 pipe == kLsuLDS + is_memory → parent_->lsu_lds()->execute() (同步回写)
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-10 端口接线)
-#include "tlm/gpu/sm/lsu_lds_tlm.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/sm/lsu_lds_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 namespace tlm::sm {
 

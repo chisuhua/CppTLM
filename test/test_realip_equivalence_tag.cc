@@ -20,9 +20,9 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "core/sim_module.hh"
-#include "tlm/gpu/dgpu_soc.hh"
-#include "tlm/pcie/pcie_controller_ip.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/gpu/dgpu_soc.hh"
+#include "tlm_legacy/pcie/pcie_controller_ip.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include <fstream>
 #include <nlohmann/json.hpp>

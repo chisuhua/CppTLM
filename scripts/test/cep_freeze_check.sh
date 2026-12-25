@@ -53,8 +53,8 @@ FROZEN_GLOBS=(
   #   子文档按 glob 自动入集;冻结产物总数以 manifest 的 `artifact_count` 为准
   #   （⛔ 本注释不写死数字 —— 它会随冻结面演进而腐化）。
   "docs/architecture/cep/*.md"
-  "include/tlm/cep/protocol_instance.schema.json"
-  "include/tlm/cep/fabric.schema.json"
+  "include/tlm_legacy/cep/protocol_instance.schema.json"
+  "include/tlm_legacy/cep/fabric.schema.json"
   # 2026-10-25(Entry #56 B1'):**实例数据**也纳入冻结 ——
   #   `fabric.json` 是 ArchForge 的**派生副本**(`derived_from` = 22-nsa §0.5.4.1 + 32 号 §6.0.2),
   #   但它被 S3 spike 的**顶点/边集导出**与 ctest #85 `cep_decl_alignment_check` 的
@@ -62,7 +62,7 @@ FROZEN_GLOBS=(
   #   冻结它 = 把「改前必须先确认 ArchForge 已更新」的自陈纪律**机器化**。
   #   ⚠️ 它是**派生刷新型**成员:上游 ArchForge 更新时须走 `--update --authorized-by`
   #   走同一授权流程(上游刷新协议见 `obj §11` Entry #56)。
-  "include/tlm/cep/fabric.json"
+  "include/tlm_legacy/cep/fabric.json"
   # 2026-11-27(台账 Entry #560;per `ADR-CEP-24` SU 第五则):**SSP 声明面的两个载体**入集。
   #   · `ssps.json` —— 用户协议绑定与解释的**唯一登记真源**(`kDefaultSspsPath` 编译期常量),
   #     被 `[IAG-09]` 登记谓词 / 解释器按事件名匹配 / `cep_ssp_check.sh` 的 D-2·D-3·A-9 内容级消费;
@@ -71,11 +71,11 @@ FROZEN_GLOBS=(
   #   · `ssp.schema.json` —— 用户读得到的契约形状;⚠️ 它**无任何语义消费者**
   #     (loader 的 E1~E14 是手写校验、不读 schema;`cep_ssp_check.sh` 只判成对存在)
   #     ⇒ 与 loader 的一致性**无闸** ⇒ 单方面改写 = 契约面双向不诚实 ⇒ 只能由授权闸兜住。
-  #   ⚠️ 两件**必须是逐条枚举**(⛔ 不加 `include/tlm/cep/*.json` 开放 glob —— 会把未裁决的件一并拖入)。
+  #   ⚠️ 两件**必须是逐条枚举**(⛔ 不加 `include/tlm_legacy/cep/*.json` 开放 glob —— 会把未裁决的件一并拖入)。
   #   ⚠️ 未覆盖项(见 SU 第五则 ③):`schema ↔ loader E1~E14` 一致性闸 · 实例面四个装配件的 membership。
-  "include/tlm/cep/ssp.schema.json"
+  "include/tlm_legacy/cep/ssp.schema.json"
   # 2026-11-28(台账 **Entry #566**;per change `cep-ssp-config-surface`):SSP 声明面**迁到目录形态**
-  #   ⇒ 旧单件 `include/tlm/cep/ssps.json` **移出**冻结面(C-1b 声明行;⛔ 不留双真源 ⇒ 物理删除),
+  #   ⇒ 旧单件 `include/tlm_legacy/cep/ssps.json` **移出**冻结面(C-1b 声明行;⛔ 不留双真源 ⇒ 物理删除),
   #   改为**逐件**冻结 `configs/cep/std/*.json`(⭐ **第四形态**:`cep.ssps` 指向目录 ⇒
   #   扫 `<dir>/std/*.json` + `<dir>/user/*.json` 并合并;`user/` **免授权** ⇒ 不在此 glob)。
   #   ⚠️ **必须非空**:该 glob 匹配数为 0 ⇒ **静默冻结 0 件** ⇒ 迁移后比现状**退化**
@@ -103,12 +103,12 @@ FROZEN_GLOBS=(
   #       若要保护应**分字段/分文件**(属 §8 F3)。
   #     · `collective_planes.json` —— 同上「冻结前置未满足」。
   #     · `perm_upgrades.json` —— 同上「诞生即不冻结」(ADR-CEP-12 SU 决策 ①)。
-  #   ⚠️ 逐条枚举(⛔ 不加 `include/tlm/cep/*.json` 开放 glob —— 会把未裁决的件一并拖入)。
+  #   ⚠️ 逐条枚举(⛔ 不加 `include/tlm_legacy/cep/*.json` 开放 glob —— 会把未裁决的件一并拖入)。
   #   ⚠️ **过程教训**:判 membership 时除了查「**谁消费它**」，还必须查
   #      「**它自己(或其所属 ADR)声明了什么冻结口径**」—— 口径藏在 JSON 的
   #      `derived_from.freeze_state` / `authority_note` **字段值里**(易漏读)⇒ Entry #561 的
   #      2 处误判**全部**源于漏读这一层。
-  "include/tlm/cep/sources.json"
+  "include/tlm_legacy/cep/sources.json"
   # 2026-10-25(Entry #64):队列 #4 归档 → 3 份 main spec 进入 M1 冻结集(34 → 37)。
   #   ⚠️ **只**匹配 main spec 路径(归档后的权威形态);归档件里的 delta 副本**不**入集 ——
   #   否则同一能力会有两份"冻结产物",语义重复且漂移面翻倍。

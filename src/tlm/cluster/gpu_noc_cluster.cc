@@ -1,5 +1,5 @@
 // src/tlm/cluster/gpu_noc_cluster.cc
-#include "tlm/cluster/gpu_noc_cluster.hh"
+#include "tlm_legacy/cluster/gpu_noc_cluster.hh"
 #include "core/module_factory.hh"
 
 namespace cpptlm::tlm {

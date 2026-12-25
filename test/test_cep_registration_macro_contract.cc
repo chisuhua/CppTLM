@@ -8,7 +8,7 @@
 // 机器化口径:
 //   ① **静态**:`include/chstream_register.hh` 里每个 `tlm::cep::` 类型的注册点,
 //      其最近的注册形态**必须**是既有宏族 / 既有扩展钩子;
-//   ② **反向**:CEP 头(`include/tlm/cep/*.hh`)内**不得**定义自己的注册宏 / 注册函数;
+//   ② **反向**:CEP 头(`include/tlm_legacy/cep/*.hh`)内**不得**定义自己的注册宏 / 注册函数;
 //   ③ **运行时**:注册**实际生效**(adapter 工厂能查到该短名且端口数正确)
 //      —— 只「写了宏」而注册没生效 = 该 invariant 的实质失败。
 //
@@ -142,7 +142,7 @@ TEST_CASE("CEP Registration: IC4 —— CEP 模块注册走既有宏体系,不�
 
     // ── ② 反向:CEP 头内不得定义注册宏 / 直接调工厂注册 ──────────────────
     namespace fs = std::filesystem;
-    const auto cep_dir = repo_root() / "include" / "tlm" / "cep";
+    const auto cep_dir = repo_root() / "include" / "tlm_legacy" / "cep";
     REQUIRE(fs::exists(cep_dir));
     std::size_t scanned = 0;
     for (const auto& e : fs::directory_iterator(cep_dir)) {

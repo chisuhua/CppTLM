@@ -179,7 +179,7 @@ echo "── J3 · 零残留(旧路径字面量) ──"
 #     ③ **死路径登记表** `scripts/test/cep_doc_ref_check.sh` 的 `VIRTUAL_PATHS`
 #        —— 它**必须**写着已迁出的路径(那正是「登记」的含义)⇒ 属闸的**数据**而非消费面。
 #   ⛔ 除此之外**不豁免任何**代码 / 配置 / 数据位置。
-resid=$(grep -rn "include/tlm/cep/ssps.json" include/ src/ test/ scripts/ tools/ configs/ examples/ 2>/dev/null \
+resid=$(grep -rn "include/tlm_legacy/cep/ssps.json" include/ src/ test/ scripts/ tools/ configs/ examples/ 2>/dev/null \
         | grep -vF "scripts/test/cep_ssp_layout_check.sh" \
         | grep -vF "scripts/test/cep_doc_ref_check.sh" \
         | grep -vE ':[0-9]+:[[:space:]]*(//|#|\*)' | wc -l)
@@ -187,7 +187,7 @@ if [ "$resid" -eq 0 ]; then
     ok "J3 代码域内旧路径**承重**命中数 = 0(注释与判据自身除外)"
 else
     bad "J3 残留命中数 = $resid(须 0)"
-    grep -rn "include/tlm/cep/ssps.json" include/ src/ test/ scripts/ tools/ configs/ examples/ 2>/dev/null \
+    grep -rn "include/tlm_legacy/cep/ssps.json" include/ src/ test/ scripts/ tools/ configs/ examples/ 2>/dev/null \
         | grep -vF "scripts/test/cep_ssp_layout_check.sh" \
         | grep -vF "scripts/test/cep_doc_ref_check.sh" \
         | grep -vE ':[0-9]+:[[:space:]]*(//|#|\*)' | head -5
@@ -265,8 +265,8 @@ echo "── J7 · 表述纪律（产物文件零禁词 · 只扫产物 · 排�
 #   ⚠️ **只扫产物文件**(⛔ 不扫 change 文档 —— 它们**引用**禁令原文);
 #   ⚠️ 排除**禁令语境行**(含 `⛔` / `不得` / `SHALL NOT`)—— 那是「禁止表述」不是「作出了该表述」。
 PRODUCTS=(
-  "include/tlm/cep/ssp_config_surface.hh"
-  "include/tlm/cep/instance_assembly_loader.hh"
+  "include/tlm_legacy/cep/ssp_config_surface.hh"
+  "include/tlm_legacy/cep/instance_assembly_loader.hh"
   "examples/cep_ssp_surface_gate.cc"
   "scripts/test/cep_ssp_layout_check.sh"
   "configs/cep/std/mesif_ssp.json"

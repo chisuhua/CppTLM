@@ -91,7 +91,7 @@ ArchForge 的答复**技术结论全部可接受**,我方复核其**代码级断
 
 | # | ArchForge 发现 | 严重度 | 我方裁定 | 复核证据 |
 |---|---------------|--------|---------|---------|
-| **F1** | 提问单 §2 把「设计文档级」类型写成「已实现」 | 严重 | ✅ **成立** | `grep -rn CoherenceProtocol include/ src/` → **0**;`grep -rln CoherenceBridge include/ src/` → **0**;`grep -rn register_cache_callback include/ src/ test/` → **0**;`grep -c "snoop\|coherence" include/tlm/cache_tlm.hh` → **0** |
+| **F1** | 提问单 §2 把「设计文档级」类型写成「已实现」 | 严重 | ✅ **成立** | `grep -rn CoherenceProtocol include/ src/` → **0**;`grep -rln CoherenceBridge include/ src/` → **0**;`grep -rn register_cache_callback include/ src/ test/` → **0**;`grep -c "snoop\|coherence" include/tlm_legacy/cache_tlm.hh` → **0** |
 | **F2** | Q3 前提不成立 → 「不要建成这样」 | 严重 | ✅ **成立** | 同上 3 项 0 命中;`INV-CEP-15-IC3`(`ADR-CEP-15:115`)**当前已满足**,迁移成本为零 |
 | **F3** | ArchForge 自身对 `SnoopFilter` 有两套结构 | 中 | ✅ **成立** | `09-coherence-protocol.md:311-323`(`vector<uint16_t> sharers` + `State shared_state`)<br>vs `microarchitecture/snoop_filter.md:106-146`(`bitset<16> sharers` + `CoherenceState` + `lru_counter`) |
 | **F4** | 提问单漏掉 ArchForge 第二套一致性架构(NSA 目录式) | 严重 | ✅ **成立** | `25-nsa-hardware.md §4.1`(三级目录 L1/L2/L3)+ `§4.2`(MESIF 状态编码)+ `§4.3`(Remote Query VC2)+ `30-nsa §2.1/§2.3`(按 fabric scope 分级)—— **全部存在** |
@@ -330,7 +330,7 @@ ArchForge 的答复**技术结论全部可接受**,我方复核其**代码级断
 |---|------|------|--------|-------------|
 | **M-1** | **R-6' 的「CppTLM 附带项」不可接受** —— 「`noc_bundles_tlm.hh:60-62` 的 `CATEGORY_*` 需从 3 类扩到覆盖 6 类一致性消息类」会造成**词表混层** | `CATEGORY_*` 是**链路层 flit 类别**:`soc_internal_noc.hh:10` 自述「真实芯片: ARM CHI 4 通道 (REQ/RSP/DAT/SNP) + 4 独立 VC → **简化抽象为 flit_category + vc_counts_[4]**」;<br>实际消费者:`bidirectional_port_adapter.hh:165/235`(credit 回信)、`soc_internal_noc.hh:116`(`vc_counts_[flit_category]` 分桶)、`sdma_noc_adapter.hh:57`;<br>把 `snoop`/`snoop_resp`/`atomic`/`query` 塞进 flit 类别 = **把一致性语义搬进传输层**,且 `vc_counts_[flit_category]` 的桶下标会与「VC 0-3」值域混用 | 🔴 **P1** | ❌ **不扩 `CATEGORY_*`**。<br>✅ **6 类词表落在 CEP Coherence Interface 层**(新增该层常量),`CATEGORY_*` 保持**传输层流控类别**(3 类不变);两者关系用**显式映射表**(adapter 处,**非恒等**)。<br>✅ ArchForge 自己也提示了这点(R-6' 附带项末句:「`CATEGORY_*` 是 flit 类别(链路层),与 `vc_binding` 的消息类(一致性层)是两个正交维度 —— 建议 CEP 侧明确二者关系,避免又一次『词表混层』」)→ 本条即该建议的正式答复 |
 | **M-2** | **C-4 声称「✅ 可自动化」,但该检查器从未实现** | 现有 8 组 lint + `cep_archforge_alignment_check.sh` **均不**拿 ArchForge 的协议实例声明跑我方 schema(实测:8 组里只有第 8 组跑 alignment check,alignment check 只校验 `file:line` + 符号)<br>→ **直接后果**:`8290b4c` 把 §6.1/§6.2 声明切成**嵌套形态**后,它们**已不再通过我方现行 schema 校验**(实测 **4 处/份**失败),而**没有任何 CI 会报红** —— 「双方切一半」的中间态**静默存在** | 🔴 **P0** | ✅ **新增第 9 组检查器**「ArchForge 协议实例声明 ↔ 我方 schema 双向映射 + `vc_count` 上界校验」(A12)。<br>该检查器应能在**装配期**跑出本轮的 4 处失配 → **反向验证有牙** |
-| **M-3** | **我方无 fabric config 载体**,R-5' 无消费端 | `include/tlm/cep/` 下**只有** `protocol_instance.schema.json`;全仓无 `fabric_config` / `networks` / `vc_count` 概念(实测 grep 0 命中)<br>→ R-5' 要求 fabric config 提供 `networks: { <network_name>: { vc_count: <int> } }`,`INV-CEP-12-IC2` 条件 ② 直接依赖它 | 🔴 **P0** | ✅ 新增 **fabric config schema**(CEP 侧产物,A11),消费 ArchForge `22-nsa §0.5.4` 的网络清单 + `vc_count` |
+| **M-3** | **我方无 fabric config 载体**,R-5' 无消费端 | `include/tlm_legacy/cep/` 下**只有** `protocol_instance.schema.json`;全仓无 `fabric_config` / `networks` / `vc_count` 概念(实测 grep 0 命中)<br>→ R-5' 要求 fabric config 提供 `networks: { <network_name>: { vc_count: <int> } }`,`INV-CEP-12-IC2` 条件 ② 直接依赖它 | 🔴 **P0** | ✅ 新增 **fabric config schema**(CEP 侧产物,A11),消费 ArchForge `22-nsa §0.5.4` 的网络清单 + `vc_count` |
 
 > **M-2 / M-3 合起来改变了 M2 放行的建议** —— 见 §6 的 M2 结论与 §9 的 A7。
 
@@ -476,8 +476,8 @@ ArchForge 的答复**技术结论全部可接受**,我方复核其**代码级断
 |-----------|------|
 | 第 9 组检查器(5 项子校验;① 用 **jsonschema** 全覆盖 13 个 required 属性,②~⑤ 手写语义规则) | `scripts/test/cep_decl_alignment_check.sh` |
 | **反向验证脚本(入库,可复现)** | `scripts/test/cep_decl_reverse_verify.sh` |
-| schema delta(2 字段各嵌一层 network + 内层 `propertyNames` 词表约束) | `include/tlm/cep/protocol_instance.schema.json` |
-| fabric 载体(**两份**:类型 + 实例) | `include/tlm/cep/fabric.schema.json` · `include/tlm/cep/fabric.json` |
+| schema delta(2 字段各嵌一层 network + 内层 `propertyNames` 词表约束) | `include/tlm_legacy/cep/protocol_instance.schema.json` |
+| fabric 载体(**两份**:类型 + 实例) | `include/tlm_legacy/cep/fabric.schema.json` · `include/tlm_legacy/cep/fabric.json` |
 | **4 份** ADR 的 Status Update(含 `ADR-CEP-09` 图顶点升为 `(协议实例, network, vc_id)`) | `docs/adr/ADR-CEP-{08,09,12,17}-*.md` §8 |
 | umbrella spec 的 IC2 scenario 改写 | `openspec/changes/cpptlm-cep-umbrella/specs/cep-core-contracts/spec.md` |
 | lint 第 9 组 + ctest 注册(`SKIP_REGULAR_EXPRESSION` 使「跳过」显示为 Skipped 而非 Passed) | `scripts/test/cep_docs_sync_check.sh` · `test/CMakeLists.txt` |

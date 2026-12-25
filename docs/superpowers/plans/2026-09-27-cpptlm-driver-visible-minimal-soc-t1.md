@@ -164,7 +164,7 @@ git commit -m "feat(framework): add Packet::payload_resize() + PacketPool::acqui
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
 
 int main() {
     GmmuTLM gmmu("test_gmmu");
@@ -179,7 +179,7 @@ int main() {
 - 验证: `g++ -std=c++17 -I include test/test_gmmu_dummy_methods.cc -o /tmp/t` → 预期 FAIL (method not found)
 
 **0.2.2: Implement dummy `resp_out()` + `req_in()` in GMMU (10 min)**
-- 文件: `include/tlm/gpu/gmmu_tlm.hh` (line 176-183 附近)
+- 文件: `include/tlm_legacy/gpu/gmmu_tlm.hh` (line 176-183 附近)
 - 在 `public:` 段添加:
 ```cpp
 // ── dummy 访问器 (B21: 对齐 MemoryTLM 模板契约) ──
@@ -204,7 +204,7 @@ cpptlm::InputStreamAdapter<bundles::AxiMemBundle>& req_in() {
 
 **0.2.4: Commit**
 ```bash
-git add include/tlm/gpu/gmmu_tlm.hh test/test_gmmu_dummy_methods.cc
+git add include/tlm_legacy/gpu/gmmu_tlm.hh test/test_gmmu_dummy_methods.cc
 git commit -m "feat(gmmu): add dummy resp_out()/req_in() for registerAdapter template contract (B21)"
 ```
 
@@ -221,7 +221,7 @@ git commit -m "feat(gmmu): add dummy resp_out()/req_in() for registerAdapter tem
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
 
 int main() {
     MemoryTLM mem("test_mem");
@@ -237,7 +237,7 @@ int main() {
 - 验证: `g++ -std=c++17 -I include test/test_memory_tlm_on_config_loaded.cc -o /tmp/t` → 预期 FAIL (member not found 或断言失败)
 
 **0.3.2: Implement `on_config_loaded` 真实接线 (10 min)**
-- 文件: `include/tlm/memory_tlm.hh` (line 95-99)
+- 文件: `include/tlm_legacy/memory_tlm.hh` (line 95-99)
 - 替换为:
 ```cpp
 void on_config_loaded(const nlohmann::json& cfg) override {
@@ -257,7 +257,7 @@ void on_config_loaded(const nlohmann::json& cfg) override {
 
 **0.3.5: Commit**
 ```bash
-git add include/tlm/memory_tlm.hh configs/dgpu_soc_minimal_v1.json test/test_memory_tlm_on_config_loaded.cc
+git add include/tlm_legacy/memory_tlm.hh configs/dgpu_soc_minimal_v1.json test/test_memory_tlm_on_config_loaded.cc
 git commit -m "feat(memory): on_config_loaded reads capacity_gb from cfg (B18)"
 ```
 
@@ -274,7 +274,7 @@ git commit -m "feat(memory): on_config_loaded reads capacity_gb from cfg (B18)"
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 
 // 测试: backdoor_read/write 应直接操作 vram_storage_，而非 vram_segments_
 // 验证方式: 检查 backdoor 路径不触发 vram_segments_ 查找
@@ -298,7 +298,7 @@ int main() {
 - 验证: `grep -n "vram_segments_" src/tlm/gpu/dgpu_board_shell.cc` → 应仍有 MATCH（因为还没删除）
 
 **1.2: Delete `vram_segments_` member and update backdoor_read/write (15 min)**
-- 文件: `include/tlm/gpu/dgpu_board_shell.hh` (line 306)
+- 文件: `include/tlm_legacy/gpu/dgpu_board_shell.hh` (line 306)
 - 删除行:
 ```cpp
 // 删除: std::map<uint64_t, std::vector<uint8_t>> vram_segments_;
@@ -340,7 +340,7 @@ std::memcpy(framebuffer_ptr_ + vram_offset, buf, len);
 - 删除 async 路径中的 `vram_segments_` 相关代码
 
 **1.3: Delete `last_backdoor_reads_` (关联存储，也需删除) (3 min)**
-- 文件: `include/tlm/gpu/dgpu_board_shell.hh` (line 307)
+- 文件: `include/tlm_legacy/gpu/dgpu_board_shell.hh` (line 307)
 - 删除:
 ```cpp
 // 删除: std::unordered_map<uint64_t, std::vector<uint8_t>> last_backdoor_reads_;
@@ -348,13 +348,13 @@ std::memcpy(framebuffer_ptr_ + vram_offset, buf, len);
 
 **1.4: Verify `vram_segments_` eliminated (2 min)**
 ```bash
-grep -rn "vram_segments_\b" src/tlm/gpu/dgpu_board_shell.cc include/tlm/gpu/dgpu_board_shell.hh
+grep -rn "vram_segments_\b" src/tlm/gpu/dgpu_board_shell.cc include/tlm_legacy/gpu/dgpu_board_shell.hh
 # 预期: 无 MATCH
 ```
 
 **1.5: Commit**
 ```bash
-git add include/tlm/gpu/dgpu_board_shell.hh src/tlm/gpu/dgpu_board_shell.cc
+git add include/tlm_legacy/gpu/dgpu_board_shell.hh src/tlm/gpu/dgpu_board_shell.cc
 git commit -m "refactor(board): eliminate vram_segments_ from backdoor path (B14)"
 ```
 
@@ -378,10 +378,10 @@ int main() {
     return 0;
 }
 ```
-- 验证: `grep -n "framebuffer_storage_" include/tlm/gpu/dgpu_board_shell.hh src/tlm/gpu/dgpu_board_shell.cc` → 应仍有 MATCH
+- 验证: `grep -n "framebuffer_storage_" include/tlm_legacy/gpu/dgpu_board_shell.hh src/tlm/gpu/dgpu_board_shell.cc` → 应仍有 MATCH
 
 **2.2: Delete `framebuffer_storage_` vector (10 min)**
-- 文件: `include/tlm/gpu/dgpu_board_shell.hh` (line 294)
+- 文件: `include/tlm_legacy/gpu/dgpu_board_shell.hh` (line 294)
 - 删除:
 ```cpp
 // 删除: std::vector<uint8_t> framebuffer_storage_;
@@ -433,13 +433,13 @@ if (framebuffer_ptr_ == nullptr && framebuffer_size_ > 0) {
 
 **2.4: Verify `framebuffer_storage_` eliminated (2 min)**
 ```bash
-grep -rn "framebuffer_storage_\b" include/tlm/gpu/dgpu_board_shell.hh src/tlm/gpu/dgpu_board_shell.cc
+grep -rn "framebuffer_storage_\b" include/tlm_legacy/gpu/dgpu_board_shell.hh src/tlm/gpu/dgpu_board_shell.cc
 # 预期: 无 MATCH
 ```
 
 **2.5: Commit**
 ```bash
-git add include/tlm/gpu/dgpu_board_shell.hh src/tlm/gpu/dgpu_board_shell.cc
+git add include/tlm_legacy/gpu/dgpu_board_shell.hh src/tlm/gpu/dgpu_board_shell.cc
 git commit -m "refactor(board): eliminate framebuffer_storage_, framebuffer_ptr_ aliases vram_storage_ (B15)"
 ```
 
@@ -456,7 +456,7 @@ git commit -m "refactor(board): eliminate framebuffer_storage_, framebuffer_ptr_
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 
 int main() {
     DGpuBoard board("test_board");
@@ -499,7 +499,7 @@ git commit -m "test(board): attach_framebuffer_for_testing rejects when vram_sto
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
 
 int main() {
     SdmaEngineTLM sdma("test_sdma");
@@ -510,7 +510,7 @@ int main() {
 ```
 
 **4.2: Update SDMA `vram_size_bytes_` default to 0 (5 min)**
-- 文件: `include/tlm/gpu/sdma_engine_tlm.hh`
+- 文件: `include/tlm_legacy/gpu/sdma_engine_tlm.hh`
 - 找到 `uint64_t vram_size_bytes_ = 256 * 1024 * 1024;` 或类似
 - 改为 `uint64_t vram_size_bytes_ = 0;`
 
@@ -530,7 +530,7 @@ sdma->set_vram_size_bytes(vram_size_);  // B19: 注入 board 的 vram_size_
 
 **4.6: Commit**
 ```bash
-git add include/tlm/gpu/sdma_engine_tlm.hh src/tlm/gpu/dgpu_board_shell.cc configs/dgpu_soc_minimal_v1.json test/test_sdma_vram_size_injection.cc
+git add include/tlm_legacy/gpu/sdma_engine_tlm.hh src/tlm/gpu/dgpu_board_shell.cc configs/dgpu_soc_minimal_v1.json test/test_sdma_vram_size_injection.cc
 git commit -m "refactor(sdma): vram_size_bytes injected by board, default 0 (B19)"
 ```
 
@@ -547,7 +547,7 @@ git commit -m "refactor(sdma): vram_size_bytes injected by board, default 0 (B19
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 
 int main() {
     DGpuBoard board("test_board");
@@ -607,7 +607,7 @@ git commit -m "fix(board): set_translate_cb/set_sdma_engine unconditional inject
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
 
 int main() {
     GmmuTLM gmmu("test_gmmu");
@@ -650,7 +650,7 @@ if (resp.resp.read() != 0) {
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
 
 int main() {
     SdmaEngineTLM sdma("test_sdma");
@@ -737,7 +737,7 @@ git commit -m "refactor(sdma): unify mem_in/mem_out as PcieTlpBundle (B25)"
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 
 int main() {
     DGpuBoard board("test_board");
@@ -801,7 +801,7 @@ case PcieMemoryDevice::kRegMemSizeHi:
 ```
 
 **9.3: Remove `kRegMemSizeLo/Hi` from PcieMemoryDevice (5 min)**
-- 文件: `include/tlm/gpu/pcie_memory_device.hh` (line 37-38)
+- 文件: `include/tlm_legacy/gpu/pcie_memory_device.hh` (line 37-38)
 - 删除或注释掉
 
 **9.4: Verify compile (2 min)**
@@ -809,7 +809,7 @@ case PcieMemoryDevice::kRegMemSizeHi:
 
 **9.5: Commit**
 ```bash
-git add include/tlm/gpu/pcie_memory_device.hh src/tlm/gpu/dgpu_board_shell.cc
+git add include/tlm_legacy/gpu/pcie_memory_device.hh src/tlm/gpu/dgpu_board_shell.cc
 git commit -m "refactor(pcie-memory): kRegMemSizeLo/Hi moved to board layer (B27)"
 ```
 
@@ -828,7 +828,7 @@ git commit -m "refactor(pcie-memory): kRegMemSizeLo/Hi moved to board layer (B27
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/gpu/pcie_memory_device.hh"
+#include "tlm_legacy/gpu/pcie_memory_device.hh"
 
 int main() {
     PcieMemoryDevice dev("test_dev");
@@ -866,7 +866,7 @@ int main() {
 ```
 
 **10.2: Refactor PcieMemoryDevice — 删除 `memory_backing_` vector，添加 backing_ptr_/backing_size_ (15 min)**
-- 文件: `include/tlm/gpu/pcie_memory_device.hh`
+- 文件: `include/tlm_legacy/gpu/pcie_memory_device.hh`
 - 删除: `std::vector<uint8_t> memory_backing_;`
 - 删除: `void ensure_memory_backing_allocated();`
 - 添加:
@@ -893,7 +893,7 @@ int memory_read(uint64_t offset, void* buf, size_t len) {
 ```
 
 **10.3: Implement `set_backing_store()` (5 min)**
-- 文件: `include/tlm/gpu/pcie_memory_device.hh`
+- 文件: `include/tlm_legacy/gpu/pcie_memory_device.hh`
 - 添加方法:
 ```cpp
 void set_backing_store(uint8_t* ptr, uint64_t size_bytes) noexcept {
@@ -939,7 +939,7 @@ g++ -std=c++17 -I include test/test_pcie_memory_device_backing_injection.cc -o /
 
 **10.7: Commit**
 ```bash
-git add include/tlm/gpu/pcie_memory_device.hh src/tlm/gpu/pcie_memory_device.cc src/tlm/gpu/dgpu_board_shell.cc test/test_pcie_memory_device_backing_injection.cc
+git add include/tlm_legacy/gpu/pcie_memory_device.hh src/tlm/gpu/pcie_memory_device.cc src/tlm/gpu/dgpu_board_shell.cc test/test_pcie_memory_device_backing_injection.cc
 git commit -m "refactor(pcie-memory): injected backing + bound check + SLVERR + mutex (B7/B8/B9/B10/B11/B12)"
 ```
 
@@ -1027,7 +1027,7 @@ git commit -m "test(pcie-memory): 24-case migration + BAR2 addition (B13/B24)"
 - 内容:
 ```cpp
 #include <cassert>
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 int main() {
     PcieEndpointIP ep("test_ep");
@@ -1213,13 +1213,13 @@ Phase 4 (B19) ◄─────────────────────
 | Iron Rule | Phase(s) | 验证方式 |
 |-----------|----------|---------|
 | 1. 分配: `unique_ptr<uint8_t[]>(new uint8_t[N])` default-init | Phase 2, Phase 10 | `grep "new uint8_t" src/tlm/gpu/dgpu_board_shell.cc` |
-| 2. 所有 bound = injected backing_size_ | Phase 1, Phase 8, Phase 10 | `grep "backing_size_" include/tlm/gpu/pcie_memory_device.hh` |
+| 2. 所有 bound = injected backing_size_ | Phase 1, Phase 8, Phase 10 | `grep "backing_size_" include/tlm_legacy/gpu/pcie_memory_device.hh` |
 | 3. bar1_window_size_ vs vram_size_ 拆分 | Phase 4, Phase 11 | `grep "bar1_window_size_\|vram_size_" src/tlm/gpu/dgpu_board_shell.cc` |
 | 4. set_backing_store 仅在 sim_thread 启动前调一次 | Phase 10 | `grep "set_backing_store" src/tlm/gpu/dgpu_board_shell.cc` |
-| 5. kRegMemSizeLo/Hi 读 injected backing_size_ | Phase 9, Phase 10 | `grep "kRegMemSizeLo" include/tlm/gpu/pcie_memory_device.hh` |
+| 5. kRegMemSizeLo/Hi 读 injected backing_size_ | Phase 9, Phase 10 | `grep "kRegMemSizeLo" include/tlm_legacy/gpu/pcie_memory_device.hh` |
 | 6. 未注入 → memory_read/write 返 -ENODEV | Phase 10 | `test/test_pcie_memory_device_backing_injection.cc` |
 | 7. handle_slave_port 检查返回值 | Phase 10 | `grep "resp.resp.write" src/tlm/gpu/pcie_memory_device.cc` |
-| 8. framebuffer_ptr_ = vram_storage_.get() | Phase 2 | `grep "framebuffer_storage_" include/tlm/gpu/dgpu_board_shell.hh` 应为空 |
+| 8. framebuffer_ptr_ = vram_storage_.get() | Phase 2 | `grep "framebuffer_storage_" include/tlm_legacy/gpu/dgpu_board_shell.hh` 应为空 |
 | 9. attach_framebuffer_for_testing 优先级规则 | Phase 3 | `test/test_attach_framebuffer_priority.cc` |
 | 10. vram_segments_ 不存在 | Phase 1 | `grep "vram_segments_" src/tlm/gpu/dgpu_board_shell.cc` 应为空 |
 | 11. set_translate_cb 无条件注入 | Phase 5 | `grep "set_translate_cb" src/tlm/gpu/dgpu_board_shell.cc` |
@@ -1300,8 +1300,8 @@ cmake --build build --target cpptlm_core 2>&1 | tail -20
 ./build/bin/cpptlm_tests "[<phase_tag>]" --reporter compact
 
 # 3. 铁律检查
-grep -rn "vram_segments_\b" src/tlm/gpu/dgpu_board_shell.cc include/tlm/gpu/dgpu_board_shell.hh  # Phase 1
-grep -rn "framebuffer_storage_" src/tlm/gpu/dgpu_board_shell.cc include/tlm/gpu/dgpu_board_shell.hh  # Phase 2
+grep -rn "vram_segments_\b" src/tlm/gpu/dgpu_board_shell.cc include/tlm_legacy/gpu/dgpu_board_shell.hh  # Phase 1
+grep -rn "framebuffer_storage_" src/tlm/gpu/dgpu_board_shell.cc include/tlm_legacy/gpu/dgpu_board_shell.hh  # Phase 2
 
 # 4. openspec validate
 openspec validate cpptlm-driver-visible-minimal-soc --strict

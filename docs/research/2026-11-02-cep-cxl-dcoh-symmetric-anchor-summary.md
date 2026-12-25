@@ -188,7 +188,7 @@ cxl3_symmetric(p) :=
 | **1** | `docs/architecture/07-coherence-exploration-platform.md:318` | 「DCOH(**Device Cache Ownership History**);设备可主动反向 snoop;**基于 DPA 而非 PA** 归属」 | ❌ **三处均不成立 / 未印证**:① DCOH 公开展开 = **Device Coherence (agent / engine)**,**不是** Ownership History;② 「反向 snoop」只对 **host**,不对 peer device;③ CXL.mem 用 **HPA**,设备内部翻译到 media ⇒ **不是 DPA 归属**(S4 p.11 反证) | 冻结面 ⇒ 需 **architect 裁决 + Status Update**(不改写正文) |
 | **2** | `docs/architecture/07-...:177` | 「CXL 3.0 BISnp 走 `back_invalidate` 流,**host→device**」 | ❌ **方向反了**:BISnp 是 **S2M(device → host)**;`M2S BIRsp` 才是 host → device(S4 p.22 · S2 p.16) | 同上 |
 | **3** | `docs/adr/ADR-CEP-04-...` §3.5 | 「HDM P2P ⇒ `REQUESTER`;HDM home ⇒ `HOME`」 | 🟡 **home ⇒ HOME 印证**;**P2P ⇒ REQUESTER 反证** —— S4 p.21 明写 **memory device** 发 BISnp、**等两个 host 的 BIRsp**、再更新目录 ⇒ 聚合点在 **HOME**,不在 requester | ⚠️ **ADR 决策被反证** ⇒ 需 **architect 复核**(ADR 不可变 ⇒ 只能追加 SU) |
-| **4** | `include/tlm/cep/sharer_tracker.hh:207-210` | `DcohSymmetric` = `LOCAL_MEMORY_REGION` / `CONSERVATIVE` / `LOCAL_HINT` / `AggregationAt::REQUESTER` + `STALL` + `broadcast_fallback=true` | 🟡 **部分印证**:`STALL` ✅(S6 p.39–40);`LOCAL_MEMORY_REGION` ✅(HDM 区域);`CONSERVATIVE` 🟡(imprecise SF 会 over-snoop,S7 p.1);`LOCAL_HINT` 🟡(DCOH 亦被称为「最终仲裁者」,S6 p.30);`AggregationAt::REQUESTER` ❌(同 #3);`broadcast_fallback=true` ❌ **未见依据** | 需 architect 复核(前 4 项是 traits 声明,**未落地行为实现** ⇒ 可随规约层一并订正) |
+| **4** | `include/tlm_legacy/cep/sharer_tracker.hh:207-210` | `DcohSymmetric` = `LOCAL_MEMORY_REGION` / `CONSERVATIVE` / `LOCAL_HINT` / `AggregationAt::REQUESTER` + `STALL` + `broadcast_fallback=true` | 🟡 **部分印证**:`STALL` ✅(S6 p.39–40);`LOCAL_MEMORY_REGION` ✅(HDM 区域);`CONSERVATIVE` 🟡(imprecise SF 会 over-snoop,S7 p.1);`LOCAL_HINT` 🟡(DCOH 亦被称为「最终仲裁者」,S6 p.30);`AggregationAt::REQUESTER` ❌(同 #3);`broadcast_fallback=true` ❌ **未见依据** | 需 architect 复核(前 4 项是 traits 声明,**未落地行为实现** ⇒ 可随规约层一并订正) |
 
 ---
 
@@ -311,4 +311,4 @@ cxl3_symmetric(p) :=
 - `docs/adr/ADR-CEP-04-sharer-tracker-abstraction-redesign.md` §3.5(聚合点二元 —— **待复核**)·
   `docs/adr/ADR-CEP-02-...`(perm 4 值锁)· `docs/adr/ADR-CEP-11-...`(版本锁定)
 - `docs/research/2026-11-01-cep-cxl-nonsymmetric-anchor-summary.md`(队列 #10 的同款产物 —— **本文件的直接范式**)
-- `include/tlm/cep/sharer_tracker.hh`(`DcohSymmetric` traits 行 —— **待复核**)· `include/tlm/cep/cxl_state_spec.hh`(#10 规约载体)
+- `include/tlm_legacy/cep/sharer_tracker.hh`(`DcohSymmetric` traits 行 —— **待复核**)· `include/tlm_legacy/cep/cxl_state_spec.hh`(#10 规约载体)

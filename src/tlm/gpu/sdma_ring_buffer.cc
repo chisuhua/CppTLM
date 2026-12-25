@@ -2,7 +2,7 @@
 // SdmaRingBuffer 实现 (Stage 1.3a, SD-RB-1)
 // 作者 CppTLM Team / 日期 2026-09-13
 
-#include "tlm/gpu/sdma_ring_buffer.hh"
+#include "tlm_legacy/gpu/sdma_ring_buffer.hh"
 
 #include <algorithm>
 #include <cstring>

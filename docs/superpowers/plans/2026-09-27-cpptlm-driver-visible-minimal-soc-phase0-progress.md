@@ -16,7 +16,7 @@
 
 T1 子计划 Phase 0.2 假设 `GmmuTLM` 已切到 `ChStreamModuleBase`，dummy 方法需求成立。**实际代码状态**：
 
-- `include/tlm/gpu/gmmu_tlm.hh:20`: `class GmmuTLM : public ::SimModule`
+- `include/tlm_legacy/gpu/gmmu_tlm.hh:20`: `class GmmuTLM : public ::SimModule`
 - 注册路径: `REGISTER_MODULE(GmmuTLM)`（`include/modules_cluster.hh:61`），非 `REGISTER_CHSTREAM`
 
 **结论**: dummy `resp_out()`/`req_in()` 方法是 `ChStreamModuleBase` 派生类的 `registerAdapter` 模板契约要求。`SimModule` 派生类走 `ModuleFactory::registerModule` 路径，不需要 dummy 方法。
@@ -43,7 +43,7 @@ T1 子计划 Phase 0.2 假设 `GmmuTLM` 已切到 `ChStreamModuleBase`，dummy �
 
 **问题**: v1.4 §13 声称 `capacity_gb=1` → `set_size_bytes(1GB)`，但 `on_config_loaded()` 当前是 no-op（`memory_tlm.hh:95-99`），JSON `capacity_gb` 永远不被读取 → "1GB cap 不存在" 谎言
 
-**实施**: `include/tlm/memory_tlm.hh:95-104` 重写 `on_config_loaded()`：
+**实施**: `include/tlm_legacy/memory_tlm.hh:95-104` 重写 `on_config_loaded()`：
 ```cpp
 void on_config_loaded() override {
     const auto& cfg = get_config();

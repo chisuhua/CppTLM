@@ -56,7 +56,7 @@ CEP SHALL 将 **SharerTrackerIf 单接口 + caps descriptor 4 属性 + D-5 全�
 
 #### Scenario: `SharerTrackerIf` 4 方法 SHALL 存在且命名逐字对齐
 
-- **WHEN** 读取 `include/tlm/cep/sharer_tracker.hh` 的接口面
+- **WHEN** 读取 `include/tlm_legacy/cep/sharer_tracker.hh` 的接口面
 - **THEN** SHALL 存在**且仅存在** 4 个公开方法:`lookup(addr, intent, result, view, hazard)` · `snoop_begin(addr, expected_responders, handle)` · `snoop_fold(handle, node_id, resp_state, dirty, data_supplied, remaining_mask, merged_state)` · `observe_snoop(addr, from_node, resulting_local_state)`
 - **AND** 断言 SHALL 针对**签名**(C++ decltype)且与 `ADR-CEP-04 §3.1/§3.3/§3.4` 的 SystemVerilog 块**逐项对齐**
 - **AND** 命名 SHALL **不得**出现初版旧名(`snoop_complete` / `lookup→sharer_bitmap` 平铺形态)
@@ -161,7 +161,7 @@ CEP SHALL 将 **SharerTrackerIf 单接口 + caps descriptor 4 属性 + D-5 全�
 ⇒ 「其余 2 种」⇒「其余 **1** 种」（仅 `BroadcastNull` = **当前队列序列无消费者 ⇒ 保留登记**）
 ⇒ `DcohSymmetric` 与 `FullMapDirectory` / `SparseSnoopFilter` / `HierarchicalDirectory` /
 `TreeManager` 同列**已落地**（**第 5 个行为实现**）。
-⇒ 落地位置 = **独立头** `include/tlm/cep/cxl_dcoh_tracker.hh`（⚠️ **不**并入 `sharer_tracker.hh`
+⇒ 落地位置 = **独立头** `include/tlm_legacy/cep/cxl_dcoh_tracker.hh`（⚠️ **不**并入 `sharer_tracker.hh`
 —— 后者是**协议无关通用层** ⇒ 在其中 include CXL DCOH 规约载体 ⇒ **层级倒置**;
 且既有 deferred 判据「`sharer_tracker.hh` 内**不得**出现 `class DcohSymmetric`」**零改动**即绿
 —— per 台账 Entry #162 §② 的 4 条依据）。
@@ -235,7 +235,7 @@ CEP SHALL 将 **SharerTrackerIf 单接口 + caps descriptor 4 属性 + D-5 全�
 - **AND** 失败消息 SHALL 含**实测值**
 
 > **依据**:`ADR-CEP-21` V1-6(自认真空)· `ADR-CEP-21` V2-6(运行时 mask 判据的同形形态)· `ADR-CEP-21:47`(文本锚盲区的实证)。
-> **锚点**:`include/tlm/cep/sharer_tracker.hh:92`(`kResponderMappedBits`)· `:141-142`(`kMappedResponderMask`)· `test/test_cep_sharer_tracker_base.cc`。
+> **锚点**:`include/tlm_legacy/cep/sharer_tracker.hh:92`(`kResponderMappedBits`)· `:141-142`(`kMappedResponderMask`)· `test/test_cep_sharer_tracker_base.cc`。
 
 #### Scenario: 持久反向 fixture SHALL 在脚本侧独立存活且只写临时目录
 

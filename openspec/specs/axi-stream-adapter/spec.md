@@ -29,7 +29,7 @@ PcieEndpointIP **SHALL** 暴露多端口 AXI Stream Adapter（master / slave / c
 - `include/bundles/axi4_bundles_tlm.hh`
 - `include/framework/axi4_stream_adapter.hh`
 - `src/framework/axi4_stream_adapter.cc`
-- `include/tlm/pcie/pcie_axi_adapter_tlm.hh` + `src/tlm/pcie/pcie_axi_adapter_tlm.cc`
+- `include/tlm_legacy/pcie/pcie_axi_adapter_tlm.hh` + `src/tlm/pcie/pcie_axi_adapter_tlm.cc`
 
 #### Scenario: Axi4Bundle 字段完整性与 ID 关联
 

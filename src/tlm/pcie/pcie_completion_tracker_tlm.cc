@@ -1,7 +1,7 @@
 // src/tlm/pcie/pcie_completion_tracker_tlm.cc
 // CompletionTracker 实现 (T-P4-6, per Q12)
 // 作者 CppTLM Team / 日期 2026-10-13
-#include "tlm/pcie/pcie_completion_tracker_tlm.hh"
+#include "tlm_legacy/pcie/pcie_completion_tracker_tlm.hh"
 
 namespace tlm::pcie {
 

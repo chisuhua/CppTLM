@@ -32,8 +32,8 @@
 // ── 与 `tlm::cep` 的值域对应(跨层,**不** include `tlm/cep` 头)──────────
 // `perm` / `snoop_type` / `line_state` 三个字段的取值集合与
 // `tlm::cep::Perm` / `tlm::cep::SnoopType` / `tlm::cep::LineState` **逐值对应**
-// (见 `tlm/cep/stub_cache_core.hh`)。本头位于 `include/bundles/`(**最底层**),
-// **不**反向依赖 `include/tlm/cep/` ⇒ 值域对应关系由测试层做**编译期交叉断言**,
+// (见 `tlm_legacy/cep/stub_cache_core.hh`)。本头位于 `include/bundles/`(**最底层**),
+// **不**反向依赖 `include/tlm_legacy/cep/` ⇒ 值域对应关系由测试层做**编译期交叉断言**,
 // 不靠注释维护。
 //
 // ── **为何没有 `is_write` 字段**(有意省略,不是遗漏)────────────────────

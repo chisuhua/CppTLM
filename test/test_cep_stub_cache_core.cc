@@ -30,7 +30,7 @@
 #include "catch_amalgamated.hpp"
 
 #include "cep_adr_parser.hh"
-#include "tlm/cep/stub_cache_core.hh"
+#include "tlm_legacy/cep/stub_cache_core.hh"
 
 #include <algorithm>
 #include <filesystem>
@@ -51,7 +51,7 @@ using tlm::cep::WritebackOut;
 
 namespace {
 
-    constexpr const char* kStubHeader = "include/tlm/cep/stub_cache_core.hh";
+    constexpr const char* kStubHeader = "include/tlm_legacy/cep/stub_cache_core.hh";
     // ⚠️ **路径随归档迁移**(2026-10-25 队列 #3 归档):delta spec 从
     //   `openspec/changes/<name>/specs/…` 迁到 `openspec/changes/archive/<date>-<name>/specs/…`。
     //   ⇒ 断言须指向**归档后**的位置(否则守门因路径漂移而恒红 —— 判据⑤)。
@@ -517,9 +517,9 @@ TEST_CASE("CEP Stub: 不引入 status != planned 的协议实例声明", "[cep][
 
     // 扫描本 change 的归档件目录,查找**声明文件**
     //   (协议实例声明的载体 = 含 "protocol_instance" 的 JSON)
-    // ⚠️ **扫描集刻意不覆盖 `include/tlm/cep/`**——队列 #4 起,同目录下会出现
+    // ⚠️ **扫描集刻意不覆盖 `include/tlm_legacy/cep/`**——队列 #4 起,同目录下会出现
     //   **其它 change** 的协议实例声明(per 2026-10-25 队列 #4 Entry #62:
-    //   `include/tlm/cep/protocol_instances.json` status=planned)。本断言守护的是
+    //   `include/tlm_legacy/cep/protocol_instances.json` status=planned)。本断言守护的是
     //   **队列 #3 的 change 不引入**,scope 超出 change 的产物必然误报(判据⑥)。
     std::vector<std::string> decl_files;
     const std::vector<fs::path> roots = {
@@ -561,7 +561,7 @@ TEST_CASE("CEP Stub: 不引入 status != planned 的协议实例声明", "[cep][
     // **正控**(判据③):扫描机制必须能发现**存在的**文件 ——
     //   否则「没找到」可能只是遍历失效。用同一遍历核对一个必然存在的文件。
     bool found_known = false;
-    const fs::path cep_dir = root / "include/tlm/cep";
+    const fs::path cep_dir = root / "include/tlm_legacy/cep";
     if (fs::exists(cep_dir)) {
         for (const auto& e : fs::recursive_directory_iterator(cep_dir))
             if (e.is_regular_file() && e.path().filename() == "fabric.json")

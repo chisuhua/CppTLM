@@ -9,7 +9,7 @@
 #ifndef CEP_TEST_PROTOCOL_ENGINE_HH
 #define CEP_TEST_PROTOCOL_ENGINE_HH
 
-#include "tlm/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
 
 #include <cstdint>
 #include <string>

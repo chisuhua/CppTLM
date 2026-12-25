@@ -402,7 +402,7 @@ set_tests_properties(cep_flow_support_reverse_verify
 
 # `ADR` Verification 判据载体的**持久反向验证**(per change
 # `cpptlm-cep-adr-verification-carriers` task T3.1~T3.7)—— 2 类毒化:
-#   · **宽度毒化**:影子树复制 `include/tlm/cep/sharer_tracker.hh` ⇒ 改
+#   · **宽度毒化**:影子树复制 `include/tlm_legacy/cep/sharer_tracker.hh` ⇒ 改
 #     `kResponderMappedBits` 4→8 ⇒ 编译**最小探针 TU** ⇒ 探针**运行期退出码**即判决
 #     (⛔ 编译失败 ⇒ exit 2 环境错误,不得冒充判据失败);
 #   · **覆盖毒化**:影子树复制 `docs/adr` ⇒ 删 `ADR-CEP-20` 一个 `### 决策 N` 段
@@ -772,7 +772,7 @@ add_test(NAME cep_decl_reverse_verify
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_decl_reverse_verify.sh)
 # ⚠️ **RUN_SERIAL 理由**(既存潜在竞态,per change `cpptlm-cep-flow-support-assertions` 实测):
 #    ⚠️ **2026-11-24 订正**(per 台账 Entry #543 ⑨):本脚本**已改为拷贝根形态**
-#    ⇒ **不再改写**仓内 `include/tlm/cep/protocol_instances.json` ⇒ 下面的「中间态」风险
+#    ⇒ **不再改写**仓内 `include/tlm_legacy/cep/protocol_instances.json` ⇒ 下面的「中间态」风险
 #    **已消除**;**RUN_SERIAL 保留**作为纵深防御(零成本,且防将来形态回退)。
 #    (其文件头原写「刻意不注册 ctest」,但它**实际已注册**)⇒ 在 `ctest -j4` 下与任何
 #    **读**该文件的测试并行时,读者会读到**中间态** ⇒ **假红**。实测受害者(2 个):
@@ -1003,7 +1003,7 @@ set_tests_properties(try_compile_legacy_flags_removed PROPERTIES WILL_FAIL TRUE)
 # C.6 (Change C): grep gate — 验证 legacy PUBLIC API 已删 (setter/accessor/attach_profile/PciePath)
 # 内部 routing_enabled_*_ 成员保留 (anti-hijack barrier, per C.3.1 修订), 不在此 gate 范围.
 add_test(NAME grep_no_legacy_public_api_in_board_header
-         COMMAND sh -c "! grep -E 'set_display_routing_enabled|set_memory_routing_enabled|set_storage_routing_enabled|set_gmmu_routing_enabled|display_routing_enabled\\\\(\\\\)|memory_routing_enabled\\\\(\\\\)|storage_routing_enabled\\\\(\\\\)|gmmu_routing_enabled\\\\(\\\\)|attach_profile|pcie_path\\\\(\\\\)|PciePath' ${CMAKE_SOURCE_DIR}/include/tlm/gpu/dgpu_board_shell.hh")
+         COMMAND sh -c "! grep -E 'set_display_routing_enabled|set_memory_routing_enabled|set_storage_routing_enabled|set_gmmu_routing_enabled|display_routing_enabled\\\\(\\\\)|memory_routing_enabled\\\\(\\\\)|storage_routing_enabled\\\\(\\\\)|gmmu_routing_enabled\\\\(\\\\)|attach_profile|pcie_path\\\\(\\\\)|PciePath' ${CMAKE_SOURCE_DIR}/include/tlm_legacy/gpu/dgpu_board_shell.hh")
 
 # change `cpptlm-cep-basis-source-kind-and-cell-free`(2026-11-06,台账 Entry #252)的判据:
 #   ① 4 载体逐格 `ref` 可解析 + `basis ↔ ref_kind` **按载体**映射一致;
@@ -1067,9 +1067,9 @@ add_test(NAME cep_freeze_reverse_verify
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/cep_freeze_reverse_verify.sh)
 # ⚠️ **RUN_SERIAL 理由**(与 `cep_decl_reverse_verify` 同类竞态,2026-11-19 补):
 #    ⚠️ **2026-11-24 订正**(per 台账 Entry #543 ⑨):本脚本**已改为拷贝根形态**
-#    ⇒ **不再改写**仓内 `include/tlm/cep/fabric.json` ⇒ 下面的「中间态」风险**已消除**;
+#    ⇒ **不再改写**仓内 `include/tlm_legacy/cep/fabric.json` ⇒ 下面的「中间态」风险**已消除**;
 #    **RUN_SERIAL 保留**作为纵深防御(零成本,且防将来形态回退)。
-#    原描述:本脚本**临时改写**仓内 `include/tlm/cep/fabric.json` 再还原 ⇒ 在 `ctest -j4` 下与
+#    原描述:本脚本**临时改写**仓内 `include/tlm_legacy/cep/fabric.json` 再还原 ⇒ 在 `ctest -j4` 下与
 #    **读**该文件的测试并行时,读者会读到**中间态** ⇒ 假红。
 #    实测受害者 = `cep_freeze_check`(对 89 个冻结产物逐个 sha256,含 fabric.json)。
 #    ⇒ 修法同兄弟 `cep_decl_reverse_verify`:`RUN_SERIAL` 让改写者独占运行 ⇒

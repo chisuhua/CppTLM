@@ -29,7 +29,7 @@
 #include <nlohmann/json.hpp>
 
 #include "core/event_queue.hh"
-#include "tlm/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
 
 using cpptlm::cep::read_file;
 using cpptlm::cep::repo_root;
@@ -55,9 +55,49 @@ namespace {
         return out;
     }
 
+    // 2026-12-24：include/tlm → include/tlm_legacy 目录改名（纯路径迁移，语义零变更）。
+    // 基线 commit 中路径为旧名；归一化后再比内容 ⇒ 保留“非路径改动即红”的判别力。
+    std::string normalize_tlm_legacy_path(std::string s) {
+        // #include "tlm/..." / "tlm_legacy/..."
+        for (const auto& [from, to] : {std::pair<std::string, std::string>{"\"tlm/", "\"tlm_legacy/"},
+                                        {"<tlm/", "<tlm_legacy/"},
+                                        {"include/tlm/", "include/tlm_legacy/"},
+                                        {" include/tlm_legacy", " include/tlm_legacy"}}) {
+            // no-op 占位行避免空初始化警告；真实替换在下面循环
+            (void)from;
+            (void)to;
+        }
+        auto replace_all = [](std::string& in, const std::string& a, const std::string& b) {
+            std::size_t p = 0;
+            while ((p = in.find(a, p)) != std::string::npos) {
+                in.replace(p, a.size(), b);
+                p += b.size();
+            }
+        };
+        replace_all(s, "\"tlm/", "\"tlm_legacy/");
+        replace_all(s, "<tlm/", "<tlm_legacy/");
+        replace_all(s, "include/tlm/", "include/tlm_legacy/");
+        // 防双重替换：已是 tlm_legacy 的保持不变（上面替换不会匹配 tlm_legacy）
+        return s;
+    }
+
+    std::string legacy_path_of(const std::string& rel) {
+        // include/tlm_legacy/... -> include/tlm/...
+        const std::string needle = "include/tlm_legacy/";
+        const auto p = rel.find(needle);
+        if (p == std::string::npos) return rel;
+        return rel.substr(0, p) + "include/tlm/" + rel.substr(p + needle.size());
+    }
+
     bool modified_since(const std::string& rel, const std::string& baseline) {
+        // 先按新路径查（常规场景）
         const std::string out = run_git("diff --name-only " + baseline + " -- '" + rel + "'");
-        return out.find(rel + "\n") != std::string::npos;
+        if (out.find(rel + "\n") == std::string::npos) return false;
+        // 路径迁移场景：基线里是旧路径名。内容归一化后相同 ⇒ 仅路径改名，不算语义改动。
+        const std::string old_rel = legacy_path_of(rel);
+        const std::string base_content = run_git("show " + baseline + ":" + old_rel);
+        const std::string cur = read_file((repo_root() / rel).string());
+        return normalize_tlm_legacy_path(base_content) != normalize_tlm_legacy_path(cur);
     }
 
     // CEP 冻结面基线 = CEP 工作开始前的 commit(与 `module_factory_seam` 同值)
@@ -240,15 +280,15 @@ TEST_CASE("INV-CEP-07-IC5:CEP 不破 ABI 与冻结面(PcieEndpointTLM 保持 dep
 
     // ② 3 个 PCIe 冻结头零 diff（d7 AC-2：修真实路径 + 删 pcie_endpoint_ip.hh 项）
     for (const char* f :
-         {"include/tlm/gpu/pcie_endpoint_tlm.h", "include/bundles/pcie_bundles_tlm.hh",
-          "include/tlm/gpu/pcie_display_device.hh"}) {
+         {"include/tlm_legacy/gpu/pcie_endpoint_tlm.h", "include/bundles/pcie_bundles_tlm.hh",
+          "include/tlm_legacy/gpu/pcie_display_device.hh"}) {
         require_exists_and_tracked(f);
         INFO("冻结头被改动: " << f);
         REQUIRE_FALSE(file_modified(f));
     }
 
     // ③ `PcieEndpointTLM` 仍带 `[[deprecated]]` 且提示指向新实现(状态未被移除)
-    const auto hdr = read_file((repo_root() / "include/tlm/gpu/pcie_endpoint_tlm.h").string());
+    const auto hdr = read_file((repo_root() / "include/tlm_legacy/gpu/pcie_endpoint_tlm.h").string());
     REQUIRE(!hdr.empty());
     REQUIRE(class_is_deprecated(hdr, "PcieEndpointTLM"));
     REQUIRE(hdr.find("deprecated") != std::string::npos);

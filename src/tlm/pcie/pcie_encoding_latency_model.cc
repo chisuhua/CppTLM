@@ -4,7 +4,7 @@
 // 参考: openspec/changes/2026-09-29-cpptlm-dgpu-pcie-130b-encoding/
 //       specs/130b-encoding/spec.md "Requirement: encoding-latency-model"
 
-#include "tlm/pcie/pcie_encoding_latency_model.hh"
+#include "tlm_legacy/pcie/pcie_encoding_latency_model.hh"
 
 namespace tlm::pcie {
 

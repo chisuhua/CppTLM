@@ -7,9 +7,9 @@
 // 作者 CppTLM Team / 日期 2027-02-09
 #include "catch_amalgamated.hpp"
 
-#include "tlm/gpu/pcie_config_space_mvp.hh"
-#include "tlm/pcie/pcie_axi_adapter_tlm.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/gpu/pcie_config_space_mvp.hh"
+#include "tlm_legacy/pcie/pcie_axi_adapter_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
 
 #include "chstream_register.hh"
 #include "bundles/axi4_bundles_tlm.hh"

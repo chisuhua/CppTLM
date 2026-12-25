@@ -32,9 +32,9 @@
 #include "cep_adr_parser.hh"    // `cpptlm::cep::repo_root()`(测试侧仓根定位)
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/instance_assembly_gate.hh"
-#include "tlm/cep/protocol_engine_base.hh"
-#include "tlm/cep/ualink_protocol_engine.hh"
+#include "tlm_legacy/cep/instance_assembly_gate.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/ualink_protocol_engine.hh"
 
 using Engine = tlm::cep::UalinkProtocolEngine;
 using Bundle = bundles::CohIfBundle;
@@ -69,7 +69,7 @@ namespace {
             throw std::runtime_error(std::string("无法打开装配配置: ") + file);
         nlohmann::json cfg = nlohmann::json::parse(in);
         cfg["cep"]["protocol_instances"] =
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string();
         return cfg;
     }
@@ -276,8 +276,8 @@ TEST_CASE("UGE-04: `snoop_resp` 的 pending **终态**语义 —— 恒不消费
 TEST_CASE("UGE-05: 装配闭环 —— 拓扑挂载 + 装配闸 PASS + `ualink_4` **required** plane 绑定",
           "[cep][ualink][engine][uge-05]") {
     const auto cfg = load_topology("cep_ualink_engine_pe_minimal.json");
-    const auto instances = load_cep_json("include/tlm/cep/protocol_instances.json");
-    const auto planes = load_cep_json("include/tlm/cep/collective_planes.json");
+    const auto instances = load_cep_json("include/tlm_legacy/cep/protocol_instances.json");
+    const auto planes = load_cep_json("include/tlm_legacy/cep/collective_planes.json");
 
     // `ualink_4` **required**(per ADR-CEP-12 SU 2026-11-07 Entry #261 的 required 机制)
     const std::vector<std::string> required{"ualink_4"};
@@ -341,7 +341,7 @@ TEST_CASE("UGE-06: **B3b-2 仍 0/4** —— 本 change 不改计数(deferral 登
     REQUIRE(ualink_deferred);
 
     // ② `ualink_4` 的声明**逐字未变**:`snoop=false` / `perm=[NONE]` / 8 条 flow false
-    const auto instances = load_cep_json("include/tlm/cep/protocol_instances.json");
+    const auto instances = load_cep_json("include/tlm_legacy/cep/protocol_instances.json");
     for (const auto& inst : instances.at("instances")) {
         if (inst.value("id", std::string()) == "ualink_4") {
             const auto& fs = inst.at("flow_support");
@@ -363,7 +363,7 @@ TEST_CASE("UGE-06: **B3b-2 仍 0/4** —— 本 change 不改计数(deferral 登
 
     // ③ 依据档位**不升格**:`ualink` 的来源仍为 `public_nonnormative`(⛔ 非 `spec_clause`)
     //    ⇒ ⛔ 不构成 `Direct` ⇒ ⛔ 不计入 B3b(per `07 号` SU · 四 D-1)。
-    const auto sources = load_cep_json("include/tlm/cep/sources.json");
+    const auto sources = load_cep_json("include/tlm_legacy/cep/sources.json");
     bool found_nonnormative = false;
     for (const auto& src : sources.at("sources")) {
         if (src.value("id", std::string()) == "ualink-pending") {

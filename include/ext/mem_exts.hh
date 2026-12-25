@@ -2,7 +2,7 @@
 #define MEM_EXTS_HH
 
 #include "core/cmd.hh"
-#include "tlm/tlm_stub.hh"
+#include "tlm_legacy/tlm_stub.hh"
 
 // ReadCmd 的 TLM 扩展
 class ReadCmdExt : public tlm::tlm_extension<ReadCmdExt>

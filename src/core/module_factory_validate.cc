@@ -53,7 +53,7 @@
 #include "metrics/stats_manager.hh"
 #include "module_factory.hh"
 #include "sim_module.hh"
-#include "tlm/router_tlm.hh"
+#include "tlm_legacy/router_tlm.hh"
 #include "utils/config_utils.hh"
 #include "utils/json_includer.hh"
 #include "utils/module_group.hh"

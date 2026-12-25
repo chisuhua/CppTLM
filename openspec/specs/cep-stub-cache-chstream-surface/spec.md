@@ -17,7 +17,7 @@
 
 #### Scenario: 端口面 wrapper SHALL 保持 `StubCacheCore` 为纯类
 
-- **WHEN** 检查 `include/tlm/cep/stub_cache_core.hh`
+- **WHEN** 检查 `include/tlm_legacy/cep/stub_cache_core.hh`
 - **THEN** 该文件 SHALL **零 diff**(⛔ 不加 ChStream 端口、⛔ 不派生 `ChStreamModuleBase`)
 - **AND** `StubCacheEndpointTLM` SHALL 内部**持有** `StubCacheCore` 实例(组合,非继承)
 - **AND** `INV-SC1` ~ `INV-SC6` 与既有 14 个单测 SHALL 全绿

@@ -15,11 +15,11 @@
 #include <vector>
 
 #include "cep_adr_parser.hh"          // repo_root()
-#include "tlm/cep/event_alphabet.hh"
-#include "tlm/cep/mesif_state_spec.hh"
-#include "tlm/cep/ssp_loader.hh"
+#include "tlm_legacy/cep/event_alphabet.hh"
+#include "tlm_legacy/cep/mesif_state_spec.hh"
+#include "tlm_legacy/cep/ssp_loader.hh"
 #include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
-#include "tlm/cep/protocol_engine_base.hh"  // kCanonicalFlowNames（交叉核对用）
+#include "tlm_legacy/cep/protocol_engine_base.hh"  // kCanonicalFlowNames（交叉核对用）
 
 namespace {
 

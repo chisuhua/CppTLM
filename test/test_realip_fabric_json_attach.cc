@@ -28,7 +28,7 @@
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 #include "core/sim_module.hh"
-#include "tlm/cluster/gpu_internal_fabric.hh"
+#include "tlm_legacy/cluster/gpu_internal_fabric.hh"
 
 #include <fstream>
 #include <nlohmann/json.hpp>

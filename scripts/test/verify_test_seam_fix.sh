@@ -381,7 +381,7 @@ step7_debug_4_pieces() {
     # 7.1 改对位置
     echo "  7.1 git diff stat (Batch 1 commit ba32fe97):"
     if git show --stat --format="" ba32fe97 | grep -E "dgpu_board_shell\.(hh|cc)"; then
-        print_pass "改对位置: include/tlm/gpu/dgpu_board_shell.hh + src/tlm/gpu/dgpu_board_shell.cc"
+        print_pass "改对位置: include/tlm_legacy/gpu/dgpu_board_shell.hh + src/tlm/gpu/dgpu_board_shell.cc"
     else
         print_fail "diff stat 不含 dgpu_board_shell"
         return 1
@@ -392,10 +392,10 @@ step7_debug_4_pieces() {
     echo "  7.2 binary 时间戳 > 源文件:"
     local bin_time src_hh_time src_cc_time
     bin_time=$(stat -c %Y "$CPUTLM_TESTS")
-    src_hh_time=$(stat -c %Y "$ROOT_DIR/include/tlm/gpu/dgpu_board_shell.hh")
+    src_hh_time=$(stat -c %Y "$ROOT_DIR/include/tlm_legacy/gpu/dgpu_board_shell.hh")
     src_cc_time=$(stat -c %Y "$ROOT_DIR/src/tlm/gpu/dgpu_board_shell.cc")
     print_info "binary:        $(stat -c '%y' "$CPUTLM_TESTS")"
-    print_info "header:        $(stat -c '%y' "$ROOT_DIR/include/tlm/gpu/dgpu_board_shell.hh")"
+    print_info "header:        $(stat -c '%y' "$ROOT_DIR/include/tlm_legacy/gpu/dgpu_board_shell.hh")"
     print_info "source:        $(stat -c '%y' "$ROOT_DIR/src/tlm/gpu/dgpu_board_shell.cc")"
     if [[ $bin_time -ge $src_cc_time ]]; then
         print_pass "binary 新于源文件"

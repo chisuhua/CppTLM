@@ -15,8 +15,8 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/adapter_schema_contracts.hh"
-#include "tlm/cep/moesi_gpu_adapter.hh"
+#include "tlm_legacy/cep/adapter_schema_contracts.hh"
+#include "tlm_legacy/cep/moesi_gpu_adapter.hh"
 
 using json = nlohmann::json;
 using cpptlm::cep::read_file;
@@ -28,7 +28,7 @@ namespace {
 
     const json& decl_doc() {
         static const json doc = json::parse(read_file(
-            (repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string()));
+            (repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string()));
         return doc;
     }
 
@@ -123,7 +123,7 @@ namespace {
 
     const json& fabric_doc() {
         static const json doc = json::parse(
-            read_file((repo_root() / "include" / "tlm" / "cep" / "fabric.json").string()));
+            read_file((repo_root() / "include" / "tlm_legacy" / "cep" / "fabric.json").string()));
         return doc;
     }
 
@@ -414,7 +414,7 @@ TEST_CASE("CEP moesi_gpu: 本载体不含 mesif(声明源 / 状态机 / 映射�
           "[cep][moesi-gpu-adapter][scope]") {
     // ① adapter 头文件里**零** mesif 命中
     const std::string hdr =
-        read_file((repo_root() / "include" / "tlm" / "cep" / "moesi_gpu_adapter.hh").string());
+        read_file((repo_root() / "include" / "tlm_legacy" / "cep" / "moesi_gpu_adapter.hh").string());
     REQUIRE(hdr.find("mesif") == std::string::npos);
 
     // ② 声明源里 `moesi_gpu` **恰好一条**且 from/to 合法
@@ -423,7 +423,7 @@ TEST_CASE("CEP moesi_gpu: 本载体不含 mesif(声明源 / 状态机 / 映射�
     //   本用例的意图是「本 change 的载体只负责 `moesi_gpu`」(①已断言 adapter 头零命中),
     //   ⇒ 此处改为**逐实例**断言,不被其它实例落地影响。
     const json pu = json::parse(
-        read_file((repo_root() / "include" / "tlm" / "cep" / "perm_upgrades.json").string()));
+        read_file((repo_root() / "include" / "tlm_legacy" / "cep" / "perm_upgrades.json").string()));
     // ⚠️ 队列 #8 后:`chi_rnf` 也声明了静默升级(UC→UD)⇒ 2 行。
     //    本断言的**意图**是「mesif **不**出现在声明源里」⇒ 由上面的**逐条**检查承担;
     //    此处的行数断言改为「moesi_gpu **恰好一条**」(逐实例断言,不被别的实例影响)。

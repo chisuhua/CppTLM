@@ -17,7 +17,7 @@
 #include "framework/chstream_adapter_factory.hh"
 #include "framework/multi_port_stream_adapter.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/gpu/pcie_endpoint_tlm.h"
+#include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
 
 #include <fstream>
 #include <memory>

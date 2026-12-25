@@ -12,7 +12,7 @@
 //   dep chain 推进:on_complete → try_chain_dependent 扫 cache 找 wait_on 匹配
 //
 // GCC -O2 寄存器复用陷阱规避同 pm4_decoder_mvp.cc (.cc 内注释)
-#include "tlm/gpu/tmu_dispatch_processor_tlm.hh"
+#include "tlm_legacy/gpu/tmu_dispatch_processor_tlm.hh"
 
 #include <unordered_map>
 #include <vector>

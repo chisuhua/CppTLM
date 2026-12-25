@@ -32,7 +32,7 @@ CEP 的 **用户自定义稳定态协议（SSP）声明面**（批 1）：把「
 
 ### Requirement: cep-ssp-event-alphabet
 
-SSP 声明面的**事件** SHALL 引用**封闭的 14 核心语义锚集**（`include/tlm/cep/event_alphabet.hh`），或使用**受控私有事件**；⛔ **不得**发明未登记的锚。
+SSP 声明面的**事件** SHALL 引用**封闭的 14 核心语义锚集**（`include/tlm_legacy/cep/event_alphabet.hh`），或使用**受控私有事件**；⛔ **不得**发明未登记的锚。
 
 #### Scenario: 锚集封闭且逐字
 
@@ -62,7 +62,7 @@ SSP 声明面 SHALL 以**独立声明族**（`ssp.schema.json` + `configs/cep/{s
 #### Scenario: 独立数据源与 schema 成对
 
 - **WHEN** 校验声明面
-- **THEN** `include/tlm/cep/ssp.schema.json` SHALL 存在，且 SHALL **覆盖一族**声明件（`configs/cep/std/*.json` 与 `configs/cep/user/*.json` 的**每件**）——⛔ **不要求**「一数据件 ↔ 一同名 schema」（`AGENTS.md` 铁律 3 的**族**口径）
+- **THEN** `include/tlm_legacy/cep/ssp.schema.json` SHALL 存在，且 SHALL **覆盖一族**声明件（`configs/cep/std/*.json` 与 `configs/cep/user/*.json` 的**每件**）——⛔ **不要求**「一数据件 ↔ 一同名 schema」（`AGENTS.md` 铁律 3 的**族**口径）
 - **AND** `protocol_instance.schema.json` 的 `properties` SHALL 仍 == **14**（`test/test_cep_schema.cc:443` 既有断言不变）
 - **AND** SSP 数据文件 SHALL 是协议名的**唯一允许面**（第四类 · `ADR-CEP-07A` SU 2026-11-26）；通用层代码 SHALL 零协议名
 

@@ -14,10 +14,10 @@
 
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cep/cohif_protocol_engine.hh"
-#include "tlm/cep/mesif_adapter.hh"
-#include "tlm/cep/mesif_protocol_engine.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/cohif_protocol_engine.hh"
+#include "tlm_legacy/cep/mesif_adapter.hh"
+#include "tlm_legacy/cep/mesif_protocol_engine.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -46,7 +46,7 @@ namespace {
 
     const json& decl_doc() {
         static const json doc = json::parse(cpptlm::cep::read_file(
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string()));
         return doc;
     }
@@ -280,7 +280,7 @@ TEST_CASE("CEP MESIF 引擎:JSON 装配 + 事务穿过引擎抵达对端", "[cep
     json cfg = json::parse(in);
     // 相对路径以**仓库根**为基准(测试 CWD 不固定 ⇒ 绝对化)
     cfg["cep"]["protocol_instances"] =
-        (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json").string();
+        (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json").string();
 
     EventQueue eq;
     ModuleFactory factory(&eq);
@@ -343,7 +343,7 @@ TEST_CASE("CEP MESIF 引擎:consistency_intent 无独立字段的裁决已登记
                                  "cep-mesif-adapter" / "spec.md",
                              root / "openspec" / "specs" / "cep-mesif-adapter" / "spec.md"});
     const std::string decl = cpptlm::cep::read_file(
-        (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+        (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
             .string());
 
     // 声明侧确实写了 `consistency_intent`(否则这条裁决没有对象)

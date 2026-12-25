@@ -5,11 +5,11 @@
 ## Requirements
 ### Requirement: gc-gmmu-wire-format-correction (Gap I 修复, 新)
 
-`include/tlm/gpu/gmmu_tlm.hh` SHALL 将 GMMU 的 wire-format 从 `PcieTlpBundle` 切换到 `AxiMemBundle` (per §0.1 Gap 矩阵 Gap I 修复).
+`include/tlm_legacy/gpu/gmmu_tlm.hh` SHALL 将 GMMU 的 wire-format 从 `PcieTlpBundle` 切换到 `AxiMemBundle` (per §0.1 Gap 矩阵 Gap I 修复).
 
 #### Scenario: Gap I 修复 - 头文件 wire-format 注释对齐 (per AC-GC-1.1)
 
-- **GIVEN** 头文件 `include/tlm/gpu/gmmu_tlm.hh` 编译通过
+- **GIVEN** 头文件 `include/tlm_legacy/gpu/gmmu_tlm.hh` 编译通过
 - **WHEN** grep 检查 wire-format 注释
 - **THEN** 注释明确写 `wire-format: AxiMemBundle` (chip-internal AXI 协议), 与 JSON 配置对齐
 - **NOTE**: per §0.1 原则 3 + Gap I 修复; 真实 RTL 模式 (NVIDIA H100 GMMU dedicated memory client bypass mesh NoC, ARM CMN-700 + SMMUv3 DVM 独立通道)
@@ -108,10 +108,10 @@
 #### Scenario: 5 frozen headers 零 diff (per AGENTS.md 锁定)
 
 - `include/abi/cpptlm_emulator.h`: 0 diff
-- `include/tlm/gpu/pcie_endpoint_tlm.h`: 0 diff
-- `include/tlm/gpu/pcie_display_device.hh`: 0 diff
-- `include/tlm/pcie/pcie_bundles_tlm.hh`: 0 diff
-- `include/tlm/pcie/pcie_endpoint_ip.hh`: 准 frozen (AddChang B 准 frozen, additive only); 本 change 不动
+- `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`: 0 diff
+- `include/tlm_legacy/gpu/pcie_display_device.hh`: 0 diff
+- `include/tlm_legacy/pcie/pcie_bundles_tlm.hh`: 0 diff
+- `include/tlm_legacy/pcie/pcie_endpoint_ip.hh`: 准 frozen (AddChang B 准 frozen, additive only); 本 change 不动
 
 #### Scenario: GMMU translate 异步路径 back-compat
 

@@ -6,7 +6,7 @@
 // 参考: openspec/changes/2026-10-13-cpptlm-dgpu-pcie-sriov-vf-pool/proposal.md T-P4-3
 //       design.md §8 (PF/VF 路由表, ARI 紧凑路由)
 #include "catch_amalgamated.hpp"
-#include "tlm/pcie/pcie_ari_router_tlm.hh"
+#include "tlm_legacy/pcie/pcie_ari_router_tlm.hh"
 
 using namespace tlm::pcie;
 

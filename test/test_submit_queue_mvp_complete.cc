@@ -4,7 +4,7 @@
 // Date: 2026-08-26
 
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/submit_queue_mvp.hh"
+#include "tlm_legacy/gpu/submit_queue_mvp.hh"
 
 TEST_CASE("SubmitQueue: on_warp_complete releases active slot", "[submit-queue][mvp][complete]") {
     tlm::gpu::SubmitQueueTLM sq("sq", nullptr);

@@ -4,7 +4,7 @@
 //     (Phase 1 编译期断言的**运行期见证** + 载体**红线**的可执行检查)
 //
 // 作者: CppTLM Team / 日期: 2026-11-03
-// 配套: include/tlm/cep/nvlink_sharp_state_spec.hh
+// 配套: include/tlm_legacy/cep/nvlink_sharp_state_spec.hh
 //       openspec/changes/cpptlm-cep-nvlink-sharp-state-spec/(change 4 件套)
 //       台账 obj-cep-platform.md Entry #180(Phase 1)
 //
@@ -30,13 +30,13 @@
 #include <vector>
 
 #include "cep_anchor_ids.hh"
-#include "tlm/cep/nvlink_sharp_state_spec.hh"
+#include "tlm_legacy/cep/nvlink_sharp_state_spec.hh"
 
 namespace {
 
     namespace nvs = tlm::cep::nvlink_sharp;
 
-    constexpr const char* kCarrierRelPath = "include/tlm/cep/nvlink_sharp_state_spec.hh";
+    constexpr const char* kCarrierRelPath = "include/tlm_legacy/cep/nvlink_sharp_state_spec.hh";
     constexpr const char* kAnchorRelPath =
         "docs/research/2026-11-03-cep-nvlink-sharp-anchor-summary.md";
 

@@ -5,7 +5,7 @@
 //
 // Author: CppTLM Team / Date: 2026-10-08
 
-#include "tlm/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
 
 #include <catch_amalgamated.hpp>
 

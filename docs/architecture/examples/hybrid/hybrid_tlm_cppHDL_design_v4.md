@@ -112,16 +112,16 @@
 | `cpptlm::StreamAdapter<M,R,RP>` | `include/framework/stream_adapter.hh:172-223` | 3 模板,绑定模块/框架双侧 |
 | `ChStreamAdapterFactory::registerAdapter<>` | `include/framework/chstream_adapter_factory.hh:33-39` | 3 模板 + type 字符串 |
 | `MultiPortStreamAdapter<M,R,RP,N>` | `include/framework/multi_port_stream_adapter.hh:17` | 4 模板,多端口 |
-| `CacheTLM`(单端口) | `include/tlm/cache_tlm.hh:32` | 业务模块示例 |
+| `CacheTLM`(单端口) | `include/tlm_legacy/cache_tlm.hh:32` | 业务模块示例 |
 | `CacheReqBundle`/`CacheRespBundle`(轻量级) | `include/bundles/cache_bundles_tlm.hh` | POD,memcpy 安全 |
 | `ch_uint<W>`/`ch_bool`(轻量级) | `include/bundles/cpphdl_types.hh` | 仿真内 CppHDL 类型等价 |
 | `TransactionContextExt` | `include/ext/transaction_context_ext.hh:22-71` | **事务追踪 + fragment 元数据** |
 | `Packet::set_transaction_id()` | `include/core/packet.hh:95-107` | **自动同步 stream_id + Extension** |
 | `create_transaction_context()` | `include/ext/transaction_context_ext.hh:93-108` | Extension 创建便捷函数 |
-| `tlm_extension<T>::ID` 注册 | `include/tlm/tlm_stub.hh:73-85` | X.13 编译期 ID |
-| `set_extension<T>()` | `include/tlm/tlm_stub.hh:241-247` | **X.13 返回旧指针,调用方负责 delete** |
-| `release_extension<T>()` | `include/tlm/tlm_stub.hh:264-270` | X.13 安全 delete + 清空 |
-| `get_extension<T>()` | `include/tlm/tlm_stub.hh:248-256` | 读取(不转移所有权) |
+| `tlm_extension<T>::ID` 注册 | `include/tlm_legacy/tlm_stub.hh:73-85` | X.13 编译期 ID |
+| `set_extension<T>()` | `include/tlm_legacy/tlm_stub.hh:241-247` | **X.13 返回旧指针,调用方负责 delete** |
+| `release_extension<T>()` | `include/tlm_legacy/tlm_stub.hh:264-270` | X.13 安全 delete + 清空 |
+| `get_extension<T>()` | `include/tlm_legacy/tlm_stub.hh:248-256` | 读取(不转移所有权) |
 | `REGISTER_CHSTREAM` 宏 | `include/chstream_register.hh:28-72` | 批量注册 ChStream 模块 |
 
 ### 2.2 完全不存在(v4 必须新建)
@@ -710,7 +710,7 @@ public:
 **当前 `REGISTER_CHSTREAM` 是无参数宏**(`include/chstream_register.hh:28-59`),**不是** `REGISTER_CHSTREAM(mod, req, resp)` 形式。Day 1 Spike 需在宏体内**追加 2 行**:
 
 ```cpp
-// 1. 头文件追加(与其他 tlm/*.hh 平级,放在 #include "tlm/link_tlm.hh" 之后)
+// 1. 头文件追加(与其他 tlm/*.hh 平级,放在 #include "tlm_legacy/link_tlm.hh" 之后)
 #include "rtl/hybrid_cache_wrapper.hh"
 
 // 2. 宏体内追加(在最后一个 registerAdapter<tlm::LinkTLM, ...> 行后)

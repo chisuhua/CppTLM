@@ -2,8 +2,8 @@
 //   —— `moesi_gpu` 的 `O→WRITEBACK` **补偿路径**契约测试(R11 的 **V-2**)
 //
 // 作者: CppTLM Team / 日期: 2026-11-01
-// 配套: include/tlm/cep/moesi_gpu_protocol_engine.hh(运行期载体)
-//       include/tlm/cep/moesi_gpu_adapter.hh · include/tlm/cep/sharer_tracker.hh
+// 配套: include/tlm_legacy/cep/moesi_gpu_protocol_engine.hh(运行期载体)
+//       include/tlm_legacy/cep/moesi_gpu_adapter.hh · include/tlm_legacy/cep/sharer_tracker.hh
 //       台账 obj-cep-platform.md Entry #133(R11 债期重开)· #124 · #125 · #131
 //       docs/adr/ADR-CEP-04-sharer-tracker-abstraction-redesign.md 的 Status Update(2026-11-01)
 //
@@ -19,9 +19,9 @@
 #include "catch_amalgamated.hpp"
 
 #include "core/event_queue.hh"
-#include "tlm/cep/moesi_gpu_adapter.hh"
-#include "tlm/cep/moesi_gpu_protocol_engine.hh"
-#include "tlm/cep/sharer_tracker.hh"
+#include "tlm_legacy/cep/moesi_gpu_adapter.hh"
+#include "tlm_legacy/cep/moesi_gpu_protocol_engine.hh"
+#include "tlm_legacy/cep/sharer_tracker.hh"
 
 #include <cstddef>
 #include <cstdint>

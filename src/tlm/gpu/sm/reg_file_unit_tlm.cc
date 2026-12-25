@@ -8,7 +8,7 @@
 //   - 因此 RegFileUnit stub tick() 在 Task 2.11 范围无需 dispatch
 //
 // 作者 CppTLM Team / 日期 2027-02-10 (Task 18b P1-11 stub + parent_)
-#include "tlm/gpu/sm/reg_file_unit_tlm.hh"
+#include "tlm_legacy/gpu/sm/reg_file_unit_tlm.hh"
 
 namespace tlm::sm {
 

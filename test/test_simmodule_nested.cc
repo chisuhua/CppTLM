@@ -21,10 +21,10 @@
 #include "core/module_factory.hh"
 #include "core/sim_module.hh"
 #include "modules.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/cluster/cpu_cluster.hh"
-#include "tlm/cpu_tlm.hh"
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/cluster/cpu_cluster.hh"
+#include "tlm_legacy/cpu_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
 #include <catch2/catch_all.hpp>
 #include <nlohmann/json.hpp>
 

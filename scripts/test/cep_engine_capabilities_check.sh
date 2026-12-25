@@ -17,9 +17,9 @@
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-HDR="$ROOT/include/tlm/cep/engine_capabilities.hh"
-INST="$ROOT/include/tlm/cep/protocol_instances.json"
-INC_DIR="$ROOT/include/tlm/cep"
+HDR="$ROOT/include/tlm_legacy/cep/engine_capabilities.hh"
+INST="$ROOT/include/tlm_legacy/cep/protocol_instances.json"
+INC_DIR="$ROOT/include/tlm_legacy/cep"
 
 FAILED=0
 pass() { echo "  ✓ $*"; }
@@ -100,7 +100,7 @@ if grep -qE "$PROTO_NAMES_RE" "$HDR"; then
 else
     pass "AC-1 零协议类名"
 fi
-if grep -qE '#include[[:space:]]+"tlm/cep/[^"]*(protocol_engine|_adapter)\.hh"' "$HDR"; then
+if grep -qE '#include[[:space:]]+"tlm_legacy/cep/[^"]*(protocol_engine|_adapter)\.hh"' "$HDR"; then
     fail "generic-layer-protocol-include: $(grep -oE '#include.*' "$HDR" | grep -E 'protocol_engine|_adapter')"
 else
     pass "AC-1 零 include 协议头"
@@ -127,7 +127,7 @@ fi
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/cep_engcap.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT
-mkdir -p "$TMP/inc/tlm/cep"
+mkdir -p "$TMP/inc/tlm_legacy/cep"
 
 probe_compile() { # <src> => 输出编译日志；返回编译 rc
     "$CXX_BIN" "$STD_FLAG" -fsyntax-only \
@@ -158,42 +158,42 @@ run_probe() { # <label> <src> <expect-signature> <expect-mode: pass|fail>
 
 # --- AC-3：chi_rnf 特化 Modeled → NotModeled ⇒ 必红且命中 chi_rnf ---
 cat > "$TMP/ac3.cc" <<'EOF'
-#include "tlm/cep/chi_rnf_protocol_engine.hh"
-#include "tlm/cep/engine_capabilities.hh"
+#include "tlm_legacy/cep/chi_rnf_protocol_engine.hh"
+#include "tlm_legacy/cep/engine_capabilities.hh"
 static_assert(tlm::cep::in_flight_declaration_matches<tlm::cep::ChiRnfProtocolEngine>(),
               "chi_rnf: EngineTypeTraits::in_flight 与 HasInFlightApi 不一致");
 int main() { return 0; }
 EOF
 run_probe "AC-3-baseline" "$TMP/ac3.cc" "chi_rnf" pass
-cp "$INC_DIR/chi_rnf_protocol_engine.hh" "$TMP/inc/tlm/cep/"
+cp "$INC_DIR/chi_rnf_protocol_engine.hh" "$TMP/inc/tlm_legacy/cep/"
 sed -i 's/in_flight = InFlightModeling::Modeled;/in_flight = InFlightModeling::NotModeled;/' \
-    "$TMP/inc/tlm/cep/chi_rnf_protocol_engine.hh"
-if grep -q "NotModeled" "$TMP/inc/tlm/cep/chi_rnf_protocol_engine.hh"; then
+    "$TMP/inc/tlm_legacy/cep/chi_rnf_protocol_engine.hh"
+if grep -q "NotModeled" "$TMP/inc/tlm_legacy/cep/chi_rnf_protocol_engine.hh"; then
     run_probe "AC-3-mutated" "$TMP/ac3.cc" "chi_rnf" fail
 else
     fail "AC-3 变异锚点未命中（判据失去牙）"
 fi
-rm -f "$TMP/inc/tlm/cep/chi_rnf_protocol_engine.hh"
+rm -f "$TMP/inc/tlm_legacy/cep/chi_rnf_protocol_engine.hh"
 
 # --- AC-4：mesif kTransientStateCount 0 → 2 ⇒ 必红且命中 mesif ---
 cat > "$TMP/ac4.cc" <<'EOF'
-#include "tlm/cep/mesif_adapter.hh"
-#include "tlm/cep/engine_capabilities.hh"
+#include "tlm_legacy/cep/mesif_adapter.hh"
+#include "tlm_legacy/cep/engine_capabilities.hh"
 static_assert(tlm::cep::MesifAdapter::kTransientStateCount <=
                   tlm::cep::kMaxTransientStatesPerInstance,
               "mesif: kTransientStateCount 超出策略上限");
 int main() { return 0; }
 EOF
 run_probe "AC-4-baseline" "$TMP/ac4.cc" "mesif" pass
-cp "$INC_DIR/mesif_adapter.hh" "$TMP/inc/tlm/cep/"
+cp "$INC_DIR/mesif_adapter.hh" "$TMP/inc/tlm_legacy/cep/"
 sed -i 's/static constexpr std::size_t kTransientStateCount = 0;/static constexpr std::size_t kTransientStateCount = 2;/' \
-    "$TMP/inc/tlm/cep/mesif_adapter.hh"
-if grep -q "kTransientStateCount = 2;" "$TMP/inc/tlm/cep/mesif_adapter.hh"; then
+    "$TMP/inc/tlm_legacy/cep/mesif_adapter.hh"
+if grep -q "kTransientStateCount = 2;" "$TMP/inc/tlm_legacy/cep/mesif_adapter.hh"; then
     run_probe "AC-4-mutated" "$TMP/ac4.cc" "mesif" fail
 else
     fail "AC-4 变异锚点未命中（判据失去牙）"
 fi
-rm -f "$TMP/inc/tlm/cep/mesif_adapter.hh"
+rm -f "$TMP/inc/tlm_legacy/cep/mesif_adapter.hh"
 
 # ── 汇总 ───────────────────────────────────────────────────────────────
 echo "────────────────────────────────────────"

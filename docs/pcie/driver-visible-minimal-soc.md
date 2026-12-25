@@ -316,7 +316,7 @@ Step 6 — driver backdoor 读 (host thread, host-side 特权)
 | 引入 VramControllerTLM (HBM timing) | `pcie_memory_device.cc::handle_slave_port()` ↔ `backing_ptr_` 之间 | **零 API 变更**（controller 替代直接 memcpy；端口/adapter/注册全不动） |
 | 引入 MemoryClusterTLM (多通道 HBM) | `dgpu_board_shell.cc::bind_memory_backings()` 注入点 | **零 API 变更**（controller 变第 6 指针消费者） |
 | D1 Display FB 收编 | `dgpu_board_shell.cc` 注入点（与 pcie_memory 并列） | D3 立项 |
-| GPU 计算 (StreamingMultiprocessor) | 新增 `tlm/gpu/sm/` 子模块 | 与 v1.4 解耦 |
+| GPU 计算 (StreamingMultiprocessor) | 新增 `tlm_legacy/gpu/sm/` 子模块 | 与 v1.4 解耦 |
 | 多 PcieMemoryDevice 实例 | minimal_v1 单实例；多实例需 bound/allocator 重审 | D3+ |
 
 ## 8. v1.4 阻塞修正索引（B1-B13）
@@ -350,7 +350,7 @@ Step 6 — driver backdoor 读 (host thread, host-side 特权)
 | **B18** | 虚假声明 | `memory_tlm.hh:95-99` + JSON | **`on_config_loaded` 真实接线 capacity_gb**：消除 1GB cap 谎言 |
 | **B19** | 边界漂移 | `sdma_engine_tlm.cc:201-206` + JSON | **SDMA `vram_size_bytes` 由 board 注入**：与 vram_size_ 同步 |
 | **B20** | 生产路径挂起 | `dgpu_board_shell.cc:621-632` | **`set_translate_cb` + `set_sdma_engine` 无条件注入**：防 SDMA 静默挂起 |
-| **B21** | 模板契约违反 | `include/tlm/gpu/gmmu_tlm.hh` | **GMMU dummy `resp_out()` + `req_in()`**：对齐 MemoryTLM 模式 |
+| **B21** | 模板契约违反 | `include/tlm_legacy/gpu/gmmu_tlm.hh` | **GMMU dummy `resp_out()` + `req_in()`**：对齐 MemoryTLM 模式 |
 | **B22/B23** | 永久挂死 | design.md §5/§6 | **Fault Path 显式化**：SLVERR latch + translate 错误 emit done |
 | **B25** | 框架限制 | design.md §6 | **SDMA ↔ PcieMemoryDevice 统一 PcieTlpBundle**：放弃 v1.3 B2 切型（异构 multi-port adapter 框架不支持） |
 | **B26/B27/B28** | 多方矛盾 | `dgpu_board_shell.cc` + JSON + spec | **backdoor bound 统一 vram_size_**；**BAR0 简化**；**MemoryTLM capacity 三方矛盾消解** |

@@ -2,16 +2,16 @@
 // PcieEndpointTLM 实现：4 端口 PCIe slave 模型
 // 作者 CppTLM Team / 日期 2026-08-26
 
-#include "tlm/gpu/pcie_endpoint_tlm.h"
+#include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
 
 #include <algorithm>
 #include <stdexcept>
 #include <vector>
 #include "bundles/pcie_bundles_tlm.hh"
-#include "tlm/pcie/pcie_axi_adapter_tlm.hh"
-#include "tlm/pcie/pcie_bypass_mux.hh"
-#include "tlm/pcie/pcie_link_layer_tlm.hh"
-#include "tlm/pcie/pcie_phy_digital_ctrl_tlm.hh"
+#include "tlm_legacy/pcie/pcie_axi_adapter_tlm.hh"
+#include "tlm_legacy/pcie/pcie_bypass_mux.hh"
+#include "tlm_legacy/pcie/pcie_link_layer_tlm.hh"
+#include "tlm_legacy/pcie/pcie_phy_digital_ctrl_tlm.hh"
 
 namespace tlm::gpu {
 

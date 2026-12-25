@@ -45,7 +45,7 @@ void add_ref(Packet* pkt) {
 
 ### 2. RouterTLM 流水线状态未清零
 
-**文件**: `include/tlm/router_tlm.hh`
+**文件**: `include/tlm_legacy/router_tlm.hh`
 
 ```cpp
 void tick() override {
@@ -142,7 +142,7 @@ std::unordered_map<std::pair<uint64_t, uint64_t>, Packet*, PairHash> pending_req
 
 ### 5. CrossbarTLM 总线冲突未检测
 
-**文件**: `include/tlm/crossbar_tlm.hh`
+**文件**: `include/tlm_legacy/crossbar_tlm.hh`
 
 ```cpp
 void tick() override {
@@ -221,7 +221,7 @@ void initialize(...) {
 
 ### 7. RouterTLM VC 分配失败未处理
 
-**文件**: `include/tlm/router_tlm.hh`
+**文件**: `include/tlm_legacy/router_tlm.hh`
 
 ```cpp
 unsigned allocate_vc(unsigned out_port) {
@@ -316,8 +316,8 @@ static_assert(std::is_base_of_v<SimObject, Owner>,
 | `include/core/event_queue.hh` | ~80 | 0 |
 | `include/framework/transaction_tracker.hh` | ~280 | 1 (hop 同步) |
 | `include/framework/debug_tracker.hh` | ~250 | 1 (初始化 race) |
-| `include/tlm/router_tlm.hh` | 323 | 2 (流水线+VC) |
-| `include/tlm/crossbar_tlm.hh` | ~120 | 1 (冲突) |
+| `include/tlm_legacy/router_tlm.hh` | 323 | 2 (流水线+VC) |
+| `include/tlm_legacy/crossbar_tlm.hh` | ~120 | 1 (冲突) |
 | `include/core/ext/packet_pool.hh` | ~170 | 1 (引用计数) |
 | `include/core/ext/payload_to_packet.hh` | ~100 | 1 (哈希) |
 

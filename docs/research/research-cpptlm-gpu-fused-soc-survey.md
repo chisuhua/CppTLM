@@ -9,7 +9,7 @@
 > - **D2 CU 粒度**: 黑盒优先（只发请求，不模拟 5-stage pipeline / ISA / SIMD）
 > - **D3 Wavefront/Coalescing**: 抽象（用 `coalescing_factor` 参数代替精确模拟）
 > - **D4 HSAPP/CP/Dispatcher**: 简化到极致（用 `KernelLaunchTLM` ~150 行代替 HSA 三件套 3000+ 行）
-> - **D5 目录结构**: 新建 `include/tlm/gpu/` 子目录（`compute_unit_tlm.hh` / `tcc_tlm.hh` / `kernel_launch_tlm.hh` / `pcie_bridge_tlm.hh`）
+> - **D5 目录结构**: 新建 `include/tlm_legacy/gpu/` 子目录（`compute_unit_tlm.hh` / `tcc_tlm.hh` / `kernel_launch_tlm.hh` / `pcie_bridge_tlm.hh`）
 > **范围约束**: CPU 建模不在范围内（沿用现有 `TrafficGenTLM` / `CPUTLM`）；零新增外部依赖。
 
 ---
@@ -35,15 +35,15 @@
 
 | 模块 | Header | 端口形态 | 角色 |
 |------|--------|----------|------|
-| `CacheTLM` | `include/tlm/cache_tlm.hh` | 单端口 req/resp | 简化 L1（hit 5cy / miss 50cy，std::map 查表） |
-| `MemoryTLM` | `include/tlm/memory_tlm.hh` | 单端口 | 简化 DRAM 桩（rd 100cy / wr 120cy + 行缓冲） |
-| `CrossbarTLM` | `include/tlm/crossbar_tlm.hh` | 4 端口 | 按 `addr>>12&3` 路由 + 冲突检测 |
-| `CPUTLM` | `include/tlm/cpu_tlm.hh` | 单端口 initiator | 0x1000–0x1100 线性只读，10cy 间隔 |
-| `TrafficGenTLM` | `include/tlm/traffic_gen_tlm.hh` | 单端口 initiator | 3 基础 + 4 压力模式（SEQUENTIAL/RANDOM/TRACE + HOTSPOT/STRIDED/NEIGHBOR/TORNADO） |
-| `ArbiterTLM<N>` | `include/tlm/arbiter_tlm.hh` | N→1 + 1 出 | Round-Robin，txn→port 表回送响应 |
-| `tlm::RouterTLM` | `include/tlm/router_tlm.hh` | 5 端口双向 | 六阶段流水线 + Credit 控流 + XY 路由 |
-| `tlm::NICTLM` | `include/tlm/nic_tlm.hh` | PE 侧 + Network 侧非对称双端口 | `FLITS_PER_PACKET=4` packetize/reassemble |
-| `tlm::LinkTLM` | `include/tlm/link_tlm.hh` | 单端口 NoC flit | 物理链路延迟 + Credit 传递 |
+| `CacheTLM` | `include/tlm_legacy/cache_tlm.hh` | 单端口 req/resp | 简化 L1（hit 5cy / miss 50cy，std::map 查表） |
+| `MemoryTLM` | `include/tlm_legacy/memory_tlm.hh` | 单端口 | 简化 DRAM 桩（rd 100cy / wr 120cy + 行缓冲） |
+| `CrossbarTLM` | `include/tlm_legacy/crossbar_tlm.hh` | 4 端口 | 按 `addr>>12&3` 路由 + 冲突检测 |
+| `CPUTLM` | `include/tlm_legacy/cpu_tlm.hh` | 单端口 initiator | 0x1000–0x1100 线性只读，10cy 间隔 |
+| `TrafficGenTLM` | `include/tlm_legacy/traffic_gen_tlm.hh` | 单端口 initiator | 3 基础 + 4 压力模式（SEQUENTIAL/RANDOM/TRACE + HOTSPOT/STRIDED/NEIGHBOR/TORNADO） |
+| `ArbiterTLM<N>` | `include/tlm_legacy/arbiter_tlm.hh` | N→1 + 1 出 | Round-Robin，txn→port 表回送响应 |
+| `tlm::RouterTLM` | `include/tlm_legacy/router_tlm.hh` | 5 端口双向 | 六阶段流水线 + Credit 控流 + XY 路由 |
+| `tlm::NICTLM` | `include/tlm_legacy/nic_tlm.hh` | PE 侧 + Network 侧非对称双端口 | `FLITS_PER_PACKET=4` packetize/reassemble |
+| `tlm::LinkTLM` | `include/tlm_legacy/link_tlm.hh` | 单端口 NoC flit | 物理链路延迟 + Credit 传递 |
 | `cpptlm::rtl::HybridCacheWrapper` | `include/rtl/hybrid_cache_wrapper.hh` | PIMPL | TLM↔RTL 桥接（CppHDL HybridCacheComponent） |
 
 **基类层级**: `SimObject → ChStreamModuleBase → 具体类`
@@ -658,12 +658,12 @@ TCP/SQC/TCC (per CU) ⇄ L2_CROSSBAR ⇄ SOC_CROSSBAR ⇄ DMA/Directory/HBM2
 
 | 选项 | 工作量 | 评价 |
 |------|--------|------|
-| **新建 `include/tlm/gpu/` 子目录** | Low | ✅ 推荐 |
-| 扩展现有 `include/tlm/` | Low | ⚠️ 会污染通用 TLM 目录 |
+| **新建 `include/tlm_legacy/gpu/` 子目录** | Low | ✅ 推荐 |
+| 扩展现有 `include/tlm_legacy/` | Low | ⚠️ 会污染通用 TLM 目录 |
 
 **采纳**:
 ```
-include/tlm/
+include/tlm_legacy/
 ├── cache_tlm.hh              (扩展现有 — 支持 coherence protocol)
 ├── gpu/
 │   ├── compute_unit_tlm.hh   (ComputeUnitTLM)
@@ -674,7 +674,7 @@ include/tlm/
 │   └── compute_bundles_tlm.hh (ComputeReqBundle/ComputeRespBundle)
 ```
 
-`include/tlm/gpu/` 子目录清晰隔离 GPU 特定代码，避免污染通用 TLM 目录。
+`include/tlm_legacy/gpu/` 子目录清晰隔离 GPU 特定代码，避免污染通用 TLM 目录。
 
 ---
 
@@ -684,7 +684,7 @@ include/tlm/
 
 **Scope**:
 - 新建 `include/bundles/compute_bundles_tlm.hh`：`ComputeReqBundle` / `ComputeRespBundle`（在 CacheReqBundle 基础上加 `kernel_id`, `workgroup_id`, `wavefront_id`, `global_mem_addr`, `local_mem_addr` 字段，~50 行）
-- 新建 `include/tlm/gpu/gpu_tlm.hh`：`GPUTLM` v0（ChStreamModuleBase 派生，tick() 中发读取请求验证 Bundle 通路）
+- 新建 `include/tlm_legacy/gpu/gpu_tlm.hh`：`GPUTLM` v0（ChStreamModuleBase 派生，tick() 中发读取请求验证 Bundle 通路）
 - 注册 `REGISTER_CHSTREAM(GPUTLM, ComputeReqBundle, ComputeRespBundle)` + ChStreamAdapterFactory 注册
 - `configs/gpu_standalone.json`：1× GPUTLM → 1× MemoryTLM（先不经过 CacheTLM，验证 Bundle 路径）
 

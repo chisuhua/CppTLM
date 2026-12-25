@@ -32,7 +32,7 @@ ok()  { echo "  ✓ $1"; pass=$((pass+1)); }
 bad() { echo "  ✗ $1 —— **反向验证失败**"; fail=$((fail+1)); fail_msgs+=("$1"); }
 
 [ -f "$PROBE_SRC" ] || { echo "  ✗ 探针源不存在: $PROBE_SRC"; exit 1; }
-[ -d "include/tlm/cep" ] || { echo "  ✗ 缺 include/tlm/cep"; exit 1; }
+[ -d "include/tlm_legacy/cep" ] || { echo "  ✗ 缺 include/tlm_legacy/cep"; exit 1; }
 
 # ── fixture 定义 ────────────────────────────────────────────────────────────
 # 格式:id:::expected-id:::edit1###edit2
@@ -42,38 +42,38 @@ bad() { echo "  ✗ $1 —— **反向验证失败**"; fail=$((fail+1)); fail_ms
 # ⚠️ 分隔符用多字符(`:::` / `@@` / `###`)—— 单字符会被锚点里的含该字符文本截断
 FIXTURES=(
   # F-1 —— adapter 注入**成员字面量** ⇒ 零副本判据红
-  "f-01-member-literal:::NVA-01:::include/tlm/cep/nvlink_adapter.hh@@    static constexpr const char* kAdapterName = \"NvlinkAdapter\";@@    static constexpr const char* kAdapterName = \"NvlinkAdapter\";\n\n            // ⚠️ 毒化:成员字面量\n            static constexpr nvlink_sharp::IngressDecision kPoison = nvlink_sharp::IngressDecision::Pass;"
+  "f-01-member-literal:::NVA-01:::include/tlm_legacy/cep/nvlink_adapter.hh@@    static constexpr const char* kAdapterName = \"NvlinkAdapter\";@@    static constexpr const char* kAdapterName = \"NvlinkAdapter\";\n\n            // ⚠️ 毒化:成员字面量\n            static constexpr nvlink_sharp::IngressDecision kPoison = nvlink_sharp::IngressDecision::Pass;"
 
   # F-2 —— adapter 加 `transition_*` ⇒ 无转移表判据红
-  "f-02-transition:::NVA-01:::include/tlm/cep/nvlink_adapter.hh@@            static constexpr bool kReduceCodeTieUnspecified =@@            static constexpr bool transition_x() noexcept { return false; }\n\n            static constexpr bool kReduceCodeTieUnspecified ="
+  "f-02-transition:::NVA-01:::include/tlm_legacy/cep/nvlink_adapter.hh@@            static constexpr bool kReduceCodeTieUnspecified =@@            static constexpr bool transition_x() noexcept { return false; }\n\n            static constexpr bool kReduceCodeTieUnspecified ="
 
   # F-3 —— tracker **硬编码** caps + traits 行改 CONSERVATIVE ⇒
   #        「可见 caps 必须跟随 traits」判据红(⚠️ 单一毒化**抓不到** ——
   #        `SharerTrackerCaps{}` 默认值与 traits 行同值 ⇒ 必须**同时**毒化两处)
-  "f-03-caps-hardcoded:::NVA-02:::include/tlm/cep/broadcast_null_tracker.hh@@            caps = traits()->caps;@@            caps = SharerTrackerCaps{};###include/tlm/cep/sharer_tracker.hh@@    {TrackerImpl::BroadcastNull, \"BroadcastNull\",\n     {Scope::NONE, Completeness::EXACT, Authority::NONE, AggregationAt::NONE},@@    {TrackerImpl::BroadcastNull, \"BroadcastNull\",\n     {Scope::NONE, Completeness::CONSERVATIVE, Authority::NONE, AggregationAt::NONE},"
+  "f-03-caps-hardcoded:::NVA-02:::include/tlm_legacy/cep/broadcast_null_tracker.hh@@            caps = traits()->caps;@@            caps = SharerTrackerCaps{};###include/tlm_legacy/cep/sharer_tracker.hh@@    {TrackerImpl::BroadcastNull, \"BroadcastNull\",\n     {Scope::NONE, Completeness::EXACT, Authority::NONE, AggregationAt::NONE},@@    {TrackerImpl::BroadcastNull, \"BroadcastNull\",\n     {Scope::NONE, Completeness::CONSERVATIVE, Authority::NONE, AggregationAt::NONE},"
 
   # F-4 —— 实例声明删 1 键 ⇒ 13 键齐备判据红
-  "f-04-instance-keys:::NVA-03:::include/tlm/cep/protocol_instances.json@@      \"id\": \"nvlink_4\",\n      \"family\": \"industrial\",@@      \"id\": \"nvlink_4\","
+  "f-04-instance-keys:::NVA-03:::include/tlm_legacy/cep/protocol_instances.json@@      \"id\": \"nvlink_4\",\n      \"family\": \"industrial\",@@      \"id\": \"nvlink_4\","
 
   # F-5 —— V3 两向**判成同一类** ⇒ barrier 分类判据红
-  "f-05-barrier-class:::CP-BARRIER-CLASS:::include/tlm/cep/collective_plane.hh@@    return litmus_1_ordering ? BarrierKeyClass::Ordering : BarrierKeyClass::Collective;@@    return BarrierKeyClass::Ordering;"
+  "f-05-barrier-class:::CP-BARRIER-CLASS:::include/tlm_legacy/cep/collective_plane.hh@@    return litmus_1_ordering ? BarrierKeyClass::Ordering : BarrierKeyClass::Collective;@@    return BarrierKeyClass::Ordering;"
 
   # F-6 —— `ReduceOp` **追加**第 7 个值 ⇒ 源文本计数判据红
   #        (⚠️ 「最大值 + 1」式计数**抓不到** ⇒ 必须用**枚举项计数**)
-  "f-06-reduceop-7:::NVA-05:::include/tlm/cep/collective_plane.hh@@    BitXor = 5,\n};@@    BitXor = 5,\n    Prod = 6,\n};"
+  "f-06-reduceop-7:::NVA-05:::include/tlm_legacy/cep/collective_plane.hh@@    BitXor = 5,\n};@@    BitXor = 5,\n    Prod = 6,\n};"
 
   # F-7 —— 移除 `group_destroy` 的 Fault 产出 ⇒ partial failure 判据红
-  "f-07-fault-removed:::CP-PARTIAL-FAIL:::include/tlm/cep/collective_plane.hh@@                for (std::uint32_t m : members)\n                    events_.push_back(CollectiveEvt::make_fault(gid, m, Status::InvalidGroup));@@                for (std::uint32_t m : members)\n                    (void)m;"
+  "f-07-fault-removed:::CP-PARTIAL-FAIL:::include/tlm_legacy/cep/collective_plane.hh@@                for (std::uint32_t m : members)\n                    events_.push_back(CollectiveEvt::make_fault(gid, m, Status::InvalidGroup));@@                for (std::uint32_t m : members)\n                    (void)m;"
 
   # F-8 —— 已注册 region 的 `mode` 改成 `normal` ⇒ R3 降级判据红
-  "f-08-binding-mode:::NVA-07:::include/tlm/cep/collective_planes.json@@      \"mode\": \"nc_drop_cacheable\"@@      \"mode\": \"normal\""
+  "f-08-binding-mode:::NVA-07:::include/tlm_legacy/cep/collective_planes.json@@      \"mode\": \"nc_drop_cacheable\"@@      \"mode\": \"normal\""
 
   # F-9 —— 绑定一个**非本地模型**的 plane 名(`FabricCollectivePlane`,2026-11-04 起已登记)
   #      ⇒ V6-c 前提约束红(⛔ 不是「未注册」)
   #      ⚠️ **登记缺口(2026-11-04,critic 第 2 轮 R3)**:V6-c 的 `find_collective_plane() == nullptr`
   #      分支(「绑定**未注册**的 plane 名」)现**无**反向 fixture 触达 —— 本 fixture 在队列 #14 登记
   #      `FabricCollectivePlane` 后语义已漂移为「非本地模型」⇒ 该缺口记入台账 backlog(⛔ 不在本轮补)
-  "f-09-v6c-unregistered:::CP-03-VC-PRECONDITION:::include/tlm/cep/collective_planes.json@@    \"nvlink_4\": \"LocalCollectivePlane\"@@    \"nvlink_4\": \"FabricCollectivePlane\""
+  "f-09-v6c-unregistered:::CP-03-VC-PRECONDITION:::include/tlm_legacy/cep/collective_planes.json@@    \"nvlink_4\": \"LocalCollectivePlane\"@@    \"nvlink_4\": \"FabricCollectivePlane\""
 )
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/nvsharp_rv.XXXXXX")"

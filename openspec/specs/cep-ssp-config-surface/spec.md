@@ -84,7 +84,7 @@ loader SHALL 返回**合并后文档**（全部条目 + 其来源文件与所属
 
 ### Requirement: cep-ssp-surface-freeze
 
-`configs/cep/std/*.json` SHALL **逐件**进冻结清单（glob SHALL 为字面 `configs/cep/std/*.json`，⛔ 不得用 `**`）；`user/` SHALL **不在**任何冻结 glob；`configs/cep/` 根级 `.json` 计数 SHALL 为 **0**；同名判定 SHALL 按 **`id`**（⛔ 不按文件名）。旧 `include/tlm/cep/ssps.json` SHALL **物理删除**（⛔ 不留双真源）。冻结 glob SHALL 含**「匹配数 > 0」断言**（显式白名单，⛔ 不得推广为「所有 glob 必须非空」）。
+`configs/cep/std/*.json` SHALL **逐件**进冻结清单（glob SHALL 为字面 `configs/cep/std/*.json`，⛔ 不得用 `**`）；`user/` SHALL **不在**任何冻结 glob；`configs/cep/` 根级 `.json` 计数 SHALL 为 **0**；同名判定 SHALL 按 **`id`**（⛔ 不按文件名）。旧 `include/tlm_legacy/cep/ssps.json` SHALL **物理删除**（⛔ 不留双真源）。冻结 glob SHALL 含**「匹配数 > 0」断言**（显式白名单，⛔ 不得推广为「所有 glob 必须非空」）。
 
 #### Scenario: 逐件在集与空 glob 断言
 

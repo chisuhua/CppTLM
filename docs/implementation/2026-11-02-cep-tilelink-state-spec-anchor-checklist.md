@@ -1,7 +1,7 @@
 # TileLink-C 规约载体 —— 锚点核对表(机器生成)
 
 > **本文件由** `scripts/test/generate_tilelink_anchor_checklist.sh` **生成** —— 手工编辑会被覆盖。
-> **配套**: `include/tlm/cep/tilelink_state_spec.hh`(规范性载体)
+> **配套**: `include/tlm_legacy/cep/tilelink_state_spec.hh`(规范性载体)
 > · `docs/research/2026-11-01-cep-tilelink-tree-manager-anchor-summary.md` §2.3bis(basis 唯一人工审计面)
 > · `openspec/changes/cpptlm-cep-tilelink-state-spec/`(change 4 件套)
 > · 台账 `obj-cep-platform.md` Entry #140(change 建档)· #141(二审落修 批 2)

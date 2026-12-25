@@ -17,11 +17,11 @@
 #include "chstream_register.hh" // 触发全模块注册 (DGpuSoc/SdmaEngineTLM/GmmuTLM/PcieEndpointIP/...)
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/cluster/soc_internal_noc.hh" // Change C T3: SocInternalNoc (Gap G2 观测)
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/gpu/gmmu_tlm.hh"
-#include "tlm/gpu/sdma_engine_tlm.hh"
-#include "tlm/gpu/sdma_packet.hh"
+#include "tlm_legacy/cluster/soc_internal_noc.hh" // Change C T3: SocInternalNoc (Gap G2 观测)
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/gpu/gmmu_tlm.hh"
+#include "tlm_legacy/gpu/sdma_engine_tlm.hh"
+#include "tlm_legacy/gpu/sdma_packet.hh"
 
 #include <nlohmann/json.hpp>
 

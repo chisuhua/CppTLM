@@ -11,7 +11,7 @@
 // 作者 CppTLM Team / 2026-09-07 (Subwave 3 P2-2 boundary test, per Oracle final carryover)
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
-#include "tlm/gpu/streaming_multiprocessor_tlm.hh"
+#include "tlm_legacy/gpu/streaming_multiprocessor_tlm.hh"
 
 using namespace tlm;
 using namespace cpptlm::gpu;

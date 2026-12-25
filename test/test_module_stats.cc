@@ -15,9 +15,9 @@
 #include "catch_amalgamated.hpp"
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/crossbar_tlm.hh"
-#include "tlm/memory_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/crossbar_tlm.hh"
+#include "tlm_legacy/memory_tlm.hh"
 
 #include <filesystem>
 #include <fstream>

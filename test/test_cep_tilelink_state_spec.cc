@@ -3,7 +3,7 @@
 //   —— TileLink-C(TileLink Tree Manager)规约载体的契约测试 + 反向 fixture
 //
 // 作者: CppTLM Team / 日期: 2026-11-02
-// 配套: include/tlm/cep/tilelink_state_spec.hh
+// 配套: include/tlm_legacy/cep/tilelink_state_spec.hh
 //       docs/research/2026-11-01-cep-tilelink-tree-manager-anchor-summary.md(basis 唯一人工审计面)
 //       openspec/changes/cpptlm-cep-tilelink-state-spec/(delta spec TSS-01 ~ TSS-08)
 //       台账 obj-cep-platform.md Entry #140(change 建档)· #141(二审批 2)
@@ -26,7 +26,7 @@
 // TSS-08 偏离清单(5 条)                              → ⑧
 // =============================================================================
 
-#include "tlm/cep/tilelink_state_spec.hh"
+#include "tlm_legacy/cep/tilelink_state_spec.hh"
 
 #include "catch_amalgamated.hpp"
 
@@ -490,7 +490,7 @@ namespace {
 // ══════════════════════════════════════════════════════════════════════════
 // T3 —— 「CohIf 平台消息/意图面 → 载体事件轴」映射(per 台账 Entry #241)
 //   审计面:docs/research/2026-11-06-cep-tilelink-t3-mapping-anchor-summary.md
-//   载体  :include/tlm/cep/tilelink_state_spec.hh 的 kT3MappingCells
+//   载体  :include/tlm_legacy/cep/tilelink_state_spec.hh 的 kT3MappingCells
 //   判据源:07 号 Status Update(2026-11-06) §⑤ 的 T1~T4 判定式(T3 = 可消费)
 // ⚠️ 判据纪律:每条负向断言 SHALL 有正控;每条判据 SHALL 有**可执行反向 fixture**
 //   且**因正确原因红**;编译期锁 SHALL **同时**有运行时可判入口。

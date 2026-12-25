@@ -10,8 +10,8 @@
 
 #include "catch_amalgamated.hpp"
 
-#include "tlm/gpu/dgpu_board_shell.hh"
-#include "tlm/pcie/pcie_mock_ip.hh"
+#include "tlm_legacy/gpu/dgpu_board_shell.hh"
+#include "tlm_legacy/pcie/pcie_mock_ip.hh"
 
 #include <atomic>
 #include <cerrno>

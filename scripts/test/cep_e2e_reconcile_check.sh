@@ -83,8 +83,8 @@ DOC07="docs/architecture/07-coherence-exploration-platform.md"
 GUIDE="docs/guide/cep-usage.md"
 SPEC="openspec/specs/cep-evidence-tier2-observation/spec.md"
 # ── T7 的两个**真源**(per 普查 2026-11-14):caps 真源 = 代码 traits 表;实例面 = JSON 声明 ──
-CAPS_SRC="${CEP_RECONCILE_CAPS_SRC:-$REPO_ROOT/include/tlm/cep/sharer_tracker.hh}"
-INSTANCES="${CEP_RECONCILE_INSTANCES:-$REPO_ROOT/include/tlm/cep/protocol_instances.json}"
+CAPS_SRC="${CEP_RECONCILE_CAPS_SRC:-$REPO_ROOT/include/tlm_legacy/cep/sharer_tracker.hh}"
+INSTANCES="${CEP_RECONCILE_INSTANCES:-$REPO_ROOT/include/tlm_legacy/cep/protocol_instances.json}"
 MUTATIONS=0
 [[ "${1:-}" == "--mutations" ]] && { MUTATIONS=1; shift; }
 problems=0

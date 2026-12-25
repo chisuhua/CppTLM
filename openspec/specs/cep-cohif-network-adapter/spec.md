@@ -16,7 +16,7 @@
 - **AND** 两侧 Bundle 类型**不相等** SHALL 由编译期断言固定
 - **AND** 注册 SHALL 走 `registerDualPortAdapter`(⛔ **不得**用要求两侧同 BundleT 的对称 `REGISTER_CHSTREAM_BIDIRECTIONAL`)
 
-> **锚点**:`include/tlm/cep/cohif_nic.hh` 的端口面声明 + `test/test_cep_mesh_e2e.cc` 的 `static_assert(!is_same_v<...>)`
+> **锚点**:`include/tlm_legacy/cep/cohif_nic.hh` 的端口面声明 + `test/test_cep_mesh_e2e.cc` 的 `static_assert(!is_same_v<...>)`
 
 #### Scenario: 模块 SHALL 承担 `dst_node` 的填充职责
 

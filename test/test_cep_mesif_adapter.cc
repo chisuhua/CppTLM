@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-#include "tlm/cep/mesif_adapter.hh"
-#include "tlm/cep/mesif_state_spec.hh"
+#include "tlm_legacy/cep/mesif_adapter.hh"
+#include "tlm_legacy/cep/mesif_state_spec.hh"
 
 namespace {
 
@@ -68,7 +68,7 @@ namespace {
     /// 载体的去注释后文本(零副本静态扫描的输入)
     const std::string& adapter_code() {
         static const std::string code =
-            strip_comments(read_repo_file("include/tlm/cep/mesif_adapter.hh"));
+            strip_comments(read_repo_file("include/tlm_legacy/cep/mesif_adapter.hh"));
         return code;
     }
 

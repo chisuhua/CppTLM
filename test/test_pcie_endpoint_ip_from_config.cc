@@ -16,8 +16,8 @@
 #include "framework/chstream_adapter_factory.hh"
 #include "framework/multi_port_stream_adapter.hh"
 #include "framework/stream_adapter.hh"
-#include "tlm/pcie/pcie_endpoint_ip.hh"
-#include "tlm/pcie/pcie_link_phy_mux_tlm.hh"
+#include "tlm_legacy/pcie/pcie_endpoint_ip.hh"
+#include "tlm_legacy/pcie/pcie_link_phy_mux_tlm.hh"
 
 // cpptlm_tests 二进制不自动触发 REGISTER_CHSTREAM（该宏仅在主应用层使用）。
 // Phase 2 (pcie-endpoint-ip-simmodule-refactor): PcieEndpointIP 从 REGISTER_CHSTREAM

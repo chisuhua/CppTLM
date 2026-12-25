@@ -13,7 +13,7 @@
 CEP SHALL 将 **装配期通道依赖图**(顶点 `(协议实例, network, vc_id)` 三元组)+ **三态 SKIP/PASS/FAIL** + **verdict 逐 (network, vc)** 固化成**可执行契约**。
 
 > **定位**:per `ADR-CEP-09 Decision A` (top-level view) + `INV-CEP-09-IC1`;本 capability 承接 **S1-1 ②建图层**(per Entry #55)。
-> **输入源**:`include/tlm/cep/protocol_instances.json`(本仓机器可读声明,per **裁决 D-γ**;**诞生即不冻结**,per Entry #56 先例)。
+> **输入源**:`include/tlm_legacy/cep/protocol_instances.json`(本仓机器可读声明,per **裁决 D-γ**;**诞生即不冻结**,per Entry #56 先例)。
 > **红绿**：「判据实现退化」= 用例红;「判定结论为红」= 用例**仍绿**且结论**登记为交付物**。
 > **不可验证条款**：**SKIP 的形态**是真动作的「**打日志**」而非「装作 PASS」(per metis blocker);verdict 走日志通道,断言用正则匹配。
 
@@ -62,7 +62,7 @@ CEP SHALL 将 **装配期通道依赖图**(顶点 `(协议实例, network, vc_id
 
 #### Scenario: `protocol_instances.json` **缺失 / 为空 ⇒ SKIP**(三态显式化)
 
-- **WHEN** `include/tlm/cep/protocol_instances.json` 不存在或为空(本仓的**当前真实状态**)
+- **WHEN** `include/tlm_legacy/cep/protocol_instances.json` 不存在或为空(本仓的**当前真实状态**)
 - **THEN** 闸 SHALL 显式打印 **`[SKIP]`**(与 PASS **可区分**),per `cep_decl_alignment_check.sh` 的 `[SKIP]` 先例
 - **AND** **不得**把空文件装作 **PASS**(per metis blocker + 判据 ③ 纯负向断言需正控)
 

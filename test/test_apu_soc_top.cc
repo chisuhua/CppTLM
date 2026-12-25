@@ -9,9 +9,9 @@
 #include "core/sim_module.hh"
 #include "modules.hh"
 #include "modules_cluster.hh"
-#include "tlm/cluster/apu_soc.hh"
-#include "tlm/cluster/cpu_cluster.hh"
-#include "tlm/cluster/gpu_cluster.hh"
+#include "tlm_legacy/cluster/apu_soc.hh"
+#include "tlm_legacy/cluster/cpu_cluster.hh"
+#include "tlm_legacy/cluster/gpu_cluster.hh"
 #include "utils/json_includer.hh"
 #include <catch2/catch_all.hpp>
 

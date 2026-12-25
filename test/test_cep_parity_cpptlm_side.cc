@@ -28,8 +28,8 @@
 #include "catch_amalgamated.hpp"
 
 #include "core/event_queue.hh"
-#include "tlm/cache_tlm.hh"
-#include "tlm/traffic_gen_tlm.hh"
+#include "tlm_legacy/cache_tlm.hh"
+#include "tlm_legacy/traffic_gen_tlm.hh"
 
 #include <cstdio>
 #include <cstdlib>

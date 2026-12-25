@@ -3,7 +3,7 @@
 # —— CEP 冻结闸（派生文件 fabric.json）的反向验证
 #
 # ── 零污染形态（2026-11-24 重构 · per 台账 Entry #543 ⑨ 附带发现）──────────
-#   ⛔ **旧形态**：直接改写真实仓内 include/tlm/cep/fabric.json 再靠 trap 还原 ⇒
+#   ⛔ **旧形态**：直接改写真实仓内 include/tlm_legacy/cep/fabric.json 再靠 trap 还原 ⇒
 #      ① **中断即污染**：被 SIGKILL(ctest timeout) 打断时 trap 不执行 ⇒ 冻结件被留成
 #         变异态 ⇒ 之后冻结闸 + 多个 CEP 闸**假红**淹没真信号（2026-11-24 实测命中：
 #         fabric.json 被清空 + protocol_instances.json 残留 -MUT 标记）；
@@ -21,7 +21,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT" || exit 2
 
 FREEZE="scripts/test/cep_freeze_check.sh"
-FABRIC="include/tlm/cep/fabric.json"
+FABRIC="include/tlm_legacy/cep/fabric.json"
 MANIFEST="docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json"
 
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[0;33m'; NC='\033[0m'

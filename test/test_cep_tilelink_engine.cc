@@ -3,10 +3,10 @@
 //   —— TileLink-C 运行时引擎(TileLinkProtocolEngine)的契约测试
 //
 // 作者: CppTLM Team / 日期: 2026-11-06
-// 配套: include/tlm/cep/tilelink_protocol_engine.hh(引擎本体)
+// 配套: include/tlm_legacy/cep/tilelink_protocol_engine.hh(引擎本体)
 //       openspec/changes/cpptlm-cep-tilelink-runtime-engine/(delta spec TLE-01~TLE-06)
 //       台账 obj-cep-platform.md Entry #243(立项)
-//       规约真源: include/tlm/cep/tilelink_state_spec.hh(kT3MappingCells · 11 行)
+//       规约真源: include/tlm_legacy/cep/tilelink_state_spec.hh(kT3MappingCells · 11 行)
 //
 // ── 判据纪律(per 本仓 4 条铁律)────────────────────────────────────────────
 // ① 每条**负向**断言 SHALL 有**正控**(「引擎确实收到过该意图」+「事件确实发生」);
@@ -30,9 +30,9 @@
 // =============================================================================
 
 #include "bundles/cep_coherence_bundles_tlm.hh"
-#include "tlm/cep/cohif_protocol_engine.hh"
-#include "tlm/cep/protocol_engine_base.hh"
-#include "tlm/cep/tilelink_protocol_engine.hh"
+#include "tlm_legacy/cep/cohif_protocol_engine.hh"
+#include "tlm_legacy/cep/protocol_engine_base.hh"
+#include "tlm_legacy/cep/tilelink_protocol_engine.hh"
 
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
@@ -82,7 +82,7 @@ namespace {
 
     /// 引擎源文件原文(禁止性 lint 的对象)
     std::string engine_source_text() {
-        return read_file_or_empty(repo_root_dir() + "/include/tlm/cep/tilelink_protocol_engine.hh");
+        return read_file_or_empty(repo_root_dir() + "/include/tlm_legacy/cep/tilelink_protocol_engine.hh");
     }
 
     /// **去注释**后的引擎源码(避免注释里的 token 触发 lint 误报)
@@ -148,7 +148,7 @@ namespace {
             throw std::runtime_error("无法打开 TileLink 装配配置: " + path.string());
         nlohmann::json cfg = nlohmann::json::parse(in);
         cfg["cep"]["protocol_instances"] =
-            (cpptlm::cep::repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json")
+            (cpptlm::cep::repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json")
                 .string();
         return cfg;
     }
@@ -360,7 +360,7 @@ TEST_CASE("TLE-04 TileLink 引擎:决定性变异判据在位(构建期取证脚
 
     // 期望签名:state_spec 的行宇宙锁 static_assert 文案
     const std::string spec_src =
-        read_file_or_empty(repo_root_dir() + "/include/tlm/cep/tilelink_state_spec.hh");
+        read_file_or_empty(repo_root_dir() + "/include/tlm_legacy/cep/tilelink_state_spec.hh");
     REQUIRE_FALSE(spec_src.empty());
     REQUIRE(spec_src.find("t3_intents_are_unique_and_complete") != std::string::npos);
     REQUIRE(spec_src.find("t3_row_count_is_exact") != std::string::npos);

@@ -10,7 +10,7 @@
 
 #include "cep_adr_parser.hh"
 #include "cep_ssp_surface.hh"  // 合并后 SSP 声明面（目录形态）
-#include "tlm/cep/protocol_family.hh"
+#include "tlm_legacy/cep/protocol_family.hh"
 
 #include <nlohmann/json.hpp>
 
@@ -37,7 +37,7 @@ namespace {
     }
 
     json load_schema() {
-        const auto path = repo_root() / "include" / "tlm" / "cep" / "protocol_instance.schema.json";
+        const auto path = repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instance.schema.json";
         const std::string text = read_file(path.string());
         REQUIRE_FALSE(text.empty());
         return json::parse(text);
@@ -45,7 +45,7 @@ namespace {
 
     // fabric config 的**类型描述**(per ADR-CEP-12 决策 5 修订)
     json load_fabric_schema() {
-        const auto path = repo_root() / "include" / "tlm" / "cep" / "fabric.schema.json";
+        const auto path = repo_root() / "include" / "tlm_legacy" / "cep" / "fabric.schema.json";
         const std::string text = read_file(path.string());
         REQUIRE_FALSE(text.empty());
         return json::parse(text);
@@ -53,7 +53,7 @@ namespace {
 
     // fabric config 的**实例数据**(派生自 ArchForge 22-nsa §0.5.4.1)
     json load_fabric_instance() {
-        const auto path = repo_root() / "include" / "tlm" / "cep" / "fabric.json";
+        const auto path = repo_root() / "include" / "tlm_legacy" / "cep" / "fabric.json";
         const std::string text = read_file(path.string());
         REQUIRE_FALSE(text.empty());
         return json::parse(text);
@@ -67,7 +67,7 @@ namespace {
     };
 
     // fabric 配置的 **network → vc_count** 映射(Stage 1 装配期检查器的输入形态;
-    // 本仓实例 = include/tlm/cep/fabric.json —— 派生自 ArchForge 22-nsa §0.5.4.1)。
+    // 本仓实例 = include/tlm_legacy/cep/fabric.json —— 派生自 ArchForge 22-nsa §0.5.4.1)。
     //
     // ⚠️ 2026-10-22 契约演进(per ADR-CEP-12 决策 5 修订 + ArchForge 32 号 N-2 裁决选项 A):
     //    `ordering_assumption` 由「key = <vc_id | named_network> 的**扁平** map」
@@ -586,7 +586,7 @@ TEST_CASE(
     REQUIRE(ssp_ids.count("mesif_ssp") == 1u);
 
     // ── 真实数据:逐实例判定 ──────────────────────────────────────────
-    const auto inst_path = repo_root() / "include" / "tlm" / "cep" / "protocol_instances.json";
+    const auto inst_path = repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instances.json";
     const json inst_doc = json::parse(read_file(inst_path.string()));
     REQUIRE(inst_doc.contains("instances"));
     std::size_t checked = 0;
@@ -641,7 +641,7 @@ TEST_CASE(
 TEST_CASE("[cep][schema][negative] schema 不得出现协议标识符(C9 负向断言)", "[cep][schema]") {
     // per ADR-CEP-14 C9:协议标识符只允许出现在 ProtocolEngine 插件内部与
     // capability schema 的**数据值**;此处校验 schema **键名/枚举**不含协议名。
-    const auto path = repo_root() / "include" / "tlm" / "cep" / "protocol_instance.schema.json";
+    const auto path = repo_root() / "include" / "tlm_legacy" / "cep" / "protocol_instance.schema.json";
     const std::string text = read_file(path.string());
     REQUIRE_FALSE(text.empty());
     // ⚠️ 必须用**词边界**:子串匹配会产生假阳性
@@ -990,7 +990,7 @@ TEST_CASE("[cep][schema] 两分支谓词只有唯一实现(禁第二份拷贝)",
     // ② ⛔ 仓内**不得**出现第二份「user:」两分支判定的字面拷贝
     //    —— 扫描 CEP 实现面,凡出现 `user:` 形态的**另一处**即红
     const std::filesystem::path root = repo_root();
-    const std::vector<std::string> scan_dirs = {"include/tlm/cep", "src"};
+    const std::vector<std::string> scan_dirs = {"include/tlm_legacy/cep", "src"};
     std::vector<std::string> offenders;
     for (const auto& rel : scan_dirs) {
         for (const auto& e : std::filesystem::recursive_directory_iterator(root / rel)) {

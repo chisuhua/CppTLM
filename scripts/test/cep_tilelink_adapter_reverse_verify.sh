@@ -36,19 +36,19 @@ bad() { echo "  ✗ $1 —— **反向验证失败**"; fail=$((fail+1)); fail_ms
 #   · old / new = 该文件内**必须恰好命中 1 次**的替换对(空 old ⇒ 新建整份影子文件)
 #   · expected-id = 探针失败时**必须命中**的判据 id 片段
 FIXTURES=(
-  "adapter-state-literal:::include/tlm/cep/tilelink_c_adapter.hh:::        using CellKind = TileLinkStateSpec::CellKind;:::        using CellKind = TileLinkStateSpec::CellKind;@NL@        static constexpr int kProbe = static_cast<int>(TileLinkStateSpec::State::Nothing);:::impl:TMA-01-ZERO-COPY"
-  "adapter-forged-table:::include/tlm/cep/tilelink_c_adapter.hh:::    static constexpr std::size_t kMessageClassCount = 4;:::    static constexpr std::size_t kMessageClassCount = 4;@NL@    static constexpr int kTransitions[4][3] = {};:::impl:TMA-01-ZERO-COPY"
-  "adapter-mapping-row-dropped:::include/tlm/cep/tilelink_c_adapter.hh:::            {\"response\", bundles::NoCFlitBundle::CATEGORY_RESPONSE},:::            {\"response_x\", bundles::NoCFlitBundle::CATEGORY_RESPONSE},:::impl:TMA-03-MAP6TO3"
-  "adapter-identity-flipped:::include/tlm/cep/tilelink_c_adapter.hh:::        static constexpr bool kMappingIsIdentity = false;:::        static constexpr bool kMappingIsIdentity = true;:::impl:TMA-03-MAP6TO3"
-  "adapter-protocol-msg-drift:::include/tlm/cep/tilelink_c_adapter.hh:::{\"GrantAck\", \"response\"},:::{\"GrantAck\", \"snoop_resp\"},:::impl:TMA-03-PROTOMSG"
-  "adapter-protocol-msg-dropped:::include/tlm/cep/tilelink_c_adapter.hh:::{\"ReleaseAck\", \"response\"},:::{\"ReleaseAck_x\", \"response\"},:::impl:TMA-03-PROTOMSG"
-  "tracker-caps-drift:::include/tlm/cep/tilelink_tree_manager.hh:::            caps = kTrackerTraits[3].caps;:::            caps = kTrackerTraits[0].caps;:::impl:TMA-04-CAPS"
-  "tracker-escalate-downgraded:::include/tlm/cep/tilelink_tree_manager.hh:::            result = LookupResult::ESCALATE_UP;:::            result = LookupResult::ANSWER_HERE;:::impl:TMA-05-ESCALATE"
-  "tracker-chain-downgraded:::include/tlm/cep/tilelink_tree_manager.hh:::                hazard = behavior.hazard_under_contention; // == CHAIN(取自 traits,非字面量):::                hazard = LookupHazard::STALL;:::impl:TMA-05-CHAIN"
-  "join-remaining-not-extended:::include/tlm/cep/sharer_tracker.hh:::        fit->second.remaining |= added;:::        fit->second.remaining |= added & responder_set_t{0}; /* 毒化:不并入 remaining */:::impl:TMA-06-JOIN"
-  "join-no-unmapped-reject:::include/tlm/cep/sharer_tracker.hh:::        if ((extra_responders & ~kMappedResponderMask) != 0):::        if (false && (extra_responders & ~kMappedResponderMask) != 0):::impl:TMA-06-JOIN"
-  "decl-perm-unique-added:::include/tlm/cep/protocol_instances.json:::        \"NONE\",@NL@        \"READ\",@NL@        \"WRITEBACK\"@NL@      ],:::        \"NONE\",@NL@        \"READ\",@NL@        \"UNIQUE\",@NL@        \"WRITEBACK\"@NL@      ],:::decl:TMA-08-INSTANCE"
-  "decl-vc-writeback:::include/tlm/cep/protocol_instances.json:::          \"request\": 0,@NL@          \"snoop\": 1,@NL@          \"snoop_resp\": 2,@NL@          \"response\": 3@NL@        }:::          \"request\": 0,@NL@          \"snoop\": 1,@NL@          \"snoop_resp\": 2,@NL@          \"response\": 3,@NL@          \"writeback\": 0@NL@        }:::decl:TMA-08-INSTANCE"
+  "adapter-state-literal:::include/tlm_legacy/cep/tilelink_c_adapter.hh:::        using CellKind = TileLinkStateSpec::CellKind;:::        using CellKind = TileLinkStateSpec::CellKind;@NL@        static constexpr int kProbe = static_cast<int>(TileLinkStateSpec::State::Nothing);:::impl:TMA-01-ZERO-COPY"
+  "adapter-forged-table:::include/tlm_legacy/cep/tilelink_c_adapter.hh:::    static constexpr std::size_t kMessageClassCount = 4;:::    static constexpr std::size_t kMessageClassCount = 4;@NL@    static constexpr int kTransitions[4][3] = {};:::impl:TMA-01-ZERO-COPY"
+  "adapter-mapping-row-dropped:::include/tlm_legacy/cep/tilelink_c_adapter.hh:::            {\"response\", bundles::NoCFlitBundle::CATEGORY_RESPONSE},:::            {\"response_x\", bundles::NoCFlitBundle::CATEGORY_RESPONSE},:::impl:TMA-03-MAP6TO3"
+  "adapter-identity-flipped:::include/tlm_legacy/cep/tilelink_c_adapter.hh:::        static constexpr bool kMappingIsIdentity = false;:::        static constexpr bool kMappingIsIdentity = true;:::impl:TMA-03-MAP6TO3"
+  "adapter-protocol-msg-drift:::include/tlm_legacy/cep/tilelink_c_adapter.hh:::{\"GrantAck\", \"response\"},:::{\"GrantAck\", \"snoop_resp\"},:::impl:TMA-03-PROTOMSG"
+  "adapter-protocol-msg-dropped:::include/tlm_legacy/cep/tilelink_c_adapter.hh:::{\"ReleaseAck\", \"response\"},:::{\"ReleaseAck_x\", \"response\"},:::impl:TMA-03-PROTOMSG"
+  "tracker-caps-drift:::include/tlm_legacy/cep/tilelink_tree_manager.hh:::            caps = kTrackerTraits[3].caps;:::            caps = kTrackerTraits[0].caps;:::impl:TMA-04-CAPS"
+  "tracker-escalate-downgraded:::include/tlm_legacy/cep/tilelink_tree_manager.hh:::            result = LookupResult::ESCALATE_UP;:::            result = LookupResult::ANSWER_HERE;:::impl:TMA-05-ESCALATE"
+  "tracker-chain-downgraded:::include/tlm_legacy/cep/tilelink_tree_manager.hh:::                hazard = behavior.hazard_under_contention; // == CHAIN(取自 traits,非字面量):::                hazard = LookupHazard::STALL;:::impl:TMA-05-CHAIN"
+  "join-remaining-not-extended:::include/tlm_legacy/cep/sharer_tracker.hh:::        fit->second.remaining |= added;:::        fit->second.remaining |= added & responder_set_t{0}; /* 毒化:不并入 remaining */:::impl:TMA-06-JOIN"
+  "join-no-unmapped-reject:::include/tlm_legacy/cep/sharer_tracker.hh:::        if ((extra_responders & ~kMappedResponderMask) != 0):::        if (false && (extra_responders & ~kMappedResponderMask) != 0):::impl:TMA-06-JOIN"
+  "decl-perm-unique-added:::include/tlm_legacy/cep/protocol_instances.json:::        \"NONE\",@NL@        \"READ\",@NL@        \"WRITEBACK\"@NL@      ],:::        \"NONE\",@NL@        \"READ\",@NL@        \"UNIQUE\",@NL@        \"WRITEBACK\"@NL@      ],:::decl:TMA-08-INSTANCE"
+  "decl-vc-writeback:::include/tlm_legacy/cep/protocol_instances.json:::          \"request\": 0,@NL@          \"snoop\": 1,@NL@          \"snoop_resp\": 2,@NL@          \"response\": 3@NL@        }:::          \"request\": 0,@NL@          \"snoop\": 1,@NL@          \"snoop_resp\": 2,@NL@          \"response\": 3,@NL@          \"writeback\": 0@NL@        }:::decl:TMA-08-INSTANCE"
 )
 
 TMP="$(mktemp -d "${TMPDIR:-/tmp/opencode}/tl_rv.XXXXXX")"
@@ -75,10 +75,10 @@ for fx in "${FIXTURES[@]}"; do
     old="${_r%%:::*}"; _r="${_r#*:::}"; new="${_r%%:::*}"; expected="${_r#*:::}"
     SHADOW="$TMP/shadow_$id"
     rm -rf "$SHADOW"
-    # ⚠️ **整目录**复制 `include/tlm/cep/` ⇒ 探针既能吃到**被毒化**的头,
+    # ⚠️ **整目录**复制 `include/tlm_legacy/cep/` ⇒ 探针既能吃到**被毒化**的头,
     #    也能读到 JSON 声明源(未被毒化的文件照常解析)⇒ 数据面 fixture 也可判红
-    mkdir -p "$SHADOW/include/tlm"
-    cp -r "$ROOT/include/tlm/cep" "$SHADOW/include/tlm/cep"
+    mkdir -p "$SHADOW/include/tlm_legacy"
+    cp -r "$ROOT/include/tlm_legacy/cep" "$SHADOW/include/tlm_legacy/cep"
     if [ -n "$old" ]; then
         python3 - "$ROOT/$file" "$SHADOW/$file" "$old" "$new" <<'PY'
 import sys

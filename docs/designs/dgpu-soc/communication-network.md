@@ -151,7 +151,7 @@ Step 7: InputStreamAdapter<CacheReqBundle>::process [framework/stream_adapter.hh
 
 ### 3.4 functional/timing 双模式（替代 ImplMode 5 模式）
 
-`include/tlm/vram_controller_tlm.hh` 提供的双模式，**才是 CppTLM 实际承担 ImplMode 抽象的能力**：
+`include/tlm_legacy/vram_controller_tlm.hh` 提供的双模式，**才是 CppTLM 实际承担 ImplMode 抽象的能力**：
 
 | ImplMode 原计划 | 实际等价物 | 触发方式 |
 |----------------|------------|----------|

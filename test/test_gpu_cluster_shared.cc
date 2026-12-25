@@ -4,8 +4,8 @@
 // 作者: CppTLM Team / 日期: 2026-07-02
 // Phase 8.A Task 5
 #include "core/event_queue.hh"
-#include "tlm/cluster/gpu_cluster.hh"
-#include "tlm/gpu/gpu_cluster_shared_interface.hh"
+#include "tlm_legacy/cluster/gpu_cluster.hh"
+#include "tlm_legacy/gpu/gpu_cluster_shared_interface.hh"
 #include <catch2/catch_all.hpp>
 
 using namespace cpptlm::tlm;

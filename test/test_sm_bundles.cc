@@ -4,7 +4,7 @@
 // 作者 CppTLM Team / 日期 2027-02-09 (SM 重构 Task 6)
 #include "bundles/sm_bundles_tlm.hh"
 #include "catch_amalgamated.hpp"
-#include "tlm/gpu/instruction_descriptor.hh"
+#include "tlm_legacy/gpu/instruction_descriptor.hh"
 
 using namespace bundles::sm;
 

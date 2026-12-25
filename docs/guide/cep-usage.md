@@ -37,14 +37,14 @@
 
 | 层(`07 号` §2) | 代码载体 | 声明源 / 配置 | 判据载体 |
 |---------|---------|--------------|---------|
-| **1 Stub Cache** | `include/tlm/cep/stub_cache_core.hh`(纯类,5 态 + 4 值 `Perm`)+ `stub_cache_endpoint.hh`(端口面 wrapper) | — | `test/test_cep_stub_cache_core.cc` · `test_cep_stub_cache_e2e.cc` |
-| **2 Coherence Interface** | `include/bundles/cep_coherence_bundles_tlm.hh`(`CohIfBundle`:**只覆盖 10 流中的 5 条 RN 侧流**) | `include/tlm/cep/fabric.json`(2 网络 × 4 VC) | `test/test_cep_canonical_flow_contract.cc`(13 条载体) |
-| **3 Protocol Engine** | `include/tlm/cep/protocol_engine_base.hh`(`ProtocolEngineBase<N>`,**ChStream 端口面**) + 6 个 `*_protocol_engine.hh` | `include/tlm/cep/protocol_instances.json`(**实例声明源**;⚠️ 实例数以该文件为准 —— `obj §4.0` / `obj §4.0-a`(原 `07 号` §11 已迁出) 的计数行可能滞后) | `test/test_cep_engine_and_numbering_contract.cc` |
+| **1 Stub Cache** | `include/tlm_legacy/cep/stub_cache_core.hh`(纯类,5 态 + 4 值 `Perm`)+ `stub_cache_endpoint.hh`(端口面 wrapper) | — | `test/test_cep_stub_cache_core.cc` · `test_cep_stub_cache_e2e.cc` |
+| **2 Coherence Interface** | `include/bundles/cep_coherence_bundles_tlm.hh`(`CohIfBundle`:**只覆盖 10 流中的 5 条 RN 侧流**) | `include/tlm_legacy/cep/fabric.json`(2 网络 × 4 VC) | `test/test_cep_canonical_flow_contract.cc`(13 条载体) |
+| **3 Protocol Engine** | `include/tlm_legacy/cep/protocol_engine_base.hh`(`ProtocolEngineBase<N>`,**ChStream 端口面**) + 6 个 `*_protocol_engine.hh` | `include/tlm_legacy/cep/protocol_instances.json`(**实例声明源**;⚠️ 实例数以该文件为准 —— `obj §4.0` / `obj §4.0-a`(原 `07 号` §11 已迁出) 的计数行可能滞后) | `test/test_cep_engine_and_numbering_contract.cc` |
 | **4 Directory & Ordering** | `sharer_tracker.hh` / `address_resolver.hh` / `ordering_point_checker.hh` / `cxl_dcoh_tracker.hh` / `tilelink_tree_manager.hh` / `broadcast_null_tracker.hh` | `protocol_instances.json` 的 `sharer_tracker` + `sharer_tracker_rationales` | `test/test_cep_sharer_tracker_base.cc` · `test_cep_ordering_point_checker.cc` |
-| **5 Fabric Collective Plane** | `collective_plane.hh`(`CollectivePlaneIf` 7 方法 + `Null` / `Local`)+ `fabric_collective_plane.hh`(**唯一数据路径真实现**) | `include/tlm/cep/collective_planes.json`(4 binding) | `test/test_cep_collective_plane_base.cc` · `_contract.cc` |
-| **6 Fabric & Transport** | ⛔ **CEP 侧无自有运行时传输实现**(`include/tlm/cep/` 下无 router / credit 模型);⚠️ **VC 分配是声明式**(`vc_binding` + `fabric.json` 的 `vc_count`)⇒ **无运行时 VC 分配器**。✅ **但 coherence 流量已可穿过通用 `RouterTLM` 构成的 XY mesh**:互联件可收进 `CepMeshInterconnect` 容器(`include/tlm/cep/cep_mesh_interconnect.hh`),拓扑见 `configs/cep_mesh_e2e.json` + `configs/interconnect/cep_mesh_2x2.json` | `fabric.json` + `collective_planes.json` 的 `collective_vc_reservation`(当前 **空**) | `channel_dependency_graph.hh` 的装配期无环检查(死锁自由性) · `test/test_cep_mesh_e2e.cc`(mesh 级端到端) |
-| **跨层 · 装配** | `include/tlm/cep/instance_assembly_gate.hh`(`[IAG-01]`~`[IAG-07]`)+ `bridge_module_membership.hh`(唯一实现,禁双实现) | JSON 的 `cep.bridges` | `test/test_cep_instance_assembly.cc` · `test_cep_bridge_reattach_guard.cc` |
-| **跨层 · 桥** | `include/framework/protocol_bridge.hh`(`ProtocolBridgeEr` / `ProtocolBridge<InB,OutB,Ordered>`)+ `include/tlm/cep/cohif_noc_bridge.hh` | JSON 的 `cep.bridges[]` | `test/test_cep_protocol_bridge_contracts.cc` |
+| **5 Fabric Collective Plane** | `collective_plane.hh`(`CollectivePlaneIf` 7 方法 + `Null` / `Local`)+ `fabric_collective_plane.hh`(**唯一数据路径真实现**) | `include/tlm_legacy/cep/collective_planes.json`(4 binding) | `test/test_cep_collective_plane_base.cc` · `_contract.cc` |
+| **6 Fabric & Transport** | ⛔ **CEP 侧无自有运行时传输实现**(`include/tlm_legacy/cep/` 下无 router / credit 模型);⚠️ **VC 分配是声明式**(`vc_binding` + `fabric.json` 的 `vc_count`)⇒ **无运行时 VC 分配器**。✅ **但 coherence 流量已可穿过通用 `RouterTLM` 构成的 XY mesh**:互联件可收进 `CepMeshInterconnect` 容器(`include/tlm_legacy/cep/cep_mesh_interconnect.hh`),拓扑见 `configs/cep_mesh_e2e.json` + `configs/interconnect/cep_mesh_2x2.json` | `fabric.json` + `collective_planes.json` 的 `collective_vc_reservation`(当前 **空**) | `channel_dependency_graph.hh` 的装配期无环检查(死锁自由性) · `test/test_cep_mesh_e2e.cc`(mesh 级端到端) |
+| **跨层 · 装配** | `include/tlm_legacy/cep/instance_assembly_gate.hh`(`[IAG-01]`~`[IAG-07]`)+ `bridge_module_membership.hh`(唯一实现,禁双实现) | JSON 的 `cep.bridges` | `test/test_cep_instance_assembly.cc` · `test_cep_bridge_reattach_guard.cc` |
+| **跨层 · 桥** | `include/framework/protocol_bridge.hh`(`ProtocolBridgeEr` / `ProtocolBridge<InB,OutB,Ordered>`)+ `include/tlm_legacy/cep/cohif_noc_bridge.hh` | JSON 的 `cep.bridges[]` | `test/test_cep_protocol_bridge_contracts.cc` |
 | **跨层 · 规约** | 6 个 `*_state_spec.hh`(表驱动 `transition`;**无 `chi_rnf_state_spec`** —— CHI 状态内联在 adapter) | — | `test/test_cep_*_state_spec.cc`(6 份) |
 
 **8 adapter / 6 engine 的分工**:`adapter` = 状态**规约**的消费者(转移表 + `perm` 投影);`engine` = 运行时插件(`ChStreamModuleBase` 派生)。⚠️ **两者强度不等**,且**强度分级随实现演进** ⇒ ⛔ **本节不给分级清单**(会腐化)⇒ **分级读法见 `obj §4.0` / `obj §4.0-a`(原 `07 号` §11 已迁出) 与`07 号` 的分级读法(该段已迁出 → Entry #246)**;⛔ **不得**由「有引擎文件」推出「协议语义已实现」。
@@ -56,11 +56,11 @@
 
 | 词 | 定义 | 取值域(2026-11-20 实测) |
 |----|------|------------------------|
-| **adapter** | 状态**规约**的消费者(转移表 + `perm` 投影),**无运行期** | **8** —— `include/tlm/cep/` 的 8 个协议 adapter(⛔ **不含** `adapter_contracts_loader.hh` / `adapter_schema_contracts.hh` 两个加载器) |
-| **engine 文件** | `include/tlm/cep/*_protocol_engine.hh` 的**文件计数**(⛔ **含** Null 外壳) | **6** —— `chi_rnf` · `cohif` · `mesif` · `moesi_gpu` · `tilelink` · `ualink` |
+| **adapter** | 状态**规约**的消费者(转移表 + `perm` 投影),**无运行期** | **8** —— `include/tlm_legacy/cep/` 的 8 个协议 adapter(⛔ **不含** `adapter_contracts_loader.hh` / `adapter_schema_contracts.hh` 两个加载器) |
+| **engine 文件** | `include/tlm_legacy/cep/*_protocol_engine.hh` 的**文件计数**(⛔ **含** Null 外壳) | **6** —— `chi_rnf` · `cohif` · `mesif` · `moesi_gpu` · `tilelink` · `ualink` |
 | **协议族引擎** | engine 文件中**承载该协议族状态机**者(⛔ **排除** Null 外壳) | **5** —— `chi_rnf` · `mesif` · `moesi_gpu` · `tilelink` · `ualink` |
 
-**Null 外壳的定性**:`include/tlm/cep/cohif_protocol_engine.hh` 的 `CohIfNullProtocolEngine` 是 **Null 可注册外壳**,**零新语义** ⇒ 它是 **engine 文件**,⛔ **不是协议族引擎**;其在本仓的正当用途是**反向 fixture 的对照基线**(⛔ **不得**计入任何「协议语义已实现」的宣称)。
+**Null 外壳的定性**:`include/tlm_legacy/cep/cohif_protocol_engine.hh` 的 `CohIfNullProtocolEngine` 是 **Null 可注册外壳**,**零新语义** ⇒ 它是 **engine 文件**,⛔ **不是协议族引擎**;其在本仓的正当用途是**反向 fixture 的对照基线**(⛔ **不得**计入任何「协议语义已实现」的宣称)。
 
 **B3b 分母读法(分面口径为唯一真源)**:
 
@@ -78,11 +78,11 @@
 | 0 | **先判「转移表真源」是否成立** | 判定式 T1–T4 = [`cep/protocol-engine.md`](../architecture/cep/protocol-engine.md) §5.1.5;**逐族当前判定 = 台账 `Entry #249` ① 的 `D-3` + `objective-cep-platform §6.2` 的 B3b-1 / B3b-2**（原文出处 = `07 号` 的 `Status Update(2026-11-06)` §②/§③，per Entry #339 已收敛为归宿指针） | ⛔ **T1–T4 未全满足 ⇒ 不补引擎**(补 = 推理填空,per 台账 Entry #238) |
 | 1 | 建 feature fragment(**条件步**) | `rddf roadmap add-feature cep --phase-refs phase-10,phase-11` | **触发条件** = 「phase-11 注册 **且** ≥2 CEP changes 跨 phase-10/11 分布」(`.rddf/roadmap.md` Features 段);⚠️ **今日 phase-11 未注册 ⇒ 本步暂不执行**;⛔ 单 phase 退化形态(零信息量)不建 |
 | 2 | 建**单** change(两段式) | 规约层 + 实现层(先例:队列 #10 ~ #14) | **KPI Proposed 并发 ≤ 1**(`objective-cep-platform §5.4`) |
-| 3 | 落**状态规约载体** | `<family>_state_spec.hh`(置于 `include/tlm/cep/`,表驱动 `transition` + 逐格 `basis`) | ⛔ **零自有表副本**(adapter 委托规约载体);⚠️ **例外**:若族的状态机**内联在 adapter**(CHI RN-F 先例,per 同段 §③)⇒ **不**新建载体,改走 adapter 内联表 + 对应契约面 |
-| 4 | 落 **adapter** | `<family>_adapter.hh`(置于 `include/tlm/cep/`) | 转移 API 与 `is_silent_upgrade` 的语义边界 |
-| 5 | 落 **engine** | `<family>_protocol_engine.hh`(置于 `include/tlm/cep/`) | 继承 `ProtocolEngineBase<N>` + `set_stream_adapter()` |
-| 6 | 登记**实例声明**(13 键) | `include/tlm/cep/protocol_instances.json`(schema = `protocol_instance.schema.json`) | `id` / `family` / `adapter` / `status` / `protocol_version` / `flow_support` / `perm` / `atomic` / `consistency_labels` / `ordering_assumption` / `vc_binding` / `sharer_tracker` / `combination_capabilities` |
-| 7 | 登记**静默升级**(若有) | `include/tlm/cep/perm_upgrades.json` | `UNIQUE → WRITEBACK` 形态;⛔ 4 值 `perm` 表达不了的升级**必须**在此登记 |
+| 3 | 落**状态规约载体** | `<family>_state_spec.hh`(置于 `include/tlm_legacy/cep/`,表驱动 `transition` + 逐格 `basis`) | ⛔ **零自有表副本**(adapter 委托规约载体);⚠️ **例外**:若族的状态机**内联在 adapter**(CHI RN-F 先例,per 同段 §③)⇒ **不**新建载体,改走 adapter 内联表 + 对应契约面 |
+| 4 | 落 **adapter** | `<family>_adapter.hh`(置于 `include/tlm_legacy/cep/`) | 转移 API 与 `is_silent_upgrade` 的语义边界 |
+| 5 | 落 **engine** | `<family>_protocol_engine.hh`(置于 `include/tlm_legacy/cep/`) | 继承 `ProtocolEngineBase<N>` + `set_stream_adapter()` |
+| 6 | 登记**实例声明**(13 键) | `include/tlm_legacy/cep/protocol_instances.json`(schema = `protocol_instance.schema.json`) | `id` / `family` / `adapter` / `status` / `protocol_version` / `flow_support` / `perm` / `atomic` / `consistency_labels` / `ordering_assumption` / `vc_binding` / `sharer_tracker` / `combination_capabilities` |
+| 7 | 登记**静默升级**(若有) | `include/tlm_legacy/cep/perm_upgrades.json` | `UNIQUE → WRITEBACK` 形态;⛔ 4 值 `perm` 表达不了的升级**必须**在此登记 |
 | 8 | 落**判据 + 反向 fixture** | `test/test_cep_<family>_*.cc` + `cep_<family>_reverse_verify.sh`(置于 `scripts/test/`) | ⛔ **只测不拦不算载体**(须「破坏输入必红」) |
 | 9 | 装配期校验 | `instance_assembly_gate.hh` + `adapter_schema_contracts.hh` | 声明 ↔ schema **双向**映射(闸 `cep_decl_alignment_check.sh` + `cep_decl_reverse_verify.sh`) |
 | 10 | 冻结面五步授权 | 见 **§12.6** | ⛔ **台账与清单不得合并提交** |
@@ -244,7 +244,7 @@ B2 ✅ 66/66(N 项有牙载体 + M 项授权⏭,映射表全绿,Entry #XXX)
 |---|---|---|---|
 | **0** | 拓扑级 E2E 装置(`StubCacheEndpointTLM` + `CohIfResponderTLM`) | **样本通路活性**(⛔ **非**语义判据) | `scripts/test/cep_full_green_run_check.sh` 的 **C1'** + `observation_keys.memory_ops_checked_addrs` |
 | **1** | 模型级 `ConsistencyCompletionModel`(B4 的载体)—— ⚠️ **归属 = 实验 harness 面**(`test/cep_consistency_completion_model.hh`,仅 `test_cep_b4_evidence_device.cc` / `test_cep_experiment_emit.cc` 2 个测试调用方)⇒ **不在 07 号 §2 的 6 层运行时架构内** | **语义判据**(三负控 + 耦合探针 + watchdog 非空洞) | `ADR-CEP-06` SU#4 ② 六条非空洞性约束 |
-| **2** | 协议级引擎(`include/tlm/cep/*_protocol_engine.hh`)+ tracker 侧簿记层 | **协议语义**(天花板) | ✅ **已落地两族**(`mesif` 引擎侧 + `tilelink_c` tracker 侧)⇒ **载体形态 / 覆盖范围 / 四条硬边界见 §12.10**;⏭ **不产 4 件套 run ⇒ 无 verdict / 无通过态** |
+| **2** | 协议级引擎(`include/tlm_legacy/cep/*_protocol_engine.hh`)+ tracker 侧簿记层 | **协议语义**(天花板) | ✅ **已落地两族**(`mesif` 引擎侧 + `tilelink_c` tracker 侧)⇒ **载体形态 / 覆盖范围 / 四条硬边界见 §12.10**;⏭ **不产 4 件套 run ⇒ 无 verdict / 无通过态** |
 
 > **落点导航**(三面一致):**决策面** = `ADR-CEP-20` 决策 6 · **机器登记面** = `test/cep_e2e_run_tiers.json`(run 级)+ `test/cep_evidence_tiers.json`(观测级)· **架构文档侧载体** = `docs/architecture/07-coherence-exploration-platform.md` 的附录 SU 三则(2026-11-13 证据档位阶梯 / 2026-11-14 档 2 载体形态 / 2026-11-21 档 2 第二族)⇒ 读法约束以「**本节 + 该三则 SU + ADR 决策 6**」三面一致为准。
 
@@ -274,8 +274,8 @@ B2 ✅ 66/66(N 项有牙载体 + M 项授权⏭,映射表全绿,Entry #XXX)
 
 | 项 | 值 |
 |---|---|
-| 观测面 | `include/tlm/cep/protocol_engine_base.hh` 的 `EventObservation`(per-event 原始事实,⛔ 无版本字段) |
-| 落点 | `include/tlm/cep/mesif_protocol_engine.hh` 的两处:状态迁移(`apply_event` 入口,sharer 快照 = **迁移前**视图)+ 行数据装入(`on_completion` 装行**之后**) |
+| 观测面 | `include/tlm_legacy/cep/protocol_engine_base.hh` 的 `EventObservation`(per-event 原始事实,⛔ 无版本字段) |
+| 落点 | `include/tlm_legacy/cep/mesif_protocol_engine.hh` 的两处:状态迁移(`apply_event` 入口,sharer 快照 = **迁移前**视图)+ 行数据装入(`on_completion` 装行**之后**) |
 | 判据载体 | `test/test_cep_tier2_observation.cc`(判定在 **test 侧** ⇒ 实现侧只出事实) |
 | 登记面 | `test/cep_evidence_tiers.json`(**旁挂**)· 闸 `scripts/test/cep_e2e_reconcile_check.sh` 的 **T4 / T5** |
 | ⚠️ 与 run 档位表**分表** | `test/cep_e2e_run_tiers.json` 只登记 **run 级**档位;档 2 ⭔ 不产 run ⇒ 塞进去会逼出一个假 run 身份 |
@@ -301,7 +301,7 @@ B2 ✅ 66/66(N 项有牙载体 + M 项授权⏭,映射表全绿,Entry #XXX)
 | `cxl_3_0_symmetric` | DcohSymmetric | CONSERVATIVE | true | ❌ 同上 |
 | `chi_rnf` / `cxl_2_0` / `ualink_4` | 不参与 | — | — | ❌ 权限由副本携带 / software coherency ⇒ **无 sharer 跟踪** |
 
-⚠️ **三个真源**：① 本表落点 = `test/cep_evidence_tiers.json` 的 `coverage_map` ② 实例面 = `include/tlm/cep/protocol_instances.json` ③ **caps 真源 = 代码** `include/tlm/cep/sharer_tracker.hh` 的 `kTrackerTraits`（JSON 是派生副本）⇒ 三者一致性由闸 `cep_e2e_reconcile_check.sh` 的 **T7a~T7d** 机检。
+⚠️ **三个真源**：① 本表落点 = `test/cep_evidence_tiers.json` 的 `coverage_map` ② 实例面 = `include/tlm_legacy/cep/protocol_instances.json` ③ **caps 真源 = 代码** `include/tlm_legacy/cep/sharer_tracker.hh` 的 `kTrackerTraits`（JSON 是派生副本）⇒ 三者一致性由闸 `cep_e2e_reconcile_check.sh` 的 **T7a~T7d** 机检。
 ⛔ **本表不表示各族的证据强度已完成** —— 它只回答「档 2 的判据对谁是**有判别力**的」。
 
 ### 加一个新协议族时

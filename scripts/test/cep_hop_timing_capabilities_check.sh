@@ -35,9 +35,9 @@ while [ $# -gt 0 ]; do
 done
 cd "$ROOT" || exit 2
 
-HDR="include/tlm/cep/hop_timing_capabilities.hh"
-INST="include/tlm/cep/protocol_instances.json"
-INC_DIR="include/tlm/cep"
+HDR="include/tlm_legacy/cep/hop_timing_capabilities.hh"
+INST="include/tlm_legacy/cep/protocol_instances.json"
+INC_DIR="include/tlm_legacy/cep"
 
 FAILED=0
 pass() { echo "  ✓ $*"; }
@@ -134,7 +134,7 @@ print('\n'.join(i['id'] for i in d['instances']))
     else
         pass "AC-1 零协议类名"
     fi
-    if grep -qE '#include[[:space:]]+"tlm/cep/[^"]*(protocol_engine|_adapter)\.hh"' "$HDR"; then
+    if grep -qE '#include[[:space:]]+"tlm_legacy/cep/[^"]*(protocol_engine|_adapter)\.hh"' "$HDR"; then
         fail "hop-timing-generic-protocol-include: $(grep -oE '#include.*' "$HDR" | grep -E 'protocol_engine|_adapter')"
     else
         pass "AC-1 零 include 协议头"
@@ -218,13 +218,13 @@ if [ "$SELFTEST" -eq 1 ]; then
     trap 'rm -rf "$BASE"' EXIT
 
     copy_root() { # <dst>
-        local d="$1"; rm -rf "$d"; mkdir -p "$d/include/tlm/cep"
-        cp "$ROOT/include/tlm/cep/hop_timing_capabilities.hh" "$d/include/tlm/cep/"
-        cp "$ROOT/include/tlm/cep/protocol_instances.json" "$d/include/tlm/cep/"
-        cp "$ROOT"/include/tlm/cep/*_protocol_engine.hh "$d/include/tlm/cep/" 2>/dev/null || true
-        cp "$ROOT/include/tlm/cep/cohif_nic.hh" "$d/include/tlm/cep/" 2>/dev/null || true
-        cp "$ROOT/include/tlm/cep/cohif_responder.hh" "$d/include/tlm/cep/" 2>/dev/null || true
-        cp "$ROOT/include/tlm/cep/stub_cache_core.hh" "$d/include/tlm/cep/" 2>/dev/null || true
+        local d="$1"; rm -rf "$d"; mkdir -p "$d/include/tlm_legacy/cep"
+        cp "$ROOT/include/tlm_legacy/cep/hop_timing_capabilities.hh" "$d/include/tlm_legacy/cep/"
+        cp "$ROOT/include/tlm_legacy/cep/protocol_instances.json" "$d/include/tlm_legacy/cep/"
+        cp "$ROOT"/include/tlm_legacy/cep/*_protocol_engine.hh "$d/include/tlm_legacy/cep/" 2>/dev/null || true
+        cp "$ROOT/include/tlm_legacy/cep/cohif_nic.hh" "$d/include/tlm_legacy/cep/" 2>/dev/null || true
+        cp "$ROOT/include/tlm_legacy/cep/cohif_responder.hh" "$d/include/tlm_legacy/cep/" 2>/dev/null || true
+        cp "$ROOT/include/tlm_legacy/cep/stub_cache_core.hh" "$d/include/tlm_legacy/cep/" 2>/dev/null || true
     }
 
     # 基线：拷贝根必须绿
@@ -238,7 +238,7 @@ if [ "$SELFTEST" -eq 1 ]; then
 
     # 变异 1：声明表加一行 ⇒ AC-2 反向红（hop-timing-orphan-extra）
     copy_root "$BASE/m1"
-    python3 - "$BASE/m1/include/tlm/cep/hop_timing_capabilities.hh" <<'PY'
+    python3 - "$BASE/m1/include/tlm_legacy/cep/hop_timing_capabilities.hh" <<'PY'
 import re, sys
 p = sys.argv[1]; t = open(p, encoding="utf-8").read()
 anchor = '        {"nvlink_4", HopModel::None, TimingModel::None,'
@@ -263,7 +263,7 @@ PY
     # 变异 2：引擎头注入 hop API ⇒ AC-4 红（hop-timing-engine-api-detected）
     copy_root "$BASE/m2"
     printf '\n// 变异注入（反向 fixture）\ninline int last_hops() { return 0; }\n' \
-        >> "$BASE/m2/include/tlm/cep/chi_rnf_protocol_engine.hh"
+        >> "$BASE/m2/include/tlm_legacy/cep/chi_rnf_protocol_engine.hh"
     OUT=$( cd "$BASE/m2" && bash "$REPO_ROOT/scripts/test/cep_hop_timing_capabilities_check.sh" \
             --root "$BASE/m2" 2>&1 )
     if printf '%s' "$OUT" | grep -qF "hop-timing-engine-api-detected"; then
@@ -275,7 +275,7 @@ PY
 
     # 变异 3：声明 protocol_hop ≠ None ⇒ AC-3 红（hop-timing-protocol-model-present）
     copy_root "$BASE/m3"
-    python3 - "$BASE/m3/include/tlm/cep/hop_timing_capabilities.hh" <<'PY'
+    python3 - "$BASE/m3/include/tlm_legacy/cep/hop_timing_capabilities.hh" <<'PY'
 import re, sys
 p = sys.argv[1]; t = open(p, encoding="utf-8").read()
 t2 = re.sub(r'(\{"mesif", )HopModel::None', r'\1HopModel::CounterOnly', t, count=1)

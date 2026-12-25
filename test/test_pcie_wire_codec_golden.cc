@@ -2,7 +2,7 @@
 // P1: PcieTlpWireBundle ↔ PcieTlpCodec bridge golden-vector tests
 // Per Oracle bg_ae8d4f14 — REUSE PcieTlpCodec, do not reimplement codec.
 #include "bundles/pcie_tlp_wire_bundle.hh"
-#include "tlm/pcie/pcie_tlp_codec.hh"
+#include "tlm_legacy/pcie/pcie_tlp_codec.hh"
 
 #include <catch_amalgamated.hpp>
 
