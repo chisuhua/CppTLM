@@ -21,6 +21,7 @@
 | phase-8 | timing-mode SoC v0.5 (per ADR-DGPU-11) | completed | 2027-02 | 2027-02 |
 | phase-9 | dGPU Phase 2/3: ControlHub + 06 v0.4 + 06-bis + 5 active changes | active | 2026-10 | — |
 | **phase-10** | **Coherence Exploration Platform (CEP) — 协议中立一致性互联仿真平台** | **in-progress** | **2026-10** | **—** |
+| **phase-12** | **工程健康度与技术债治理 (Health / Debt Remediation)** | **active** | **2026-12** | **—** |
 
 <!-- AUTO-INDEX -->
 
@@ -36,6 +37,7 @@
 - `phase-8` — timing-mode SoC v0.5 (per ADR-DGPU-11) · completed
 - `phase-9` — dGPU Phase 2/3: ControlHub + 06 v0.4 + 06-bis + 5 active changes · active
 - `phase-10` — **Coherence Exploration Platform (CEP) — 协议中立一致性互联仿真平台** · in-progress
+- `phase-12` — **工程健康度与技术债治理 (Health / Debt Remediation)** · active
 
 ### Features
 
@@ -55,6 +57,8 @@
 > **2026-12-07 新增(第四个跨 sprint 目标;TlmUnit 装配面硬化)**:[`objective-tlm-unit-assembly`](roadmap/objectives/obj-tlm-unit-assembly.md) — TlmUnit 族从契约层到装配面落地(C1 端口所有权 → C2 环检测方向 → json-assembly → M4/M5 `payload_type` → legacy-cleanup)。**实施路径 / 状态跟踪真源 = 该文件 §4 / §5**;⛔ 本文件 AUTO-SPRINT 段不是状态源。⇒ ⛔ **终态 DoD Go 仍挂起**("objective 归档" ≠ "DoD Go 已开");4 族义务随义务转移(`test/cep_b3b2_deferrals.json` + `cep_b3b2_deferral_check.sh`)⇒ 登记见 `obj §14.8` + **Entry #419**。
 
 > **2026-12-22 新增(第五个跨 sprint 目标;TlmUnit 审计收口)**:[`objective-tlm-unit-audit-closeout`](roadmap/objectives/obj-tlm-unit-audit-closeout.md) — TlmUnit 归档后审计残余(batch 2/3):spec/test 对齐(A1~A4)→嵌套端口报错装配路径(D1)→guide/AGENTS/ONBOARDING 同步(B6~B10)+格式债(D2);D3/D4/C1 为非 change 台账项。旧 objective `objective-tlm-unit-assembly` 同日收口 `completed`(P5 + hardening C1~C4 全归档)。**实施路径 / 状态跟踪真源 = 新 objective §4 / §5**;当前 **0 active change · 0 待批准 improvement**。
+
+> **2026-12-26 新增(第六个跨 sprint 目标;工程健康度与技术债治理)**:[`objective-cpptlm-health-remediation`](roadmap/objectives/obj-cpptlm-health-remediation.md) — **CppTLM 工程健康度与技术债治理路径**(phase-12 新建)。**修复顺序的唯一真源** = 9 条 change / 3 波:W1 同步面回归(`cpptlm-doc-ref-and-gate-repair` + `cpptlm-deprecation-attribute-enforcement`)→ W2 质量闸与测试债(`cpptlm-compiler-warning-gate` · `cpptlm-test-regression-restoration` · `cpptlm-src-coverage-gap` · `cpptlm-cep-spec-requirement-split`)→ W3 基线治理与结构债(`cpptlm-baseline-and-governance-sync` · `cpptlm-deadcode-and-naming-clarity` · `cpptlm-module-factory-decomposition`)。**严格串行**(C3 与 C9 同改 `src/core/` ⇒ 并行会让 warning 基线失效)。诊断来源 = 2026-12-25 全量健康检查(构建 546/546 · ctest 230/237 · pytest 262/262)。⛔ **phase-11 未被占用**(CEP 保留 id,见 `docs/guide/cep-usage.md:79`)。**实施路径 / 状态跟踪真源 = 该文件 §2/§9/§11**。
 
 <!-- AUTO-SPRINT -->
 

@@ -305,3 +305,23 @@
 |---|---|---|---|
 | `cpptlm-arch-doc-proposal-adr-convergence`（待起草） | P2 | 用户 2026-12-24 裁决：11 份 📋 提案 ADR（DGPU-01~10 + X.12）移入 `docs-archived/adr/` 后，引用面尚未收敛 —— `AGENTS.md` KEY INVARIANTS 将 DGPU-05~09 当已实施契约引用 / `docs/architecture/07-coherence-exploration-platform.md:434` 等 `docs/adr/ADR-DGPU-06/08/09/...` 路径 / 多份 docs 内联反引号旧路径；需逐份决定「签发复活」或「退役」并同步引用面 | 2026-12-24 |
 | `cpptlm-dgpu-board-status-conflict`（待起草） | P3 | 用户 2026-12-24 裁决登记 backlog：`docs/designs/dgpu-board/architecture.md:5` = `📋 提案` vs `docs/designs/dgpu-board/README.md:3` = `✅ v2.0 设计已通过 Oracle 二轮复审` 矛盾（以哪侧为准） | 2026-12-24 |
+
+## 2026-12-26 · 工程健康度与技术债治理批次（9 份 · phase-12）
+
+> **来源**：2026-12-25 全量健康检查（构建 546/546 · 0 error · **4235 warning** · ctest **230/237** · pytest **262/262**）。
+> **目标文档**：[`objective-cpptlm-health-remediation`](roadmap/objectives/obj-cpptlm-health-remediation.md)（**修复顺序的唯一真源** · 9 change / 3 波 · 严格串行）。
+> **执行序**：W1 同步面回归 → W2 质量闸与测试债 → W3 基线治理与结构重构。⛔ **C3 与 C9 同改 `src/core/` ⇒ 不得并行**。
+> **边界**：⛔ 不改任何已签批 ADR 正文 · ⛔ 不改 ABI 语义（15 个函数）· ⛔ 不新建 `.disabled` 测试 · ⛔ 不改既有 spec 的 Requirement 语义。
+> **审查轨迹**：metis gap 分析已由 planner 在起草阶段内联完成（每份 improvement 的 6 个检查面逐条落盘于「架构依据 / 范围 / Why / Acceptance / Capabilities / Impact」六段）。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-doc-ref-and-gate-repair](improvements/cpptlm-doc-ref-and-gate-repair.md) | P0 | HEAD `0de9f4c9` 引入的 11 处 ADR-X.1/X.7 引用断链 + `docs_adr_index_check.sh:188` 变异目标失效（判据① 无牙）+ `cpptlm-tlm-unit-retire-poc` 缺独立验收报告 ⇒ ctest 3 条转绿 | 2026-12-26 |
+| [cpptlm-deprecation-attribute-enforcement](improvements/cpptlm-deprecation-attribute-enforcement.md) | P0 | GCC `attribute ignored in declaration` × 130（3 处 `[[deprecated]]` 写错位置 ⇒ 冻结面在**语言层零强制**）⇒ 属性恢复生效 + 新增写法常驻闸 | 2026-12-26 |
+| [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 4235 warning 零门禁；**65%（2735 条）来自两处 10 行代码**（`stream_adapter_base.hh` 5 个参数名 + `modules_cluster.hh` `, true` idiom）⇒ 去名化 + registrar struct + CI 接 `-Werror` | 2026-12-26 |
+| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 4 个被注释的 `TEST_CASE` + 1 个 `REQUIRE(true)` 永真占位 + 9 个 SUCCEED-only 空壳 + 6 处环境型 SKIP + **`cpptlm/tests/` 整目录无人执行**（2 个失败从未被发现） | 2026-12-26 |
+| [cpptlm-src-coverage-gap](improvements/cpptlm-src-coverage-gap.md) | P1 | `src/core/plugin_loader.cc`(81行) · `src/utils/dynamic_loader.cc`(30行) · `src/rtl/hybrid_cache_wrapper.cc`(169行) **零测试引用** ⇒ 补验证（⛔ 零 `src/` 改动） | 2026-12-26 |
+| [cpptlm-cep-spec-requirement-split](improvements/cpptlm-cep-spec-requirement-split.md) | P1 | `cep_spec_strict_check` 基线已红（2 份 spec 的 Requirement > 500 字符）⇒ 闸的毒化反查失效 ⇒ **只拆载体形态，判据口径零变更** | 2026-12-26 |
+| [cpptlm-baseline-and-governance-sync](improvements/cpptlm-baseline-and-governance-sync.md) | P2 | 登记册 §0.1 三计数漂移（152≠151 / 97≠96 / **103≠123**）+ `.rddf/commit-gate.json` 未声明（commit 从不跑验证）+ AGENTS.md「23 ABI」vs 实际 15 + 132 条 deferral 无载体 | 2026-12-26 |
+| [cpptlm-deadcode-and-naming-clarity](improvements/cpptlm-deadcode-and-naming-clarity.md) | P2 | 2 个零引用头 + `PcieAxiBridgeIP` 未注册（不可实例化）+ `LwcBusHub` 仅测试可达 + **AXI 文件名与函数名互换** + ns 常量当 cycle 用 ⇒ 裁决落地 + 命名/单位收口 | 2026-12-26 |
+| [cpptlm-module-factory-decomposition](improvements/cpptlm-module-factory-decomposition.md) | P2 | `ModuleFactory::instantiateAll` **2706 行**（占文件 88.6% · 全仓最长函数的 6.9 倍）⇒ 按**既有 19 个 Step 标记**切成私有成员函数（纯结构变更 · 行为零变更） | 2026-12-26 |

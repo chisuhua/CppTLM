@@ -76,6 +76,15 @@ git worktree remove /tmp/base-wt
 
 | 提案 | 优先级 | 批准时间 | 备注 |
 |---|---|---|---|
+| [cpptlm-doc-ref-and-gate-repair](improvements/cpptlm-doc-ref-and-gate-repair.md) | P0 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W1 · user 会话指令批准 |
+| [cpptlm-deprecation-attribute-enforcement](improvements/cpptlm-deprecation-attribute-enforcement.md) | P0 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W1 · user 会话指令批准 |
+| [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W2 · user 会话指令批准 |
+| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W2 · user 会话指令批准 |
+| [cpptlm-src-coverage-gap](improvements/cpptlm-src-coverage-gap.md) | P1 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W2 · user 会话指令批准 |
+| [cpptlm-cep-spec-requirement-split](improvements/cpptlm-cep-spec-requirement-split.md) | P1 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W2 · user 会话指令批准 |
+| [cpptlm-baseline-and-governance-sync](improvements/cpptlm-baseline-and-governance-sync.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
+| [cpptlm-deadcode-and-naming-clarity](improvements/cpptlm-deadcode-and-naming-clarity.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
+| [cpptlm-module-factory-decomposition](improvements/cpptlm-module-factory-decomposition.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
 
 ### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
 
