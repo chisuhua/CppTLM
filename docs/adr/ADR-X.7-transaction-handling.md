@@ -5,6 +5,8 @@
 > **状态**: ✅ 已实施
 > **影响**: v2.0 - 模块/框架职责边界
 
+> ⚠️ **Superseded-By**: `ADR-X.20` D2（全局单调 `handle` 为唯一事务身份真源 · 单写者 · 无第二分配器）+ 本 ADR 2026-12-16 SU（`g_sub_tid{20000}` B 空间正式退役） · **Scope**: **仅** §2.2 的 `g_sub_tid{20000}` **子事务 id 身份空间**（§7 对照表随之作历史记录） · **Remaining-Active**: §1「核心决策」的**交易生命周期钩子分层原则**（钩子归 `SimObject` 派生类而非基类）仍有效 —— ⛔ 该钩子**不属 `ADR-X.20` 取代范围**（归 `ADR-X.19`）；⚠ `TLMModule` 载体及钩子 API 已由 `ADR-X.19` A2 整体删除、当前无载体 ⇒ 本文其余内容与 `## Status Update` 历史记录 · **Evidence**: `docs/adr/README.md` §6.1 · `ADR-X.7` `## Status Update`（2026-12-02 · 与全局 `handle` 并存登记）+（2026-12-16 · B 空间正式退役）
+
 ---
 
 ## 1. 核心决策
@@ -390,3 +392,5 @@ SimObject
 ## 修订记录
 
 - **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（7 处 / 行 194,220,256,352,376,377,378）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。
+
+- **2026-12-25 · Tier 2 · 被取代标记（部分取代）**：顶部元数据块之后新增四字段取代横幅 —— `Superseded-By` = `ADR-X.20` D2（全局单调 `handle` 为唯一事务身份真源）+ 本 ADR 2026-12-16 SU（`g_sub_tid{20000}` B 空间正式退役）；`Scope` = **仅** §2.2 的 `g_sub_tid{20000}` 子事务 id 身份空间（§7 对照表随之作历史记录）；`Remaining-Active` = §1「核心决策」的**交易生命周期钩子分层原则**（钩子归 `SimObject` 派生类而非基类）仍有效 —— ⛔ 该钩子**不属 `ADR-X.20` 取代范围**（归 `ADR-X.19`）；⚠ `TLMModule` 载体及钩子 API 已由 `ADR-X.19` A2 整体删除、当前无载体 + 其余内容与 `## Status Update` 历史记录；`Evidence` = `docs/adr/README.md` §6.1 + 本 ADR 2026-12-02 SU（并存登记）+ 2026-12-16 SU（B 空间正式退役）。依据 `ADR-GOV-01` D3（首版 Tier 2 范围清单 · `X.7` 条）+ D5 + `ADR-X.20` §关联 取代表（`ADR-X.7` 行）；base commit `d53690a9`；oracle + critic 双审（报告 `.rddf/reviews/adr-x-stocktaking-tier2-x678-review.md`）；**决策语义零变**（既有正文与既有 SU 原文零改动，仅新增取代标记）。

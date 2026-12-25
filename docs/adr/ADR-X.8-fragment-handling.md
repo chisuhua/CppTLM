@@ -6,6 +6,8 @@
 > **影响**: v2.0 - 分片交易架构设计
 > **关联**: `docs/architecture/examples/hybrid/hybrid_tlm_cppHDL_design_v4.md` §3(TransactionContextExt 为真值源)
 
+> ⚠️ **Superseded-By**: `ADR-X.20` D9（Fragment 层级归属：事务级分片留在事务层 · TLM Bundle 不带事务级 fragment 字段） · **Scope**: §3 标识设计的**载体位置**（TLM Bundle 侧 `parent_id` / `fragment_id` / `fragment_total` 退役 ⇒ 改名 `sibling_*`） · **Remaining-Active**: §3 的**标识设计语义**（三字段 + `is_root` / `is_fragmented` / `is_first_fragment` / `is_last_fragment` 谓词在**事务层**仍然有效；⛔ 不得再从 Bundle 字段推导）+ §3.2 示例 + §8 Q5「分片重组位置 = 目的模块」+ §4 的「**不复活 `FragmentBuffer`**」**负向约束**仍有效（删除主体归 `ADR-X.19` A2 · ⛔ **不属**本横幅的 `ADR-X.20` D9 取代范围）+ 本文其余内容与 `## Status Update` 历史记录 · **Evidence**: `docs/adr/README.md` §6.1 · `ADR-X.8` `## Status Update`（2026-12-02 · 与 `ADR-X.20` D9 的口径对齐）+（2026-12-01 · 与 `ADR-X.20` 的口径对齐）+（2026-12-16 · `FragmentBuffer` / `TLMModule` 删除 · `ADR-X.19` A2）
+
 ---
 
 ## 1. 核心问题
@@ -630,3 +632,7 @@ Memory (TLM，重组)
   - 本 ADR §4 的 `FragmentBuffer` 实现仍**不复活**（与 `ADR-X.19` 一致）；Q5「分片重组位置 = 目的模块」的语义不变 ⇒ 重组能力由 `ADR-X.20` 的 `TxnBoundary : TlmUnit` 承担。
   - ⚠️ 本 ADR §3 的谓词（`is_root` / `is_fragmented` / `is_first_fragment` / `is_last_fragment`）在**事务层**仍成立，但**不得**再从 Bundle 字段推导 ⇒ 见 `ADR-X.20` V-13（「重组只认 `sibling_*`，`first`/`last` 只用于拍级流控，二者不得互相推导」）。
 - **2026-12-16 · `FragmentBuffer` / `TLMModule` 删除（`ADR-X.19` A2，由 change `cpptlm-tlm-module-legacy-cleanup` 实施；无决策变更）**：`ADR-X.19` 收窄为只删 `TLMModule` + `FragmentBuffer`（不抽 `create_sub_transaction`，不保留 `g_sub_tid`）；本文 §4 的 `FragmentBuffer` 实现与引用随载体删除，分片标识设计与 `TxnBoundary` 机械重组结论不变。
+
+## 修订记录
+
+- **2026-12-25 · Tier 2 · 被取代标记（部分取代）**：顶部元数据块之后新增四字段取代横幅 —— `Superseded-By` = `ADR-X.20` D9（Fragment 层级归属：事务级分片留在事务层 · TLM Bundle 不带事务级 fragment 字段）；`Scope` = §3 标识设计的**载体位置**（TLM Bundle 侧 `parent_id` / `fragment_id` / `fragment_total` 退役 ⇒ 改名 `sibling_*`）；`Remaining-Active` = §3 的**标识设计语义**（三字段 + `is_root` / `is_fragmented` / `is_first_fragment` / `is_last_fragment` 谓词在**事务层**仍然有效，⛔ 不得再从 Bundle 字段推导）+ §3.2 示例 + §8 Q5「分片重组位置 = 目的模块」+ §4 的「**不复活 `FragmentBuffer`**」**负向约束**（删除主体归 `ADR-X.19` A2 · ⛔ **不属**本横幅的 `ADR-X.20` D9 取代范围）+ 其余内容与 `## Status Update` 历史记录；`Evidence` = `docs/adr/README.md` §6.1 + 本 ADR 2026-12-02 SU（D9 口径对齐）+ 2026-12-01 SU（与 `ADR-X.20` 的口径对齐）+ 2026-12-16 SU（`FragmentBuffer` / `TLMModule` 删除 · `ADR-X.19` A2）。依据 `ADR-GOV-01` D3（首版 Tier 2 范围清单 · `X.8` 条）+ D5 + `ADR-X.20` §关联 取代表（`ADR-X.8` 行）；base commit `d53690a9`；oracle + critic 双审（报告 `.rddf/reviews/adr-x-stocktaking-tier2-x678-review.md`）；**决策语义零变**（既有正文与既有 SU 原文零改动，仅新增取代标记）。

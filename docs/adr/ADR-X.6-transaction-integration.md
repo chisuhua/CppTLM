@@ -5,6 +5,8 @@
 > **状态**: ✅ 已实施
 > **影响**: v2.0 - 事务追踪架构设计
 
+> ⚠️ **Superseded-By**: `ADR-X.20` D2/D4（唯一真源 `TransactionTracker` + 唯一线上投影 `TxnBlock`；`TransactionContextExt` 的**身份职责退役**） · **Scope**: §1「核心决策」中 SU 点名的**三项** —— ① **存储位置**（`Packet::stream_id` 作 fallback transaction_id）② **回退**（`get_transaction_id()` 优先 Extension、回退 `stream_id`）③ **完整上下文**（`TransactionContextExt` 存完整上下文） · **Remaining-Active**: §2 记录的 `TransactionContextExt` **结构**与 `get_group_key()` 实现（历史记录；其**静默回退**已取消）、§4.4 的 `TLMModule` 子交易线程安全计数器（子事务 id 旧契约**退役**；⛔ 退役裁决主体见 `ADR-X.7` 2026-12-16 SU，**不属本横幅取代范围**）、本文其余内容与 `## Status Update` 历史记录 · **Evidence**: `docs/adr/README.md` §6.1 · `ADR-X.6` `## Status Update`（2026-12-02 · 身份载体与分配机制被 `ADR-X.20` 取代）+（2026-12-16 · 子事务 id 旧契约随 `g_sub_tid{20000}` 退役 —— 仅同步引用）
+
 ---
 
 ## 1. 核心决策
@@ -300,3 +302,7 @@ public:
 
 - **2026-12-02 · 身份载体与分配机制被 `ADR-X.20`（2026-12-02 修订版）取代（正文不改）**：本 ADR §1 的「保留 `Packet::stream_id` 作为 fallback transaction_id」+「`get_transaction_id()` 优先 Extension、回退 `stream_id`」+「`TransactionContextExt` 存储完整上下文」三项**不再成立** ⇒ 由 `ADR-X.20` D2/D4 的**唯一真源 + 唯一线上投影**（`TxnBlock`）取代，`TransactionContextExt` 的**身份职责退役**（判据 = `ADR-X.20` V-14 / 真源 `15-tlm-unit-architecture.md` §4.6 逐项处置表）。⚠️ 本 ADR §2 记录的 `TransactionContextExt` **结构**与 `get_group_key()` 实现仍作为**历史记录**保留；`get_group_key()` 的**静默回退**取消（`ADR-X.20` V-14）。⚠️ **子事务 id 契约**（本 ADR §4 的线程安全计数器）与 `ADR-X.7` 的 `g_sub_tid{20000}`（`include/core/tlm_module.hh:57`）在 `ADR-X.20` 转已决前**仍是现行第二 id 空间** ⇒ 见 `ADR-X.20` 关联章的登记条目。
 - **2026-12-16 · 子事务 id 旧契约随 `g_sub_tid{20000}` 退役（无决策变更；本次退役裁决主体在 `ADR-X.7` 2026-12-16 SU，本处只同步引用）**：`ADR-X.7` 2026-12-16 SU 已正式退役 `g_sub_tid{20000}` B 空间；本文 §4 的「线程安全计数器 / 子事务 id 第二 id 空间」与 `TLMModule`（按 `ADR-X.19` A2 由 change `cpptlm-tlm-module-legacy-cleanup` 删除）退为历史；现行唯一身份真源为 `ADR-X.20` 的 `TransactionTracker` 全局 `handle`。
+
+## 修订记录
+
+- **2026-12-25 · Tier 2 · 被取代标记（部分取代）**：顶部元数据块之后新增四字段取代横幅 —— `Superseded-By` = `ADR-X.20` D2/D4（唯一真源 `TransactionTracker` + 唯一线上投影 `TxnBlock`）；`Scope` = §1「核心决策」中 SU 点名的**三项**（① 存储位置 = `Packet::stream_id` 作 fallback transaction_id ② 回退 = `get_transaction_id()` 优先 Extension、回退 `stream_id` ③ 完整上下文 = `TransactionContextExt` 存完整上下文）；`Remaining-Active` = §2 的 `TransactionContextExt` 结构与 `get_group_key()` 实现（历史记录）+ §4.4 子交易线程安全计数器（子事务 id 旧契约退役，⛔ 裁决主体见 `ADR-X.7` 2026-12-16 SU，**不属本横幅取代范围**）+ 其余内容；`Evidence` = `docs/adr/README.md` §6.1 + 本 ADR 2026-12-02 SU + 2026-12-16 SU。依据 `ADR-GOV-01` D3（首版 Tier 2 范围清单 · `X.6` 条）+ D5 + `ADR-X.20` §关联 取代表（`ADR-X.6` 行）；base commit `d53690a9`；oracle + critic 双审（报告 `.rddf/reviews/adr-x-stocktaking-tier2-x678-review.md`）；**决策语义零变**（既有正文与既有 SU 原文零改动，仅新增取代标记）。
