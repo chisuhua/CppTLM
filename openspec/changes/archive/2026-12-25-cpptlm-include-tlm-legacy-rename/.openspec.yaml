@@ -1,0 +1,16 @@
+schema: spec-driven
+created: 2026-12-25
+goal: 补登记追认 —— include/tlm/ 到 include/tlm_legacy/ 全量目录改名（纯路径迁移、零语义/契约变更）
+affected_areas:
+  - include/tlm/
+  - include/tlm_legacy/
+  - scripts/test/
+  - docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json
+  - .rddf/roadmap/objectives/obj-cep-platform.md
+# 纯路径迁移（无 capability 语义变更）⇒ 无 delta 可写；追认登记见 proposal/design。
+skip_specs: true
+x-phase: P0
+x-priority: P1
+x-status: implemented
+x-retroactive: true
+x-ledger: obj-cep-platform.md Entry #584
