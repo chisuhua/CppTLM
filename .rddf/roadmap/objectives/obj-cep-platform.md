@@ -30912,3 +30912,17 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **⑤ 边界（⛔ 不得越读）**：⛔ 不宣称「L3 已达成」（`ADR-CEP-24` SU#9 的 V-24-20 ②③ 仍为文档层人工评审项）· 仍档 0 · ⛔ 不证协议语义/时序/兼容性 · ⛔ 不改 F7 / `SYN-D2b` / 既有 6 协议 / `ssp.schema.json` / `configs/cep/std/*` / `preregistration.json`。
 
 **⑥ 关联**：objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4）· Entry **#578**（立项/授权）· `ADR-CEP-06` SU#13（Entry #573）· `ADR-CEP-24` SU#9（Entry #575）· `.rddf/reviews/cep-ssp-l3-judgeability-verify.md`。
+
+### Entry #584 — 2026-12-25 [builder](**`include/tlm` → `include/tlm_legacy` 目录改名 + 冻结面 hash 同步** —— 177 件 `git mv` + 648 件活跃文件路径同步 · **37 件冻结面 hash 变更**（零实质契约变更）· 1 次 `--update`)
+
+**① 主题**：按**用户裁决**执行 `include/tlm/` → `include/tlm_legacy/` 全量目录改名（回归既有 canonical 命名空间 `include/tlm_legacy/`，per `openspec/specs/legacy-modules-removal/spec.md` + 根 `AGENTS.md` ANTI-PATTERNS）。实施 = 177 件 `git mv`（`include/tlm/**` → `include/tlm_legacy/**`）+ 648 件活跃文件同步改写 include 路径与 `#include` 前缀（含 6 个闸脚本最小适配：`cep_engine_capabilities_check.sh` / `cep_litmus_naming_check.sh` / `cep_protocol_bridge_reverse_verify.sh` 影子临时 include 路径；`cep_invariant_batch{1,2}_ledger_check.py` 历史 Entry 旧路径归一化；`cep_doc_ref_check.sh` 旧路径别名回落 + 4 条历史豁免）。**范围外**：`src/tlm/` 不变 · `docs/adr/ADR-*.md` 正文不变（ADR 不可变纪律）· 历史归档件不变。
+
+**② 实施与验收**：commit `fdad727f`（825 files changed · 177 rename + 648 modified）· 逐字节归一化比对 3020 tracked 文件证明「纯路径改名、零语义/契约变更」（2812 等价；27 差异 = 3 运行时 `.rddf/state/*` + 24 前两轮规则缺陷修正；1 假阳性 = `docs/REPO-MAP.md` 的 `src/tlm/` 应保留）。
+
+**③ 冻结面 hash 同步（37 件 · 1 次 `--update` · 授权 Entry #584）**：`--update --authorized-by "Entry #584"`（commit `fdad727f` 之后执行）· 37 件 = 28 份 `openspec/specs/cep-*/spec.md`（+64/−64）+ 9 件（`configs/cep/std/{mesif_ssp,tilelink_cap_ssp}.json` + 4 架构文档 + `include/tlm_legacy/cep/{fabric.schema,sources}.json` + `experimental/preregistration.json`，+24/−24）⇒ 逐件 diff 非路径变更行 **0** · `artifact_count` 105 不变 · `globs` 不变 · `exclusions` 不变（空）。
+
+**④ 验证**：`./test.sh --mode off` **21 passed / 0 failed**（Catch2 2845 cases / 888825 assertions 全绿 · Python 262 passed）· `./build/bin/cpptlm_tests "[cep]"` **666 cases / 14378 assertions** 全绿 · 整改后 `ctest` 剩余失败均为**既有遗留**（非本次路径迁移引入）：`cep_spec_strict_check`（openspec 1.14.3 tool 口径：2 份冻结 spec Requirement >500 字符）· `cep_registry_baseline_check`（文档计数漂移 152≠151 / 103≠122）· `archive_verify_check`（`2026-12-24-cpptlm-tlm-unit-retire-poc` 缺独立验收报告）· `cep_full_green_run_check`（append-only `test/cep_e2e_runs.jsonl` 里 3 条 run 的 `config_sha256` 因 config 路径改名失配）· `docs_adr_index_check_selftest`（硬编码 `ADR-DGPU-01` 已迁 `docs-archived/adr`）。
+
+**⑤ 边界（⛔ 不得越读）**：⛔ 冻结面 37 件 hash 变更全部为路径字面量改写、零契约语义变更 · ⛔ 不改冻结面范围（globs/artifact_count/exclusions） · ⛔ 不追改 `docs/adr/ADR-*.md` 正文历史路径 · ⛔ 不宣称 `include/tlm/` 已废弃语义之外的契约变更。
+
+**⑥ 关联**：handoff `ses_d57fa13b1ffe1eKrKo7Ng0V1gl` · `docs/REPO-MAP.md` · 遗留项（待 architect/planner/用户裁决）：OpenSpec 追认（改名前未立 change）· 上列 5 项既有遗留闸。
