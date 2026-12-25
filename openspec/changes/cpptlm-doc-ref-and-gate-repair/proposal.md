@@ -119,27 +119,42 @@ sed: can't read /tmp/tmp.eKTMIWOWfN/m2/docs/adr/ADR-DGPU-01-callback-worker-repl
 
 ## Acceptance
 
-- [ ] **AC-1**：**`docs/architecture/**` 内对已归档 ADR 的旧路径引用 = 0** —— 取数（**精确文件名口径**，
+- [x] **AC-1**：**`docs/architecture/**` 内对已归档 ADR 的旧路径引用 = 0** —— 取数（**精确文件名口径**，
       ⛔ 不得用 `ADR-X\.\(1\|7\)` 前缀式 —— 它会误命中 `ADR-X.10`/`ADR-X.12`~`ADR-X.25`）：
       `grep -rn 'docs/adr/ADR-X\.1-transaction-id\.md\|docs/adr/ADR-X\.7-transaction-handling\.md\|\.\./adr/ADR-X\.7-transaction-handling\.md' docs/architecture/`
       ⇒ **0 命中**（基线 4 处：`01:603` · `02:493` · `07:434` + `../adr/` 形式）。
-- [ ] **AC-1b**：**CEP 冻结面零违规** —— 取数：`ctest --test-dir build -R 'cep_freeze_check'` → **Passed**
+- [x] **AC-1b**：**CEP 冻结面零违规** —— 取数：`ctest --test-dir build -R 'cep_freeze_check'` → **Passed**
       （⛔ `docs/adr/ADR-CEP-00A:145` 等 7 处**保持不动** —— per ADR-GOV-01 D1「`ADR-CEP-*` 本版不适用」
       + F-7「CEP 冻结面 hash 管辖区 + 既有行零行数变化纪律」）。
-- [ ] **AC-1c**：**历史载体零改写** —— 取数：
+- [x] **AC-1c**：**历史载体零改写** —— 取数：
       `git diff --name-only | grep -E '^\.rddf/(reviews|improvements|state)/'` ⇒ **空**
       （`.rddf/reviews/**` 14 处 · `.rddf/improvements/**` 2 处 · `.rddf/state/trace/**` 3 处 **保持基线不动**）。
-- [ ] **AC-2**：**4 处引用逐条指向实测存在的文件** —— 取数：AC-1 的 4 条原路径逐条 `test -f` 后的新路径
+- [x] **AC-2**：**4 处引用逐条指向实测存在的文件** —— 取数：AC-1 的 4 条原路径逐条 `test -f` 后的新路径
       （`docs-archived/adr/ADR-X.1-transaction-id.md` / `docs-archived/adr/ADR-X.7-transaction-handling.md`）为真。
-- [ ] **AC-3**：`ctest --test-dir build -R 'cep_doc_ref_check'` → **Passed**（基线：Failed）。
-- [ ] **AC-4**：`ctest --test-dir build -R 'docs_adr_index_check_selftest'` → **Passed**，且其输出中
+- [x] **AC-3**：`ctest --test-dir build -R 'cep_doc_ref_check'` → **Passed**（基线：Failed）。
+- [x] **AC-4**：`ctest --test-dir build -R 'docs_adr_index_check_selftest'` → **Passed**，且其输出中
       「变异 3(删索引行)应为红」一行为**红**（即判据① 恢复有牙），⛔ 不得出现 `sed: can't read`。
-- [ ] **AC-5**：`ctest --test-dir build -R 'archive_verify_check'` → **Passed**（基线：Failed，
+- [x] **AC-5**：`ctest --test-dir build -R 'archive_verify_check'` → **Passed**（基线：Failed，
       报错为「归档 change 缺独立验收报告: cpptlm-tlm-unit-retire-poc」）。
-- [ ] **AC-6**：`.rddf/reviews/cpptlm-tlm-unit-retire-poc-verify.md` 含「判据来源」+「判定」+「遗留」三要素，
+- [x] **AC-6**：`.rddf/reviews/cpptlm-tlm-unit-retire-poc-verify.md` 含「判据来源」+「判定」+「遗留」三要素，
       且去空白字符数 ≥ 400 —— 取数：`tr -d '[:space:]' < <file> | wc -c`。
-- [ ] **AC-7**：`bash scripts/test/docs_sync_check.sh --strict` → rc=0（无新增路径失配）。
-- [ ] **AC-8**：**零 ADR 正文 diff** —— 取数：`git diff --name-only | grep 'docs/adr/ADR-.*\.md$'` 输出为空
+- [x] **AC-7**：`bash scripts/test/docs_sync_check.sh --strict` → rc=0（无新增路径失配）。
+- [x] **AC-8**：**零 ADR 正文 diff** —— 取数：`git diff --name-only | grep 'docs/adr/ADR-.*\.md$'` 输出为空
       （⛔ 引用方是 `docs/adr/ADR-CEP-*.md`，它**是** ADR 正文 ⇒ 该断言须限定为
       `grep -E 'docs/adr/ADR-(X|CEP|DGPU)[^/]*\.md$'` 后**逐条人工确认改动仅为路径字符串**）。
 
+
+## Acceptance Evidence（2026-12-26 实测 · worktree 复跑）
+
+| AC | 实测命令 | 实测输出 |
+|---|---|---|
+| AC-1 | `grep -rn 'docs/adr/ADR-X\.1-transaction-id\.md\|docs/adr/ADR-X\.7-transaction-handling\.md\|\.\./adr/ADR-X\.7-transaction-handling\.md' docs/architecture/` | rc=1 · **0 命中**（基线 4 处）|
+| AC-1b | `bash scripts/test/cep_freeze_check.sh` | rc=0 · 105 产物 hash 一致（2 件路径字符串改写经 Entry #588 授权 `--update`，`artifact_count=105` 不变）|
+| AC-1c | `git diff --name-only main...HEAD -- .rddf/reviews .rddf/improvements .rddf/state` | 仅 `A .rddf/reviews/cpptlm-tlm-unit-retire-poc-verify.md`（新增报告，非历史载体改写）· 既有历史载体 0 M |
+| AC-2 | `test -f docs-archived/adr/ADR-X.1-transaction-id.md && test -f docs-archived/adr/ADR-X.7-transaction-handling.md` | 两者均存在 |
+| AC-3 | `bash scripts/test/cep_doc_ref_check.sh --strict` | rc=0 · ✅ 全部通过 |
+| AC-4 | `bash scripts/test/docs_adr_index_check.sh --selftest` | rc=0 · 4/4 变异变红（变异 3:删 1 行索引 ⇒ 红），无 `sed: can't read` |
+| AC-5 | `bash scripts/test/archive_verify_check.sh` | rc=0 · 扫面 91 · 基线 91 · 三检 + provenance 一致性通过 |
+| AC-6 | `tr -d '[:space:]' < .rddf/reviews/cpptlm-tlm-unit-retire-poc-verify.md \| wc -c` | **7942** 字符（≥400）；含「判据来源」+「判定」+「遗留」三段 + 事后追认声明 |
+| AC-7 | `bash scripts/test/docs_sync_check.sh --strict` | rc=0（0 缺失路径 · AGENTS.md 合规）|
+| AC-8 | `git diff --name-only main...HEAD \| grep -E 'docs/adr/ADR-(X\|CEP\|DGPU)[^/]*\.md$'` | 空（0 命中）· 零 ADR 正文 diff |
