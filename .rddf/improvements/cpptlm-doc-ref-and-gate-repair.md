@@ -4,7 +4,7 @@ priority: P0
 phase: phase-12
 category: governance
 type: fix
-状态: "✅ **已批准**（2026-12-26 · user 会话指令「切 planner 起草 objective → 起提案 → 立项」· metis gap 分析已内联完成（6 检查面落盘于本文件六段）· 待 rdd-builder P0 生成 openspec proposal）"
+状态: "✅ **已完成并归档**（2026-12-26 归档） · 原记录：✅ **已批准**（2026-12-26 · user 会话指令「切 planner 起草 objective → 起提案 → 立项」· metis gap 分析已内联完成（6 检查面落盘于本文件六段）· 待 rdd-builder P0 生成 openspec proposal）"
 主题: 工程健康度与技术债治理 (Health / Debt Remediation)
 依赖: ADR-DGPU-08
 来源: 2026-12-25 全量健康检查（ctest 7 失败中的 3 条 + HEAD 同步面回归）

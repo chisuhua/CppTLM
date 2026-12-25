@@ -316,12 +316,3 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-doc-ref-and-gate-repair](improvements/cpptlm-doc-ref-and-gate-repair.md) | P0 | HEAD `0de9f4c9` 引入的 11 处 ADR-X.1/X.7 引用断链 + `docs_adr_index_check.sh:188` 变异目标失效（判据① 无牙）+ `cpptlm-tlm-unit-retire-poc` 缺独立验收报告 ⇒ ctest 3 条转绿 | 2026-12-26 |
-| [cpptlm-deprecation-attribute-enforcement](improvements/cpptlm-deprecation-attribute-enforcement.md) | P0 | GCC `attribute ignored in declaration` × 130（3 处 `[[deprecated]]` 写错位置 ⇒ 冻结面在**语言层零强制**）⇒ 属性恢复生效 + 新增写法常驻闸 | 2026-12-26 |
-| [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 4235 warning 零门禁；**65%（2735 条）来自两处 10 行代码**（`stream_adapter_base.hh` 5 个参数名 + `modules_cluster.hh` `, true` idiom）⇒ 去名化 + registrar struct + CI 接 `-Werror` | 2026-12-26 |
-| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 4 个被注释的 `TEST_CASE` + 1 个 `REQUIRE(true)` 永真占位 + 9 个 SUCCEED-only 空壳 + 6 处环境型 SKIP + **`cpptlm/tests/` 整目录无人执行**（2 个失败从未被发现） | 2026-12-26 |
-| [cpptlm-src-coverage-gap](improvements/cpptlm-src-coverage-gap.md) | P1 | `src/core/plugin_loader.cc`(81行) · `src/utils/dynamic_loader.cc`(30行) · `src/rtl/hybrid_cache_wrapper.cc`(169行) **零测试引用** ⇒ 补验证（⛔ 零 `src/` 改动） | 2026-12-26 |
-| [cpptlm-cep-spec-requirement-split](improvements/cpptlm-cep-spec-requirement-split.md) | P1 | `cep_spec_strict_check` 基线已红（2 份 spec 的 Requirement > 500 字符）⇒ 闸的毒化反查失效 ⇒ **只拆载体形态，判据口径零变更** | 2026-12-26 |
-| [cpptlm-baseline-and-governance-sync](improvements/cpptlm-baseline-and-governance-sync.md) | P2 | 登记册 §0.1 三计数漂移（152≠151 / 97≠96 / **103≠123**）+ `.rddf/commit-gate.json` 未声明（commit 从不跑验证）+ AGENTS.md「23 ABI」vs 实际 15 + 132 条 deferral 无载体 | 2026-12-26 |
-| [cpptlm-deadcode-and-naming-clarity](improvements/cpptlm-deadcode-and-naming-clarity.md) | P2 | 2 个零引用头 + `PcieAxiBridgeIP` 未注册（不可实例化）+ `LwcBusHub` 仅测试可达 + **AXI 文件名与函数名互换** + ns 常量当 cycle 用 ⇒ 裁决落地 + 命名/单位收口 | 2026-12-26 |
-| [cpptlm-module-factory-decomposition](improvements/cpptlm-module-factory-decomposition.md) | P2 | `ModuleFactory::instantiateAll` **2706 行**（占文件 88.6% · 全仓最长函数的 6.9 倍）⇒ 按**既有 19 个 Step 标记**切成私有成员函数（纯结构变更 · 行为零变更） | 2026-12-26 |
