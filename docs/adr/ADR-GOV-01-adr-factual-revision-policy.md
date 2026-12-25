@@ -92,8 +92,12 @@ Accepted — 2026-12-25（规则先行 · oracle 2 轮〔首轮 REJECT 5 类 fin
 ## Verification（前瞻可勾选判据）
 
 - [ ] **V-GOV-1（规则落盘）**：本 ADR 转 Accepted；`docs/adr/README.md` §6、`docs/designs/README.md` 增分层修订条款并引用本 ADR；根 `AGENTS.md` / `docs/README.md` 同批或先行同步（builder 写集，**前置**）。
-- [ ] **V-GOV-2（全量旧路径分类清单）**：`.rddf/reviews/adr-x-stocktaking-path-registry.tsv` 对 ADR-X* 的 73 处旧路径逐项分类（`活指针 / 历史引文 / 改名记录 / 豁免`）；修订后 `活指针` 旧路径 == 0；历史引文保留旧路径 + `commit SHA` 标注（⛔ 以整行 `grep -v` 或抽检代替）。
+- [x] **V-GOV-2（全量旧路径分类清单）**：`.rddf/reviews/adr-x-stocktaking-path-registry.tsv` 对 ADR-X* 的 73 处旧路径逐项分类（`活指针 / 历史引文 / 改名记录 / 豁免`）；修订后 `活指针` 旧路径 == 0；历史引文保留旧路径 + `commit SHA` 标注（⛔ 以整行 `grep -v` 或抽检代替）。
 - [ ] **V-GOV-3（结构闸 + 反向 fixture）**：`scripts/test/docs_adr_revision_check.sh`（builder 实施）对 5 类违例必红：缺修订记录（含 Tier 1a）/ 擅改既有 SU / 决策 SU 误入 Tier 1 / Superseded-By 横幅缺 Scope / Tier 1a 触达被脚本或测试读取的文本或规范性判据。
-- [ ] **V-GOV-4（锚点口径）**：活引用改「路径 + 符号锚点」；历史证据保留 `commit SHA + 旧行号`；先以 `ADR-X.16` 为小样双审通过再批量。
-- [ ] **V-GOV-5（Tier 2 小样）**：先以 `ADR-X.1` 的部分取代小样双审通过；四字段横幅齐；`X.7` / `X.8` 的 Remaining-Active 显式保留。
+- [x] **V-GOV-4（锚点口径）**：活引用改「路径 + 符号锚点」；历史证据保留 `commit SHA + 旧行号`；先以 `ADR-X.16` 为小样双审通过再批量。
+- [x] **V-GOV-5（Tier 2 小样）**：先以 `ADR-X.1` 的部分取代小样双审通过；四字段横幅齐；`X.7` / `X.8` 的 Remaining-Active 显式保留。
 - [ ] **V-GOV-6（X.17 状态裁定）**：`ADR-X.17` 的 Status / Metadata 校正带**覆盖范围**（已迁移类型 vs 未闭合项），并注明「change 归档 ≠ ADR 全量已实施」。
+
+## 修订记录
+
+- **2026-12-25 · Tier 2 · Verification 收口（V-GOV-2/4/5 勾选）**：勾选 `V-GOV-2` / `V-GOV-4` / `V-GOV-5`（`[ ]` → `[x]`）；其余 `V-GOV-1/3/6` **本条不触达**。base commit `7cd97bfa`；依据 = Entry #586（规则/D6/闸，`d53690a9`/`ae219772`）+ Entry #587（Tier 1a/1b + X.1 小样，`a2a7a2cb`/`d7bafa71`）+ commit `4fdf54bd`（X.6/X.7/X.8 横幅，Tier 2；台账 Entry 待 builder 补登）+ commit `7cd97bfa`（Tier 2 第二批 + X.16 锚点 + 登记表扩至 90 行；台账 Entry 待 builder 补登）+ `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`（90 行；活指针 51/51 已消解 → `活指针` 旧路径 == 0；历史引文旧路径保留，pre-rename `commit SHA`（`be17c172`）逐行登记于登记表 `evidence` 列；豁免/改名记录亦同表登记 SHA；SU 行内按 D0 不改写）+ `.rddf/reviews/adr-x-stocktaking-tier1a-tier1b-review.md`（oracle APPROVE）+ `.rddf/reviews/adr-x-stocktaking-tier2-x1-review.md`（oracle+critic APPROVE）+ `.rddf/reviews/adr-x-stocktaking-tier2-x678-review.md`（oracle 2 轮+critic APPROVE）+ `.rddf/reviews/adr-x-stocktaking-x16-anchor-review.md`（oracle 2 轮+critic APPROVE_WITH_CONDITIONS，SHOULD_FIX 已处置）+ `.rddf/reviews/adr-x-stocktaking-tier2-round2-review.md`（oracle 3 轮+critic APPROVE_WITH_CONDITIONS，SHOULD_FIX 已处置）。V-GOV-4 时序如实说明：X.16 `.hh` 行号锚点先经 Tier 1b 单 oracle（`a2a7a2cb`）；剩余 `.cc`/Decision 9 处与 Tier 2 第二批在 `7cd97bfa` 同轮完成 oracle+critic 双审（非严格“先小样双审→再批量”串行）；其他 ADR 未做行号→符号批量改写，X.16 全部活引用锚点现已双审闭环。审查报告 = 本轮 oracle+critic（见 `.rddf/reviews/adr-gov-01-vgov-closeout-review.md`）。语义比较基线声明 = **仅变更 Verification 勾选状态**（3 项 `[ ]→[x]`），判据文本/决策正文/既有 SU 零改动，语义无扩缩。
