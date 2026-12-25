@@ -88,7 +88,7 @@ test.sh                  # 统一测试入口
 | 改 TlmUnit 典型模块 / 端到端场景 | `examples/tlm_unit_modules/` + `test/test_tlm_unit_typical_modules.cc`（标准 TlmUnit 设计；原 `include/poc/` 已于 2026-12-23 退役） |
 | 跑构建 / 测试 | `./build.sh` · `./test.sh`（用法见 §COMMANDS；脚本索引见 `scripts/README.md`） |
 | 加 / 改契约闸 | `scripts/test/`（现役清单与三表划分见 `scripts/README.md` §CEP 契约守门脚本） |
-| 写 / 改 ADR | `docs/adr/`（索引 + 抽取契约 = `docs/adr/README.md` §7；⛔ 签发后正文不改，只追加 `## Status Update`） |
+| 写 / 改 ADR | `docs/adr/`（索引 + 抽取契约 = `docs/adr/README.md` §7；⛔ 签发后正文不改，只追加 `## Status Update`；唯一例外 = 事实性修订按 `ADR-GOV-01` 分层修订策略，首版仅 `ADR-X*`） |
 | 写架构文档 | 真源 1 `docs/architecture/` · 真源 2 `docs/designs/`（分层与路径决策见 `docs/README.md` §2/§3） |
 | D-AXI / 4-IP 边界 | 实施笔记 `docs/pcie/driver-visible-minimal-soc.md` · 边界表 `docs/designs/dgpu-soc/architecture.md` §2.4 |
 | E2E 全链路 | `test/test_pcie_endpoint_ip_full_e2e.cc` + `examples/demo_pcie_full_e2e.{cc,py}` |
@@ -291,7 +291,7 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 - **路径漂移防护**: `scripts/test/docs_sync_check.sh` 扫描 4 个核心文档（`AGENTS.md` / `ONBOARDING.md` / `roadmap.md` / `scripts/README.md`）中所有反引号路径（**含 `.md`**，仅仓库根起算的路径），`--strict` 模式 pre-commit 自动执行
 - **AGENTS.md 体量守门**: `scripts/test/agents_md_lint.py` 校验 3 项 —— ① STRUCTURE 目录树逐条路径存在性 ② 文件体量 ≤ 64 KiB ③ 单行 ≤ 1000 字符。**过程日志（finding 编号 / 评审轮次 / 归档流水）一律落 ADR `## Status Update` 段或 `openspec/changes/archive/`，不进 AGENTS.md** —— AGENTS.md 注入每个 agent 的上下文，体量直接等于每会话 token 成本
 - **VIRTUAL_PATHS**: 文档中提及已删除/归档文件时，必须在 `docs_sync_check.sh` 的 `VIRTUAL_PATHS` 数组添加条目（而非删除段落）
-- **ADR 不可变**: `docs/adr/ADR-X.*.md` 签发后不改，状态变化追加 `## Status Update` 段
+- **ADR 不可变**: `docs/adr/ADR-X.*.md` 签发后不改，状态变化追加 `## Status Update` 段（唯一例外：**事实性修订**按 `ADR-GOV-01` 分层修订策略，首版仅 `ADR-X*`；`ADR-CEP-*` 不适用）
 - **AGENTS.md 层级**: 根 + 子目录 AGENTS.md (域内详细表，如 `include/AGENTS.md` 的注册宏体系)
 - **OpenSpec Proposed 存量 ≤3 (复审 KPI, P0.5-landing 新增)**: `openspec/changes/` 下 Proposed change 数量上限 3. 超出时:
   - **季度复审**: 评估是否 archive, merge, 或明确 deprecate
@@ -327,7 +327,7 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 |------|------|------|---------|
 | **真源 1 (通用基础架构)** | `docs/architecture/` | 通用基础架构唯一真源 (TLM 框架 + 事务/错误/复位/拓扑/Metrics/可视化/协议中立基线). 任何通用基础架构变更**必须先改这里** | Oracle 评审 or ADR 触发 |
 | **真源 2 (dGPU 应用架构)** | `docs/designs/{dgpu-board,dgpu-soc,dgpu-driver}/` | dGPU 应用架构唯一真源 (Board + SoC + Driver 三视角). dGPU 业务架构变更**必须先改这里** | Oracle 评审 or ADR 触发 |
-| **真源 3 (不可变决策)** | `docs/adr/ADR-{X,CEP,DGPU}-*.md` | 不可变决策真源 (签发后不改, 只追加 Status Update) | 仅追加 Status Update |
+| **真源 3 (不可变决策)** | `docs/adr/ADR-{X,CEP,DGPU}-*.md` | 不可变决策真源 (签发后不改, 只追加 Status Update; 事实性修订例外见 `ADR-GOV-01`) | 仅追加 Status Update（+ ADR-GOV-01 Tier 1/2 受控修订） |
 | **附属 1 (调研)** | `docs/research/` | 框架级调研附属 (CEP 一致性 + gem5 协议族 + cpptlm 融合). 引用真源, 不重发明. 硬件微架构调研已于 2026-10-27 迁 ArchForge | 不进架构评审; 仅作 reference |
 | **附属 2 (业务实施笔记)** | `docs/pcie/` + `docs/superpowers/` + `docs/implementation/` | 实施笔记 + 计划跟踪 (跨边界混合). 引用真源 + OpenSpec, 不重发明架构决策 | 实施期短期, archive 后归档 |
 | **附属 3 (早期方案)** | `docs/archive/` + ADR 顶部 `## Status Update` 段 | 历史保留 (调研价值 + superseded 标注). 不重写, 仅追加归档说明或 Status Update | 仅 admin |
@@ -347,7 +347,7 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 | 层 | 职责 | 路径 | 数量控制 | 修改门槛 |
 |----|------|------|---------|---------|
 | **第 1 层 长期维护架构文档** | 设计意图 + 现状真相 | `docs/architecture/` (真源 1) + `docs/designs/{dgpu-board,dgpu-soc,dgpu-driver}/` (真源 2) | **每主题 = 1 主纲 + N 子文档**（子文档**仅从主纲进入**;须服务**同一主纲的同一设计意图**;**子文档不计入篇数**。真源 1 的「唯一真源」是**目录级**约束,拆子文档不违反;先例 = `docs/designs/dgpu-soc/` 与 `docs/architecture/cep/`） | Oracle 评审 or ADR 触发 |
-| **第 2 层 架构决策记录** | 不可变决策 + Status Update | `docs/adr/ADR-*.md` (真源 3, 62 份) | 每个不可逆决策 1 篇 | 签发后不改，只追加 Status Update |
+| **第 2 层 架构决策记录** | 不可变决策 + Status Update | `docs/adr/ADR-*.md` (真源 3, 63 份) | 每个不可逆决策 1 篇 | 签发后不改，只追加 Status Update（事实性修订例外见 `ADR-GOV-01`） |
 | **第 3 层 OpenSpec change** | 实施变更提案 | `openspec/changes/<name>/{proposal,design,spec,tasks}.md` | 每个独立变更 1 个 | 标准 OpenSpec 工作流 |
 | **第 4 层 实施跟踪** | TDD 5 步 + 进度报告 | `docs/superpowers/plans/<name>.md` + `archive/` | 每个大 Phase 1 个 | 实施期短期，archive 后归档 |
 

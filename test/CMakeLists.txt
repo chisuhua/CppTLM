@@ -1177,6 +1177,15 @@ set_tests_properties(docs_adr_index_check PROPERTIES WORKING_DIRECTORY ${CMAKE_S
 add_test(NAME docs_adr_index_check_selftest
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/docs_adr_index_check.sh --selftest)
 set_tests_properties(docs_adr_index_check_selftest PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# ── 2026-12-25(ADR-GOV-01 · V-GOV-3):**ADR-X 分层修订结构闸** ─────────────────
+# 5 类违例必红(missing-revision-record / su-mutated / decision-su-in-tier1 /
+# banner-missing-scope / tier1a-normative-touch);范围首版仅 ADR-X*。
+add_test(NAME docs_adr_revision_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/docs_adr_revision_check.sh)
+set_tests_properties(docs_adr_revision_check PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_test(NAME docs_adr_revision_check_selftest
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/docs_adr_revision_check.sh --self-test)
+set_tests_properties(docs_adr_revision_check_selftest PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 # ── 2026-11-19(change cpptlm-docs-index-generalization / 台账 Entry #504):**子目录索引一致性闸** ──
 # 判据面 = `docs/README.md` §7(子目录索引登记契约)。三判据:① 覆盖(目录顶层 .md ⊆ README 登记,

@@ -14,7 +14,7 @@
 | **新成员** | [`ONBOARDING.md`](./ONBOARDING.md)（知识图谱生成的 ramp-up）→ 本表 §2 真源 1 |
 | **写 TLM 模块** | [`guide/DEVELOPER_GUIDE.md`](./guide/DEVELOPER_GUIDE.md) · [`architecture/`](./architecture/)（真源 1） |
 | **改 dGPU 业务** | [`designs/`](./designs/)（真源 2 三视角）· [`pcie/`](./pcie/)（实施笔记） |
-| **做架构决策** | [`adr/`](./adr/)（真源 3，62 份）· [`architecture/README.md`](./architecture/README.md) 职责分工表 |
+| **做架构决策** | [`adr/`](./adr/)（真源 3，63 份）· [`architecture/README.md`](./architecture/README.md) 职责分工表 |
 | **查历史/调研** | [`research/`](./research/)（附属 1）· [`archive/`](./archive/)（附属 3） |
 | **跑验证** | [`validation/`](./validation/) · [`scripts/README.md`](../scripts/README.md) |
 | **配 SoC 拓扑** | [`guide/TOPOLOGY_USER_GUIDE.md`](./guide/TOPOLOGY_USER_GUIDE.md) · [`requirements/`](./requirements/) |
@@ -28,7 +28,7 @@
 
 | 级别 | 目录 | 角色 | 修改门槛 |
 |------|------|------|---------|
-| **真源 3**（不可变决策） | [`adr/`](./adr/) | 62 份 ADR；签发后正文不可改，只追加 `## Status Update` | 仅追加 Status Update |
+| **真源 3**（不可变决策） | [`adr/`](./adr/) | 63 份 ADR；签发后正文不可改，只追加 `## Status Update`（事实性修订例外见 `ADR-GOV-01`） | 仅追加 Status Update（+ ADR-GOV-01 Tier 1/2 受控修订） |
 | **真源 2**（dGPU 应用架构） | [`designs/`](./designs/) | Board 内部 + SoC 业务 + Driver 接口 **三视角** | Oracle 评审 or ADR 触发 |
 | **真源 1**（通用基础架构） | [`architecture/`](./architecture/) | TLM 框架 + 事务/错误/复位/拓扑/Metrics/可视化/协议中立基线 | Oracle 评审 or ADR 触发 |
 | **附属 1**（调研） | [`research/`](./research/) | 框架级调研；**判据定义真源**，不承载「现状真相」 | 不进架构评审 |
@@ -115,14 +115,14 @@
 | **归档** | 实施期文档完结后迁 `docs/archive/<域>/`；归档件**不重写**，只追加标注 |
 | **删除** | 仅删**真重复** / **空目录** / **僵尸目录**；有引用价值的一律归档而非删除 |
 | **路径漂移** | `scripts/test/docs_sync_check.sh --strict`（pre-commit 自动跑） |
-| **ADR 不可变** | `docs/adr/**` 签发后正文不改；变更决策须新开 ADR 走取代流程 |
+| **ADR 不可变** | `docs/adr/**` 签发后正文不改；变更决策须新开 ADR 走取代流程（唯一例外：事实性修订按 [ADR-GOV-01](./adr/ADR-GOV-01-adr-factual-revision-policy.md) 分层，首版仅 `ADR-X*`） |
 
 ---
 
 ## 6. 状态口径
 
 - **计数**：本表份数为 `2026-11-19` 重组后的实测值 —— 目录内容变动时**请重算**，不要沿用旧值。
-- **ADR 份数**：以 [`adr/README.md`](./adr/README.md) 的 **62 份**为准（上层 `AGENTS.md` 的「59 份」为旧口径，本次同步）。
+- **ADR 份数**：以 [`adr/README.md`](./adr/README.md) 的 **63 份**为准（上层 `AGENTS.md` 的「59 份」为旧口径，本次同步）。
 - **CEP spec / change 计数**：见 [`../AGENTS.md`](../AGENTS.md) §PHASE STATE（**实时计数用 `openspec list --json` 取**，不要固化精确值）。
 
 ---
