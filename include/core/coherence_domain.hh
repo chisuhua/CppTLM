@@ -27,7 +27,7 @@ enum class Protocol {
     MOESI
 };
 
-[[deprecated("per ADR-CEP-07A IC1")]] class CoherenceDomain : public SimObject {
+class [[deprecated("per ADR-CEP-07A IC1")]] CoherenceDomain : public SimObject {
 private:
     Protocol protocol_ = Protocol::MESI;
     std::vector<std::string> members_;
@@ -52,7 +52,17 @@ public:
     const std::string& get_bridge(const std::string& target_domain) const;
 };
 
-[[deprecated("per ADR-CEP-07A IC1")]] class DomainRegistry {
+// ⚠️ 2026-12-26(change cpptlm-deprecation-attribute-enforcement):**已退役资产的内联实现引用** ——
+//    `DomainRegistry` 的静态存储 / 形参 / 返回类型引用已退役的 `CoherenceDomain`
+//    (per ADR-CEP-07A IC1)。该资产整体已退役但**保留**
+//    (per ADR-CEP-07A 决策 4 显式排除:不删,免破坏既有引用)
+//    ⇒ 此处属**退役资产内部的固有引用**,不是「新代码误用」⇒ 在本类定义范围内**局部抑制**。
+//       ⛔ 不引入全局 `-Wdeprecated-declarations`(AC-8);
+//       ⛔ 本 pragma **不影响** deprecated 属性本身的生效(属性是语义,pragma 只管诊断输出)
+//          ⇒ 新代码引用 `CoherenceDomain` / `DomainRegistry` **仍会照常告警**。
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+class [[deprecated("per ADR-CEP-07A IC1")]] DomainRegistry {
 private:
     static std::unordered_map<std::string, std::shared_ptr<CoherenceDomain>>& get_domains() {
         static std::unordered_map<std::string, std::shared_ptr<CoherenceDomain>> domains;
@@ -77,5 +87,6 @@ public:
         get_domains().clear();
     }
 };
+#pragma GCC diagnostic pop
 
 #endif // COHERENCE_DOMAIN_HH

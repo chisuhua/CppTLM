@@ -1186,6 +1186,25 @@ set_tests_properties(docs_adr_revision_check PROPERTIES WORKING_DIRECTORY ${CMAK
 add_test(NAME docs_adr_revision_check_selftest
          COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/docs_adr_revision_check.sh --self-test)
 set_tests_properties(docs_adr_revision_check_selftest PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# ── 2026-12-26(change cpptlm-deprecation-attribute-enforcement):**`[[deprecated]]` 属性位置常驻闸** ──
+# 判据：`include/` `src/` `test/` `examples/` 源码中不得出现 `[[deprecated...]]` 写在 `class`/`struct` 之前
+# （GCC 语法要求属性跟在被修饰实体声明之后；旧写法会被静默忽略 ⇒ 声明意图失效）。
+add_test(NAME deprecated_attribute_position_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/deprecated_attribute_position_check.sh)
+set_tests_properties(deprecated_attribute_position_check PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_test(NAME deprecated_attribute_position_check_selftest
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/deprecated_attribute_position_check.sh --self-test)
+set_tests_properties(deprecated_attribute_position_check_selftest PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+# ── 2026-12-26(change cpptlm-deprecation-attribute-enforcement):**「`[[deprecated]]` 属性**真生效**」闸** ──
+# 判据（**编译器行为面**，与上面的**位置闸**（源码文本形态面）互补）：
+#   编译 `scripts/test/deprecated_attribute_effect_probe.cc`（`-fsyntax-only`，**不进任何构建目标**），
+#   断言 ① `PcieEndpointTLM` / `CoherenceDomain` / `DomainRegistry` 各自产生 `-Wdeprecated-declarations` 诊断
+#        ② 输出中无 `attribute ignored in declaration`（⇒ 无属性被编译器静默丢弃）。
+#   ⚠️ 该闸是 **AC-2**（「属性真生效」）在**使用点逐点处置**（AC-6）之后的**唯一可复现取证面** ——
+#      处置后全量构建日志里 3 个符号的弃用诊断必然为 0（正是 AC-6 的目的）⇒ AC-2 不能再从构建日志取数。
+add_test(NAME deprecated_attribute_effect_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/deprecated_attribute_effect_check.sh)
+set_tests_properties(deprecated_attribute_effect_check PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 # ── 2026-11-19(change cpptlm-docs-index-generalization / 台账 Entry #504):**子目录索引一致性闸** ──
 # 判据面 = `docs/README.md` §7(子目录索引登记契约)。三判据:① 覆盖(目录顶层 .md ⊆ README 登记,

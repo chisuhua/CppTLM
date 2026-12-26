@@ -58,6 +58,15 @@ namespace tlm::gpu {
         //   - Partial: 跳过 PHY 阶段但保留 LL FC/DLLP → 数据路径与 Full 一致 (LL 仍工作)
         // 无 mux (未配置 bypass_mode) 时回退：有 LL 则走 LL, 无 LL 直通。
         // 返回 false = 反压 (TLP 保持 pending 不消费)。
+        //
+        // ⚠️ 2026-12-26(change cpptlm-deprecation-attribute-enforcement):**弃用类自身实现文件的内部引用** ——
+        //    本文件是 `PcieEndpointTLM` 的**实现**(该类仍被 `chstream_register` 注册、仍有测试依赖
+        //    ⇒ **仍在承重**,per AGENTS.md KEY INVARIANTS);形参类型引用**自身类**
+        //    ⇒ 属**实现内部固有引用**,不是「新代码误用」⇒ 在本函数范围内**局部抑制**。
+        //    ⛔ 不引入全局 `-Wdeprecated-declarations`(AC-8);
+        //    ⛔ 不改该类任何方法签名 / 实现(per proposal Out-of-Scope + AC-4)。
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
         bool dispatch_tlp_entry(PcieEndpointTLM& ep, const bundles::PcieTlpBundle& req) {
             auto* ll = tlm::pcie::PcieLinkLayer::for_endpoint(ep.getName());
             auto* mux = tlm::pcie::PcieBypassMux::for_endpoint(ep.getName());
@@ -71,6 +80,7 @@ namespace tlm::gpu {
             }
             return true;
         }
+#pragma GCC diagnostic pop
     } // namespace
 
     PcieEndpointTLM::PcieEndpointTLM(const std::string& name, EventQueue* eq)

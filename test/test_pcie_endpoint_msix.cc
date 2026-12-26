@@ -11,6 +11,15 @@
 #include "tlm_legacy/gpu/msix_table_mvp.hh"
 #include "tlm_legacy/gpu/pcie_endpoint_tlm.h"
 
+// ⚠️ 2026-12-26(change cpptlm-deprecation-attribute-enforcement):**本文件测试已废弃的 `PcieEndpointTLM`** ——
+//    `PcieEndpointTLM` 带 `[[deprecated]]`(per AGENTS.md KEY INVARIANTS:与 `PcieEndpointIP` **并存**,
+//    `chstream_register` 仍注册它 —— 既有 Phase 4 测试依赖)⇒ 本文件的用例**直接测该类**,
+//    属**有意保留的存量测试** ⇒ 在本文件范围内**局部抑制**该警告。
+//    ⛔ 不引入全局 `-Wdeprecated-declarations`(AC-8)⇒ 新代码引用该类**仍会照常告警**;
+//    ⛔ 不改测试语义;⚠️ 该类未来被移除时,本文件需随迁(登记为后续迁移 change 的输入)。
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 using namespace tlm::gpu;
 using namespace bundles;
 
@@ -115,3 +124,4 @@ TEST_CASE("PcieEndpoint: MSI-X clear_pending removes from PBA + queue",
 
     REQUIRE(ep.msix().clear_pending(5) == false);
 }
+#pragma GCC diagnostic pop

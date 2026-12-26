@@ -45,6 +45,7 @@
 #include "tlm_legacy/traffic_gen_tlm.hh"
 #include "tlm_legacy/vram_controller_tlm.hh"
 
+
 using json = nlohmann::json;
 
 namespace {
