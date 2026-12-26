@@ -1,0 +1,21 @@
+schema: spec-driven
+created: 2026-12-26
+goal: 恢复 3 个已废弃类的 [[deprecated]] 属性的语言层强制 + 逐点处置暴露出的使用点告警 + 新增常驻双闸（位置形态闸 + 编译器行为闸）
+affected_areas:
+  - include/tlm_legacy/gpu/pcie_endpoint_tlm.h
+  - include/core/coherence_domain.hh
+  - include/chstream_register.hh
+  - src/core/module_factory_validate.cc
+  - src/tlm/gpu/pcie_endpoint_tlm.cc
+  - scripts/test/deprecated_attribute_position_check.sh
+  - scripts/test/deprecated_attribute_effect_check.sh
+  - scripts/test/deprecated_attribute_effect_probe.cc
+  - test/frozen_header_norm.hh
+# ✅ 本 change **有** spec delta（capability `deprecated-attribute-enforcement`）：
+#    ① 「已废弃声明的语言层强制」是**恢复**已声明的意图 ⇒ 固化成 Requirement；
+#    ② 两个**常驻闸**是机器面契约（形态面 + 行为面互补）⇒ 仓内惯例（闸型能力各有主 spec）。
+#    ⛔ 零 ADR 正文决策变更（per ADR-GOV-01：签发后不改，只追加 Status Update）。
+x-phase: phase-12
+x-priority: P0
+x-status: proposed
+x-ledger: objective-cpptlm-health-remediation §5 W1-C2

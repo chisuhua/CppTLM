@@ -1,0 +1,42 @@
+## Tasks
+
+> **配套**: `.rddf/plans/cpptlm-deprecation-attribute-enforcement.md`（TDD 5 步实施计划）· `proposal.md`（判据真源，9 条 AC）
+> **objective**: `objective-cpptlm-health-remediation` §5 · **波次**: W1 · **优先级**: P0
+> **纪律**: 每条 task 的完成以 **AC 的取数命令实测输出**为准，⛔ 不得以「已改」自证。
+
+### T-1 · 3 处 `[[deprecated]]` 属性位置修正 + 失败基线
+
+- [ ] **T-1.1** 取失败基线（全量构建日志）：`grep -c 'attribute ignored in declaration' <log>` ⇒ 期望 > 0（3 处声明 × 多 TU）
+- [ ] **T-1.2** 改 `include/tlm_legacy/gpu/pcie_endpoint_tlm.h:57`：`[[deprecated(...)]] class PcieEndpointTLM` ⇒ `class [[deprecated(...)]] PcieEndpointTLM`
+- [ ] **T-1.3** 改 `include/core/coherence_domain.hh:30` / `:55`：同理（CoherenceDomain / DomainRegistry）
+- [ ] **T-1.4** 增量构建后 `grep -c 'attribute ignored in declaration' <log>` == **0**（AC-1）
+- [ ] **T-1.5** 同一日志 `grep -c 'deprecated-declarations' <log>` > 0 且覆盖 3 个符号使用点（AC-2）
+- [ ] **T-1.6** `git diff --stat` 确认 3 处仅属性位置改动（diff 行 ≤ 6，方法签名/实现零 diff）（AC-4）
+
+### T-2 · 生效后警告的逐点裁决与处置（`src/` 使用点）
+
+- [ ] **T-2.1** 解析构建日志，按 文件 / 符号 归类全部 `-Wdeprecated-declarations`
+- [ ] **T-2.2** 对 `src/` 每个使用点逐条裁决（仍在承重 / 迁移未完成）+ 处置（proposal In-Scope 2 (a)/(b)）
+- [ ] **T-2.3** 裁决记录落验收报告（每条 `src/` 警告可对应一条裁决）（AC-6）
+- [ ] **T-2.4** `include/chstream_register.hh` 注册点警告处置（局部抑制带理由 / 或裁决记录）
+
+### T-3 · `test/` 使用点局部抑制（带理由注释）
+
+- [ ] **T-3.1** 从构建日志列出产生 `-Wdeprecated-declarations` 的 `test/` 文件清单
+- [ ] **T-3.2** 逐文件加 `#pragma GCC diagnostic push/ignored/pop`（注明抑制理由；⛔ 不改测试语义）
+- [ ] **T-3.3** 复跑构建 → test 侧该警告 0（或逐条有裁决）；AC-8 取数：`grep -rn 'Wno-deprecated-declarations' CMakeLists.txt cmake/ test/` ⇒ 空
+
+### T-4 · 常驻闸「`[[deprecated]]` 不得写在 class/struct 之前」
+
+- [ ] **T-4.1** 新建 `scripts/test/deprecated_attribute_position_check.sh`（扫描 `include/` `src/` `test/`，排除 `external/` `build*/`）
+- [ ] **T-4.2** 负向自测：旧写法（属性在 class 前）⇒ 闸判红；当前仓 ⇒ 0 命中绿
+- [ ] **T-4.3** 在 `test/CMakeLists.txt` 注册 ctest 条目 `deprecated_attribute_position_check`
+- [ ] **T-4.4** 实跑 `ctest -R 'deprecated_attribute_position_check'` ⇒ Passed（AC-5）
+
+### T-5 · 收口验证（AC-3 / AC-7 / AC-8 / AC-9）
+
+- [ ] **T-5.1** `./build.sh` 全量构建 rc=0（AC-7）
+- [ ] **T-5.2** `git diff --name-only | grep 'include/abi/'` ⇒ 空（AC-3）
+- [ ] **T-5.3** 全量 ctest 失败集合 ⊆ 基线 7 条（AC-9）
+- [ ] **T-5.4** `grep -rn 'Wno-deprecated-declarations' CMakeLists.txt cmake/ test/` ⇒ 空（AC-8）
+- [ ] **T-5.5** proposal AC-1 ~ AC-9 逐条勾选（附取数输出）（T-5 收口）
