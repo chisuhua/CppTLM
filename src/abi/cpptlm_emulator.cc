@@ -39,8 +39,8 @@ namespace {
             REGISTER_OBJECT;
             REGISTER_CHSTREAM;
         }
-    } __attribute__((used));
-    const CpptlmEmulatorRegistrar _cpptlm_emulator_registrar __attribute__((used));
+    };
+    __attribute__((used)) const CpptlmEmulatorRegistrar _cpptlm_emulator_registrar;
 } // namespace
 
 struct cpptlm_emulator_s {

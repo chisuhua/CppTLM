@@ -38,36 +38,41 @@
 // ApuSoC 在 cpptlm::tlm 命名空间
 using namespace cpptlm::tlm;
 
-// 注册表写入是 expression statement, C++ 全局作用域禁止 expression statement,
-// 必须包成变量初始化: const auto _reg_X = REGISTER_MODULE(X);  触发 static init
+// 注册表写入通过 REGISTER_MODULE 宏在全局作用域完成静态初始化（main() 前执行）。
+// C3(cpptlm-compiler-warning-gate): 宏改为自包含声明（lambda IIFE，无逗号表达式），
+// 调用点不再需要 `const bool _reg_x = (REGISTER_MODULE(X), true);` 的双逗号包裹。
 // ⚠️ CEP 互联容器用**显式短名**注册 —— `REGISTER_MODULE` 宏字符串化的是 `#T`
 //    (`tlm::cep::CepMeshInterconnect`),JSON 里写长名不合仓内短名惯例。
-const bool _reg_cepmeshinterconnect =
-    (ModuleFactory::registerModule<tlm::cep::CepMeshInterconnect>("CepMeshInterconnect"), true);
-const bool _reg_cpucluster = (REGISTER_MODULE(CpuCluster), true);
-const bool _reg_computecluster = (REGISTER_MODULE(ComputeCluster), true);
-const bool _reg_tpccluster = (REGISTER_MODULE(TpcCluster), true);
-const bool _reg_gpccluster = (REGISTER_MODULE(GpcCluster), true);
-const bool _reg_gpucluster = (REGISTER_MODULE(GpuCluster), true);
-const bool _reg_cachecluster = (REGISTER_MODULE(CacheCluster), true);
-const bool _reg_memorycluster = (REGISTER_MODULE(MemoryCluster), true);
-const bool _reg_gpunoc = (REGISTER_MODULE(GpuNoC), true);
-const bool _reg_apusoc = (REGISTER_MODULE(ApuSoC), true);
+[[maybe_unused]] static const bool _reg_cepmeshinterconnect = []() -> bool {
+    ::ModuleFactory::registerModule<tlm::cep::CepMeshInterconnect>("CepMeshInterconnect");
+    return true;
+}();
+REGISTER_MODULE(CpuCluster);
+REGISTER_MODULE(ComputeCluster);
+REGISTER_MODULE(TpcCluster);
+REGISTER_MODULE(GpcCluster);
+REGISTER_MODULE(GpuCluster);
+REGISTER_MODULE(CacheCluster);
+REGISTER_MODULE(MemoryCluster);
+REGISTER_MODULE(GpuNoC);
+REGISTER_MODULE(ApuSoC);
 
 // dgpu-realip-refactor P3 Task 22: GpuInternalFabric (SimModule wrapper
 // around CrossbarTLM, inner crossbar non-owning per Oracle bg_c60653e0 §3.4
 // — must be instantiated via ModuleFactory JSON child-modules pipeline).
-const bool _reg_gpuinternalfabric = (REGISTER_MODULE(tlm::cluster::GpuInternalFabric), true);
-const bool _reg_dgpusoc = (REGISTER_MODULE(DGpuSoc), true);
+REGISTER_MODULE(tlm::cluster::GpuInternalFabric);
+REGISTER_MODULE(DGpuSoc);
 // Phase 2 (pcie-endpoint-ip-simmodule-refactor): EP 从 REGISTER_CHSTREAM 迁 REGISTER_MODULE
 // 双注册 (FQ + 短名): 配置 JSON "type": "PcieEndpointIP" 必须可解析 (per dgpu_soc
 // v1.0 配置文件 + examples/dgpu_soc_with_pcie_ip.json); FQ 路径仍兼容既有代码。
 // 短名原本只在 test/test_pcie_endpoint_ip_simmodule_refactor.cc 测试 TU 注册,
 // 跨 TU 掩蔽测试通过但生产环境 (libcpptlm_emulator.so / 主可执行) 静默失败
 // (pcie_ep nullptr → msix_*/pcie_config_* 返 -ENOSYS)。现统一在生产注册表登记。
-const bool _reg_pcieendpointip = (REGISTER_MODULE(tlm::pcie::PcieEndpointIP), true);
-const bool _reg_pcieendpointip_short =
-    (ModuleFactory::registerModule<tlm::pcie::PcieEndpointIP>("PcieEndpointIP"), true);
+REGISTER_MODULE(tlm::pcie::PcieEndpointIP);
+[[maybe_unused]] static const bool _reg_pcieendpointip_short = []() -> bool {
+    ::ModuleFactory::registerModule<tlm::pcie::PcieEndpointIP>("PcieEndpointIP");
+    return true;
+}();
 
 // dgpu-realip-refactor P2 PR-A (Tasks 13-16):
 // PcieControllerIP facade over PcieEndpointIP. Extends SimModule (per H1
@@ -78,15 +83,17 @@ const bool _reg_pcieendpointip_short =
 // problem by construction-order guarantee. JSON-instantiable top-level form
 // is invalid (half-constructed state representable). Class definition retained
 // in include/tlm_legacy/pcie/pcie_axi_bridge_ip.hh for use as EP composite member.
-const bool _reg_pciecontrollerip = (REGISTER_MODULE(tlm::pcie::PcieControllerIP), true);
+REGISTER_MODULE(tlm::pcie::PcieControllerIP);
 
 // cpptlm-dgpu-soc-internal-noc-minimal (2026-10-08): SoC 内部 NoC functional routing
 // (per Arteris FlexNoC / Custom Mesh IP). 仿 PcieControllerIP precedent: 双注册
 // (FQ + 短名) 让 JSON 短名 "SocInternalNoc" 与 FQ 均 resolve 到 create lambda。
 // 路由逻辑在 route_flit(), 4 NODE_ID 唯一 (per architecture.md §2.4)。
-const bool _reg_socinternalnoc = (REGISTER_MODULE(tlm::cluster::SocInternalNoc), true);
-const bool _reg_socinternalnoc_short =
-    (ModuleFactory::registerModule<tlm::cluster::SocInternalNoc>("SocInternalNoc"), true);
+REGISTER_MODULE(tlm::cluster::SocInternalNoc);
+[[maybe_unused]] static const bool _reg_socinternalnoc_short = []() -> bool {
+    ::ModuleFactory::registerModule<tlm::cluster::SocInternalNoc>("SocInternalNoc");
+    return true;
+}();
 
 // dgpu-realip-refactor P3 T23B.0 (per Oracle bg_49146b46 + Metis bg_06a27d8b
 // pre-Phase-C 评审, commit 8919afa3 P3 Amendment §0 P0 #1/#2):

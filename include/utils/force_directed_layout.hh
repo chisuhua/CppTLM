@@ -46,7 +46,7 @@ public:
 
     // 新增：为特定 group 设置布局方式
     void setGroupPlacement(
-        const std::string& group_name,
+        const std::string& /*group_name*/,
         const std::vector<std::string>& members,
         const std::string& style,
         double center_x, double center_y, double radius = 80)
@@ -216,7 +216,7 @@ private:
         // 可选：添加真实连接的引力
     }
 
-    void applyGroupConfinement(double width, double height) {
+    void applyGroupConfinement(double /*width*/, double /*height*/) {
         std::unordered_map<std::string, std::vector<Point>> group_centers;
         for (const auto& [node, group] : node_to_group) {
             if (!group.empty()) {

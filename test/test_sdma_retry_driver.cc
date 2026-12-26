@@ -14,7 +14,7 @@ using namespace bundles;
 
 // fake translate: 首次 -EAGAIN (异步 pending), 后续同步 0
 static int g_retry_count = 0;
-static int fake_async_translate(uint64_t iova, uint32_t size, uint64_t& phys) {
+static int fake_async_translate(uint64_t iova, uint32_t /*size*/, uint64_t& phys) {
     if (g_retry_count++ == 0)
         return -EAGAIN;
     phys = iova;

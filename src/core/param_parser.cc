@@ -5,7 +5,7 @@
 namespace cpptlm {
 
     ParamParseResult ParamParser::parse(const std::string& input, ParamType type,
-                                        double clock_frequency_mhz) {
+                                        double /*clock_frequency_mhz*/) {
         ParamParseResult result;
 
         if (input.empty()) {

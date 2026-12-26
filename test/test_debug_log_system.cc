@@ -15,7 +15,7 @@ public:
     explicit DebugTestModule(const std::string& n, EventQueue* eq) : SimObject(n, eq) {
     }
 
-    bool handleUpstreamRequest(Packet* pkt, int src_id, const std::string& src_label) {
+    bool handleUpstreamRequest(Packet* /*pkt*/, int /*src_id*/, const std::string& /*src_label*/) {
         // 触发调试输出
         DPRINTF(TEST, "[%s] Handling upstream request\n", getName().c_str());
         // 不再直接delete pkt，因为Packet的析构函数是私有的
@@ -23,7 +23,7 @@ public:
         return true;
     }
 
-    bool handleDownstreamResponse(Packet* pkt, int src_id, const std::string& src_label) {
+    bool handleDownstreamResponse(Packet* /*pkt*/, int /*src_id*/, const std::string& /*src_label*/) {
         // 触发调试输出
         DPRINTF(TEST, "[%s] Handling downstream response\n", getName().c_str());
         // 不再直接delete pkt，因为Packet的析构函数是私有的

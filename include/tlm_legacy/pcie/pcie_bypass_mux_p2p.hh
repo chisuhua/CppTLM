@@ -46,7 +46,7 @@ namespace tlm::pcie {
     // Stage 1.4-followups §2: 可选 AcsPolicy — nullptr → strict (BLOCKED,
     // 向后兼容既有调用方); SUCCESS 仅当显式 policy 放行 (勘误: null 逻辑反转)
     inline P2PResult p2p_dma_route(uint32_t src_bdf, uint32_t dst_bdf,
-                                    uint64_t addr, std::size_t len,
+                                    uint64_t /*addr*/, std::size_t /*len*/,
                                     const AcsPolicy* policy = nullptr) noexcept {
         if (src_bdf == 0 || dst_bdf == 0) {
             return P2PResult(P2PResult::Code::NO_ROUTE);

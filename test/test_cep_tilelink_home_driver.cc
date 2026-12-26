@@ -419,7 +419,6 @@ TEST_CASE("CEP TileLink home driver: 族 2 判据载体(正控 / 负控 / 反 fi
     const node_id_t kSelf = tlm::cep::kNodeIdSdma;
     const node_id_t kPeer = tlm::cep::kNodeIdGmmu;
     const responder_set_t mSelf = tlm::cep::responder_mask_of(kSelf);
-    const responder_set_t mPeer = tlm::cep::responder_mask_of(kPeer);
 
     // ── I-7b AC-10 · 正控:合法流 ⇒ 违例数 **0** ────────────────────────
     {

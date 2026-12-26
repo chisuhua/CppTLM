@@ -67,6 +67,8 @@ option(CPPTLM_WITH_PTX_EMU "Build PTX-EMU core as static lib (S1)" OFF)
 # 编译选项
 # ==============================================================================
 add_compile_options(-Wall -Wextra -Wpedantic)
+# C3(cpptlm-compiler-warning-gate): 分级 -Werror（先清零的子集）—— 扩面需逐类清零后再加。
+add_compile_options(-Werror=unused-parameter -Werror=unused-value)
 
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_options(-g -O0 -DDEBUG_PRINT)

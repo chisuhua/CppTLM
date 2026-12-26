@@ -28,7 +28,7 @@
 using namespace tlm::gpu;
 using namespace bundles;
 
-static int fake_translate(uint64_t iova, uint32_t size, uint64_t& phys) {
+static int fake_translate(uint64_t iova, uint32_t /*size*/, uint64_t& phys) {
     phys = iova;
     return 0;
 }

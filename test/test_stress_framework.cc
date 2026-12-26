@@ -101,7 +101,6 @@ namespace {
          */
         uint64_t runUntilComplete(uint64_t max_cycles = 100000) {
             uint64_t start = eq_.getCurrentCycle();
-            uint64_t end = start + max_cycles;
 
             // 简单策略：运行指定周期
             // 更复杂的实现可以检查 TrafficGenTLM 的 issued/completed

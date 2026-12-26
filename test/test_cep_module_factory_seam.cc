@@ -114,7 +114,6 @@ namespace {
     bool modified_since(const std::string& rel, const std::string& baseline) {
         const std::string out = run_git("diff --name-only " + baseline + " -- '" + rel + "'");
         bool listed = false;
-        std::size_t pos = 0;
         std::size_t start = 0;
         while (start < out.size()) {
             auto nl = out.find('\n', start);

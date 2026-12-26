@@ -227,7 +227,7 @@ public:
     // 灵感: gem5 AbstractCacheHierarchy.incorporate_cache(board)
     // 用于 ApuSoC 等顶层容器在 JSON 实例化完成后, 通知子模块"父对象已就位",
     // 子模块可借此建立跨域 wiring (如 CPU cluster 连接 GPU 端 CoherentXBar)。
-    virtual void incorporate_parent(SimModule* parent) {
+    virtual void incorporate_parent(SimModule* /*parent*/) {
         for (const auto& kv : internal_factory->getAllInstances()) {
             if (auto* sub = dynamic_cast<SimModule*>(kv.second.get())) {
                 sub->incorporate_parent(this);

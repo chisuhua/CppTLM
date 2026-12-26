@@ -13,7 +13,7 @@ public:
     explicit CreditStream(int initial_credits) 
         : initial_credit(initial_credits), current_credit(initial_credits) {}
 
-    bool send(void* pkt) {
+    bool send(void* /*pkt*/) {
         std::lock_guard<std::mutex> lock(mtx);
         if (current_credit > 0) {
             current_credit--;

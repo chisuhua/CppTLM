@@ -24,8 +24,8 @@ static constexpr uint64_t kPtBase = 0x10000;
 namespace {
 
     // 构造 GMMU: 32-entry TLB, 128KB backing, PT_BASE=0x10000, enabled
-    std::unique_ptr<GmmuTLM> make_gmmu(EventQueue* eq, uint64_t backing_size = 128 * 1024,
-                                       size_t tlb_size = 32) {
+    std::unique_ptr<GmmuTLM> make_gmmu(EventQueue* eq, uint64_t /*backing_size*/ = 128 * 1024,
+                                       size_t /*tlb_size*/ = 32) {
         auto g = std::make_unique<GmmuTLM>("gmmu", eq);
         g->set_mem_view(nullptr, 0); // ensure clean
         return g;

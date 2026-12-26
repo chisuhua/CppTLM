@@ -16,8 +16,8 @@ namespace tlm {
     // XYRouting 实现
     // ============================================================================
 
-    unsigned XYRouting::computeRoute(unsigned src_port, uint32_t dst_node, unsigned node_x,
-                                     unsigned node_y, unsigned mesh_x, unsigned mesh_y) {
+    unsigned XYRouting::computeRoute(unsigned /*src_port*/, uint32_t dst_node, unsigned node_x,
+                                     unsigned node_y, unsigned mesh_x, unsigned /*mesh_y*/) {
         unsigned dst_x = nodeToX(dst_node, mesh_x);
         unsigned dst_y = nodeToY(dst_node, mesh_x);
 

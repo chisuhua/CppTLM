@@ -68,11 +68,11 @@ public:
      * @param req_in    请求输入 SlavePort（可选）
      */
     virtual void bind_port_pair(
-        unsigned    port_idx,
-        MasterPort* req_out,
-        SlavePort*  resp_in,
-        MasterPort* resp_out = nullptr,
-        SlavePort*  req_in = nullptr
+        unsigned    /*port_idx*/,
+        MasterPort* /*req_out*/,
+        SlavePort*  /*resp_in*/,
+        MasterPort* /*resp_out*/ = nullptr,
+        SlavePort*  /*req_in*/ = nullptr
     ) {}
 
     /**

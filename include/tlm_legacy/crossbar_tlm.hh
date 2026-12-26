@@ -96,9 +96,6 @@ public:
     }
 
     void tick() override {
-        bool conflicted = false;
-        unsigned conflict_dst = NUM_PORTS;
-
         for (unsigned i = 0; i < NUM_PORTS; i++) {
             port_busy_[i] = false;
         }
@@ -109,11 +106,8 @@ public:
                 const bundles::CacheReqBundle& req = req_in[i].data();
                 unsigned dst = route_address(req.address.read());
 
-                // 检测总线冲突：同一周期多个请求路由到同一端口
-                if (port_busy_[dst]) {
-                    conflicted = true;
-                    conflict_dst = dst;
-                } else {
+                // 检测总线冲突：同一周期多个请求路由到同一端口（当前无仲裁/计数，仅标记 busy）
+                if (!port_busy_[dst]) {
                     port_busy_[dst] = true;
                 }
 
@@ -190,7 +184,7 @@ public:
 
     // P0 F12b-LD: 查询 device_addr 的路由延迟（3 周期固定占位）
     // Phase 9+ 改为真实路由表查表
-    uint64_t query_latency(uint64_t device_addr) const { return 3; }
+    uint64_t query_latency(uint64_t /*device_addr*/) const { return 3; }
 
     // P3: helper 方法 - 借鉴 gem5 caches.py::L2Cache.connectCPUSideBus / connectMemSideBus
     // P3 partial: 不依赖 D.1, lazy 注册 cpu_side/mem_side 端口 + bind 总线

@@ -141,7 +141,7 @@ public:
             adapter_->tick();
     }
 
-    void do_reset(const ResetConfig& config) override {
+    void do_reset(const ResetConfig& /*config*/) override {
         resp_in_.reset();
         req_out_.reset();
         cur_addr_ = start_addr_;

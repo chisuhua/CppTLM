@@ -14,7 +14,7 @@ using json = nlohmann::json;
 static std::string createTempJson(const std::string& content) {
     char path[] = "/tmp/cpptlm_test_XXXXXX.json";
     int fd = mkstemps(path, 5);
-    ::write(fd, content.c_str(), content.size());
+    { auto _wr = ::write(fd, content.c_str(), content.size()); (void)_wr; }
     ::close(fd);
     return std::string(path);
 }

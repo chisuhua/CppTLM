@@ -327,8 +327,8 @@ inline void register_legacy_pcie_endpoint_tlm_multi_port_adapter() {
 // ============================================================
 // 双端口非对称模块注册宏（NICTLM 等）
 //
-// 用法: REGISTER_CHSTREAM_DUAL(NICTLM, \
-//     pe_req_bundle, pe_resp_bundle, \
+// 用法: REGISTER_CHSTREAM_DUAL(NICTLM,
+//     pe_req_bundle, pe_resp_bundle,
 //     net_req_bundle, net_resp_bundle)
 // ============================================================
 #define REGISTER_CHSTREAM_DUAL(mod_type, pe_req_t, pe_resp_t, net_req_t, net_resp_t)               \

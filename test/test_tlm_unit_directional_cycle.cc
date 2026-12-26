@@ -332,7 +332,6 @@ TEST_CASE("DC-AC12: 覆盖矩阵（空图/单点/自环/2-环/3-环/多分量/�
 }
 
 TEST_CASE("DC-AC1: 两方向子图各含一环 ⇒ 分别报出（不合并）", "[tlm_unit][directional-cycle][ac1]") {
-    using Edge = ModuleFactory::CycleEdge;
     auto req = ModuleFactory::detect_cycle({{1, 2}, {2, 1}});
     auto resp = ModuleFactory::detect_cycle({{3, 4}, {4, 3}});
     REQUIRE(req.has_value());
@@ -341,7 +340,6 @@ TEST_CASE("DC-AC1: 两方向子图各含一环 ⇒ 分别报出（不合并）",
 }
 
 TEST_CASE("DC-AC2: 方向对调 ⇒ 落入同一子图成环", "[tlm_unit][directional-cycle][ac2]") {
-    using Edge = ModuleFactory::CycleEdge;
     // 同一对端口，两条边同方向 ⇒ 同一子图 ⇒ 成环
     REQUIRE(ModuleFactory::detect_cycle({{1, 2}, {2, 1}}).has_value());
 }

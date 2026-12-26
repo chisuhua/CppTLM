@@ -296,7 +296,7 @@ private:
     // D5：静态 API 在「无工厂可路由」而退回默认表时，SHALL 告警一次
     // （⛔ 不得静默读空集 —— 否则漏改点表现为「读到空组」而非报错）。
     // inline 函数的局部 static 在 C++17 下跨 TU 唯一 ⇒ 全进程只告警一次。
-    static void warnDefaultFallback(const char* api) {
+    static void warnDefaultFallback([[maybe_unused]] const char* api) {
         static bool warned = false;
         if (warned) return;
         warned = true;

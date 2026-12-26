@@ -646,7 +646,7 @@ public:
         st.arrived[phase].insert(current_member_);
         // N-1 到达不释放;N 到达释放
         if (st.arrived[phase].size() >= it->second.members.size()) {
-            for (std::uint32_t m : it->second.members)
+            for ([[maybe_unused]] std::uint32_t m : it->second.members)
                 events_.push_back(CollectiveEvt::make_completion(gid, phase));
             st.arrived.erase(phase);
         }

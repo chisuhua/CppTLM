@@ -155,7 +155,7 @@ public:
         if (single_adapter_) single_adapter_->tick();
     }
 
-    void do_reset(const ResetConfig& config) override {
+    void do_reset(const ResetConfig& /*config*/) override {
         for (unsigned i = 0; i < N_PORTS; i++) {
             req_in[i].reset();
             resp_out[i].reset();

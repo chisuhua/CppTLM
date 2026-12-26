@@ -44,7 +44,7 @@ TEST_CASE("CP+Pm4Decoder integration: DISPATCH_DIRECT fully resolves through DEC
 
     // VRAM mock: 预置 DISPATCH_DIRECT (0x4001) header
     uint32_t packed = pack_header(0, 0x4001, 0, 3, 0);
-    cp.set_vram_reader([packed](uint64_t va, void* out, size_t sz) {
+    cp.set_vram_reader([packed](uint64_t /*va*/, void* out, size_t sz) {
         if (sz < sizeof(uint32_t))
             return -22;
         std::memcpy(out, &packed, sizeof(uint32_t));

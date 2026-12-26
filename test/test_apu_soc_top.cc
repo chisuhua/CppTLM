@@ -15,7 +15,9 @@
 #include "utils/json_includer.hh"
 #include <catch2/catch_all.hpp>
 
+#ifndef CPPTLM_TESTING
 #define CPPTLM_TESTING
+#endif
 
 namespace {
     auto _register_apu_soc = []() {

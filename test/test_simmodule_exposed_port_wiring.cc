@@ -43,7 +43,7 @@ namespace {
         }
     }
 
-    std::filesystem::path repo_root() {
+    [[maybe_unused]] std::filesystem::path repo_root() {
         // 仓根定位：configs/ 或 test/ 皆可
         std::filesystem::path p = std::filesystem::current_path();
         for (int i = 0; i < 5; ++i) {

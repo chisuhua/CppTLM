@@ -31,10 +31,21 @@
 
 // v2.2 (P2-T2.4): 参数化宏, 支持任意 SimModule 派生类
 // 集中注册点见 include/modules_cluster.hh
-// 返回 bool 类型 (始终 true), 可在全局作用域作为变量初始化器使用:
-//   const bool _ = (REGISTER_MODULE(MyClass), true);
-#define REGISTER_MODULE(T) \
-    ModuleFactory::registerModule<T>(#T), true
+// C3(cpptlm-compiler-warning-gate): 去掉逗号表达式 `, true` 载体（它在调用点被二次包裹时
+// 产生 -Wunused-value ×1160）。改为自包含的静态初始化声明：全局作用域直接写
+//   REGISTER_MODULE(MyClass);
+// 即可在 main() 前完成注册（C++ 保证命名空间作用域静态初始化在 main() 前执行）。
+// 语义等价：注册表条目与名称集合不变；registerModule() 本身按名称去重，重复 include 安全。
+// static（内部链接）与旧 `const bool _reg_* = ...` 语义一致；__LINE__ 保证同文件内唯一。
+// 注：#T 含 `::` 仅用于字符串化/模板实参，不参与标识符拼接（标识符用 __LINE__）。
+#define CPPTLM_REG_CONCAT_INNER_(a, b) a##b
+#define CPPTLM_REG_CONCAT_(a, b) CPPTLM_REG_CONCAT_INNER_(a, b)
+#define REGISTER_MODULE(T)                                                                     \
+    [[maybe_unused]] static const bool CPPTLM_REG_CONCAT_(_cpptlm_regmod_, __LINE__) =        \
+        []() -> bool {                                                                          \
+            ::ModuleFactory::registerModule<T>(#T);                                             \
+            return true;                                                                        \
+        }()
 
 // D.1 (Change D): composite-only 变体宏 — 注册时同时标 kCompositeOnly 作用域
 // 用于 EP-internal composite 成员 (per Oracle bg_c60653e0 §4 PcieAxiBridgeIP
@@ -42,11 +53,14 @@
 // 类型预留)。kCompositeOnly 类型在 JSON 顶层实例化会立即 return false +
 // DPRINTF ERROR (per module_factory.cc Step 2 检查)。
 // 用法: REGISTER_MODULE_COMPOSITE_ONLY(MyComposite);
-//   注意: `, true` 保持与 REGISTER_MODULE 一致的 expression statement
-//   兼容 (全局作用域可作为变量初始化器)。
-#define REGISTER_MODULE_COMPOSITE_ONLY(T) \
-    (ModuleFactory::registerModule<T>(#T), \
-     ModuleFactory::registerModuleScope(#T, ModuleFactory::ModuleInstScope::kCompositeOnly), true)
+#define REGISTER_MODULE_COMPOSITE_ONLY(T)                                                      \
+    [[maybe_unused]] static const bool CPPTLM_REG_CONCAT_(_cpptlm_regmod_co_, __LINE__) =     \
+        []() -> bool {                                                                          \
+            ::ModuleFactory::registerModule<T>(#T);                                             \
+            ::ModuleFactory::registerModuleScope(                                                \
+                #T, ::ModuleFactory::ModuleInstScope::kCompositeOnly);                          \
+            return true;                                                                        \
+        }()
 
 // REGISTER_CHSTREAM moved to chstream_register.hh
 

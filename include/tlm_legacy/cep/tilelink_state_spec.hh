@@ -645,6 +645,7 @@ public:
     static constexpr const char* cell_kind_name(CellKind k) noexcept {
         switch (k) {
             case CellKind::Known: return "Known";
+            case CellKind::Free: return "Free";
             case CellKind::Unknown: return "Unknown";
         }
         return "?";

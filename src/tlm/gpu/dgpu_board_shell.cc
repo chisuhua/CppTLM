@@ -22,7 +22,7 @@ namespace tlm::gpu {
 
     // ── 5 职责实现 ──
 
-    DGpuBoard::DGpuBoard(const std::string& name, EventQueue* eq)
+    DGpuBoard::DGpuBoard(const std::string& name, EventQueue* /*eq*/)
         : name_(name), eq_(std::make_unique<EventQueue>()) // #1 每卡独立,即使外部传 eq 也不复用
     {
         // 若外部传 eq,记录但不直接使用(框架已允许每卡独立 EQ)

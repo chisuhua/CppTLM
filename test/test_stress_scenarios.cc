@@ -33,7 +33,7 @@ namespace {
     // 辅助函数
     // ============================================================================
 
-    json loadConfig(const std::string& path) {
+    [[maybe_unused]] json loadConfig(const std::string& path) {
         std::ifstream f(path);
         REQUIRE(f.is_open());
         return json::parse(f);

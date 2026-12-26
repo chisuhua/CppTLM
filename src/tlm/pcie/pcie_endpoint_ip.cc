@@ -120,7 +120,7 @@ namespace tlm::pcie {
         for (int i = 0; i < 6; i++) {
             const uint16_t lo_off = static_cast<uint16_t>(0x10 + i * 8);
             const uint16_t hi_off = static_cast<uint16_t>(lo_off + 4);
-            if (lo_off + 8 > cfg_pf.config_size())
+            if (static_cast<std::size_t>(lo_off) + 8 > cfg_pf.config_size())
                 break;
             // BAR register = 0 (base addr placeholder) — NOT bar_sizes_[i].
             // Per PCIe spec: BAR holds base addr after host enumeration.

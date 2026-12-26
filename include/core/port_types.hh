@@ -64,7 +64,7 @@ struct PortSpec {
     unsigned width = 64;
     bool is_multi = false;
     unsigned port_count = 1;
-    std::string layout_hint;
+    std::string layout_hint{};
 
     static const std::map<std::string, unsigned>& deprecated_names() {
         static const std::map<std::string, unsigned> names = {

@@ -52,7 +52,7 @@ namespace {
             auto* ax = tlm::pcie::PcieAxiAdapter::for_endpoint("pcie_ep_pwr_test");
             if (!ax)
                 return;
-            auto& axi = ax->axi();
+            [[maybe_unused]] auto& axi = ax->axi();
 
             bundles::Axi4Bundle wreq;
             wreq.awid.write(0);
@@ -111,7 +111,7 @@ TEST_CASE("PcieEndpointIP: D3hot tick() rejects CFG/BAR writes (INV-A)",
 
     auto* ax = tlm::pcie::PcieAxiAdapter::for_endpoint("pcie_ep_pwr_test");
     REQUIRE(ax != nullptr);
-    auto& axi = ax->axi();
+    [[maybe_unused]] auto& axi = ax->axi();
 
     // 步骤 1: 验证 D0 默认状态 (mmio_gated=false, power_state=D0)
     REQUIRE(f.ep.mmio_gated() == false);

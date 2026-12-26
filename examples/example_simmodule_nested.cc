@@ -99,7 +99,6 @@ int main(int argc, char* argv[]) {
     // 5. 打印拓扑结构 (递归遍历嵌套 CpuCluster)
     std::cout << "\n=== Topology ===\n";
     int cluster_count = 0;
-    int max_depth = 0;
     for (const auto& kv : factory.getAllInstances()) {
         auto* cluster = dynamic_cast<CpuCluster*>(kv.second.get());
         if (cluster) {

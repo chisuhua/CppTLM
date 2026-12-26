@@ -196,7 +196,7 @@ private:
         return default_val;
     }
 
-    static std::string getModuleType(SimObject* obj) {
+    static std::string getModuleType(SimObject* /*obj*/) {
         return "Module";
     }
 
