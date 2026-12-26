@@ -4,7 +4,7 @@ priority: P1
 phase: phase-12
 category: core-impl
 type: chore
-状态: "✅ **已批准**（2026-12-26 · user 会话指令「切 planner 起草 objective → 起提案 → 立项」· metis gap 分析已内联完成（6 检查面落盘于本文件六段）· 待 rdd-builder P0 生成 openspec proposal）"
+状态: "✅ **已完成并归档**（2026-12-27 归档） · 原记录：✅ **已批准**（2026-12-26 · user 会话指令「切 planner 起草 objective → 起提案 → 立项」· metis gap 分析已内联完成（6 检查面落盘于本文件六段）· 待 rdd-builder P0 生成 openspec proposal）"
 主题: 工程健康度与技术债治理 (Health / Debt Remediation)
 依赖: ADR-088
 来源: 2026-12-25 全量健康检查（4235 warning · 0 门禁 · 65% 来自两处 10 行代码）

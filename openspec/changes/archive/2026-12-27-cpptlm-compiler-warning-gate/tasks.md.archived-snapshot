@@ -1,0 +1,9 @@
+## Tasks
+
+- [x] ### Task 1 — 警告基线快照（可复现）
+- [x] ### Task 2 — `stream_adapter_base.hh` 默认参数去名化
+- [x] ### Task 3 — `REGISTER_MODULE` 改为 registrar struct（消 -Wunused-value）
+- [x] ### Task 4 — `-Wunused-parameter` 剩余头文件逐条处置
+- [x] ### Task 5 — 其它 warning 类（-Wunused-but-set-variable / -Wcomment / -Wswitch / -Wsign-compare / -Wdangling-reference 等）
+- [x] ### Task 6 — 分级 `-Werror`（先子集）
+- [x] ### Task 7 — 验收取证 + 文档同步
