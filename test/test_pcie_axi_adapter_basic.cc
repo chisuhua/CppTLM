@@ -16,6 +16,15 @@
 #include <cstdint>
 #include <nlohmann/json.hpp>
 
+// ⚠️ 2026-12-26(change cpptlm-deprecation-attribute-enforcement):**本文件测试已废弃的 `PcieEndpointTLM`** ——
+//    `PcieEndpointTLM` 带 `[[deprecated]]`(per AGENTS.md KEY INVARIANTS:与 `PcieEndpointIP` **并存**,
+//    `chstream_register` 仍注册它 —— 既有 Phase 4 测试依赖)⇒ 本文件的用例**直接测该类**,
+//    属**有意保留的存量测试** ⇒ 在本文件范围内**局部抑制**该警告。
+//    ⛔ 不引入全局 `-Wdeprecated-declarations`(AC-8)⇒ 新代码引用该类**仍会照常告警**;
+//    ⛔ 不改测试语义;⚠️ 该类未来被移除时,本文件需随迁(登记为后续迁移 change 的输入)。
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+
 using namespace bundles;
 using json = nlohmann::json;
 
@@ -225,3 +234,4 @@ TEST_CASE("PcieEndpointIP: axi_adapter config binds real endpoint pointer (M3)",
     tlm::pcie::PcieAxiAdapter::detach_from_endpoint("pcie_ep_ip_axi_cfg");
     REQUIRE(tlm::pcie::PcieAxiAdapter::for_endpoint("pcie_ep_ip_axi_cfg") == nullptr);
 }
+#pragma GCC diagnostic pop

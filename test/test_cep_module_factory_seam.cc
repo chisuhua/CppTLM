@@ -12,6 +12,7 @@
 
 #include "chstream_register.hh"
 #include "cep_adr_parser.hh"
+#include "frozen_header_norm.hh" // 2026-12-26(C2):冻结面「零 diff」判据的 deprecated 属性位置归一化
 #include "core/event_queue.hh"
 #include "core/module_factory.hh"
 
@@ -96,6 +97,12 @@ namespace {
         return s;
     }
 
+    // 冻结面内容比较的**两级归一化**:路径迁移 + `[[deprecated]]` 属性位置。
+    std::string normalize_frozen_header_content(std::string s) {
+        return normalize_tlm_legacy_path(
+            cpptlm_test::normalize_deprecated_attr_position(s));
+    }
+
     std::string legacy_path_of(const std::string& rel) {
         const std::string needle = "include/tlm_legacy/";
         const auto p = rel.find(needle);
@@ -126,7 +133,11 @@ namespace {
             return true;
         }
         const std::string cur = read_file((repo_root() / rel).string());
-        return normalize_tlm_legacy_path(base_content) != normalize_tlm_legacy_path(cur);
+        // 2026-12-26(C2):除**路径迁移**外,再归一化**`[[deprecated]]` 属性位置**
+        //   (per `test/frozen_header_norm.hh`:属性位置修正**语义零变更**,不应算冻结头改动;
+        //    其它任何内容差异仍逐字比较 ⇒ 判别力不降;写法形态回归由专设闸兜底)。
+        return normalize_frozen_header_content(base_content) !=
+               normalize_frozen_header_content(cur);
     }
 
     // 基线 ref（环境变量仅作调试覆盖）

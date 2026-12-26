@@ -14,6 +14,7 @@
 #include "catch_amalgamated.hpp"
 
 #include "cep_adr_parser.hh"
+#include "frozen_header_norm.hh" // 2026-12-26(C2):冻结面「零 diff」判据的 deprecated 属性位置归一化
 
 #include <algorithm>
 #include <cstdio>
@@ -81,6 +82,12 @@ namespace {
         return s;
     }
 
+    // 冻结面内容比较的**两级归一化**:路径迁移 + `[[deprecated]]` 属性位置。
+    std::string normalize_frozen_header_content(std::string s) {
+        return normalize_tlm_legacy_path(
+            cpptlm_test::normalize_deprecated_attr_position(s));
+    }
+
     std::string legacy_path_of(const std::string& rel) {
         // include/tlm_legacy/... -> include/tlm/...
         const std::string needle = "include/tlm_legacy/";
@@ -97,7 +104,11 @@ namespace {
         const std::string old_rel = legacy_path_of(rel);
         const std::string base_content = run_git("show " + baseline + ":" + old_rel);
         const std::string cur = read_file((repo_root() / rel).string());
-        return normalize_tlm_legacy_path(base_content) != normalize_tlm_legacy_path(cur);
+        // 2026-12-26(C2):除**路径迁移**外,再归一化**`[[deprecated]]` 属性位置**
+        //   (per `test/frozen_header_norm.hh`:属性位置修正**语义零变更**,不应算冻结头改动;
+        //    其它任何内容差异仍逐字比较 ⇒ 判别力不降;写法形态回归由专设闸兜底)。
+        return normalize_frozen_header_content(base_content) !=
+               normalize_frozen_header_content(cur);
     }
 
     // CEP 冻结面基线 = CEP 工作开始前的 commit(与 `module_factory_seam` 同值)
@@ -241,25 +252,44 @@ namespace {
     // 判定:属性与 `class X` 必须**同行**,或属性独占**紧邻的上一行**
     //   (⛔ 不得把「上一个类的属性」误算到本类 —— 那会让反向 fixture 假绿)
     bool class_is_deprecated(const std::string& src, const std::string& cls) {
-        const auto pos = src.find("class " + cls);
-        if (pos == std::string::npos)
-            return false;
-        const auto nl = src.rfind('\n', pos);
-        const std::size_t line_start = (nl == std::string::npos) ? 0 : nl + 1;
-        const std::string line = src.substr(line_start, pos - line_start);
-        if (line.find("[[deprecated") != std::string::npos)
-            return true;
-        if (line_start == 0)
-            return false;
-        // 紧邻的上一行
-        const auto prev_nl =
-            (line_start >= 2) ? src.rfind('\n', line_start - 2) : std::string::npos;
-        const std::size_t prev_start = (prev_nl == std::string::npos) ? 0 : prev_nl + 1;
-        const std::string prev = src.substr(prev_start, line_start - 1 - prev_start);
-        // 上一行只能是**裸属性行**(不得是另一个类的声明,否则会把别人的属性算到本类)
-        if (prev.find("class ") != std::string::npos)
-            return false;
-        return prev.find("[[deprecated") != std::string::npos;
+        // 现行正确写法：`class [[deprecated(...)]] <cls>`（属性跟在 `class` 关键字之后、
+        // 类名之前 —— GCC 规范语法）。旧写法 `[[deprecated]] class <cls>` 会被 GCC 忽略
+        // 属性（-Wattributes），不再视为「已标记 deprecated」。
+        // 识别：`class` + 可选属性 `[[deprecated...]]` + 类名。
+        const std::string kw = "class";
+        std::size_t from = 0;
+        while (true) {
+            const auto cpos = src.find(kw, from);
+            if (cpos == std::string::npos)
+                return false;
+            from = cpos + kw.size();
+            // `class` 后必须是空白（避免命中 `classx` 之类）
+            if (from < src.size() &&
+                !(src[from] == ' ' || src[from] == '\t' || src[from] == '\n'))
+                continue;
+            std::size_t i = from;
+            while (i < src.size() && (src[i] == ' ' || src[i] == '\t' || src[i] == '\n'))
+                ++i;
+            if (src.compare(i, 2, "[[") != 0)
+                continue;
+            const auto close = src.find("]]", i + 2);
+            if (close == std::string::npos)
+                continue;
+            const std::string attr = src.substr(i, close - (i + 2) + 2);
+            if (attr.find("deprecated") == std::string::npos)
+                continue;
+            std::size_t j = close + 2;
+            while (j < src.size() && (src[j] == ' ' || src[j] == '\t' || src[j] == '\n'))
+                ++j;
+            if (src.compare(j, cls.size(), cls) == 0) {
+                const char next = (j + cls.size() < src.size()) ? src[j + cls.size()] : ' ';
+                const bool ident = (next == '_' || (next >= '0' && next <= '9') ||
+                                    (next >= 'A' && next <= 'Z') ||
+                                    (next >= 'a' && next <= 'z'));
+                if (!ident)
+                    return true;
+            }
+        }
     }
 } // namespace
 
@@ -301,7 +331,7 @@ TEST_CASE("INV-CEP-07-IC5:CEP 不破 ABI 与冻结面(PcieEndpointTLM 保持 dep
     REQUIRE_FALSE(class_is_deprecated("[[deprecated]] class Other {};\nclass PcieEndpointTLM {};",
                                       "PcieEndpointTLM"));
     // 正向对照(证明 ④ 不是恒 false)
-    REQUIRE(class_is_deprecated("[[deprecated(\"use X\")]] class PcieEndpointTLM : public Y {};",
+    REQUIRE(class_is_deprecated("class [[deprecated(\"use X\")]] PcieEndpointTLM : public Y {};",
                                 "PcieEndpointTLM"));
 }
 

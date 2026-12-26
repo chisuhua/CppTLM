@@ -25,6 +25,7 @@
 #include "ext/txn_block_ext.hh"
 #include "framework/stream_adapter.hh"
 #include "framework/transaction_tracker.hh"
+#include "frozen_header_norm.hh" // 2026-12-26(C2):冻结面「零 diff」判据的 deprecated 属性位置归一化
 #include "tlm_legacy/traffic_gen_tlm.hh"
 
 #include <algorithm>
@@ -811,6 +812,11 @@ TEST_CASE("A-12: 4 个冻结头零 diff（钉基线，禁 git diff HEAD）", "[t
         repl("include/tlm_legacy/","include/tlm/"); repl("include/tlm/","include/tlm_legacy/");
         repl("\"tlm_legacy/","\"tlm/"); repl("\"tlm/","\"tlm_legacy/");
         repl("<tlm_legacy/","<tlm/"); repl("<tlm/","<tlm_legacy/");
+        // 2026-12-26(C2):再归一化**`[[deprecated]]` 属性位置**(per `test/frozen_header_norm.hh`)——
+        //   「属性位置修正」是**语义零变更**的写法修正,不应算冻结头改动;
+        //   ⛔ 只容忍这一种形态差异 ⇒ **其它任何**内容差异(属性文本/类名/签名/实现/注释)仍逐字比较 ⇒ 判别力不降;
+        //   ⚠️ 写法形态**回归**的可见性由 `scripts/test/deprecated_attribute_position_check.sh` 兜底(互补)。
+        t = cpptlm_test::normalize_deprecated_attr_position(t);
         return t;
     };
     const std::vector<std::pair<std::string, std::string>> frozen = {
@@ -854,6 +860,11 @@ TEST_CASE("A-13: 范围纪律（零 diff 与必须有 diff 两面）", "[tlm_uni
         repl("include/tlm_legacy/","include/tlm/"); repl("include/tlm/","include/tlm_legacy/");
         repl("\"tlm_legacy/","\"tlm/"); repl("\"tlm/","\"tlm_legacy/");
         repl("<tlm_legacy/","<tlm/"); repl("<tlm/","<tlm_legacy/");
+        // 2026-12-26(C2):再归一化**`[[deprecated]]` 属性位置**(per `test/frozen_header_norm.hh`)——
+        //   「属性位置修正」是**语义零变更**的写法修正,不应算冻结头改动;
+        //   ⛔ 只容忍这一种形态差异 ⇒ **其它任何**内容差异(属性文本/类名/签名/实现/注释)仍逐字比较 ⇒ 判别力不降;
+        //   ⚠️ 写法形态**回归**的可见性由 `scripts/test/deprecated_attribute_position_check.sh` 兜底(互补)。
+        t = cpptlm_test::normalize_deprecated_attr_position(t);
         return t;
     };
     for (const auto& p : must_not_change) {
@@ -2331,6 +2342,11 @@ TEST_CASE("X18-V12: 零回归运行级判据（4 冻结头零 diff + 注册表�
         repl("include/tlm_legacy/","include/tlm/"); repl("include/tlm/","include/tlm_legacy/");
         repl("\"tlm_legacy/","\"tlm/"); repl("\"tlm/","\"tlm_legacy/");
         repl("<tlm_legacy/","<tlm/"); repl("<tlm/","<tlm_legacy/");
+        // 2026-12-26(C2):再归一化**`[[deprecated]]` 属性位置**(per `test/frozen_header_norm.hh`)——
+        //   「属性位置修正」是**语义零变更**的写法修正,不应算冻结头改动;
+        //   ⛔ 只容忍这一种形态差异 ⇒ **其它任何**内容差异(属性文本/类名/签名/实现/注释)仍逐字比较 ⇒ 判别力不降;
+        //   ⚠️ 写法形态**回归**的可见性由 `scripts/test/deprecated_attribute_position_check.sh` 兜底(互补)。
+        t = cpptlm_test::normalize_deprecated_attr_position(t);
         return t;
     };
     const std::vector<std::pair<std::string, std::string>> frozen = {
@@ -2749,6 +2765,11 @@ TEST_CASE("A-12b: 身份三头相对钉死基线零 diff（迁移自 PoC V17-12 
         repl("include/tlm_legacy/","include/tlm/"); repl("include/tlm/","include/tlm_legacy/");
         repl("\"tlm_legacy/","\"tlm/"); repl("\"tlm/","\"tlm_legacy/");
         repl("<tlm_legacy/","<tlm/"); repl("<tlm/","<tlm_legacy/");
+        // 2026-12-26(C2):再归一化**`[[deprecated]]` 属性位置**(per `test/frozen_header_norm.hh`)——
+        //   「属性位置修正」是**语义零变更**的写法修正,不应算冻结头改动;
+        //   ⛔ 只容忍这一种形态差异 ⇒ **其它任何**内容差异(属性文本/类名/签名/实现/注释)仍逐字比较 ⇒ 判别力不降;
+        //   ⚠️ 写法形态**回归**的可见性由 `scripts/test/deprecated_attribute_position_check.sh` 兜底(互补)。
+        t = cpptlm_test::normalize_deprecated_attr_position(t);
         return t;
     };
     for (const auto& p : paths) {

@@ -434,6 +434,14 @@ std::map<std::string, cpptlm::ModulePortSpec> get_default_port_specs() {
     return defaults;
 }
 
+// ⚠️ 2026-12-26(change cpptlm-deprecation-attribute-enforcement):**已退役域注册表的生产侧引用** ——
+//    `validate_domain_boundary` 用 `DomainRegistry` 做**跨域连接校验**(跨域必须声明 bridge)
+//    ⇒ 该功能**仍在承重**(退役的是 `CoherenceDomain` 携带的**协议枚举泄漏点**这一层,
+//      域注册表本身仍被 `ModuleFactory` 的域边界校验消费)。
+//    ⇒ 在本函数范围内**局部抑制**(⛔ 不引入全局 `-Wdeprecated-declarations`;
+//      ⛔ 本 pragma **不影响** deprecated 属性本身的生效 ⇒ 新代码引用该类仍会照常告警)。
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 bool ModuleFactory::validate_domain_boundary(const std::string& src_module,
                                              const std::string& dst_module,
                                              const std::string& src_domain,
@@ -467,3 +475,4 @@ bool ModuleFactory::validate_domain_boundary(const std::string& src_module,
             src_module.c_str(), dst_module.c_str());
     return false;
 }
+#pragma GCC diagnostic pop

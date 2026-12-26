@@ -64,6 +64,38 @@ namespace cpptlm {
 } // namespace cpptlm
 
 // ============================================================
+// **已废弃类的注册点**(change `cpptlm-deprecation-attribute-enforcement`)
+// ============================================================
+//
+// 抑制理由：`tlm::gpu::PcieEndpointTLM` 带 `[[deprecated]]`(per AGENTS.md KEY INVARIANTS
+//   「PcieEndpointTLM deprecated · `chstream_register` 仍注册(既有 Phase 4 测试依赖),
+//   与 `PcieEndpointIP` 并存」)⇒ 本注册点是**框架自身的有意保留**,不是「新代码误用」
+//   ⇒ 在**注册点**局部抑制该警告(理由随代码留痕)。
+//   ⛔ 不引入全局 `-Wdeprecated-declarations`(AC-8)⇒ 新代码引用该类**仍会照常告警**。
+//
+// ⚠️ 为什么必须抽成 inline 函数(而非在 `REGISTER_CHSTREAM` 宏体内直接抑制):
+//   · GCC 的诊断 pragma 按**展开点**判定(实测: pragma 写在宏**定义行**上对展开无效);
+//   · `#pragma` 不能出现在宏体内;`_Pragma` 在宏体内 GCC 直接报错
+//     「'#pragma' is not allowed here」(宏体是单一逻辑行,展开后 pragma 落在语句中间)。
+//   ⇒ 抽成**普通 inline 函数**后,诊断位置 = 函数体行 ⇒ 文件作用域 pragma 生效。
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+// ⚠️ 放**全局命名空间**(不塞进 `namespace cpptlm`)—— 否则 `tlm::gpu::` / `bundles::`
+//    会被解析成 `cpptlm::tlm::gpu::` / `cpptlm::bundles::`(不存在)⇒ 编译错误。
+//    函数名取长名以避免与全局符号冲突。
+inline void register_legacy_pcie_endpoint_tlm_object() {
+    ModuleFactory::registerObject<tlm::gpu::PcieEndpointTLM>("PcieEndpointTLM");
+}
+// `PcieEndpointTLM` 的 4 端口 StreamAdapter 注册(同上,勿删)
+inline void register_legacy_pcie_endpoint_tlm_multi_port_adapter() {
+    ChStreamAdapterFactory::get().registerMultiPortAdapter<tlm::gpu::PcieEndpointTLM,
+                                                           bundles::PcieTlpBundle,
+                                                           bundles::PcieTlpBundle, 4>(
+        "PcieEndpointTLM");
+}
+#pragma GCC diagnostic pop
+
+// ============================================================
 // 多端口双向模块注册宏(Phase 4 · 队列 #7 `cpptlm-cep-cohif-carrier`)
 // ============================================================
 //
@@ -198,7 +230,7 @@ namespace cpptlm {
     ModuleFactory::registerObject<tlm::sm::RegFileUnit>("RegFileUnit");                                                     \
     ModuleFactory::registerObject<tlm::sm::WritebackUnit>("WritebackUnit");                                                 \
     ModuleFactory::registerObject<tlm::sm::HazardTracker>("HazardTracker");                                                 \
-    ModuleFactory::registerObject<tlm::gpu::PcieEndpointTLM>("PcieEndpointTLM");                                            \
+    register_legacy_pcie_endpoint_tlm_object();                                                                     \
     ModuleFactory::registerObject<tlm::pcie::PcieLinkPhyMuxTLM>("PcieLinkPhyMuxTLM");                                       \
     ModuleFactory::registerObject<tlm::gpu::SdmaEngineTLM>("SdmaEngineTLM");                                                \
     ModuleFactory::registerObject<tlm::lwc::LwcBusHub>("LwcBusHub");                                                        \
@@ -261,9 +293,7 @@ namespace cpptlm {
        宏体内不能直接用 ifdef 因续行问题，改用空宏守卫                                                  \
        HYBRID_CACHE_WRAPPER_REGISTER_RTL：BUILD_RTL=OFF 时展开为空注释，                                           \
        调用方无感。BUILD_RTL 通过 target_compile_definitions 传递。 */                                           \
-    ChStreamAdapterFactory::get()                                                                                           \
-        .registerMultiPortAdapter<tlm::gpu::PcieEndpointTLM, bundles::PcieTlpBundle,                                        \
-                                  bundles::PcieTlpBundle, 4>("PcieEndpointTLM");                                            \
+    register_legacy_pcie_endpoint_tlm_multi_port_adapter();                                                          \
     ModuleFactory::registerObject<tlm::gpu::PcieMemoryDevice>("PcieMemoryDevice");                                          \
     ChStreamAdapterFactory::get()                                                                                           \
         .registerMultiPortAdapter<tlm::gpu::PcieMemoryDevice, bundles::PcieTlpBundle,                                       \
