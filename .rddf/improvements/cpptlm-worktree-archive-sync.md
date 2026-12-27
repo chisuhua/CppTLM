@@ -4,7 +4,7 @@ priority: P1
 phase: phase-12
 category: tooling
 type: fix
-状态: "📋 **待批准**（2026-12-27 · planner 起草；源自 C3/C4 worktree 实测；待用户裁决后立项）"
+状态: "📋 **待批准**（2026-12-27 · planner 起草；源自 C3/C4 worktree 实测；**2026-12-28 裁决：机制侧已转出 rdd-workflow `add-worktree-context-parity-check`（已立）**，本稿仅保留本仓侧「方案 A/B 取舍 + `.gitignore` 改动 + 回归验证」；待用户裁决后立项）"
 主题: 工程健康度与技术债治理 (Health / Debt Remediation)
 依赖: 无
 来源: 2026-12-27 C4 收尾实证（worktree 缺 102 个 gitignored 归档件 ⇒ CEP 契约测试 6 条假红；C3 亦有同因 3 条）
@@ -14,6 +14,22 @@ type: fix
 # cpptlm-worktree-archive-sync: 消除 worktree 模式下的归档件缺失假红
 
 **主题**: 工程健康度与技术债治理 (Health / Debt Remediation)
+
+> ## 🔀 机制侧转出说明（2026-12-28 用户裁决）
+>
+> **通用件已转出**：本稿的**机制侧**诉求（worktree 建立时按声明式清单携带「被 gitignore 但被仓内判据依赖」的子树 +
+> worktree ↔ 主仓的上下文 parity 机判检出 + doctor 识别 `openspec/` 下的子路径排除形态）改由 rdd-workflow 仓的
+> improvement **`add-worktree-context-parity-check`** 承载
+> （落点：`/workspace/main/rdd-workflow/.rddf/improvements/add-worktree-context-parity-check.md`，
+> 2026-12-28 已立 · 状态「待批准 · 待 planner metis 审查」· delta = `added worktree-context-parity`）。
+>
+> **本仓侧保留的范围**（不变）：方案 A（纳入 git 跟踪）/ 方案 B（同步）的**取舍** + `.gitignore` 改动
+> + CEP 契约测试的回归验证（读归档件作判据的语义不在本稿范围）。
+> ⚠ **方案 A 与 `.gitignore:55-63` 的既有约定直接冲突**：那段注释要求「⏸ 暂存归档」必须 `git add -f` 入库
+> （不入库则引用断链）⇒ A 实为「把例外升格为常态」⇒ 选 A 必须同时改那段注释与其契约。
+>
+> ⚠ **AC-3 的落点已改**：若选方案 B，「写入 builder/worktree 流程文档」的落点在 **rdd-workflow 仓**
+> （`skills/rdd-builder/`），**不在本仓** ⇒ 本仓只能引用机制，不得声称已改本仓流程文档。
 
 
 ## Why

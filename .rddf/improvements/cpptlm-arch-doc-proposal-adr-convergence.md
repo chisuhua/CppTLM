@@ -4,7 +4,7 @@ priority: P2
 phase: phase-12
 category: governance
 type: fix
-状态: "📋 **待批准**（2026-12-27 · planner 起草 · 规则前置 ADR-GOV-02 已 Accepted · 待用户裁决后立项）"
+状态: "📋 **待批准**（2026-12-27 · planner 起草 · 规则前置 ADR-GOV-02 已 Accepted；**2026-12-28 裁决：机制侧已转出 rdd-workflow `make-adr-namespace-and-pointer-gate-configurable`（已立）**，本稿收窄为「落配置 + 退役自建闸（依赖通用件落地）+ 379 处逐条处置」，政策本体留本仓；待用户裁决后立项）"
 主题: 工程健康度与技术债治理 (Health / Debt Remediation)
 依赖: ADR-GOV-02, ADR-GOV-01, ADR-088
 来源: 2026-12-24 用户裁决（11 份 📋 未签发提案 ADR 移入 `docs-archived/adr/`）+ ADR-GOV-02（引用有效性口径）+ `.rddf/reviews/adr-reference-registry-2026-12-27.tsv`（v1 草稿）
@@ -14,6 +14,29 @@ type: fix
 # cpptlm-arch-doc-proposal-adr-convergence: 已归档未签发提案 ADR 的引用面收敛
 
 **主题**: 工程健康度与技术债治理 (Health / Debt Remediation)
+
+> ## 🔀 机制侧转出说明（2026-12-28 用户裁决）
+>
+> **通用件已转出**：本稿的**机制侧**诉求（ADR 编号形态可配置 + ADR 引用指针解析闸 + grandfather 基线只减不增
+> + 修掉 `arch_alignment` 对系列命名仓的**假绿**与 `arch_audit_check` 的 `latest: ADR-0000` 误导摘要）改由
+> rdd-workflow 仓的 improvement **`make-adr-namespace-and-pointer-gate-configurable`** 承载
+> （落点：`/workspace/main/rdd-workflow/.rddf/improvements/make-adr-namespace-and-pointer-gate-configurable.md`，
+> 2026-12-28 已立 · 状态「待批准 · 待 planner metis 审查」· delta = `added adr-pointer-resolution`）。
+>
+> **成因（一句话）**：rdd-workflow 侧三处 ADR 编号正则各自硬编码 `ADR-<4 位数字>`
+> （`arch_quality_gate.py:49` / `adr_index_generator.py:188-191` / `arch_audit_check.py:127`），
+> 而本仓 64 份 ADR **全部**是系列命名（`ADR-CEP-*` / `ADR-DGPU-*` / `ADR-X*`，`ADR-NNNN` 形态 **0** 份）
+> ⇒ 通用件对本仓**全盲** ⇒ 本仓被迫自建整套 `scripts/docs/gen_adr_index.py` + `scripts/test/docs_adr_index_check.sh`
+> （marker、词表、漂移判据全不同 ⇒ 双轨）。
+>
+> **本仓侧保留的范围（收窄）**：
+> 1. 落配置（编号形态 + 扫描面 + 排除类 + grandfather 基线文件）；
+> 2. ⛔ **退役自建生成器 / 闸的动作必须排在通用件落地之后**（`docs_adr_index_check.sh` 是**现役闸** ⇒ 先删会失守）；
+> 3. 379 处活载体的逐条处置（改指 / `needs_hub_verification` / `no_source` 三分支）；
+> 4. Hub 侧核实（`ADR-088 §D5` 的 23 个函数）、冻结面授权链、D7a OpenSpec 联动 —— **均为本仓专属，通用件不覆盖**。
+>
+> ⚠ **政策本体（`ADR-GOV-02`）留在本仓**：载体三态 / 层 0 冻结面 / D4 三分支 / grandfather 政策是本仓已签发 ADR，
+> **不可由 rdd-workflow 承担**。
 
 
 ## 架构依据

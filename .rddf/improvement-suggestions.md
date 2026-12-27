@@ -303,7 +303,7 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-arch-doc-proposal-adr-convergence](improvements/cpptlm-arch-doc-proposal-adr-convergence.md)（2026-12-27 已起草 · **裁决已定：不复活，退役后统一改引用** per ADR-GOV-02 D3 · 待批准） | P2 | 用户 2026-12-24 裁决：11 份 📋 提案 ADR（DGPU-01~10 + X.12）移入 `docs-archived/adr/` 后，引用面尚未收敛 —— `AGENTS.md` KEY INVARIANTS 将 DGPU-05~09 当已实施契约引用 / `docs/architecture/07-coherence-exploration-platform.md:434` 等 `docs/adr/ADR-DGPU-06/08/09/...` 路径 / 多份 docs 内联反引号旧路径；需逐份决定「签发复活」或「退役」并同步引用面 | 2026-12-24 |
+| [cpptlm-arch-doc-proposal-adr-convergence](improvements/cpptlm-arch-doc-proposal-adr-convergence.md)（2026-12-27 已起草 · **裁决已定：不复活，退役后统一改引用** per ADR-GOV-02 D3 · 待批准） | P2 | 用户 2026-12-24 裁决：11 份 📋 提案 ADR（DGPU-01~10 + X.12）移入 `docs-archived/adr/` 后，引用面尚未收敛 —— `AGENTS.md` KEY INVARIANTS 将 DGPU-05~09 当已实施契约引用 / `docs/architecture/07-coherence-exploration-platform.md:434` 等 `docs/adr/ADR-DGPU-06/08/09/...` 路径 / 多份 docs 内联反引号旧路径；需逐份决定「签发复活」或「退役」并同步引用面；**2026-12-28 裁决**：机制侧转出 rdd-workflow `make-adr-namespace-and-pointer-gate-configurable`（已立）—— 本仓侧保留「落配置 + 退役自建闸（**依赖通用件落地**）+ 379 处逐条处置」，政策本体 `ADR-GOV-02` 留本仓 | 2026-12-24 |
 | `cpptlm-dgpu-board-status-conflict`（待起草） | P3 | 用户 2026-12-24 裁决登记 backlog：`docs/designs/dgpu-board/architecture.md:5` = `📋 提案` vs `docs/designs/dgpu-board/README.md:3` = `✅ v2.0 设计已通过 Oracle 二轮复审` 矛盾（以哪侧为准） | 2026-12-24 |
 
 ## 2026-12-26 · 工程健康度与技术债治理批次（9 份 · phase-12）
@@ -321,5 +321,5 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-commit-gate-declaration](improvements/cpptlm-commit-gate-declaration.md) | P1 | C4 收尾实证（`.rddf/commit-gate.json` 不存在 ⇒ commit-gate 不设门禁；4 次提交在无验证门禁下完成） | 2026-12-27 |
-| [cpptlm-worktree-archive-sync](improvements/cpptlm-worktree-archive-sync.md) | P1 | C3/C4 worktree 实证（worktree 缺 gitignored `openspec/changes/archive/` 102 件 ⇒ CEP 契约测试假红） | 2026-12-27 |
+| [cpptlm-commit-gate-declaration](improvements/cpptlm-commit-gate-declaration.md) | P1 | C4 收尾实证（`.rddf/commit-gate.json` 不存在 ⇒ commit-gate 不设门禁；4 次提交在无验证门禁下完成）；**2026-12-28 裁决**：机制侧转出 rdd-workflow `add-commit-gate-cmake-ctest-candidate`（已立）—— 本仓侧声明**已存在且生效**（commit `b38c5691`），残留仅「声明粒度 / 6 条既存红闸登记 / build 并发 argv 形态」3 项 | 2026-12-27 |
+| [cpptlm-worktree-archive-sync](improvements/cpptlm-worktree-archive-sync.md) | P1 | C3/C4 worktree 实证（worktree 缺 gitignored `openspec/changes/archive/` 102 件 ⇒ CEP 契约测试假红）；**2026-12-28 裁决**：机制侧转出 rdd-workflow `add-worktree-context-parity-check`（已立）—— 本仓侧保留「方案 A/B 取舍 + `.gitignore` 改动 + 回归验证」 | 2026-12-27 |
