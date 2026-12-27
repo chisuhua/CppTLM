@@ -316,3 +316,10 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
+
+## 2026-12-27 · C4 收尾发现（2 份 · phase-12）
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-commit-gate-declaration](improvements/cpptlm-commit-gate-declaration.md) | P1 | C4 收尾实证（`.rddf/commit-gate.json` 不存在 ⇒ commit-gate 不设门禁；4 次提交在无验证门禁下完成） | 2026-12-27 |
+| [cpptlm-worktree-archive-sync](improvements/cpptlm-worktree-archive-sync.md) | P1 | C3/C4 worktree 实证（worktree 缺 gitignored `openspec/changes/archive/` 102 件 ⇒ CEP 契约测试假红） | 2026-12-27 |
