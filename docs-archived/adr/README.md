@@ -32,12 +32,11 @@
 ## 归档原则
 
 1. **不可变原则**:归档 ADR 的正文内容**保持不变**(per AGENTS.md "ADR 不可变"硬规则)
-2. **历史决策追溯**:即使被替代,归档 ADR 是重要的决策史 + Status Update 审计追溯
+2. **历史决策追溯**:即使被替代/归档,归档 ADR 是重要的决策史 + Status Update 审计追溯
 3. **例外不泛化**:`ADR-X.19` 是经用户裁决的**已实施 Accepted ADR 一次性例外归档**，不改变本目录「已被替代 / 反转 / 撤销 / 未签发提案」的常规归档口径
-4. **恢复方法**:如需复活归档 ADR:
-   ```bash
-   git mv docs-archived/adr/ADR-X.N-*.md docs/adr/
-   ```
+4. **恢复/复活边界（按 ADR-GOV-02 D3）**:
+   - **未签发提案（📋）**：⛔ **不得“签发复活”原文件**；确需采用时须**新立 ADR**走 oracle→critic 双审 + 用户裁决（可引用归档件作为背景，但新 ADR 才承载决策效力）。
+   - **已签发且已归档（✅/Accepted 等）**：仅在用户显式裁决下可 `git mv` 回 `docs/adr/`，并在原 ADR/取代链上补齐 Status Update；⛔ 不得绕过裁决静默恢复。
    并在 `docs/adr/README.md` 索引表追加条目 + 更新 `## Status Update` 段
 
 ---

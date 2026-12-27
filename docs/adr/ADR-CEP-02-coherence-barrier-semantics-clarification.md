@@ -484,3 +484,12 @@ barrier 流接口信号(per ADR-CEP-02 锁定语义):
 > **性质**:纯**指针回填**(append-only)。⛔ 不 reopen 任何决策、⛔ 不改正文、⛔ 不新增 invariant 编号。
 > **原占位**:`backlog: cpptlm-cep-b3a-b3b-advancement`(占位,立项后回填)
 > **回填**:该 backlog 条目已交付 —— `openspec/changes/archive/2026-11-06-cpptlm-cep-tilelink-t3-mapping-survey/`(T3 映射锚点普查,✅ 已完成归档)+ `openspec/changes/archive/2026-11-06-cpptlm-cep-tilelink-runtime-engine/`(TileLink-C 运行时引擎,✅ 已完成归档);剩余 4 族处置见 `07 号` **SU 2026-11-06 · 四** + 台账 **Entry #249**。
+
+## Status Update 2026-12-27 —— 「`ADR-X.1` 命名沿用」3 处指针解析(文件已归档 · 机制已被 `ADR-X.20` 取代)
+
+> **性质**: 纯**指针解析登记**(append-only · per `AGENTS.md`「ADR 不可变 + Status Update」先例)。⛔ **§1 ~ §5 正文一律不改**(含 §3.2 代码块注释行与 §3.3 表格行)· ⛔ 不新增 invariant 编号 · ⛔ 不 reopen 任何决策 · ⛔ 本段**不新增**任何 SHALL/判据。
+> **旧指针(逐字,3 处)**: §3.2 代码块内 —— 「`barrier_txn_id    // txn_id(沿用 ADR-X.1-transaction-id.md 命名,非独立定义)`」· §5 关联 —— 「`ADR-X.1-transaction-id.md`(txn_id 命名空间沿用)」· §6 决策汇总表 —— 「barrier_txn_id 命名 | 沿用 `ADR-X.1-transaction-id.md` snake_case 命名 | ✅ 已拍板(per S4)」
+> **归档位置**: `docs-archived/adr/ADR-X.1-transaction-id.md` —— 2026-12-25 用户显式裁决按 `ADR-GOV-01` D4(Tier 3)移入;登记见 `docs/adr/README.md` §6.3 与 `docs-archived/adr/README.md`
+> **现行真源**: 事务身份的**唯一真源 + 唯一线上投影** = `ADR-X.20`(唯一真源 `TransactionTracker` + 唯一线上投影 `TxnBlock`);「`txn_id` 命名空间沿用」的**历史记录**保留于 `ADR-X.6` §2
+> **语义现状**: 3 处引用的是**命名约定**(`txn_id` snake_case · 非独立定义)⇒ ⛔ 决策内容不受影响;但文件指针已失效,且 `ADR-X.1` 的**存储/传播机制**已被 `ADR-X.20` D2/D4 部分取代(`stream_id` 静默回退取消 + `TransactionContextExt` 身份职责退役,`include/core/packet.hh:100-120`)⇒ ⛔ 不得再据 `ADR-X.1` 的机制描述推断本 ADR 的身份契约；身份真源见 `ADR-X.20`（`TxnBlock.handle` / `txn_handle`）
+> **规则依据**: `ADR-GOV-02` D1(b)+ D5(冻结面指针解析只走文末 SU)+ D2(I 类载体)

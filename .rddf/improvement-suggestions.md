@@ -303,7 +303,7 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| `cpptlm-arch-doc-proposal-adr-convergence`（待起草） | P2 | 用户 2026-12-24 裁决：11 份 📋 提案 ADR（DGPU-01~10 + X.12）移入 `docs-archived/adr/` 后，引用面尚未收敛 —— `AGENTS.md` KEY INVARIANTS 将 DGPU-05~09 当已实施契约引用 / `docs/architecture/07-coherence-exploration-platform.md:434` 等 `docs/adr/ADR-DGPU-06/08/09/...` 路径 / 多份 docs 内联反引号旧路径；需逐份决定「签发复活」或「退役」并同步引用面 | 2026-12-24 |
+| `cpptlm-arch-doc-proposal-adr-convergence`（**裁决已定：不复活，退役后统一改引用** per ADR-GOV-02 D3；待立项实施） | P2 | 用户 2026-12-24 裁决：11 份 📋 提案 ADR（DGPU-01~10 + X.12）移入 `docs-archived/adr/` 后，引用面尚未收敛 —— `AGENTS.md` KEY INVARIANTS 将 DGPU-05~09 当已实施契约引用 / `docs/architecture/07-coherence-exploration-platform.md:434` 等 `docs/adr/ADR-DGPU-06/08/09/...` 路径 / 多份 docs 内联反引号旧路径；需逐份决定「签发复活」或「退役」并同步引用面 | 2026-12-24 |
 | `cpptlm-dgpu-board-status-conflict`（待起草） | P3 | 用户 2026-12-24 裁决登记 backlog：`docs/designs/dgpu-board/architecture.md:5` = `📋 提案` vs `docs/designs/dgpu-board/README.md:3` = `✅ v2.0 设计已通过 Oracle 二轮复审` 矛盾（以哪侧为准） | 2026-12-24 |
 
 ## 2026-12-26 · 工程健康度与技术债治理批次（9 份 · phase-12）

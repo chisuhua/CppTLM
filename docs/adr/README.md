@@ -17,8 +17,8 @@
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
 | **DGPU 系列**（dGPU 应用架构） | 5 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 |
 | **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 22 | ✅ 已实施 6 · ✅ 已确认 2 · ✅ Accepted 10 · 🟡 部分实施 2 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
-| **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 7 | ✅ 已实施 3 · ✅ 已确认 3 · ✅ Accepted 1 |
-| **合计** | **61** | — |
+| **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 8 | ✅ 已实施 3 · ✅ 已确认 3 · ✅ Accepted 2 |
+| **合计** | **62** | — |
 
 > **口径说明**：`ADR-CEP-NUMBER-MAP.md` 是**编号预分配表**（非决策），计入 CEP 份数；
 > `ADR-P1-TEMPLATE.md` 是**模板**（非决策），计入其他份数。
@@ -112,6 +112,7 @@
 | ADR | 议题 | 状态 |
 |-----|------|------|
 | [ADR-GOV-01-adr-factual-revision-policy.md](./ADR-GOV-01-adr-factual-revision-policy.md) | ADR 正文的分层修订策略（事实性修订可直接改正文） | ✅ Accepted |
+| [ADR-GOV-02-adr-reference-validity-policy.md](./ADR-GOV-02-adr-reference-validity-policy.md) | ADR 引用有效性口径（归档件解析 · 未签发提案不复活 · 载体边界） | ✅ Accepted |
 | [ADR-INC-01-incorporate-parent-late-binding.md](./ADR-INC-01-incorporate-parent-late-binding.md) | ApuSoC::incorporate_parent 真实 Late-Binding 语义 | ✅ 已实施 |
 | [ADR-LIB-01-cpptlm-library-python-higher-cluster-factories.md](./ADR-LIB-01-cpptlm-library-python-higher-cluster-factories.md) | cpptlm.library Python 高级复合 Cluster 工厂 API | ✅ 已实施 |
 | [ADR-METRIC-01-cputlm-cache-memory-telemetry.md](./ADR-METRIC-01-cputlm-cache-memory-telemetry.md) | CPUTLM/CacheTLM/MemoryTLM Telemetry 统计收集框架 | ✅ 已实施 |

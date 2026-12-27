@@ -406,3 +406,12 @@ endinterface
 - 📌 **本 ADR 自此不可变**:此后任何修改**只**能以追加 `## Status Update` 段的形式进行,且走冻结面授权链。
 
 **关联**:台账 **Entry #314**(授权 + 双审处置)· **#307**(4 项裁决:C-3.2 / C-3.3 / C-1)· **#313**(T3 登记表)· **#312**(T2 新 spec 入冻结集)· `test/cep_adr_structural_deferrals.json` · `scripts/test/cep_adr_structural_check.sh`
+
+## Status Update 2026-12-27 —— 「`ADR-X.1` 命名沿用」2 处指针解析(文件已归档 · 机制已被 `ADR-X.20` 取代)
+
+> **性质**: 纯**指针解析登记**(append-only · per `AGENTS.md`「ADR 不可变 + Status Update」先例)。⛔ **§1 ~ §末个编号节正文一律不改**(含 §3 契约表 `INV-SC4` 行与 §关联 行)· ⛔ 不新增 invariant 编号 · ⛔ 不 reopen 任何决策 · ⛔ 本段**不新增**任何 SHALL/判据。
+> **旧指针(逐字,2 处)**: §4.3 接口一致性不变量（`INV-SC4` 行） —— 「**INV-SC4** | completion 与 request 严格配对(无 unsolicited completion);`txn_id` 沿用 `ADR-X.1-transaction-id.md` snake_case 命名」· §10 关联 —— 「`ADR-X.1-transaction-id.md`(txn_id 命名空间)」
+> **归档位置**: `docs-archived/adr/ADR-X.1-transaction-id.md` —— 2026-12-25 用户显式裁决按 `ADR-GOV-01` D4(Tier 3)移入;登记见 `docs/adr/README.md` §6.3 与 `docs-archived/adr/README.md`
+> **现行真源**: 事务身份的**唯一真源 + 唯一线上投影** = `ADR-X.20`(唯一真源 `TransactionTracker` + 唯一线上投影 `TxnBlock`);「`txn_id` 命名空间沿用」的**历史记录**保留于 `ADR-X.6` §2
+> **语义现状**: 2 处引用的是**命名约定**(`txn_id` snake_case)⇒ ⛔ `INV-SC4` 的契约内容不受影响;但文件指针已失效,且 `ADR-X.1` 的**存储/传播机制**已被 `ADR-X.20` D2/D4 部分取代(`stream_id` 静默回退取消 + `TransactionContextExt` 身份职责退役,`include/core/packet.hh:100-120`)⇒ ⛔ 不得再据 `ADR-X.1` 的机制描述推断本 ADR 的身份契约；身份真源见 `ADR-X.20`（`TxnBlock.handle` / `txn_handle`）
+> **规则依据**: `ADR-GOV-02` D1(b)+ D5(冻结面指针解析只走文末 SU)+ D2(I 类载体)

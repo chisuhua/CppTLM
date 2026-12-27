@@ -512,3 +512,12 @@ ArchForge 是**纯设计仓**(`git log` 全为 `docs(...)` 提交,无 `src/`、�
 ⛔ **本段不构成新判据**:R-d 的判据形态(逐份比对 + 两条显式红 + 围栏危险标记 + 闸外快照)自 2026-11-12 起不变;本段只把**期望值**对齐到已授权的快照当前值。
 
 **关联**:台账 **Entry #431**(W2 快照更新授权 · W3 delta spec 同步)· **Entry #502**(本次文档同步授权)· `test/cep_decision_block_snapshot.json` · `scripts/test/cep_decision_block_check.{sh,py}`
+
+## Status Update 2026-12-27 —— §6「真源 3」指针解析(`ADR-X.1` 已归档 · 机制已被 `ADR-X.20` 取代)
+
+> **性质**: 纯**指针解析登记**(append-only · per `AGENTS.md`「ADR 不可变 + Status Update」先例)。⛔ **§1 ~ §6 正文一律不改**(含 §6 表格行与本 ADR 的机器锚点)· ⛔ 不新增 invariant 编号 · ⛔ 不 reopen 任何决策 · ⛔ 本段**不新增**任何 SHALL/判据。
+> **旧指针(逐字)**: §6 关联 ADR 表 —— 「真源 3:`ADR-X.1-transaction-id.md`(沿用,txn_id 命名空间)」
+> **归档位置**: `docs-archived/adr/ADR-X.1-transaction-id.md` —— 2026-12-25 用户显式裁决按 `ADR-GOV-01` D4(Tier 3 废弃/归档)移入;登记见 `docs/adr/README.md` §6.3 与 `docs-archived/adr/README.md`
+> **现行真源**: 事务身份的**唯一真源 + 唯一线上投影** = `ADR-X.20`(唯一真源 `TransactionTracker` + 唯一线上投影 `TxnBlock`);「`txn_id` 命名空间沿用」的**历史记录**保留于 `ADR-X.6` §2(`TransactionContextExt` 结构与 `get_group_key()` 实现)
+> **语义现状**: `ADR-X.1` 的**存储/传播机制**已被 `ADR-X.20` D2/D4 部分取代 —— `Packet::stream_id` 的**静默回退**已取消、`TransactionContextExt` 的**身份职责**已退役(`include/core/packet.hh:100-120`)⇒ ⛔ 不得再据 `ADR-X.1` 的机制描述推断现行身份契约；身份真源见 `ADR-X.20`（`TxnBlock.handle` / `txn_handle`）
+> **规则依据**: `ADR-GOV-02` D1(b)(已签发 + 已归档 ⇒ 引用须解析)+ D5(冻结面指针解析只走文末 SU)

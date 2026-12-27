@@ -259,3 +259,13 @@ done
 | 「零行数变化」形态的**检测** | ⚠️ **部分**:对齐清单的 `line` + `symbol` 组合能发现「行内容变了」,但**不能**发现「行数变了而符号仍在别处」 ⇒ **追加式是唯一稳妥形态** |
 
 **关联**:台账 **Entry #338**(授权)· **#332**(A1 终态 DoD Go 口径裁决)· **#319**(五步链先例)· `scripts/test/cep_archforge_alignment_check.sh`(机器锚点块的三元校验实现)· `docs/implementation/2026-10-21-cep-archforge-interface-alignment.md`(机器锚点块的载体)· `07 号` §8.5(同一不变量在**治理真源 1** 的镜像面)
+
+## Status Update 2026-12-27 —— §3.7 真源指针解析(`ADR-X.1` 已归档 · 机制已被 `ADR-X.20` 取代)
+
+> **性质**: 纯**指针解析登记**(append-only · per `AGENTS.md`「ADR 不可变 + Status Update」先例 + 本 ADR §5.1「追加式是唯一稳妥形态」)。⛔ **§1 ~ §5 正文一律不改**(含 §3 表格行与本 ADR 的机器锚点块)· ⛔ 不新增 anchor · ⛔ 不新增 invariant 编号 · ⛔ 本段**不新增**任何 SHALL/判据。
+> **旧指针(逐字)**: §3.7 标题 —— 「`docs/adr/ADR-X.1-transaction-id.md`(真源 3 沿用,per S4)」
+> **归档位置**: `docs-archived/adr/ADR-X.1-transaction-id.md` —— 2026-12-25 用户显式裁决按 `ADR-GOV-01` D4(Tier 3)移入;登记见 `docs/adr/README.md` §6.3 与 `docs-archived/adr/README.md`
+> **现行真源**: 事务身份的**唯一真源 + 唯一线上投影** = `ADR-X.20`(唯一真源 `TransactionTracker` + 唯一线上投影 `TxnBlock`);「`txn_id` 命名空间沿用」的**历史记录**保留于 `ADR-X.6` §2
+> **语义现状**: §3.7 表格描述的「`Packet::stream_id` + `TransactionContextExt` **双层同步**方案」已被 `ADR-X.20` D2/D4 **部分取代** —— `stream_id` 的**静默回退**已取消、`TransactionContextExt` 的**身份职责**已退役(`include/core/packet.hh:100-120`)⇒ §3.7 的**机制描述**已过时;⛔ 不得再据该机制推断现行身份契约；身份真源见 `ADR-X.20`（`TxnBlock.handle` / `txn_handle`）
+> **对 §4 伪引清单的关系**: 按本 ADR §4 自订规则「章节不存在 = 伪引,禁止引用」,§3.7 的文件指针自 2026-12-25 起落在**伪引**侧 ⇒ 本段给出解析(旧指针 → 归档位置 → 现行真源),⛔ 但**不改写 §3.7 表格本身**(机器锚定 + 冻结面纪律)
+> **规则依据**: `ADR-GOV-02` D1(b)+ D5(冻结面指针解析只走文末 SU)+ D2(I 类载体)

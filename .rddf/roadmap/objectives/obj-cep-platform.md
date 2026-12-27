@@ -30984,3 +30984,21 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **④ 边界（⛔ 不得越读）**：⛔ 冻结面变更仅路径字面量、零语义 · ⛔ 不改冻结面范围（globs / artifact_count / exclusions）· ⛔ 不改 `docs/adr/ADR-CEP-*` 正文（7 处裸提及留给另案，objective §11 deferral-rationale 已登记）· ⛔ 不宣称本 Entry 授权任何其它冻结件。
 
 **⑤ 关联**：change `cpptlm-doc-ref-and-gate-repair` · worktree commit `ac56a7e2` · objective `obj-cpptlm-health-remediation` §5 W1-C1 · `docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json` · 先例 Entry #584（37 件冻结面 hash 同步 · 纯路径改名）。
+
+### Entry #589 — 2026-12-27 [architect](**ADR-CEP-00/00A/02/05 文末 SU 追加的冻结面 hash 同步授权** —— 4 件 hash 变更 · 纯指针解析登记（append-only）· 零决策语义变更 · 授权 Entry #589)
+
+**① 主题**：backlog `cpptlm-arch-doc-proposal-adr-convergence` 的 #1 止血（architect，本会话）对 4 份 `ADR-CEP-*` 各文末追加 1 段 `Status Update 2026-12-27 —— ADR-X.1 指针解析`（四要素：旧指针原文 / 归档位置 / 现行真源 / 语义现状；显式声明「⛔ 不新增 SHALL/判据 · ⛔ 不 reopen 任何决策」）。4 份文件均在 M1 冻结清单 `docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json`（`globs` 含 `docs/adr/ADR-CEP-*.md`）⇒ 追加 SU **必然**改变 hash ⇒ `cep_freeze_check` 报 4 件被改。本 Entry 为该 4 件 hash 变更的授权记录（五步链：SU 追加 → 台账授权 → `--update --authorized-by "Entry #589"` → 无参复验 → 清单单独提交）。
+
+**② 冻结面 hash 同步（4 件 · 1 次 `--update` · 授权 Entry #589）**：
+- `docs/adr/ADR-CEP-00-platform-charter-and-governance.md` —— 末尾追加 SU（ADR-X.1 指针解析）
+- `docs/adr/ADR-CEP-00A-real-source-anchor-map.md` —— 末尾追加 SU（ADR-X.1 指针解析）
+- `docs/adr/ADR-CEP-02-coherence-barrier-semantics-clarification.md` —— 末尾追加 SU（ADR-X.1 指针解析）
+- `docs/adr/ADR-CEP-05-stub-cache-core-interface.md` —— 末尾追加 SU（ADR-X.1 指针解析）
+
+⇒ `git diff` 证据：4 文件 / +37 行 / **删除 0 行**（既有正文与既有 SU 段逐字未变）· `artifact_count` 105 不变 · `globs` 不变 · `exclusions` 不变（空）· 追加内容均为指针解析登记（⛔ 无 SHALL/判据/不变量新增）。
+
+**③ 验证（已执行 · 两步链）**：`bash scripts/test/cep_freeze_check.sh --update --authorized-by "Entry #589"` 已执行（清单差集：新增 0 / 移出 0 / hash 变更 4）→ 待 4 件 SU 提交后**再跑一次** `--update --authorized-by "Entry #589"` 以闭合 provenance，然后无参 `bash scripts/test/cep_freeze_check.sh` 应 rc=0（105 产物 hash 一致）；`git diff -- <4 件>` 仅见末尾 `## Status Update 2026-12-27` 新增段（0 删除行）。
+
+**④ 边界（⛔ 不得越读）**：⛔ 冻结面变更仅“文末 SU 追加”（append-only），零既有行改动、零决策语义变更 · ⛔ 不改冻结面范围（globs / artifact_count / exclusions）· ⛔ 不改 4 份 ADR 的既有正文/既有 SU · ⛔ 本 Entry 不授权任何其它冻结件（尤其不授权 DGPU 旧引用的正文改写——那属于 ADR-GOV-02 D2/D3 的实施 change，且涉及未签发提案）。
+
+**⑤ 关联**：`docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（**Accepted**（用户 2026-12-27 接受）；审稿报告 `.rddf/reviews/ADR-GOV-02.md`）· `.rddf/reviews/adr-reference-registry-2026-12-27.tsv`（824 行引用登记，v1 草稿）· `.rddf/roadmap/objectives/obj-cpptlm-health-remediation.md` §11（293/294/295 行更正）· 先例 Entry #338（ADR-CEP-00A SU 冻结 hash 同步）/ Entry #588（路径字符串 SU 式变更）。
