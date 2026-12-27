@@ -1,0 +1,7 @@
+{
+  "verify_commands": [
+    ["bash", "scripts/test/weak_assertion_gate_check.sh"],
+    ["bash", "scripts/test/docs_sync_check.sh", "--strict"]
+  ],
+  "timeout_ms": 300000
+}
