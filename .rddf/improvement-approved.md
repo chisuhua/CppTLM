@@ -76,7 +76,6 @@ git worktree remove /tmp/base-wt
 
 | 提案 | 优先级 | 批准时间 | 备注 |
 |---|---|---|---|
-| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W2 · user 会话指令批准 |
 | [cpptlm-src-coverage-gap](improvements/cpptlm-src-coverage-gap.md) | P1 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W2 · user 会话指令批准 |
 | [cpptlm-cep-spec-requirement-split](improvements/cpptlm-cep-spec-requirement-split.md) | P1 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W2 · user 会话指令批准 |
 | [cpptlm-baseline-and-governance-sync](improvements/cpptlm-baseline-and-governance-sync.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
@@ -231,8 +230,9 @@ git worktree remove /tmp/base-wt
 - CL-2 已归档（`2026-12-23-cpptlm-tlm-unit-nested-port-error-path`；AC-1~AC-5 PASS；`.rddf/reviews/cpptlm-tlm-unit-nested-port-error-path-verify.md`）。
 - CL-3 已归档（`2026-12-23-cpptlm-tlm-unit-doc-guide-agents-sync`；AC-1~AC-6 PASS；`.rddf/reviews/cpptlm-tlm-unit-doc-guide-agents-sync-verify.md`）。
 - D4（doc17 V17-17 / V17-21）= `deferral-rationale`（user 2026-12-23 裁决；objective §11 落盘），⛔ 不阻塞 CL-2/CL-3。
-| [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 2026-12-26 | 已实施 |
+| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 2026-12-27 | 已实施 |
 | [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
+| [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 2026-12-26 | 已实施 |
 | [cpptlm-deprecation-attribute-enforcement](improvements/cpptlm-deprecation-attribute-enforcement.md) | P0 | 2026-12-26 | 已实施 |
 | [cpptlm-doc-ref-and-gate-repair](improvements/cpptlm-doc-ref-and-gate-repair.md) | P0 | 2026-12-26 | 已实施 |
 | [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
