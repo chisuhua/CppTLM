@@ -1295,3 +1295,11 @@ add_test(NAME instance_port_count COMMAND cpptlm_tests "[port_count]" -r compact
 set_tests_properties(instance_port_count PROPERTIES
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         LABELS "build:off;strength:exact")
+
+# ── C4 cpptlm-test-regression-restoration：弱断言 / 空壳测试常驻闸 ──
+add_test(NAME weak_assertion_gate_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/weak_assertion_gate_check.sh)
+set_tests_properties(weak_assertion_gate_check PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+add_test(NAME weak_assertion_gate_check_selftest
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/weak_assertion_gate_check.sh --self-test)
+set_tests_properties(weak_assertion_gate_check_selftest PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})

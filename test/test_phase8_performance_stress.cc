@@ -121,30 +121,31 @@ TEST_CASE("T10.3: 内存泄漏检测", "[performance][memory][P2]") {
                 block.handle = 100 + i;
                 block.sibling_total = 1;
                 tlm_unit::replace_txn_block(*p, block); // 分配唯一身份 Extension
+                REQUIRE(tlm_unit::get_txn_block(*p).handle == static_cast<uint64_t>(100 + i));
 
                 // 销毁 payload，应该自动删除 Extension
                 delete p;
             }
         }
-        SUCCEED("Payload 及其扩展被正确清理");
     }
 
     SECTION("PacketPool 内存重用") {
         // 验证 Pool 不会无限增长内存
         // Pool 应该复用对象
         std::vector<Packet*> pointers;
+        const size_t before = PacketPool::get().current_usage();
 
         // 申请
         for (int i = 0; i < 1000; ++i) {
             pointers.push_back(PacketPool::get().acquire());
         }
+        REQUIRE(PacketPool::get().current_usage() == before + 1000);
 
         // 释放
         for (auto* p : pointers) {
             PacketPool::get().release(p);
         }
-
-        // Pool 现在的内部队列应该有对象可用，而不是不断 malloc
+        REQUIRE(PacketPool::get().current_usage() == before);
     }
 }
 

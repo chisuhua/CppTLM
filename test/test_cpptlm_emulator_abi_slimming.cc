@@ -62,6 +62,7 @@ TEST_CASE("cpptlm_emulator ABI slimming: 18→15+1 宏 驱动核心函数签名�
 // (编译期验证: 引用已删函数应编译失败)
 // ============================================================
 
+// weak-assertion-gate-exempt: compile-gate — ABI 删除由 G2 门禁（grep 头文件）验证
 TEST_CASE("cpptlm_emulator ABI slimming: 4 函数应已从 ABI 删除", "[abi-slimming][pcie][t-p-9-0]") {
     SECTION("cpptlm_emulator_backdoor_read 签名不可引用") {
         // 引用应编译失败: 函数已删除

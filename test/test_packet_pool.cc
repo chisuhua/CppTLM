@@ -6,6 +6,7 @@
 #include "catch_amalgamated.hpp"
 #include "core/cmd.hh" // 为了创建payload
 #include "core/event_queue.hh"
+#include "core/master_port.hh"
 #include "core/packet.hh"
 #include "ext/mem_exts.hh" // 添加对mem_exts.hh的引用
 #include "ext/packet_pool.hh"
@@ -17,6 +18,19 @@ tlm::tlm_generic_payload* createSimplePayload() {
     payload->set_extension(new ReadCmdExt(cmd));
     return payload;
 }
+
+// 测试用 MasterPort：实现 MasterPort 的纯虚接口 + 固定 current cycle
+class TestMasterPort : public MasterPort {
+public:
+    TestMasterPort(const std::string& n, uint64_t cycle) : MasterPort(n), cycle_(cycle) {}
+    void tick() override {}
+    bool recvResp(Packet* /*pkt*/) override { return true; }
+    uint64_t getCurrentCycle() const override { return cycle_; }
+    SimObject* getOwner() override { return nullptr; }
+
+private:
+    uint64_t cycle_;
+};
 
 TEST_CASE("Packet Pool Tests", "[packet][pool]") {
     EventQueue event_queue;
@@ -164,11 +178,34 @@ TEST_CASE("Packet Pool Tests", "[packet][pool]") {
         pool.release(orphaned_resp);
     }
 
-    // SECTION("MasterPortStats_EndToEndDelay - Verify E2E delay accumulation in PortStats") {
-    //     // 由于无法直接访问私有成员，我们跳过这个测试
-    //     // 因为 MasterPort 的 recv 方法和相关统计方法需要访问 Packet 的私有成员
-    //     REQUIRE(true); // 保持测试结构完整性
-    // }
+    SECTION("MasterPortStats_EndToEndDelay - Verify E2E delay accumulation in PortStats") {
+        pool.reset_for_testing();
+
+        TestMasterPort port("master_stats_port", 25);
+
+        // ⚠️ 不用 `pkt->payload = createSimplePayload()` 覆盖池内 payload ——
+        //    那会把池绑定的 payload 孤儿化（泄漏，ASan 会报）。断言只需
+        //    src_cycle / dst_cycle / original_req 关系。
+        Packet* req = pool.acquire();
+        req->src_cycle = 10;
+        req->type = PKT_REQ;
+
+        Packet* resp = pool.acquire();
+        resp->type = PKT_RESP;
+        resp->original_req = req;
+
+        // MasterPort::recv → updateStats（resp_count / total_delay / min / max）
+        REQUIRE(port.recv(resp));
+
+        const PortStats& stats = port.getStats();
+        REQUIRE(stats.resp_count == 1);
+        REQUIRE(stats.total_delay == 15); // dst_cycle(25) - original_req->src_cycle(10)
+        REQUIRE(stats.min_delay == 15);
+        REQUIRE(stats.max_delay == 15);
+
+        pool.release(resp);
+        pool.release(req);
+    }
 }
 
 TEST_CASE("Packet Pool: acquire_with_min_size (D-AXI B17)", "[packet][pool][d-axi][B17]") {

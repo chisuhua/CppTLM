@@ -116,6 +116,7 @@ TEST_CASE("GpuMeshNoC_GetModuleType_RenamedFromGpuNoC", "[noc][gpu][phase8a]") {
     REQUIRE(noc.get_module_type() == "GpuMeshNoC");
 }
 
+// weak-assertion-gate-exempt: deferred — cycle_counter_ 私有且无 getter；见 AC-3 deferral 记录
 TEST_CASE("GpuMeshNoC_Tick_IncrementsCycleCounter", "[noc][gpu][phase8a]") {
     registerChStreamModules();
     EventQueue eq;

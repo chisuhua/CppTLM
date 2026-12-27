@@ -14,7 +14,6 @@ TEST_CASE("FetchUnitTLM API contract", "[sm-unit][sm-microarch]") {
     FetchUnitTLM fu("fu0", &eq);
     REQUIRE(fu.get_module_type() == "FetchUnitTLM");
     fu.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("DecodeUnitTLM API contract", "[sm-unit][sm-microarch]") {
@@ -22,7 +21,6 @@ TEST_CASE("DecodeUnitTLM API contract", "[sm-unit][sm-microarch]") {
     DecodeUnitTLM du("du0", &eq);
     REQUIRE(du.get_module_type() == "DecodeUnitTLM");
     du.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("IssueUnitTLM API contract", "[sm-unit][sm-microarch]") {
@@ -30,7 +28,6 @@ TEST_CASE("IssueUnitTLM API contract", "[sm-unit][sm-microarch]") {
     IssueUnitTLM iu("iu0", &eq);
     REQUIRE(iu.get_module_type() == "IssueUnitTLM");
     iu.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("ScalarALU API contract", "[sm-unit][sm-microarch]") {
@@ -38,7 +35,6 @@ TEST_CASE("ScalarALU API contract", "[sm-unit][sm-microarch]") {
     ScalarALU sa("sa0", &eq);
     REQUIRE(sa.get_module_type() == "ScalarALU");
     sa.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("VectorALU API contract", "[sm-unit][sm-microarch]") {
@@ -46,7 +42,6 @@ TEST_CASE("VectorALU API contract", "[sm-unit][sm-microarch]") {
     VectorALU va("va0", &eq);
     REQUIRE(va.get_module_type() == "VectorALU");
     va.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("MatrixCore API contract", "[sm-unit][sm-microarch]") {
@@ -54,7 +49,6 @@ TEST_CASE("MatrixCore API contract", "[sm-unit][sm-microarch]") {
     MatrixCore mc("mc0", &eq);
     REQUIRE(mc.get_module_type() == "MatrixCore");
     mc.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("SIMTLane API contract", "[sm-unit][sm-microarch]") {
@@ -62,7 +56,6 @@ TEST_CASE("SIMTLane API contract", "[sm-unit][sm-microarch]") {
     SIMTLane sl("sl0", &eq);
     REQUIRE(sl.get_module_type() == "SIMTLane");
     sl.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("LsuGlobal API contract", "[sm-unit][sm-microarch]") {
@@ -70,7 +63,6 @@ TEST_CASE("LsuGlobal API contract", "[sm-unit][sm-microarch]") {
     LsuGlobal lg("lg0", &eq);
     REQUIRE(lg.get_module_type() == "LsuGlobal");
     lg.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("LsuLDS API contract", "[sm-unit][sm-microarch]") {
@@ -78,7 +70,6 @@ TEST_CASE("LsuLDS API contract", "[sm-unit][sm-microarch]") {
     LsuLDS ll("ll0", &eq);
     REQUIRE(ll.get_module_type() == "LsuLDS");
     ll.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("RegFileUnit API contract", "[sm-unit][sm-microarch]") {
@@ -86,7 +77,6 @@ TEST_CASE("RegFileUnit API contract", "[sm-unit][sm-microarch]") {
     RegFileUnit rf("rf0", &eq);
     REQUIRE(rf.get_module_type() == "RegFileUnit");
     rf.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("WritebackUnit API contract", "[sm-unit][sm-microarch]") {
@@ -94,7 +84,6 @@ TEST_CASE("WritebackUnit API contract", "[sm-unit][sm-microarch]") {
     WritebackUnit wb("wb0", &eq);
     REQUIRE(wb.get_module_type() == "WritebackUnit");
     wb.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("HazardTracker API contract", "[sm-unit][sm-microarch]") {
@@ -102,7 +91,6 @@ TEST_CASE("HazardTracker API contract", "[sm-unit][sm-microarch]") {
     HazardTracker ht("ht0", &eq);
     REQUIRE(ht.get_module_type() == "HazardTracker");
     ht.tick();
-    REQUIRE(true);
 }
 
 TEST_CASE("12 submodule classes are accessible in tlm::sm namespace", "[sm-unit][sm-microarch]") {

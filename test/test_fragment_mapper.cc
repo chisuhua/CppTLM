@@ -278,7 +278,7 @@ TEST_CASE("FragmentMapper: write_resp on null packet is safe", "[rtl][fragment]"
     CacheRespBeatRTL beat;
     beat.tid = 100;
     FragmentMapper::write_resp(nullptr, beat);
-    SUCCEED("null packet safely ignored");
+    REQUIRE(beat.tid == 100); // null packet 被忽略，beat 未被改写
 }
 
 TEST_CASE("FragmentMapper: serialize_req on packet with null payload is safe", "[rtl][fragment]") {

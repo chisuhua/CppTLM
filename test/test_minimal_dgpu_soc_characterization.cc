@@ -90,5 +90,8 @@ TEST_CASE("T0 set_sdma_engine nullptr safe", "[characterization][dgpu_baseline]"
 TEST_CASE("T0 tag aggregation: 3 v1.0 unit tags exist (C.3.0)",
           "[characterization][tag_aggregation]") {
     DGpuBoard board("test_board");
-    SUCCEED("flag API removed; presence-based routing (test placeholder)");
+    // C.3.0 flag API 已移除 → presence-based routing：未装配 SOC 时无 endpoint/SDMA 注入
+    REQUIRE(board.pcie_ep() == nullptr);
+    REQUIRE(board.sdma_engine() == nullptr);
+    REQUIRE(board.pcie_ep_doorbell_count() == 0);
 }

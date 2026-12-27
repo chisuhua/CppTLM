@@ -41,7 +41,7 @@ class MeshTopology:
     def build(self) -> ConfigBuilder:
         _warn_legacy()
         try:
-            from scripts.topology_generator import TopologyGenerator
+            from scripts.topology.topology_generator import TopologyGenerator
         except ImportError as e:
             raise ImportError(f"topology_generator.py not found: {e}")
 
@@ -76,7 +76,7 @@ class RingTopology:
 
     def build(self) -> ConfigBuilder:
         try:
-            from scripts.topology_generator import TopologyGenerator
+            from scripts.topology.topology_generator import TopologyGenerator
         except ImportError as e:
             raise ImportError(f"topology_generator.py not found: {e}")
 

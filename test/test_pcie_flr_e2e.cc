@@ -57,7 +57,11 @@ TEST_CASE("PcieEndpointIP FLR (PF): BAR 状态可重入 (per design §3.4)",
     ep.init();
     ep.flr_pf();
     ep.flr_pf();
-    CHECK(true);
+
+    // FLR 后 config space 仍可读且 vendor/device 正常（BAR config 状态可重入）
+    const uint32_t cfg0 = ep.config_space().read(0x00);
+    CHECK((cfg0 & 0xFFFFu) == tlm::gpu::PcieConfigSpace::DEFAULT_VENDOR_ID);
+    CHECK((cfg0 >> 16) == tlm::gpu::PcieConfigSpace::DEFAULT_DEVICE_ID);
 }
 
 TEST_CASE("PcieEndpointIP FLR (PF): config space 访问 0 crash (per nullptr-safe)",
@@ -68,9 +72,8 @@ TEST_CASE("PcieEndpointIP FLR (PF): config space 访问 0 crash (per nullptr-saf
 
     ep.flr_pf();
 
-    const uint32_t vendor_id = ep.config_space().read(0x00);
-    (void)vendor_id;
-    CHECK(true);
+    const uint32_t cfg0 = ep.config_space().read(0x00);
+    CHECK((cfg0 & 0xFFFFu) == tlm::gpu::PcieConfigSpace::DEFAULT_VENDOR_ID);
 }
 
 TEST_CASE("PcieEndpointIP FLR (VF1): VF-specific reset (per PCIe SR-IOV spec)",

@@ -212,7 +212,7 @@ TEST_CASE("PPR-02/PPR-03: TlmUnitPacketPort 是 Master/Slave 薄子类", "[tlm_u
                   "target 必须是 SlavePort 子类");
     static_assert(!std::is_base_of<ChStreamModuleBase, TlmUnitPacketPortInitiator>::value,
                   "不得走 ChStream 适配器路径");
-    REQUIRE(true);
+    // 编译门卫：以上 static_assert 即判据（无运行期判据）
 }
 
 TEST_CASE("PPR-03: 端口只投递 + 所有权 —— 不做边界校验（M4 T4.1）",

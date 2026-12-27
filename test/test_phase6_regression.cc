@@ -6,6 +6,7 @@
 #include "bundles/cache_bundles_tlm.hh"
 #include "core/error_category.hh"
 #include "core/packet.hh"
+#include "core/packet_pool.hh"
 #include "core/sim_object.hh"
 #include "ext/error_context_ext.hh"
 #include "ext/transaction_context_ext.hh"
@@ -53,37 +54,40 @@ TEST_CASE("REGRESSION: SimObject 层次化复位", "[regression][phase2]") {
 
 // ========== Packet 回归测试 ==========
 
-// TEST_CASE("REGRESSION: Packet transaction_id", "[regression][phase3]") {
-//     tlm::tlm_generic_payload payload;
-//     Packet* pkt = new Packet(&payload, 0, PKT_REQ);
-//
-//     // 默认值
-//     REQUIRE(pkt->get_transaction_id() == 0);
-//
-//     // 设置交易 ID
-//     pkt->set_transaction_id(100);
-//     REQUIRE(pkt->get_transaction_id() == 100);
-//     REQUIRE(pkt->stream_id == 100);
-//
-//     // 验证 Extension 同步
-//     TransactionContextExt* ext = nullptr;
-//     payload.get_extension(ext);
-//     REQUIRE(ext != nullptr);
-//     REQUIRE(ext->transaction_id == 100);
-//
-// //     delete pkt;
-// }
+TEST_CASE("REGRESSION: Packet transaction_id", "[regression][phase3]") {
+    // ⚠️ 当前契约：`Packet` 构造为 private（仅 `PacketPool` 为友元）⇒
+    //    Packet 只能经对象池取得（ADR-X.20 之后的统一入口）。
+    Packet* pkt = PacketPool::get().acquire();
+    tlm::tlm_generic_payload* payload = pkt->payload;
 
-// TEST_CASE("REGRESSION: Packet 分片支持", "[regression][phase3]") {
-//     tlm::tlm_generic_payload payload;
-//     Packet* pkt = new Packet(&payload, 0, PKT_REQ);
-//
-//     pkt->set_fragment_info(1, 4);
-//     REQUIRE(pkt->is_fragmented() == true);
-//     REQUIRE(pkt->get_group_key() == pkt->stream_id);
-//
-// //     delete pkt;
-// }
+    // 默认值
+    REQUIRE(pkt->get_transaction_id() == 0);
+
+    // 设置交易 ID（ADR-X.20 A-22③④：不再同步 stream_id / 不再自动创建
+    // TransactionContextExt —— 身份只落 TxnBlockExt）
+    pkt->set_transaction_id(100);
+    REQUIRE(pkt->get_transaction_id() == 100);
+    REQUIRE(pkt->stream_id == 0);
+
+    // 不再自动创建 TransactionContextExt（身份只落 TxnBlockExt）
+    TransactionContextExt* ext = nullptr;
+    payload->get_extension(ext);
+    REQUIRE(ext == nullptr);
+
+    PacketPool::get().release(pkt);
+}
+
+TEST_CASE("REGRESSION: Packet 分片支持", "[regression][phase3]") {
+    // ⚠️ 当前契约：Packet 只能经对象池取得（构造函数 private）。
+    Packet* pkt = PacketPool::get().acquire();
+
+    pkt->set_transaction_id(7);
+    pkt->set_fragment_info(1, 4);
+    REQUIRE(pkt->is_fragmented() == true);
+    REQUIRE(pkt->get_group_key() == 7); // parent==0 ⇒ 自身 handle
+
+    PacketPool::get().release(pkt);
+}
 
 // ========== TransactionContextExt 回归测试 ==========
 
@@ -130,29 +134,30 @@ TEST_CASE("REGRESSION: TransactionTracker 完整流程", "[regression][phase3]")
 
 // ========== ErrorContextExt 回归测试 ==========
 
-// TEST_CASE("REGRESSION: ErrorContextExt 创建", "[regression][phase4]") {
-//     auto* ext = create_error_context(
-//         nullptr,
-//         ErrorCode::COHERENCE_STATE_VIOLATION,
-//         "Test error",
-//         "cache"
-//     );
-//     REQUIRE(ext == nullptr);  // nullptr payload
-//
-//     tlm::tlm_generic_payload payload;
-//     ext = create_error_context(
-//         &payload,
-//         ErrorCode::COHERENCE_STATE_VIOLATION,
-//         "Test error",
-//         "cache"
-//     );
-//
-//     REQUIRE(ext != nullptr);
-//     REQUIRE(ext->error_code == ErrorCode::COHERENCE_STATE_VIOLATION);
-//     REQUIRE(ext->error_category == ErrorCategory::COHERENCE);
-//
-//     delete ext;
-// }
+TEST_CASE("REGRESSION: ErrorContextExt 创建", "[regression][phase4]") {
+    auto* ext = create_error_context(
+        nullptr,
+        ErrorCode::COHERENCE_STATE_VIOLATION,
+        "Test error",
+        "cache"
+    );
+    REQUIRE(ext == nullptr);  // nullptr payload
+
+    tlm::tlm_generic_payload payload;
+    ext = create_error_context(
+        &payload,
+        ErrorCode::COHERENCE_STATE_VIOLATION,
+        "Test error",
+        "cache"
+    );
+
+    REQUIRE(ext != nullptr);
+    REQUIRE(ext->error_code == ErrorCode::COHERENCE_STATE_VIOLATION);
+    REQUIRE(ext->error_category == ErrorCategory::COHERENCE);
+
+    // ⚠️ 所有权：`create_error_context` 已把 ext 挂到 payload（`set_extension`）⇒
+    //    由 payload 析构回收。此处**不得** `delete ext`（否则二次释放 ⇒ SIGSEGV）。
+}
 
 TEST_CASE("REGRESSION: ErrorContextExt 堆栈追踪", "[regression][phase4]") {
     ErrorContextExt ext;
@@ -220,39 +225,36 @@ TEST_CASE("REGRESSION: 错误检测函数", "[regression][phase2]") {
 
 // ========== 集成回归测试 ==========
 
-// TEST_CASE("REGRESSION: 交易 + 错误集成", "[regression][integration]") {
-//     auto& txn_tracker = TransactionTracker::instance();
-//     auto& err_tracker = DebugTracker::instance();
-//
-//     txn_tracker.initialize();
-//     err_tracker.reset_for_testing();
-//     err_tracker.initialize(true, true, false);
-//
-//     tlm::tlm_generic_payload payload;
-//
-//     // 创建交易
-//     uint64_t tid = txn_tracker.create_transaction(&payload, "cpu", "READ");
-//
-//     // 设置 Packet
-//     Packet* pkt = new Packet(&payload, 0, PKT_REQ);
-//     pkt->set_transaction_id(tid);
-//
-//     // 模拟错误
-//     pkt->set_error_code(ErrorCode::TRANSPORT_TIMEOUT);
-//     err_tracker.record_error(&payload, ErrorCode::TRANSPORT_TIMEOUT, "Timeout", "router");
-//
-//     // 完成交易
-//     txn_tracker.complete_transaction(tid);
-//
-//     // 验证
-//     const auto* txn_record = txn_tracker.get_transaction(tid);
-//     REQUIRE(txn_record != nullptr);
-//     REQUIRE(txn_record->is_complete == true);
-//
-//     REQUIRE(err_tracker.error_count() >= 1);
-//
-// //     delete pkt;
-// }
+TEST_CASE("REGRESSION: 交易 + 错误集成", "[regression][integration]") {
+    auto& txn_tracker = TransactionTracker::instance();
+    auto& err_tracker = DebugTracker::instance();
+
+    err_tracker.reset_for_testing();
+    err_tracker.initialize(true, true, false);
+
+    // 创建交易（当前契约：create_transaction(source, type)，不再以 payload 为锚）
+    uint64_t tid = txn_tracker.create_transaction("cpu", "READ");
+
+    // 设置 Packet（⚠️ 当前契约：Packet 只能经对象池取得 —— 构造函数 private）
+    Packet* pkt = PacketPool::get().acquire();
+    pkt->set_transaction_id(tid);
+
+    // 模拟错误
+    pkt->set_error_code(ErrorCode::TRANSPORT_TIMEOUT);
+    err_tracker.record_error(pkt->payload, ErrorCode::TRANSPORT_TIMEOUT, "Timeout", "router");
+
+    // 完成交易
+    txn_tracker.complete_transaction(tid);
+
+    // 验证
+    auto txn_record = txn_tracker.record(tid);
+    REQUIRE(txn_record.has_value());
+    REQUIRE(txn_record->is_complete == true);
+
+    REQUIRE(err_tracker.error_count() >= 1);
+
+    PacketPool::get().release(pkt);
+}
 
 // ========== TLM Modules 回归测试 ==========
 

@@ -28,15 +28,17 @@ TEST_CASE("IComputeDevice::initialize 接受 DeviceConfig", "[sm-microarch][sm-l
     DeviceConfig cfg{};
     cfg.num_sms = 1;
     cfg.max_warps_per_sm = 64;
-    sm.initialize(cfg); // stub 阶段不保证返回值
-    REQUIRE(true);
+    sm.set_scalar_reg(3, 0x1234);
+    REQUIRE(sm.get_scalar_reg(3) == 0x1234);
+    REQUIRE(sm.initialize(cfg)); // initialize 返回 true 并清空寄存器文件
+    REQUIRE(sm.get_scalar_reg(3) == 0);
 }
 
 TEST_CASE("IComputeDevice::set_instr_descriptor_buf 接受空 buf", "[sm-microarch][sm-l3]") {
     EventQueue eq;
     StreamingMultiprocessorTLM sm("sm0", &eq);
-    sm.set_instr_descriptor_buf(nullptr, 0);
-    REQUIRE(true);
+    sm.set_instr_descriptor_buf(nullptr, 0); // 空 buf 被忽略（不崩溃、不入 ring）
+    REQUIRE(sm.exe_once() == 0);             // ring 仍空 ⇒ 无可执行指令
 }
 
 TEST_CASE("IComputeDevice::set_active_mask 返回 false (stub)", "[sm-microarch][sm-l3]") {
@@ -124,7 +126,8 @@ TEST_CASE("SM tick() 不崩溃", "[sm-microarch][sm-l3]") {
     StreamingMultiprocessorTLM sm("sm0", &eq);
     for (int i = 0; i < 10; ++i)
         sm.tick();
-    REQUIRE(true);
+    REQUIRE(sm.is_finished() == false);
+    REQUIRE(sm.exe_once() == 0); // 空 ring ⇒ 无指令可执行
 }
 
 TEST_CASE("SM reset() 不崩溃", "[sm-microarch][sm-l3]") {
@@ -132,5 +135,5 @@ TEST_CASE("SM reset() 不崩溃", "[sm-microarch][sm-l3]") {
     StreamingMultiprocessorTLM sm("sm0", &eq);
     sm.reset();
     sm.shutdown();
-    REQUIRE(true);
+    REQUIRE(sm.is_finished() == false);
 }

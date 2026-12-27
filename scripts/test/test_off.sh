@@ -81,7 +81,7 @@ SIM_BIN="${CPPTLM_SIM:-$BUILD_DIR/bin/cpptlm_sim}"
 cd "$ROOT_DIR"
 
 run_python() {
-    python3 -m pytest cpptlm_config/tests/ test/python/ --tb=short
+    python3 -m pytest cpptlm_config/tests/ cpptlm/tests/ test/python/ --tb=short
 }
 
 if [[ "$PYTHON_ONLY" == 1 ]]; then

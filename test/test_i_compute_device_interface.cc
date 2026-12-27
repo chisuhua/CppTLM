@@ -88,7 +88,8 @@ TEST_CASE("StreamingMultiprocessorTLM tick() stub no-op", "[icompute][sm-microar
     EventQueue eq;
     tlm::StreamingMultiprocessorTLM sm("sm0", &eq);
     sm.tick(); // 不应抛异常
-    REQUIRE(true);
+    REQUIRE(sm.get_module_type() == "StreamingMultiprocessorTLM");
+    REQUIRE(sm.get_scalar_reg(0) == 0);
 }
 
 // HSK-9 OpenSpec change hsk9-icompute-api-v1-consumer-pinning Task 1.5:

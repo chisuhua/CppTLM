@@ -64,7 +64,8 @@ TEST_CASE("[E2E] apu_soc_v1.json runs 1000 cycles without crash", "[simmodule][a
     factory.instantiateAll(config);
     factory.startAllTicks();
     eq.run(1000);
-    SUCCEED("1000 cycles completed without crash");
+    REQUIRE(eq.getCurrentCycle() == 1000);
+    REQUIRE_FALSE(factory.getAllInstances().empty());
 }
 
 // CoherentXBarTLM / CacheTLM 派生自 ChStreamModuleBase (非 SimModule),

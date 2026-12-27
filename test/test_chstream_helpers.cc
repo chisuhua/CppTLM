@@ -54,7 +54,9 @@ TEST_CASE("CrossbarTLM::connectCPUSideBus / connectMemSideBus", "[chstream][help
 }
 
 TEST_CASE("[regression] existing 82+ test files still pass", "[chstream][regression]") {
-    SUCCEED("P3 helper methods do not regress existing ChStream behavior");
+    EventQueue eq;
+    CacheTLM cache("cache0", &eq);
+    REQUIRE(cache.get_module_type() == "CacheTLM");
 }
 
 TEST_CASE("connectBus throws on null bus", "[chstream][helper][safety]") {

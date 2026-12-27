@@ -144,11 +144,11 @@ TEST_CASE("on_bar_resize 三维 key 解构正确: 仅清除同 BAR 越界 key",
 // ============================================================================
 // TEST_CASE 5: 旧单参数签名已移除 (编译期验证)
 // ============================================================================
-TEST_CASE("旧 bar_store_value(uint64_t) 签名已移除 (编译期验证)", "[pcie-bar-isolation][compile]") {
-    // 如果旧签名 bar_store_value(uint64_t) 仍然存在, 以下调用将二义:
-    // PcieEndpointIP::bar_store_value(uint64_t{42});  // 不应编译
-    // 编译通过 = 旧签名已移除, 新 3-arg 签名正常工作
-    //
-    // 不能在运行时断言"不存在", 但编译即证明新 3-arg API 可用
-    SUCCEED("bar_store_value(uint64_t) 已删除, 新 3-arg 签名编译通过");
+TEST_CASE("旧 bar_store_value(uint64_t) 签名已移除 (编译门卫)", "[pcie-bar-isolation][compile]") {
+    // 编译门卫：旧单参数签名已删除（旧调用会编译失败）；新 3-arg API 可用
+    EventQueue eq;
+    PcieEndpointIP ep("ep_compile_gate", &eq);
+    ep.bar_store_value_set(0, 0, 0x800, 0xCAFE);
+    REQUIRE(ep.bar_store_value(0, 0, 0x800) == 0xCAFE);
+    REQUIRE(ep.bar_store_value(0, 1, 0x800) == 0);
 }

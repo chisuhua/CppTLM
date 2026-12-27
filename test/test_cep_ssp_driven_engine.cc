@@ -151,7 +151,7 @@ TEST_CASE("[cep][ssp][engine] 引擎非抽象（10 条 canonical 流全部实现
     static_assert(std::is_base_of_v<tlm::cep::ProtocolEngineBase<2>,
                                     tlm::cep::SspDrivenProtocolEngine>,
                   "须派生自 ProtocolEngineBase<2>");
-    REQUIRE(true);
+    // 编译门卫：以上 static_assert 即判据（无运行期判据）
 }
 
 // ══════════════════════════════════════════════════════════════════════════

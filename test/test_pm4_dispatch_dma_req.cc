@@ -102,5 +102,6 @@ TEST_CASE("Pm4MethodType: 9 枚举值 (4 既有 + 4 新 SDMA + UNKNOWN)", "[pm4]
     static_assert(static_cast<int>(Pm4MethodType::DISPATCH_INDIRECT_SDMA) == 6);
     static_assert(static_cast<int>(Pm4MethodType::DISPATCH_FENCE_SDMA) == 7);
     static_assert(static_cast<int>(Pm4MethodType::UNKNOWN) == 8);
-    SUCCEED("Pm4MethodType 9 枚举值断言通过");
+    REQUIRE(static_cast<int>(Pm4MethodType::DISPATCH_DIRECT) == 0);
+    REQUIRE(static_cast<int>(Pm4MethodType::UNKNOWN) == 8);
 }

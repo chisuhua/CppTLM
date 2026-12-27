@@ -280,6 +280,16 @@ TEST_CASE("D1 routing: DGpuBoard fast-path disabled (no display device → no hi
 
 TEST_CASE("D1 routing: display_routing_enabled API removed (C.3.0 compile gate)",
           "[pcie][display][abi-shell][routing]") {
+    // 编译门卫：display_routing_enabled / set_display_routing_enabled 已移除；
+    // 行为断言：无 display device 时 BAR0 写读走默认路由（不劫持）
     DGpuBoard board("d1_api_removed_test");
-    SUCCEED("display_routing_enabled / set_display_routing_enabled removed in C.3.1");
+
+    uint32_t val = 0x13579BDF;
+    REQUIRE(board.mmio_write(0, 0x00, &val, sizeof(val)) == 0);
+
+    uint32_t readback = 0;
+    REQUIRE(board.mmio_read(0, 0x00, &readback, sizeof(readback)) == 0);
+    REQUIRE(readback == val);
+
+    board.shutdown();
 }

@@ -53,13 +53,10 @@ TEST_CASE("Debug Log System Tests", "[debug][log][dprintf]") {
         pkt->src_cycle = eq.getCurrentCycle();
         pkt->type = PKT_REQ;
 
-        REQUIRE_NOTHROW(module.handleUpstreamRequest(pkt, 0, "input"));
+        REQUIRE(module.handleUpstreamRequest(pkt, 0, "input"));
 
         // 释放Packet
         PacketPool::get().release(pkt);
-
-        // 如果能执行到这里，说明宏没有导致崩溃
-        REQUIRE(true);
     }
 
     SECTION("Consistent format across categories") {
@@ -70,7 +67,7 @@ TEST_CASE("Debug Log System Tests", "[debug][log][dprintf]") {
         DPRINTF(MEM, "[%s] Memory event\n", module.getName().c_str());
         DPRINTF(CACHE, "[%s] Cache event\n", module.getName().c_str());
 
-        REQUIRE(true);
+        REQUIRE(module.getName() == "consistent_test");
     }
 
     SECTION("Multiple modules debug output") {
@@ -81,7 +78,8 @@ TEST_CASE("Debug Log System Tests", "[debug][log][dprintf]") {
         REQUIRE_NOTHROW(module1.tick());
         REQUIRE_NOTHROW(module2.tick());
 
-        REQUIRE(true);
+        REQUIRE(module1.getName() == "module1");
+        REQUIRE(module2.getName() == "module2");
     }
 
     SECTION("Proper packet handling output") {
@@ -95,12 +93,10 @@ TEST_CASE("Debug Log System Tests", "[debug][log][dprintf]") {
         pkt->src_cycle = eq.getCurrentCycle();
         pkt->type = PKT_REQ;
 
-        REQUIRE_NOTHROW(consumer.handleUpstreamRequest(pkt, 0, "input"));
+        REQUIRE(consumer.handleUpstreamRequest(pkt, 0, "input"));
 
         // 释放Packet
         PacketPool::get().release(pkt);
-
-        REQUIRE(true);
     }
 
     SECTION("Debug output with different packet types") {
@@ -125,11 +121,9 @@ TEST_CASE("Debug Log System Tests", "[debug][log][dprintf]") {
         write_pkt->payload = write_payload;
         write_pkt->src_cycle = eq.getCurrentCycle();
         write_pkt->type = PKT_REQ;
-        REQUIRE_NOTHROW(module.handleUpstreamRequest(write_pkt, 0, "input"));
+        REQUIRE(module.handleUpstreamRequest(write_pkt, 0, "input"));
 
         // 释放Packet
         PacketPool::get().release(write_pkt);
-
-        REQUIRE(true);
     }
 }

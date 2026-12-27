@@ -111,6 +111,7 @@ TEST_CASE("R3: CoherenceState completeness", "[P3.1][state][coherence]") {
 
 // ========== R4: DebugTraceExt ==========
 
+// weak-assertion-gate-exempt: deferred — DebugTraceExt 未实现；见 AC-3 deferral 记录
 TEST_CASE("R4: DebugTraceExt functionality", "[P3.1][debug][trace]") {
     GIVEN("A payload with DebugTraceExt") {
         tlm::tlm_generic_payload payload;

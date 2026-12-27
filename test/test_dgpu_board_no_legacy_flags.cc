@@ -13,12 +13,18 @@ TEST_CASE("DGpuBoard public API marker (C.3.0 rewrite, ACTIVE pending C.3.1)",
           "[realip][pin-contract]") {
     tlm::gpu::DGpuBoard board("test_board");
 
-    SUCCEED("DGpuBoard instantiated successfully (legacy API not referenced)");
+    // 构造后默认状态（行为断言）
+    REQUIRE(board.device_id() == 0);
+    REQUIRE(board.simulation_mode() == tlm::gpu::DGpuBoard::SimulationMode::Functional);
+    REQUIRE(board.current_cycle() == 0);
 }
 
 TEST_CASE("DGpuBoard no legacy setters called (C.3.0 compile-safe placeholder)",
           "[realip][pin-contract]") {
     tlm::gpu::DGpuBoard board("test_board_2");
 
-    SUCCEED("legacy setters/pcie_path/attach_profile not called (compile gate holds)");
+    // 未注入 controller / 未 init ⇒ 三个 accessor 均 nullptr
+    REQUIRE(board.controller_ip() == nullptr);
+    REQUIRE(board.pcie_ep() == nullptr);
+    REQUIRE(board.sdma_engine() == nullptr);
 }

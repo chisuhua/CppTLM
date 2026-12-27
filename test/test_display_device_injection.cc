@@ -78,8 +78,7 @@ TEST_CASE("D3a-2: PcieDisplayDevice 与 PcieMemoryDevice API 对称", "[pcie][pc
     static_assert(std::is_invocable_r_v<uint64_t, decltype(&PcieDisplayDevice::backing_size),
                                         const PcieDisplayDevice*>,
                   "PcieDisplayDevice::backing_size const 可调用 → uint64_t");
-
-    REQUIRE(true); // 编译期保证为主, 运行期占位
+    // 编译门卫：以上 static_assert 即判据（无运行期判据）
 }
 
 // ============================================================================
@@ -171,7 +170,7 @@ TEST_CASE("D3a-2: PcieDisplayDevice 不再 ensure_framebuffer_allocated",
     // 自有 framebuffer_ 字段也不应存在 (SFINAE 无法查私有字段, 用类型大小/行为间接验证)
     PcieDisplayDevice dev;
     REQUIRE_FALSE(dev.has_backing_view()); // 默认无自有 backing
-    REQUIRE(true);
+    REQUIRE(dev.backing_size() == 0);
 }
 
 // ============================================================================
