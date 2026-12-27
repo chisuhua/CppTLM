@@ -22,7 +22,7 @@
 
 | 项 | 值 |
 |---|---|
-| 仓 | `/workspace/project/CppTLM`（main） |
+| 仓 | `/workspace/main/CppTLM`（main） |
 | 二进制 | `build/bin/cpptlm_sim`（Nov 29 21:48）· `build/bin/cpptlm_tests`（Nov 29 22:09）—— 均**不旧于** `include/` `src/` 源 |
 | 入库证据 | `experimental/run-2026-11-29-ssp-e2e/{metrics.json,simulation_config.json}`（git 跟踪）+ `trace.h5` / `report.html`（脚本补，不入库） |
 

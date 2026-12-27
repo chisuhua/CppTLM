@@ -83,12 +83,12 @@
 ## 7. 复跑入口
 
 ```bash
-cd /workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-b7-ambiguity-implementation
+cd /workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-b7-ambiguity-implementation
 cmake --build build -j2
 ./build/bin/cpptlm_tests "[b7-ambiguity]"    # 12 例 / 49 assertions
 ./build/bin/cpptlm_tests "[json-assembly]"   # 55 例 / 272 assertions
 ./build/bin/cpptlm_tests --list-tests "[v22-10]"   # 2 例（归位后）
 openspec validate cpptlm-tlm-unit-b7-ambiguity-implementation --strict
 python3 ~/.agents/skills/_lib/cli/rdd_verify_cmd.py --validate-cache-for-archive \
-  --proposal-root <worktree> --cache-root /workspace/project/CppTLM    # ⇒ complete: true
+  --proposal-root <worktree> --cache-root /workspace/main/CppTLM    # ⇒ complete: true
 ```

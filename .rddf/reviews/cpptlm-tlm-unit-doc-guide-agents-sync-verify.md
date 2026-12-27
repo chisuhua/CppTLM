@@ -5,7 +5,7 @@
 - 判定: **PASS**（逻辑 AC-1 ~ AC-6 全部通过；context 拆出的 AC-1 ~ AC-22 共 22 条全部 pass）
 - 已用轮次: 1 / 3
 - 实现提交: `09bf3835`（branch `openspec/cpptlm-tlm-unit-doc-guide-agents-sync`，基线 `dbd18253`；`6600611a`(docs B6~B10) · `1e3381ad`(format-only D2) · `09bf3835`(tasks/plan 勾选 + 证据入 design)）
-- Verdict cache: `/workspace/project/CppTLM/.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-doc-guide-agents-sync.json`（schema v3，含 `ac_fingerprint`）
+- Verdict cache: `/workspace/main/CppTLM/.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-doc-guide-agents-sync.json`（schema v3，含 `ac_fingerprint`）
 
 ## 判据来源
 

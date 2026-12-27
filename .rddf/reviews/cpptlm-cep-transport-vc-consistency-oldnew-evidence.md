@@ -50,7 +50,7 @@ probe_oldnew <repo_root> <protocol_instances> <declaration>
 ### 2.1 建旧实现 worktree
 
 ```bash
-cd /workspace/project/CppTLM
+cd /workspace/main/CppTLM
 git worktree add -f /tmp/opencode/c2-old 0ceb0860     # A1 之前的最后一个 commit
 ```
 
@@ -59,12 +59,12 @@ git worktree add -f /tmp/opencode/c2-old 0ceb0860     # A1 之前的最后一个
 ```bash
 # 旧实现
 g++ -std=c++17 -I/tmp/opencode/c2-old/include \
-    -I/workspace/project/CppTLM/external/json \
+    -I/workspace/main/CppTLM/external/json \
     test/probes/c2_oldnew_probe.cc -o /tmp/opencode/probe_old
 
 # 新实现
-g++ -std=c++17 -I/workspace/project/CppTLM/include \
-    -I/workspace/project/CppTLM/external/json \
+g++ -std=c++17 -I/workspace/main/CppTLM/include \
+    -I/workspace/main/CppTLM/external/json \
     test/probes/c2_oldnew_probe.cc -o /tmp/opencode/probe_new
 ```
 

@@ -125,7 +125,7 @@
 
 ```bash
 # worktree（已有完整 build ⇒ 增量 2-3 min）
-cd /workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-b7-ambiguity-implementation
+cd /workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-b7-ambiguity-implementation
 cmake --build build -j2
 ./build/bin/cpptlm_tests "[b7-ambiguity]"      # 8 例
 ./build/bin/cpptlm_tests "[json-assembly]"     # 全量回归

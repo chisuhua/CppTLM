@@ -11,7 +11,7 @@
 
 | 前置 | 检查 | 不满足时 |
 |---|---|---|
-| **cwd = 仓根** `/workspace/project/CppTLM` | `pwd` | 配置 `extends` / gate 脚本均仓根相对 ⇒ 非仓根会假红 |
+| **cwd = 仓根** `/workspace/main/CppTLM` | `pwd` | 配置 `extends` / gate 脚本均仓根相对 ⇒ 非仓根会假红 |
 | **`build/` 已配置** | `ls build/CMakeCache.txt build/bin/cpptlm_tests` | 无 `build/` ⇒ 先 `./build.sh`（全量较慢） |
 | **`openspec` CLI** | `openspec --version` | 立项 / 校验依赖 |
 | **ArchForge** | `ls -d "${ARCHFORGE_DIR:-/workspace/main/ArchForge}"` | 跨机需显式 `ARCHFORGE_DIR=`（默认 `/workspace/main/ArchForge`）；否则闸 SKIP 仍 rc=0 |
@@ -52,7 +52,7 @@
 ### 3.1 角色 / 首条命令
 - 用户口令切 **builder**：
   ```bash
-  ~/.config/opencode/scripts/role-switch.sh builder --by user --session "$OPENCODE_SESSION_ID" --state-root /workspace/project/CppTLM
+  ~/.config/opencode/scripts/role-switch.sh builder --by user --session "$OPENCODE_SESSION_ID" --state-root /workspace/main/CppTLM
   ```
 - P0 立项（仓根）：
   ```bash

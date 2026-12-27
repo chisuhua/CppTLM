@@ -23,7 +23,7 @@
 
 ⇒ **走本地验收**。判据来源优先级第 2 档（proposal.md `## Acceptance`）—— 用户本次未另行给定验收条件，ADR 的「Verification 章」在本 change 中不适用（ADR-X.20 无该章，判据全在 proposal）。
 
-⚠️ **`iteration.json` 的计数口径说明**：`rddf status` 显示 `Tasks: 0/8`、`iteration.json` 的 `tasks_done: 0`，而**本 worktree 的 `tasks.md` 实为 8/8 全勾**。原因是 `rddf` CLI 从 canonical root（主仓 `/workspace/project/CppTLM`）读 `tasks.md`，而主仓那份是本 change **未合并前**的旧版（0/8）。这是 worktree/主仓状态分裂的**既有机制**，非本 change 的实现缺陷；`iteration.json` 由 CLI 单写，**验收方不手写**。
+⚠️ **`iteration.json` 的计数口径说明**：`rddf status` 显示 `Tasks: 0/8`、`iteration.json` 的 `tasks_done: 0`，而**本 worktree 的 `tasks.md` 实为 8/8 全勾**。原因是 `rddf` CLI 从 canonical root（主仓 `/workspace/main/CppTLM`）读 `tasks.md`，而主仓那份是本 change **未合并前**的旧版（0/8）。这是 worktree/主仓状态分裂的**既有机制**，非本 change 的实现缺陷；`iteration.json` 由 CLI 单写，**验收方不手写**。
 
 ---
 

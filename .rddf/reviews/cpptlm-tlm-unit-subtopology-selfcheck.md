@@ -8,7 +8,7 @@
 | 项 | 值 |
 |---|---|
 | change | `cpptlm-tlm-unit-subtopology` |
-| worktree | `/workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-subtopology` |
+| worktree | `/workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-subtopology` |
 | branch | `openspec/cpptlm-tlm-unit-subtopology`（基点 `0044af64` = `main` = `origin/main`，**零分叉**） |
 | 变更面 | 4 改（`module_factory.cc` / `module_factory_validate.cc` / `packet_pool.hh` / `AGENTS.md`）+ 4 新（端口头 / 判据测试 / change 工件 / plan）；**+445 / −40** |
 | review_profile | `build, plan` |

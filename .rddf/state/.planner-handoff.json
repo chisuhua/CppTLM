@@ -5,10 +5,6 @@
   "planner_complete_at": "2026-12-25T17:58:05.074992+00:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
-    "cpptlm-doc-ref-and-gate-repair",
-    "cpptlm-deprecation-attribute-enforcement",
-    "cpptlm-compiler-warning-gate",
-    "cpptlm-test-regression-restoration",
     "cpptlm-src-coverage-gap",
     "cpptlm-cep-spec-requirement-split",
     "cpptlm-baseline-and-governance-sync",
@@ -25,7 +21,7 @@
       "priority": "P0",
       "status": "active",
       "review_by": "2027-03-26",
-      "theme": "CppTLM 工程健康度与技术债治理：同步面回归修复 → 机器层强制 → 测试债归位 → 基线归真 → 结构债收敛",
+      "theme": "CppTLM \u5de5\u7a0b\u5065\u5eb7\u5ea6\u4e0e\u6280\u672f\u503a\u6cbb\u7406\uff1a\u540c\u6b65\u9762\u56de\u5f52\u4fee\u590d \u2192 \u673a\u5668\u5c42\u5f3a\u5236 \u2192 \u6d4b\u8bd5\u503a\u5f52\u4f4d \u2192 \u57fa\u7ebf\u5f52\u771f \u2192 \u7ed3\u6784\u503a\u6536\u655b",
       "next_sprint_candidates": [
         "cpptlm-doc-ref-and-gate-repair",
         "cpptlm-deprecation-attribute-enforcement",

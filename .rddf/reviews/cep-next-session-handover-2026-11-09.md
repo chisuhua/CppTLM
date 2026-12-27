@@ -65,7 +65,7 @@
 ### 方式 A(推荐)· 用 skill 生成 paste-ready prompt
 
 ```bash
-cd /workspace/project/CppTLM
+cd /workspace/main/CppTLM
 bash ~/.agents/skills/rdd-workflow/skills/rdd-session-bootstrap/rdd-session-bootstrap.sh
 ```
 

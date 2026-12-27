@@ -115,7 +115,7 @@ RouterTLM 在 `validateConfig` 内零引用，三条依赖测试（`test_config_
 ## 7. 复现命令
 
 ```bash
-cd /workspace/project/CppTLM
+cd /workspace/main/CppTLM
 ./build.sh                                    # 0 error
 ./build/bin/cpptlm_tests                      # 883191 assertions / 2371 cases
 ./build/bin/cpptlm_tests "[param]"            # 105 assertions / 28 cases

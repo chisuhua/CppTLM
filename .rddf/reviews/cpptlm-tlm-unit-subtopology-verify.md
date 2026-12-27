@@ -3,7 +3,7 @@
 | 项 | 值 |
 |---|---|
 | change | `cpptlm-tlm-unit-subtopology` |
-| worktree | `/workspace/project/CppTLM/.rddf/wt/cpptlm-tlm-unit-subtopology` |
+| worktree | `/workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-subtopology` |
 | branch / 基点 | `openspec/cpptlm-tlm-unit-subtopology` @ `0044af64`（= `main` = `origin/main`，零分叉） |
 | 判据来源 | ① `openspec/changes/cpptlm-tlm-unit-subtopology/proposal.md` 的 `## 验收标准`（AC-1 … AC-14，含 2026-12-05 用户裁决修订的 AC-5）② ADR-X.22 的 Verification 章 ③ 用户裁决「按 spec + AC-4 保留 L1 自身端口 fallback」 |
 | 验收方式 | 本地验收（verifier 产出契约 1–5 步）。`rdd-verifier` skill 分流条件不满足：`iteration.json` 的 `tasks_done` 字段陈旧（CLI 单写，现仍 0），但磁盘 tasks.md 已 12/12（`_lib.builder_handoff.implementation_state` ⇒ `actually_complete=True`） |

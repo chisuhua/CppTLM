@@ -12,10 +12,10 @@
 
 | 前置 | 检查 | 不满足时 |
 |---|---|---|
-| **cwd = 仓根** `/workspace/project/CppTLM` | `pwd` | `configs` 的 `extends` / `archive_verify_check.sh` / `ssp_l3_run.sh` 全是仓根相对 ⇒ 非仓根会假红 |
+| **cwd = 仓根** `/workspace/main/CppTLM` | `pwd` | `configs` 的 `extends` / `archive_verify_check.sh` / `ssp_l3_run.sh` 全是仓根相对 ⇒ 非仓根会假红 |
 | **`build/` 已配置** | `ls build/CMakeCache.txt build/bin/cpptlm_tests` | 干净 clone / 新 worktree 无 `build/` ⇒ 先 `./build.sh`（全量 40–55 min · `-j2`） |
 | **`openspec` CLI** | `openspec --version` | 归档 / 校验全依赖 |
-| **ArchForge** | `ls -d "${ARCHFORGE_DIR:-/workspace/main/ArchForge}"` | 脚本默认 `/workspace/main/ArchForge`；⚠️ `AGENTS.md` 写的 `/workspace/project/ArchForge/` 本机**不存在** ⇒ 跨机须显式 `ARCHFORGE_DIR=`，否则闸走 SKIP 仍 rc=0（**空转绿**） |
+| **ArchForge** | `ls -d "${ARCHFORGE_DIR:-/workspace/main/ArchForge}"` | 脚本默认 `/workspace/main/ArchForge`；⚠️ `AGENTS.md` 写的 `/workspace/main/ArchForge/` 本机**不存在** ⇒ 跨机须显式 `ARCHFORGE_DIR=`，否则闸走 SKIP 仍 rc=0（**空转绿**） |
 
 ## 0.5 当前态快照（会变 · 现场取命令在 §4 第 1 步）
 
@@ -67,7 +67,7 @@ F-14（D1/D2/D4/D5 + D3）· 闸漂移清理（7 → **6 绿 + 1 红**）· S1 �
 # 0) 角色（口令由 user 给；AI 不得代执行）—— 先看当前是谁
 python3 -c "import json;print(json.load(open('.rddf/state/role.json'))['current_role'])"
 ~/.config/opencode/scripts/role-switch.sh <architect|planner|builder|verifier|general> \
-  --by user --session "$OPENCODE_SESSION_ID" --state-root /workspace/project/CppTLM
+  --by user --session "$OPENCODE_SESSION_ID" --state-root /workspace/main/CppTLM
 
 # 1) 快照（§0.5）· 2) 闸：期望 6 绿 + 1 红（红 = cep_e2e_reconcile_check）
 git log --oneline -3; git status -sb; openspec list

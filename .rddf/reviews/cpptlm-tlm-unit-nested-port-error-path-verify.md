@@ -5,7 +5,7 @@
 - 判定: **PASS**（逻辑 AC-1 ~ AC-5 全部通过；context 拆出的 AC-1 ~ AC-21 共 21 条全部 pass）
 - 已用轮次: 1 / 3
 - 实现提交: `b4633de0`（branch `openspec/cpptlm-tlm-unit-nested-port-error-path`，基线 `32c8ef2d`；`a929345d`(实现+测试+注释) · `b4633de0`(tasks/plan 勾选 + ASan/门禁证据入 design)）
-- Verdict cache: `/workspace/project/CppTLM/.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-nested-port-error-path.json`（schema v3，含 `ac_fingerprint`）
+- Verdict cache: `/workspace/main/CppTLM/.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-nested-port-error-path.json`（schema v3，含 `ac_fingerprint`）
 
 ## 判据来源
 

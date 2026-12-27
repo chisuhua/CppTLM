@@ -5,7 +5,7 @@
 - 判定: **PASS**（逻辑 AC-1 ~ AC-6 全部通过；context 拆出的 AC-1 ~ AC-23 共 23 条全部 pass）
 - 已用轮次: 1 / 3
 - 实现提交: `73c4ddcb`（branch `openspec/cpptlm-tlm-unit-spec-and-test-alignment`，基线 `cbf8f015`；分支提交 `83df64b0`(实现/scope 扩项) · `73c4ddcb`(tasks/plan 勾选收口)）
-- Verdict cache: `/workspace/project/CppTLM/.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-spec-and-test-alignment.json`（schema v3，含 `ac_fingerprint`；`--validate-cache-for-archive` → `{"complete": true, "problems": [], "schema_version": 3}`）
+- Verdict cache: `/workspace/main/CppTLM/.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-spec-and-test-alignment.json`（schema v3，含 `ac_fingerprint`；`--validate-cache-for-archive` → `{"complete": true, "problems": [], "schema_version": 3}`）
 
 ## 判据来源
 

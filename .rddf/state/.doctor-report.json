@@ -29,7 +29,7 @@
     {
       "severity": "INFO",
       "category": "tasks-checkbox",
-      "file": "/workspace/project/CppTLM/openspec/changes/cpptlm-dgpu-soc-control-hub/tasks.md",
+      "file": "/workspace/main/CppTLM/openspec/changes/cpptlm-dgpu-soc-control-hub/tasks.md",
       "line": null,
       "snippet": "cpptlm-dgpu-soc-control-hub: tasks 0/170 (0%)",
       "fix_hint": "complete tasks checkboxes; ratio is 0/170"
@@ -37,7 +37,7 @@
     {
       "severity": "INFO",
       "category": "tasks-checkbox",
-      "file": "/workspace/project/CppTLM/openspec/changes/cpptlm-dgpu-soc-physical-ip-port-boundary/tasks.md",
+      "file": "/workspace/main/CppTLM/openspec/changes/cpptlm-dgpu-soc-physical-ip-port-boundary/tasks.md",
       "line": null,
       "snippet": "cpptlm-dgpu-soc-physical-ip-port-boundary: tasks 0/127 (0%)",
       "fix_hint": "complete tasks checkboxes; ratio is 0/127"
@@ -45,7 +45,7 @@
     {
       "severity": "INFO",
       "category": "tasks-checkbox",
-      "file": "/workspace/project/CppTLM/openspec/changes/cpptlm-msix-generator-ip/tasks.md",
+      "file": "/workspace/main/CppTLM/openspec/changes/cpptlm-msix-generator-ip/tasks.md",
       "line": null,
       "snippet": "cpptlm-msix-generator-ip: tasks 0/44 (0%)",
       "fix_hint": "complete tasks checkboxes; ratio is 0/44"
@@ -53,7 +53,7 @@
     {
       "severity": "INFO",
       "category": "tasks-checkbox",
-      "file": "/workspace/project/CppTLM/openspec/changes/cpptlm-p2-integration-unblock/tasks.md",
+      "file": "/workspace/main/CppTLM/openspec/changes/cpptlm-p2-integration-unblock/tasks.md",
       "line": null,
       "snippet": "cpptlm-p2-integration-unblock: tasks 0/102 (0%)",
       "fix_hint": "complete tasks checkboxes; ratio is 0/102"
@@ -61,7 +61,7 @@
     {
       "severity": "INFO",
       "category": "tasks-checkbox",
-      "file": "/workspace/project/CppTLM/openspec/changes/cpptlm-pcie-tlp-entry-layer/tasks.md",
+      "file": "/workspace/main/CppTLM/openspec/changes/cpptlm-pcie-tlp-entry-layer/tasks.md",
       "line": null,
       "snippet": "cpptlm-pcie-tlp-entry-layer: tasks 0/56 (0%)",
       "fix_hint": "complete tasks checkboxes; ratio is 0/56"
@@ -69,7 +69,7 @@
     {
       "severity": "WARNING",
       "category": "roadmap-md-integrity.table-schema",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-4: invalid status 'done' (expected: active|deferred|completed|archived)",
       "fix_hint": "set Status to a valid value"
@@ -77,7 +77,7 @@
     {
       "severity": "WARNING",
       "category": "roadmap-md-integrity.index-segment",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "AUTO-INDEX missing required `### Features` segment",
       "fix_hint": "add `### Features` segment under AUTO-INDEX"
@@ -85,7 +85,7 @@
     {
       "severity": "WARNING",
       "category": "roadmap-md-integrity.index-segment",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "AUTO-INDEX missing required `### Objectives` segment",
       "fix_hint": "add `### Objectives` segment under AUTO-INDEX"
@@ -93,7 +93,7 @@
     {
       "severity": "WARNING",
       "category": "roadmap-md-integrity.index-segment",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "AUTO-INDEX missing required `### Phases` segment",
       "fix_hint": "add `### Phases` segment under AUTO-INDEX"
@@ -101,7 +101,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-md-integrity.index-sync",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-4: disk phase file exists but missing from AUTO-INDEX Phases segment",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -109,7 +109,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-md-integrity.index-sync",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-5: disk phase file exists but missing from AUTO-INDEX Phases segment",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -117,7 +117,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-md-integrity.index-sync",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-6: disk phase file exists but missing from AUTO-INDEX Phases segment",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -125,7 +125,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-md-integrity.index-sync",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-7: disk phase file exists but missing from AUTO-INDEX Phases segment",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -133,7 +133,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-md-integrity.index-sync",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-9: disk phase file exists but missing from AUTO-INDEX Phases segment",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -141,7 +141,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-phases.index-drift",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-4: disk phase exists but missing from .rddf/roadmap.md AUTO-INDEX Phases",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -149,7 +149,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-phases.index-drift",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-5: disk phase exists but missing from .rddf/roadmap.md AUTO-INDEX Phases",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -157,7 +157,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-phases.index-drift",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-7: disk phase exists but missing from .rddf/roadmap.md AUTO-INDEX Phases",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -165,7 +165,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-phases.index-drift",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-9: disk phase exists but missing from .rddf/roadmap.md AUTO-INDEX Phases",
       "fix_hint": "rddf roadmap --reindex or manually add to AUTO-INDEX"
@@ -173,7 +173,7 @@
     {
       "severity": "CRITICAL",
       "category": "roadmap-phases.main-doc-missing",
-      "file": "/workspace/project/CppTLM/.rddf/roadmap.md",
+      "file": "/workspace/main/CppTLM/.rddf/roadmap.md",
       "line": null,
       "snippet": "phase-6: referenced in main doc Phase Skeleton but no phase file",
       "fix_hint": "create .rddf/roadmap/phases/phase-6.md or remove from main doc"
@@ -205,7 +205,7 @@
     {
       "severity": "INFO",
       "category": "arch-audit",
-      "file": "/workspace/project/CppTLM/docs/architecture",
+      "file": "/workspace/main/CppTLM/docs/architecture",
       "line": null,
       "snippet": "18 theme docs (01-hybrid-architecture-v2.1, 02-complex-topology-architecture, 02-transaction-architecture, 03-error-debug-architecture, 04-reset-checkpoint-architecture \u2026)",
       "fix_hint": "no action required; informational summary"
@@ -213,7 +213,7 @@
     {
       "severity": "INFO",
       "category": "arch-audit",
-      "file": "/workspace/project/CppTLM/docs/adr",
+      "file": "/workspace/main/CppTLM/docs/adr",
       "line": null,
       "snippet": "35 ADRs (latest: ADR-0000, superseded: 0)",
       "fix_hint": "no action required; informational summary"
@@ -221,7 +221,7 @@
     {
       "severity": "INFO",
       "category": "arch-audit",
-      "file": "/workspace/project/CppTLM/.rddf/state/.arch-handoff.json",
+      "file": "/workspace/main/CppTLM/.rddf/state/.arch-handoff.json",
       "line": null,
       "snippet": "arch-handoff v2 valid (adr_count=21, arch_complete_at=2026-08-15T04:31:24.735111+00:00)",
       "fix_hint": "no action required; informational summary"
@@ -501,7 +501,7 @@
     {
       "severity": "WARNING",
       "category": "baseline-freshness.missing-file",
-      "file": "/workspace/project/CppTLM/tests/KNOWN_FAILURES.txt",
+      "file": "/workspace/main/CppTLM/tests/KNOWN_FAILURES.txt",
       "line": null,
       "snippet": "KNOWN_FAILURES.txt does not exist; no baseline to compare against",
       "fix_hint": "run bash tests/scripts/refresh_known_failures.sh to bootstrap"
