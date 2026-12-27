@@ -290,9 +290,25 @@ $ git diff --name-only | grep -E 'docs/adr/.*\.md$|openspec/specs/.*\.md$'
 | pytest（AC-6） | `cpptlm/tests/` **66 passed**；全套（`cpptlm_config/tests/` + `cpptlm/tests/` + `test/python/`）= **328 passed / 14 subtests passed** | 本会话实跑 |
 | `docs_sync_check.sh --strict` | rc=0 | 本会话实跑（`/tmp/opencode/c4_docs_sync.log`） |
 
+## 归档后复验（2026-12-27，AC-8 根因假设的实证）
+
+归档完成（main `db6c6c57`，archive dir `openspec/changes/archive/2026-12-27-cpptlm-test-regression-restoration/`）后，在**主仓**复跑 6 条失败闸：
+
+| # | 闸 | 归档前（worktree） | 归档后（main） | 结论 |
+|---|---|---|---|---|
+| 99 | `cep_docs_sync_check --strict` | rc=1 | **rc=0** | ✅ 归档后转绿（Proposed 回落 ⇒ KPI 活口径复配） |
+| 100 | `rddf_stage_gate.sh` | rc=1 | **rc=0** | ✅ 同上 |
+| 149 | `cep_gate_selftest.sh` | rc=1 | **rc=0** | ✅ 同上 |
+| 110 | `cep_spec_strict_check.sh` | rc=2 | rc=2 | 既存：cep-* 有 2 份 `--strict` rc=1 ⇒ 前置不满足（exit 2，非判据失败） |
+| 167 | `cep_registry_baseline_check.py` | rc=1 | rc=1 | 既存：归档目录计数口径漂移（文档 103 vs 实测 129；gitignored 目录从未同步进文档） |
+| 197 | `cep_full_green_run_check.sh` | rc=1 | rc=1 | 既存：`config_sha256 与磁盘不一致` ⇒ 基线不绿 ⇒ 中止 |
+
+⇒ 与「AC-8 基线对照」段的根因分析**一致**：3 条由本 change 处于 Proposed 态引起，归档后自动消失；余 3 条为 C4 之外的既存债。
+⇒ 归档后 `openspec list --json` = `{"changes": []}`（0 active），`scripts/test/archive_verify_check.sh` rc=0（扫面 95 份 · 基线 95 · git 跟踪 95）。
+
 ## 遗留
 
-1. **AC-8 的 6 条 ctest 失败为既存基线**（见上表），其中 99 / 100 / 149 三条由「C4 change 自身处于 Proposed 态」引起 ⇒ **归档后应自动消失** ⇒ 归档后需复跑确认（若仍红，说明另有既存债，按 objective-cpptlm-health-remediation 的台账处置，⛔ 不在本 change 顺手修）。
+1. **AC-8 的 6 条 ctest 失败为既存基线**（见上表），其中 99 / 100 / 149 三条由「C4 change 自身处于 Proposed 态」引起 ⇒ **归档后已复跑确认自动消失**（见「归档后复验」段，3 条已转绿）；余 3 条（110 / 167 / 197）为 C4 之外的既存债 ⇒ 按 objective-cpptlm-health-remediation 的台账处置，⛔ 未在本 change 顺手修。
 2. **`openspec/changes/archive/` 被 gitignore**（`.gitignore:64`）⇒ worktree 环境天然缺归档件 ⇒ 任何依赖归档件的测试在 worktree 内会假红。已在本 change 的验证中显式处理（复制 + 复跑），但这是**环境级系统性问题**（影响所有 worktree-mode change），建议登记为独立 improvement。
 3. **PTX-EMU 腿未实测**：`external/PTX-EMU` submodule 未初始化 ⇒ 该构建腿本机不可测（同 C3 的登记口径，AC-8 只要求 ctest 无回归，未要求 PTX-EMU 腿）。
 4. **本 change 未触及** `include/abi/` 与 `include/tlm_legacy/gpu/pcie_endpoint_tlm.h`（冻结面）⇒ 23 ABI 冻结保持（`git diff --name-only | grep 'include/abi/'` 空）。
