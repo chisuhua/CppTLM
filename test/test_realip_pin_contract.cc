@@ -90,7 +90,7 @@ TEST_CASE("set_vram_target programmatic bridge round-trip fabric↔vram_ctrl",
 // 编译期检查机制。SDMA 5 端口混合 wire-format (v1.8 H1 实际) 当前用 PcieTlpBundle,
 // 未来 D.4 实施时通过 BUNDLE_FIELD_WIDTH 锁住 NoCFlitBundle 字段宽度 + ch_bool
 // 类型签名, 让 wire-format 漂移在编译期被捕获 (per chip-internal↔board-level
-// 边界严格分离 ADR-DGPU-06)。
+// 边界严格分离; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.6)。
 //
 // 设计依据 (per SDMA/GMMU 迁移设计):
 //   - NoCFlitBundle 18 字段, max 64-bit (避免 ch_uint<W>64 wide-path shim, per P0 fix)

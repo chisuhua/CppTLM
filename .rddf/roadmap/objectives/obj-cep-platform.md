@@ -31090,3 +31090,20 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **⑥ 验证（已执行）**：`adr_pointer_resolution_check` ✓ · `docs_sync_check --strict` ✓ · `agents_md_lint` ✓ · `weak_assertion_gate_check` ✓ · v2 登记表重生成（546 → 520 行 · `II_code_comment` 37 → 6）· 编译 + 定向回归见本 change 的验证回执。
 
 **⑦ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence` · `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（**Accepted** · D2/D2a/D3/D4/D7/D7a/D7b）· v2 登记表 `.rddf/reviews/adr-reference-registry-2026-12-27-v2.tsv` · 处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv` · 台账 Entry #591（D6 闸）。
+
+### Entry #593 — 2026-12-28 [builder](**ADR 引用面收敛 · 批次 3（`II_script` 29 处逐条处置）** —— 8 处按 D4 改指消除按名引用 · 3 处显式归档标注 · 12 处闸豁免登记保留 · 4 处工具面例外 · 2 处随 II_spec 同批 blocked)
+
+**① 主题**：backlog `cpptlm-arch-doc-proposal-adr-convergence` 的**引用面逐条收敛 · 批次 3**：`II_script` 29 处（`scripts/**` / `test/**` 的注释与判据文本），按 `ADR-GOV-02` D4 三分支逐条处置；逐条记录落 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`（B3 29 行）。
+
+**② 逐条处置（29 = 8 改指 + 3 显式标注 + 12 闸豁免登记 + 4 工具面例外 + 2 blocked）**：
+- **8 处按 D4 改指**（`by_name` 按名引用消除）：`test/test_dgpu_soc_timing_inv.cc:62` · `test/test_display_device_injection.cc:105` · `test/test_param_effect_landing.cc:836` · `test/test_pin_contract_pcie_controller_ip.cc:154` · `test/test_realip_pin_contract.cc:93` · `test/test_realip_vram_ctrl_injection.cc:7` → 改指 `docs/pcie/driver-visible-minimal-soc.md` §3.1 / §3.2 / §3.6（`in_repo_backed`）；`test/test_cep_module_factory_seam.cc:189`（4 头冻结集）→ `ADR-X.22` V22-20 2026-12-15 SU / `ADR-X.24` V24-7（`in_repo_backed`）；`scripts/test/docs_sync_check.sh:173`（0 新增 ABI 约束）→ **`ADR-088` §D5**（跨仓 Hub 仓 · 本仓无正文 · 须经 Hub 核实 · `needs_hub_verification=Y`）。
+- **3 处显式归档标注**（`no_source`）：`scripts/test/docs_adr_index_check.sh:188/191`（自测变异目标历史说明）· `scripts/test/markdown_link_check.sh:57`（`AxiMemBundle` 切型决策已撤回）—— 显式 `docs-archived/adr/ADR-DGPU-0X-*.md` 路径 + 「📋 未签发提案 · 已归档 · 不承载决策效力」。
+- **12 处闸豁免登记数据保留**（`n/a_gate_exemption`）：`scripts/test/docs_sync_check.sh` 的 `VIRTUAL_PATHS` 11 条（`docs/adr/ADR-DGPU-01..10` + `ADR-X.12`，块注释已注明「11 份 📋 提案 ADR 移入归档」）· `scripts/test/cep_doc_ref_check.sh:143`（多编号合写豁免）—— 机器消费的豁免数据（非决策引用），改动会破坏既有闸的豁免语义。
+- **4 处工具面例外**：`scripts/docs/gen_adr_ref_registry.py`（`TARGETS` / `KNOWN_MAP` / 表头范围说明）—— 登记表生成器自身的扫描目标集，属工具定义非载体引用。
+- **2 处 blocked（D7a）**：`test/spec_purpose_batch3_attribution.json:314/315` 是 `openspec/specs/minimal-dgpu-soc-architecture/spec.md` 的 **Requirement 标题机器镜像**（`cep_spec_purpose_batch3_check.py` 校验 `carrier_matches_spec`）⇒ 与 `II_spec` 39 处同批走 openspec change（`RENAMED` delta + `openspec validate --strict`），⛔ 不可单独改。
+
+**③ 验证（已执行）**：`python3 scripts/test/adr_pointer_resolution_check.py` ✓（selftest 6/6）· `docs_sync_check --strict` ✓ · `cep_doc_ref_check --strict` ✓ · `cep_freeze_check` ✓（105 件 hash 一致，本轮零冻结面变更）· `agents_md_lint` ✓（`--all` ✓）· `weak_assertion_gate_check` ✓ · `cep_registry_baseline_check` ✓ · `markdown_link_check` ✓ · `cep_spec_purpose_batch3_check` 14/14 ✓ · `docs_adr_index_check` ✓ · `archive_runtime_dep_check` ✓；v2 登记表重生成 **546 → 518 行**（`II_script` **29 → 21**，其中 4 工具面例外 + 12 闸豁免登记 + 3 显式标注 + 2 blocked）。
+
+**④ 边界（⛔ 不得越读）**：⛔ 不改 `include/tlm_legacy/gpu/pcie_display_device.hh` 5 处（**零 diff 冻结头守卫** `test_cep_module_factory_seam` / `test_cep_engine_and_numbering_contract` / `test_tlm_unit_kernel`；修改须先走 D2a 冻结头授权链）· ⛔ 不改 `openspec/specs/**`（D7a 走 openspec change）· ⛔ 不改 architect 面 203 处 / append-only 面 56 处 · ⛔ 不改 `scripts/**` 的豁免数据语义 · ⛔ 不代填 Hub 正文细节。
+
+**⑤ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence` · `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（D2/D2a/D4/D7/D7a/D7b）· 处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`（B3 29 行）· v2 登记表 `.rddf/reviews/adr-reference-registry-2026-12-27-v2.tsv`（518 行）· 台账 Entry #592（批次 1+2）。

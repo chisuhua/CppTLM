@@ -4,7 +4,7 @@ priority: P2
 phase: phase-12
 category: governance
 type: fix
-状态: "🟡 **部分实施**（2026-12-28 · 用户裁决「继续实施改进 1/2/3」· builder 侧已完成 **D6 闸**（新建 `scripts/test/adr_pointer_resolution_check.py` + 基线台账 + 排除台账 + 6 项决定性变异自测 · 已注册 ctest）+ 前置① TSV v2（**先前已存在**）；⛔ 未做：379 处引用面逐条收敛（builder 面 125 处 / architect 面 203 处 / append-only 56 处）+ 前置② Hub 核实（186 处需 Hub 读权限）；机制侧已转出 rdd-workflow `make-adr-namespace-and-pointer-gate-configurable`（已立，待 planner 审查））"
+状态: "🟡 **部分实施**（2026-12-28 · 用户裁决「继续实施改进 1/2/3」· builder 侧已完成 **D6 闸**（新建 `scripts/test/adr_pointer_resolution_check.py` + 基线台账 + 排除台账 + 6 项决定性变异自测 · 已注册 ctest）+ 前置① TSV v2（**先前已存在**）+ 收敛批次 1（AGENTS.md 12 处）/ 批次 2（代码注释 32 处）/ 批次 3（II_script 29 处逐条处置：8 改指消除 + 3 显式标注 + 12 闸豁免登记保留 + 4 工具面例外 + 2 随 II_spec blocked）；⛔ 未做：`II_spec` 39 处（D7a 需 openspec change）+ `pcie_display_device.hh` 5 处（冻结头授权链）+ architect 面 203 处 / append-only 56 处 + 前置② Hub 核实（186 处需 Hub 读权限）；机制侧已转出 rdd-workflow `make-adr-namespace-and-pointer-gate-configurable`（已立，待 planner 审查））"
 主题: 工程健康度与技术债治理 (Health / Debt Remediation)
 依赖: ADR-GOV-02, ADR-GOV-01, ADR-088
 来源: 2026-12-24 用户裁决（11 份 📋 未签发提案 ADR 移入 `docs-archived/adr/`）+ ADR-GOV-02（引用有效性口径）+ `.rddf/reviews/adr-reference-registry-2026-12-27.tsv`（v1 草稿）
@@ -50,13 +50,14 @@ type: fix
 | 真仓判别力 | 全仓违规 **1** 条（正由基线覆盖）⇒ 清空基线即红；基线外新增违规必红 |
 | **收敛批次 1 · AGENTS.md（12 处）** | **✅ 已完成**（2026-12-28）—— 「dGPU 关键 ADR」块改写为「dGPU 关键约束的现行依据」（原块把 5 份未签发提案列为「关键 ADR」⇒ **追溯赋权**）；KEY INVARIANTS 6 条按 D4 三分支改指；**修正**原引 `§4`（该章实为「7 条实施铁律」⇒ 真实章节为 §3.1/§3.2/§3.5） |
 | **收敛批次 2 · 代码注释（32 处 / 12 文件）** | **✅ 已完成**（2026-12-28）—— 按名引用**直接移除**并改指现行来源；`ADR-DGPU-08`（23 ABI 冻结）3 处 → **`ADR-088` §D5**（跨仓 · 须经 Hub 核实）⇒ v2 登记表 `II_code_comment` **37 → 6** |
-| **逐条处置记录** | **`.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`**（B1 12 行 + B2 32 行）—— ⚠ **必需载体**：改指后源码不再提及原 ADR ⇒ 登记表会**丢失** `needs_hub_verification` 标记 ⇒ 处置与 hub 标记必须另落（AC-3） |
+| **收敛批次 3 · `II_script`（29 处）** | **🟡 部分完成**（2026-12-28）—— **8 处改指**（7 处测试注释 + `docs_sync_check.sh:173`）消除 `by_name` 引用；**3 处显式归档标注**（`docs_adr_index_check.sh` 2 处 + `markdown_link_check.sh` 1 处）；**12 处闸豁免登记数据保留**（`docs_sync_check.sh` `VIRTUAL_PATHS` 11 条 + `cep_doc_ref_check.sh` 1 条）；**4 处工具面例外**（`gen_adr_ref_registry.py` 自身）；**2 处随 `II_spec` 同批 blocked**（`test/spec_purpose_batch3_attribution.json` 是 spec Requirement 标题镜像）⇒ v2 登记表 `II_script` **29 → 21** |
+| **逐条处置记录** | **`.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`**（B1 12 行 + B2 32 行 + B3 29 行）—— ⚠ **必需载体**：改指后源码不再提及原 ADR ⇒ 登记表会**丢失** `needs_hub_verification` 标记 ⇒ 处置与 hub 标记必须另落（AC-3） |
 
 ### ⛔ 未做（按 D7 分派面与依赖）
 
 | 面 | 量 | 阻塞原因 |
 |---|---:|---|
-| **P1~P4 逐条收敛** · builder 面 | **剩余 68** 处 | 批次 1（AGENTS.md **12**）+ 批次 2（代码注释 **32**）**已完成**（2026-12-28）；剩余 = `II_spec` **39**（D7a 需 **RENAMED delta** + `openspec validate --strict` ⇒ 须走 openspec change 载体）+ `II_script` **29**（测试/脚本注释与判据文本 ⇒ 先过层 0；其中 **4** 行来自 `scripts/docs/gen_adr_ref_registry.py` 自身 ⇒ **工具面例外**）+ `II_code_comment` 剩余 **6**（`pcie_display_device.hh` **5** 处在**零 diff 守卫**内且**已偏离守卫基线** ⇒ 改注释**不可归因** ⇒ 待既存漂移修复或授权链更新基线；`include/tlm_legacy/pcie/AGENTS.md` **1** 处已是**显式路径**形态 + 效力判定 ⇒ 保留） |
+| **P1~P4 逐条收敛** · builder 面 | **剩余 45** 处（含 2 blocked） | 批次 1（AGENTS.md **12**）+ 批次 2（代码注释 **32**）+ 批次 3（`II_script` **29** 逐条处置）**已完成**（2026-12-28）；剩余 = `II_spec` **39**（D7a 需 **RENAMED delta** + `openspec validate --strict` ⇒ 须走 openspec change 载体）+ `II_code_comment` 剩余 **6**（`pcie_display_device.hh` **5** 处在**零 diff 守卫**内 ⇒ 需 D2a 冻结头授权链；`include/tlm_legacy/pcie/AGENTS.md` **1** 处已是**显式路径**形态 + 效力判定 ⇒ 保留）—— 另 `II_script` 内 **2** 处（`spec_purpose_batch3_attribution.json`）是 spec Requirement 标题镜像 ⇒ 随 `II_spec` 同批（blocked） |
 | **P1~P4 逐条收敛** · architect 面 | 203 处 | `II_arch_doc` 109 + `I_adr_active` 84 + `I_adr_cep_frozen` 10 ⇒ **归 architect**（per D7）· builder 不得改写 |
 | **P1~P4 逐条收敛** · append-only 面 | 56 处 | `II_improvement` 31 + `II_roadmap` 25 ⇒ **旧行不改写**，只追加更正行 |
 | **前置② Hub 核实** | 186 处 `needs_hub_verification=Y`（builder 面 26） | per D7b：**须交由有 Hub 仓读权限的会话/跨仓通道** ⇒ 本会话无该权限 ⇒ ⛔ 不得代填 Hub 正文细节 |

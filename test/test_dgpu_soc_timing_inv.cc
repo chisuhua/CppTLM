@@ -59,7 +59,7 @@ namespace {
 } // namespace
 
 // Inv-1: 共享 vram_storage_ — board backdoor / BAR1 mmio / SDMA backdoor / GMMU mem_view
-// 指向同一 backing (ADR-DGPU-05 单一真源)
+// 指向同一 backing (单一 VRAM 真源; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1)
 TEST_CASE("timing-soc Inv-1: 单一 vram_storage_ 共享 (board backdoor + mmio 双读回一致)",
           "[dgpu_soc_timing][timing_soc][inv]") {
     EventQueue eq;

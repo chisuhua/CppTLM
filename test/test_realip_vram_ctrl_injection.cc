@@ -4,7 +4,7 @@
 // Per docs/superpowers/plans/2026-10-07-dgpu-realip-refactor-phase-c-handoff.md
 // §5 T23C:
 //   - src/tlm/gpu/dgpu_board_shell.cc:708-745 bind_memory_backings() 加 vram_ctrl 分支
-//   - 注入后 vram_ctrl->read() 返 vram_storage_ 数据 (per ADR-DGPU-05 单一真源)
+//   - 注入后 vram_ctrl->read() 返 vram_storage_ 数据 (单一 VRAM 真源; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1)
 //   - 未注入时 vram_ctrl backing null (host_addr(0) == nullptr, ENODEV semantics)
 //   - 反向断言 (handoff §9.2 #7 dormant-gate trap): 必须实际触发注入分支,
 //     否则 backing 永远 null → silent-pass 假阳性

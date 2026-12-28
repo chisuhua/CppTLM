@@ -186,7 +186,7 @@ TEST_CASE("[cep][module-factory-seam] 23 ABI 零 diff", "[cep][module-factory-se
 // ⛔ 短式 id 已在本标题消除 ⇒ 目标唯一
 // 注(architect 验收 2026-11-05 S-4):本 case 内的 PCIe 冻结头断言**属
 //     `INV-CEP-07-IC5` 的判据面**,与 15-IC1 无关 —— 保留为同址合并校验,不重复挂标记。
-// 2026-12-15 (d7 AC-2): `pcie_endpoint_ip.hh` 不属 4 头冻结契约（ADR-DGPU-08 §2.4）
+// 2026-12-15 (d7 AC-2): `pcie_endpoint_ip.hh` 不属 4 头冻结契约（现行依据: ADR-X.22 V22-20 / ADR-X.24 V24-7；⚠ 原引为未签发提案、已归档，不承载决策效力）
 //   ⇒ 从 frozen 向量移除；3 条 bogus 路径改为真实位置（`tlm_legacy/gpu` / `bundles/` / `tlm_legacy/gpu`）。
 TEST_CASE("[cep][module-factory-seam] 3 个 PCIe frozen headers 零 diff", "[cep][module-factory-seam]") {
     const std::vector<std::string> frozen = {

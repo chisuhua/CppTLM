@@ -833,7 +833,7 @@ TEST_CASE("AC-04: PcieMemoryDevice.capacity_gb ⇒ 显式失败（容量由注�
           "[param][effect][pcie-memory]") {
     EventQueue eq;
     // ⚠️ 该类的容量**不是配置说了算** —— backing 由 `DGpuBoard` 注入，
-    //    bound = `backing_view_size_`（per ADR-DGPU-05 单一 VRAM 真源 + D-AXI v1.4 B8）
+    //    bound = `backing_view_size_`（单一 VRAM 真源 + D-AXI v1.4 B8; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1 / §3.2）
     //    ⇒ `capacity_gb` 不可能产生任何效果 ⇒ 态②（显式拒绝）。
     tlm::gpu::PcieMemoryDevice dev("mem0", &eq);
     expect_param_error([&] { dev.set_config(json{{"capacity_gb", 8}}); }, "capacity_gb");

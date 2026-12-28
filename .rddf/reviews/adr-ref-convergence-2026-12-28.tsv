@@ -1,4 +1,4 @@
-# ADR 引用收敛 · 逐条处置记录（batch 1 = AGENTS.md · batch 2 = 代码注释）
+# ADR 引用收敛 · 逐条处置记录（batch 1 = AGENTS.md · batch 2 = 代码注释 · batch 3 = II_script 29 处）
 # 依据: docs/adr/ADR-GOV-02-adr-reference-validity-policy.md（D4 三分支 / D7 分派 / D2a 层 0）
 # 载体: 本文件 —— 改指后源码不再提及原 ADR ⇒ v2 登记表会丢失该行的 needs_hub_verification 标记
 #       ⇒ 逐条处置与 hub 标记必须落本记录（改进 3 的 AC-3「逐条有处置记录」）
@@ -47,3 +47,32 @@ B2	src/tlm/gpu/dgpu_board_shell.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-v
 B2	src/tlm/gpu/dgpu_board_shell.cc	ADR-DGPU-10	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N	代码注释 —— 已改指现行来源（原按名引用已移除）
 B2	src/tlm/gpu/pcie_memory_device.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N	代码注释 —— 已改指现行来源（原按名引用已移除）
 B2	src/tlm/pcie/pcie_controller_ip.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.2	N	代码注释 —— 已改指现行来源（原按名引用已移除）
+B3	scripts/docs/gen_adr_ref_registry.py	ADR-X.12	tool_face_exception	（未改）TARGETS 目标清单 —— 登记表生成器自身的扫描目标集	N
+B3	scripts/docs/gen_adr_ref_registry.py	ADR-DGPU-08	tool_face_exception	（未改）KNOWN_MAP 映射表 docstring	N
+B3	scripts/docs/gen_adr_ref_registry.py	ADR-DGPU-08	tool_face_exception	（未改）KNOWN_MAP 判定分支	N
+B3	scripts/docs/gen_adr_ref_registry.py	ADR-DGPU-01	tool_face_exception	（未改）输出表头范围说明	N
+B3	scripts/test/cep_doc_ref_check.sh	ADR-DGPU-06	n/a_gate_exemption	保留（VIRTUAL_PATHS 多编号合写豁免 —— 机器消费的豁免登记数据，非决策引用）	N
+B3	scripts/test/docs_adr_index_check.sh	ADR-DGPU-01	no_source	已显式标注未签发提案 + 归档路径 docs-archived/adr/ADR-DGPU-01-callback-worker-replaces-detached-threads.md（自测变异目标历史说明；不承载决策效力）	N
+B3	scripts/test/docs_adr_index_check.sh	ADR-DGPU-01	no_source	已显式标注未签发提案 + 归档路径（自测变异 3 历史说明；不承载决策效力）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实；登记见 docs/adr/README.md §6.2）	Y
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-01	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；11 份 📋 未签发提案已移入归档，块注释已注明）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-02	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-03	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-04	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-05	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-06	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-07	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-08	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-09	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-DGPU-10	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/docs_sync_check.sh	ADR-X.12	n/a_gate_exemption	保留（VIRTUAL_PATHS 死路径豁免登记；同上）	N
+B3	scripts/test/markdown_link_check.sh	ADR-DGPU-06	no_source	已显式标注未签发提案 + 归档路径 docs-archived/adr/ADR-DGPU-06-axi-mem-bundle-boundary.md（切型决策已撤回，文件从未落地；不承载决策效力）	N
+B3	test/spec_purpose_batch3_attribution.json	ADR-DGPU-05	blocked_d7a	与 II_spec Requirement 标题同批（openspec change + RENAMED delta）；机器消费的 spec 标题镜像 ⇒ 不可单独改	N
+B3	test/spec_purpose_batch3_attribution.json	ADR-DGPU-10	blocked_d7a	与 II_spec Requirement 标题同批（openspec change + RENAMED delta）；同上	N
+B3	test/test_cep_module_factory_seam.cc	ADR-DGPU-08	in_repo_backed	ADR-X.22 V22-20（2026-12-15 SU）/ ADR-X.24 V24-7 —— 有效 4 头冻结集	N
+B3	test/test_dgpu_soc_timing_inv.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N
+B3	test/test_display_device_injection.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N
+B3	test/test_param_effect_landing.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1 / §3.2	N
+B3	test/test_pin_contract_pcie_controller_ip.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N
+B3	test/test_realip_pin_contract.cc	ADR-DGPU-06	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.6	N
+B3	test/test_realip_vram_ctrl_injection.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N

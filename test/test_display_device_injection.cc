@@ -102,7 +102,7 @@ TEST_CASE("D3a-2: DGpuBoard::bind_display_backings 注入完整路径", "[pcie][
     // 内联镜像 configs/dgpu_soc_minimal_v1.json (cwd-independent, 与现有测试模式一致)
     //
     // ⚠️ `pcie_memory` 的 `capacity_gb` 已移除 —— 该键于 C1 落**态②**
-    //    （容量由注入的 backing 决定,per ADR-DGPU-05）⇒ 写了即装配失败。
+    //    （容量由注入的 backing 决定,单一 VRAM 真源; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1）⇒ 写了即装配失败。
     //    本内联副本曾与真实配置不同步（真实配置已清空 params），
     //    T0.2 的嵌套失败传播把它暴露出来（此前被静默吞掉）。
     nlohmann::json cfg = nlohmann::json::parse(R"({

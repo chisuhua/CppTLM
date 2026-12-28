@@ -170,7 +170,7 @@ VIRTUAL_PATHS=(
     "openspec/changes/cpptlm-dgpu-soc-internal-noc-e1/tasks.md"
     "openspec/changes/cpptlm-pcie-host-test-flr-rebar/proposal.md"
     "openspec/changes/cpptlm-pcie-host-test-flr-rebar/design.md"
-    # flr-rebar v1.1 删除的 2 个新 ABI 头文件 (per v1.1 CRITICAL C2 + ADR-DGPU-08 §2.3 0 新增约束)
+    # flr-rebar v1.1 删除的 2 个新 ABI 头文件 (per v1.1 CRITICAL C2 + 0 新增 ABI 约束 —— 现行依据 `ADR-088` §D5，跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实)
     "cpptlm_emulator_flr.h"
     "cpptlm_emulator_resizable_bar.h"
     # === docs/architecture/ 重新规划 v0.4 (2026-10-19, per AGENTS.md §DOC HYGIENE 真源原则) ===

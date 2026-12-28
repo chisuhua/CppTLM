@@ -151,7 +151,7 @@ TEST_CASE("PcieControllerIP: bar=1 offset >= bar_size(1) returns Unknown (B2d gu
 // ─────────────────────────────────────────────────────────────────────────
 // Stimulus 4: bar=2 → Bar2VramAperture (any offset)
 // No size check in controller (ResizableBar may change dynamically);
-// PcieMemoryDevice applies its own bound check per ADR-DGPU-05.
+// PcieMemoryDevice applies its own bound check (single-VRAM-source; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1).
 // ─────────────────────────────────────────────────────────────────────────
 TEST_CASE("PcieControllerIP: bar=2 returns Bar2VramAperture (any offset, no bound)",
           "[controller_ip][p2]") {

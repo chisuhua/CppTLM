@@ -185,10 +185,11 @@ PYMUT
     else pass "变异 1:改 ADR 状态 ⇒ 红"; fi
     # 变异 2:加 1 份未登记 ADR ⇒ 判据① 红
     # ⚠️ **变异目标必须现存于 `docs/adr/`**（2026-12-26 修复）：
-    #    原目标 `ADR-DGPU-01-callback-worker-replaces-detached-threads.md` 已于 2026-12-24
+    #    原目标 `docs-archived/adr/ADR-DGPU-01-callback-worker-replaces-detached-threads.md`
+    #    （📋 未签发提案 · 已归档 · 不承载决策效力）已于 2026-12-24
     #    归档到 `docs-archived/adr/` ⇒ `sed` 读不到源文件 ⇒ 产出**空文件** ⇒ 变异 2
     #    仍「红」（未登记文件）⇒ 掩盖了真问题；更严重的是**变异 3 的同类失效**：
-    #    删 `docs/adr/README.md` 里 `ADR-DGPU-01` 的索引行 —— 该 ADR 已归档 ⇒ 索引行
+    #    删 `docs/adr/README.md` 里 `ADR-DGPU-01` 的索引行 —— 该提案 ADR 已归档 ⇒ 索引行
     #    早已不存在 ⇒ `re.sub` **零命中** ⇒ 变异 3 实为**空操作** ⇒ 判据① 未被破坏
     #    ⇒ 自测报「变异 3 应为红,实为绿 ⇒ 判据① 无牙」⇒ **闸自己失去了牙齿**。
     #    ⇒ 改用**当前存在**且**有索引行**的 ADR（CEP 系列 → 索引表 `## 2.` 段 ⇒ 计数口径一致）。
