@@ -4,7 +4,7 @@ priority: P1
 phase: phase-12
 category: tooling
 type: chore
-状态: "🔀 **已转出机制侧**（2026-12-28 用户裁决：通用件 → rdd-workflow improvement `add-commit-gate-cmake-ctest-candidate`（已立，待 planner 审查）；本仓侧残留见文末 §残留 · 本稿原 AC 已按真实 schema 校正）"
+状态: "🟢 **本仓侧已实施**（2026-12-28 · 用户裁决「继续实施改进 1/2/3」· builder 侧：AC-1/AC-2/AC-4/AC-5 已满足 —— 声明**已存在且生效**（commit `b38c5691`，两条闸实测绿）· 分层/排除理由落 `.rddf/commit-gate.md`（新建）· AC-5 红绿证据已取（scratch 仓，真仓零污染）· 3 项残留已裁决并落文档（粒度 = L1 快子集 / 红闸**不**登记 `known_failures`（carrier 缺失 ⇒ 治理仓 D10② 会使该字段整体失效）/ 并发 argv = 仓内包装脚本）；机制侧已转出 rdd-workflow `add-commit-gate-cmake-ctest-candidate`（已立，待 planner 审查））"
 主题: 工程健康度与技术债治理 (Health / Debt Remediation)
 依赖: 无
 来源: 2026-12-27 C4 收尾实证（本仓 `.rddf/commit-gate.json` 不存在 ⇒ commit-gate 不设门禁；4 次提交均在“无验证”状态下完成）
@@ -88,16 +88,13 @@ type: chore
 - [ ] **AC-1**（校正后）：`.rddf/commit-gate.json` 存在且 `verify_commands` 为非空数组、每条为**显式 argv 数组**（无 shell 字符串）⇒ **当前已满足**（含 `timeout_ms`）。
 - [ ] **AC-2**：声明的每条命令在 worktree clean build 基线下 **rc=0**（或对已登记排除项有显式、可审计的排除机制）⇒ **当前已满足**（两条已声明闸实测全绿）。
 - [ ] **AC-3**：`python3 -m pytest ...` 命令与 C4 AC-6 口径一致（含 `cpptlm/tests/`，不含未声明路径）⇒ ⛔ **本条已失效**：声明当前**不含** pytest 命令（pytest 未进 `verify_commands`）⇒ 该判据随 §残留-2 的裁决而废止或改写。
-- [ ] **AC-4**：文档化“分层/排除”理由（**仓内文档**，⛔ 非声明文件的 `notes` 字段 —— 该字段不存在）。
-- [ ] **AC-5**：在一条“故意不满足前置”的提交上可观测到门禁拒绝（红测证据）；在满足前置时放行。
+- [ ] **AC-4**：文档化“分层/排除”理由（**仓内文档**，⛔ 非声明文件的 `notes` 字段 —— 该字段不存在）⇒ **✅ 已满足**：落 `.rddf/commit-gate.md`（分层口径 L1/L2 + 「为什么 ctest/pytest 不进 L1」+ 并发 argv 裁决 + 变更流程 + AC-5 红绿证据）。
+- [ ] **AC-5**：在一条“故意不满足前置”的提交上可观测到门禁拒绝（红测证据）；在满足前置时放行 ⇒ **✅ 已满足**（2026-12-28 scratch 仓实测，见 `.rddf/commit-gate.md` §6）：红侧 `commit-gate: 验证命令失败 ⇒ 拒绝提交`；绿侧 commit 成功。
 
 ## 残留（本仓侧 · 2026-12-28 用户裁决后仍需裁决的 3 项）
 
-| # | 残留项 | 说明 |
+| # | 残留项 | 状态（2026-12-28） |
 |---|---|---|
-| 1 | `verify_commands` 的**粒度** | 当前 = 2 条秒级闸（`weak_assertion_gate_check.sh` + `docs_sync_check.sh --strict`）。是否加入 `ctest` / `python3 -m pytest cpptlm_config/tests/ cpptlm/tests/ test/python/ -q`？⛔ 成本高（全量 2851 case）⇒ 建议**快速子集 + 归档前全量**，分层理由落**仓内文档**（AC-4）。 |
-| 2 | 6 条既存 CEP 基线红闸（99/100/110/149/167/197） | 通用机制**已就位**（治理仓 ADR D10：`known_failures` + `inspection`）。若要把 ctest 进声明，则须手写 `inspection.carrier`（仓内 tracked 脚本）并登记这 6 条 ⇒ **本仓侧工作量**；⛔ 不得把已知红闸伪装成绿门禁。 |
-| 3 | build 并发参数的 argv 表达 | `cmake --build build -j"$($HOME/.config/opencode/scripts/build-budget.sh)"` **含 shell 展开 ⇒ 不可直接写进 argv**。落地形态须在「固定 `-j2`」与「仓内包装脚本」之间裁决（包装脚本更优：可随预算变化，且 argv 仍是显式数组）。 |
-
-> ⛔ **AC-5 的取证注意**：门禁拒绝属**工具层**行为（`plugins/commit-gate.ts`），不在本仓可观测 ⇒
-> 该 AC 需在治理仓侧或用「提交一条不满足前置的提交」实测，**不得**凭声明存在就判通过。
+| 1 | `verify_commands` 的**粒度** | **已裁决 = L1 快子集**（维持 2 条秒级闸）· 分层理由落 `.rddf/commit-gate.md` §② · ⛔ 「把 ctest 进 L1」被 §③ 三条否决（成本 / 6 条既存红闸 / carrier 缺失） |
+| 2 | 6 条既存 CEP 基线红闸（99/100/110/149/167/197） | **不登记 `known_failures`** —— 治理仓 D10② 要求 `inspection.carrier` 是仓内 tracked 且能复现该失败的载体脚本 ⇒ 本仓尚无 ⇒ 强行声明会使 `known_failures` **整体失效**并退回更严的硬门（治理仓 ADR D10）。正确路径 = **先清红**（归 backlog `obj-cpptlm-health-remediation` §11 优先级 3）⇒ 登记面见 `.rddf/commit-gate.md` §③ |
+| 3 | build 并发参数的 argv 表达 | **已裁决 = 仓内包装脚本**（argv 写 `["bash","scripts/build/gate_build.sh"]`）⇒ 显式 argv ✓ + 并发随预算变化 ✓；⛔ 不用固定 `-j2`（治理仓 `ADR-build-concurrency-budget`）。**当前未触发**（构建不在 L1）· 落地形态见 `.rddf/commit-gate.md` §④ |

@@ -321,5 +321,5 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-commit-gate-declaration](improvements/cpptlm-commit-gate-declaration.md) | P1 | C4 收尾实证（`.rddf/commit-gate.json` 不存在 ⇒ commit-gate 不设门禁；4 次提交在无验证门禁下完成）；**2026-12-28 裁决**：机制侧转出 rdd-workflow `add-commit-gate-cmake-ctest-candidate`（已立）—— 本仓侧声明**已存在且生效**（commit `b38c5691`），残留仅「声明粒度 / 6 条既存红闸登记 / build 并发 argv 形态」3 项 | 2026-12-27 |
+| [cpptlm-commit-gate-declaration](improvements/cpptlm-commit-gate-declaration.md) | P1 | C4 收尾实证（`.rddf/commit-gate.json` 不存在 ⇒ commit-gate 不设门禁；4 次提交在无验证门禁下完成）；**2026-12-28 裁决**：机制侧转出 rdd-workflow `add-commit-gate-cmake-ctest-candidate`（已立）—— 本仓侧**已实施**：声明已存在且生效（commit `b38c5691`，两闸实测绿）· 分层/排除理由落 `.rddf/commit-gate.md`（新建）· AC-5 红绿证据已取（scratch 仓，真仓零污染）· 3 项残留已裁决（粒度 = L1 快子集 / 6 条红闸**不**登记 `known_failures`（carrier 缺失 ⇒ 治理仓 D10② 使该字段整体失效）/ 并发 argv = 仓内包装脚本） | 2026-12-27 |
 | [cpptlm-worktree-archive-sync](improvements/cpptlm-worktree-archive-sync.md) | P1 | C3/C4 worktree 实证（worktree 缺 gitignored `openspec/changes/archive/` 102 件 ⇒ CEP 契约测试假红）；**2026-12-28 裁决**：机制侧转出 rdd-workflow `add-worktree-context-parity-check`（已立）—— **本仓侧已实施**（3 个运行时依赖的归档目录 force-add 入库 + 新增防复发闸 `archive_runtime_dep_check.py`（3 判据面 + 4 变异自测 · 已注册 ctest）+ 登记册 §0.1 刷新 + 台账 Entry #590）；残留 = 方案 A 完整口径（全部 231 目录入库 vs 只入库运行时依赖面）待裁决 | 2026-12-27 |

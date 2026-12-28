@@ -87,6 +87,7 @@ test.sh                  # 统一测试入口
 | 改模块工厂 / JSON 配置 | `src/core/module_factory.cc` · `configs/` · `include/utils/config_utils.hh` |
 | 改 TlmUnit 典型模块 / 端到端场景 | `examples/tlm_unit_modules/` + `test/test_tlm_unit_typical_modules.cc`（标准 TlmUnit 设计；原 `include/poc/` 已于 2026-12-23 退役） |
 | 跑构建 / 测试 | `./build.sh` · `./test.sh`（用法见 §COMMANDS；脚本索引见 `scripts/README.md`） |
+| 看 commit 门禁口径 | `.rddf/commit-gate.json`（声明）· `.rddf/commit-gate.md`（分层 L1/L2 + 排除理由 + 变更流程） |
 | 加 / 改契约闸 | `scripts/test/`（现役清单与三表划分见 `scripts/README.md` §CEP 契约守门脚本） |
 | 写 / 改 ADR | `docs/adr/`（索引 + 抽取契约 = `docs/adr/README.md` §7；⛔ 签发后正文不改，只追加 `## Status Update`；唯一例外 = 事实性修订按 `ADR-GOV-01` 分层修订策略，首版仅 `ADR-X*`） |
 | 写架构文档 | 真源 1 `docs/architecture/` · 真源 2 `docs/designs/`（分层与路径决策见 `docs/README.md` §2/§3） |
