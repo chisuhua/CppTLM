@@ -81,6 +81,7 @@ git worktree remove /tmp/base-wt
 | [cpptlm-baseline-and-governance-sync](improvements/cpptlm-baseline-and-governance-sync.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
 | [cpptlm-deadcode-and-naming-clarity](improvements/cpptlm-deadcode-and-naming-clarity.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
 | [cpptlm-module-factory-decomposition](improvements/cpptlm-module-factory-decomposition.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
+| [cpptlm-tlm-unit-stream-bundle-leaf](improvements/cpptlm-tlm-unit-stream-bundle-leaf.md) | P1 | 2026-12-28 | phase-1（沿用 TlmUnit 族先例）· ADR-X.26（Proposed · oracle APPROVE + critic APPROVE_WITH_CONDITIONS）· user 指令「切planner 立 OpenSpec change」 |
 
 ### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
 
@@ -153,6 +154,23 @@ git worktree remove /tmp/base-wt
 | **范围边界** | 壳侧 payload 映射 + `Packet::cmd` 还原（helper 全在壳侧，`tlm_unit_codec.hh` 方案 A 零 diff）· 装配期 Bundle 不越壳守卫两落点 · `configs/tlm_unit_packet_shell.json` 删 `outputs`（不换叶）+ 新增 `configs/tlm_unit_leaf_shell_pilot.json` · spec delta 落 `tlm-unit-leaf-shell` + `ADR-X.22` SU；⛔ 不含 P6 / D3-β / NICTLM / 多入向 / 自发事务 / 新 extension / 改叶业务行为 / 改 guard API |
 | **前置** | D2 Packet 边界硬化已落地；`ADR-X.18/20/21/22` Accepted；无未闭前置 |
 | **批准日期** | 2026-12-18 |
+
+### 批准详情（2026-12-28 · Stream Bundle 叶子层首刀）
+
+> **授权人**：`user` · **批准形式**：用户指令「切planner 立 OpenSpec change」（2026-12-28）· ⛔ 非代签
+> **落点三处**（缺一不算批准）：本节 + improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+
+#### `cpptlm-tlm-unit-stream-bundle-leaf`（P1 · feature · CppHDL MemMapped 5 流首刀）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | `docs/adr/ADR-X.26-stream-bundle-leaf-layer.md`（Proposed · oracle → critic 双审 · 0 BLOCKER）· `docs/architecture/21-stream-bundle-leaf-design.md`（v0.2）· `ADR-X.17/20/21/22/23/25` · CppHDL@af302f192a70f7c053e3c5d8d21591abec952246 |
+| **起草 / 审查** | 2026-12-28 planner 起草 · metis 1 轮已回填（P0×6 + P1×8 全采纳，见 improvement `## metis 结论`） |
+| **AC** | 14 条（AC-1/2/3/4/5、AC-6a~6e、AC-7、AC-8、AC-9a/9b；映射 ADR-X.26 V26-1~V26-14） |
+| **范围边界** | 首刀 = 5 个 TLM MemMapped Bundle + L1/L2/L3 叶子（`StreamBundleLeafBase`/`MemMappedSlaveLeafBase`/`MemMappedRamLeaf`）+ `MemMappedBackend` 组合（behavioral/cpphdl）+ CppHdlBackend PIMPL + 独立 CMake 开关/双 target/独立测试可执行文件 + 直连夹具/逐拍差分/黑盒 RAM；无 spec delta；⛔ 不含 MemMapped `TlmUnit` 壳、JSON `connections[]` 流接线、stream-set adapter、多 outstanding、exposed 流端口、`direct_we`/`wr_obs_*` 公开 API、宽度参数化、8 参考模块提升、生产 `ModuleFactory`/`param_admission` 准入、`tlm_legacy`/`core`/`framework` 既有文件改动 |
+| **前置** | ADR-X.26 双审完成（Proposed）；CppHDL @af302f19 工作树干净且 `build/libcpphdl.a` 存在（AC-9a 复核）；无未闭前置 |
+| **落点** | 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf/proposal.md`（增强层路径下 planner 不手写 proposal；change 目录先建） |
+| **批准日期** | 2026-12-28 |
 
 ## 裁决记录（非 improvement 批准）
 

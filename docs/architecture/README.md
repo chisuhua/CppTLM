@@ -56,6 +56,7 @@
 | [18-tlm-unit-blueprint-registry-design.md](./18-tlm-unit-blueprint-registry-design.md) | ✅ v0.4 已实施并归档（2026-12-18；7/7 AC PASS） | TlmUnit 类型级蓝图注册表与多实例隔离设计（D5 / V16-6）：`ModuleFactory` 静态蓝图注册表 + R3 单槽容器解析 + 同蓝图 ≥2 实例状态/端口隔离判据 |
 | [19-tlm-unit-leaf-shell-pilot-design.md](./19-tlm-unit-leaf-shell-pilot-design.md) | ✅ v0.2.1 已实施并归档（2026-12-20；8/8 AC PASS；`cpptlm-tlm-unit-p5-leaf-shell-pilot`） | TlmUnit 叶子壳化试点设计（P5）：`CacheTLM` 经 `TlmUnitPacketShell` 壳化 + payload↔Bundle 业务字段映射 + `Packet::cmd` 还原 + 「Bundle 不越壳」装配守卫 |
 | [20-tlm-unit-design-container-infrastructure.md](./20-tlm-unit-design-container-infrastructure.md) | ✅ v0.5 已实施并归档（2026-12-20；6 change 覆盖 V25-1~V25-18 全 AC PASS） | TlmUnit 通用逻辑/IP 模块基础设施契约：通用基类 + C++ 类型级任意 Packet 端口 + JSON 层次拓扑（任意深度/递归别名）+ 多入/自发事务/多 outstanding 运行时 + 多 bank 蓝图 + v1 零延迟边界（V25-1~V25-18：基础设施 + 典型逻辑模块 + 端到端协同示例，能力阶梯 L0~L3） |
+| [21-stream-bundle-leaf-design.md](./21-stream-bundle-leaf-design.md) | 🟡 起草中 | Stream Bundle 叶子层详细契约（L1/L2/L3 + Backend 组合 + CppHDL MemMapped 5 流首刀；决策源 `ADR-X.26` Proposed） |
 | ~~14-sm-operand-supply-design-target.md~~ | ➡️ **已迁 ArchForge** | **SM 操作数供给下一代架构设计目标（OSF：MCOS / ERW / WABR / SOP）** — 2026-10-27 迁至【ArchForge 仓】`docs/architecture/33-sm-operand-supply-design-target.md`（🟡 设计目标声明，非现状真相，**未经 Oracle/ADR 评审**）；配套证据【ArchForge 仓】`docs/research/SM/CudaCore/`（SYNTHESIS + 8 篇解析）。**本仓不再保留副本**（silicon 侧真源在 ArchForge；真源 1 只描述 CppTLM 现状） |
 
 ### 编号说明（`02` / `06` 双占）

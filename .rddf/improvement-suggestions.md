@@ -323,3 +323,28 @@
 |---|---|---|---|
 | [cpptlm-commit-gate-declaration](improvements/cpptlm-commit-gate-declaration.md) | P1 | C4 收尾实证（`.rddf/commit-gate.json` 不存在 ⇒ commit-gate 不设门禁；4 次提交在无验证门禁下完成）；**2026-12-28 裁决**：机制侧转出 rdd-workflow `add-commit-gate-cmake-ctest-candidate`（已立）—— 本仓侧**已实施**：声明已存在且生效（commit `b38c5691`，两闸实测绿）· 分层/排除理由落 `.rddf/commit-gate.md`（新建）· AC-5 红绿证据已取（scratch 仓，真仓零污染）· 3 项残留已裁决（粒度 = L1 快子集 / 6 条红闸**不**登记 `known_failures`（carrier 缺失 ⇒ 治理仓 D10② 使该字段整体失效）/ 并发 argv = 仓内包装脚本） | 2026-12-27 |
 | [cpptlm-worktree-archive-sync](improvements/cpptlm-worktree-archive-sync.md) | P1 | C3/C4 worktree 实证（worktree 缺 gitignored `openspec/changes/archive/` 102 件 ⇒ CEP 契约测试假红）；**2026-12-28 裁决**：机制侧转出 rdd-workflow `add-worktree-context-parity-check`（已立）—— **本仓侧已实施**（3 个运行时依赖的归档目录 force-add 入库 + 新增防复发闸 `archive_runtime_dep_check.py`（3 判据面 + 4 变异自测 · 已注册 ctest）+ 登记册 §0.1 刷新 + 台账 Entry #590）；残留 = 方案 A 完整口径（全部 231 目录入库 vs 只入库运行时依赖面）待裁决 | 2026-12-27 |
+
+## 2026-12-28 · Stream Bundle 叶子层首刀（1 份 · phase-1）
+
+> **来源**：`docs/adr/ADR-X.26-stream-bundle-leaf-layer.md`（Proposed · oracle APPROVE + critic APPROVE_WITH_CONDITIONS · 0 BLOCKER）· `docs/architecture/21-stream-bundle-leaf-design.md`（v0.2）· 用户 2026-12-28 三轮拍板（首个 IP、基类+backend 组合、JSON 选 backend 验证面、独立 CMake 开关、细粒度周期对齐、首刀范围）
+> **审查轨迹**：metis 1 轮已回填（见 improvement `## metis 结论`：P0×6 + P1×8 全采纳）。
+> **状态**：✅ 已批准（2026-12-28 user 指令「切planner 立 OpenSpec change」· 待 builder P0 生成 proposal）
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-stream-bundle-leaf](improvements/cpptlm-tlm-unit-stream-bundle-leaf.md) | P1 | ADR-X.26 · 用户 2026-12-28 拍板 | 2026-12-28 |
+
+## 2026-12-29 · Stream Bundle 叶子层通用化 / 协议族扩展路径（1 份 · phase-1）
+
+> **来源**：用户 2026-12-29 要求的 CppHDL 组件库全量覆盖核查 → `.rddf/reviews/ADR-X.26-component-library-coverage.md`（93 类组件逐条判定 + 桥接机制 API 验证）
+> **性质**：⏳ 待起草（只登记，未立项，不占 KPI slot）。
+> **核心事实**：ADR-X.26 的**桥接机制**（`set_input_value(ch_in<...>, uint64_t)` + `get_port_value`）经全库验证**通用**（CppHDL 零 bundle 型端口、当前零 >64 位叶子端口）；不通用的是**类型层**——L2（固定 5 流 + 固定常量，非模板）/ Backend（`step(MemMappedSlaveLeafBase&)`）/ Behavioral FSM / 参数契约 全绑定 MemMapped ⇒ 扩展缝只剩 L1。
+> **覆盖缺口**：完全覆盖 1/93（`ChMemMappedRamSlave`）；E2/E3/E4 可复用 1/93（`ChMemMappedRegBlock`，≈90%）；需多接口聚合模型 4/93（DCache/ICache/Fabric/CpuMemBridge）；需协议族新 L2 18/93（axi4 全族）；不适用内存事务叶子模型 69/93（cpu/ch-cpu/noc/chlib/ch-stream）。
+> **收窄范围专项（2026-12-29 用户指定：`ch-*` + `interconnect/fabric` + `examples/ch-riscv-soc-common`）**：① **`interconnect/fabric` 内无任何通用 Stream 组件**（唯一 Component `MemMappedFabric` 全用 canonical flat，`grep ch_stream` 0 命中）；② **`ch-riscv-soc-common` example 零 `ch_stream`** —— 全部 canonical MemMapped 字段级 `<<=` 接线 + MemMapped 风格地址窗口 ⇒ **首刀选型（MemMapped）与 CppHDL 真实 SoC 装配模式一致**，首刀得到正面验证；③ **通用 Stream 族仅存在于 `ch-cpu` 内部流水线**（14/27 `ch-*` 组件），是*微架构*而非*SoC 集成*接口；④ **通用 Stream 族机制断裂**：`StreamInPorts<P>` 无 ≤64 封顶，实际 payload 宽 `IdEx≈230`/`ExMem≈160`/`MemWb≈130` bit ⇒ `set_input_value` 静默截断。
+> **2026-12-29 增量裁决对账（选项 J / D26-8）**：「L2 模板化是可行扩展缝」这一初步读法**已被 oracle REJECT 修正**（`.rddf/reviews/ADR-X.26-l2-templating-option.md`）——**缝不是 L2 的模板化，而是「槽值/快照记录」与「CppHDL flat-leaf 桥接帮助件」两块薄机制**；L2 模板化**不解决** per-field 叶子映射/端口前缀、协议 FSM、>64-bit 桥接与多接口聚合，且模板化 Backend 接口**不省**派生 `step` 覆写签名。⇒ **本条目的已裁边界真源 = `ADR-X.26` 的选项 J 与 `D26-8`**；待裁决项以 `D26-8(d)` 与本条目 ②③⑥ 的交集为准。**首刀维持非模板，本条目不新建 improvement 文件、不新建 OpenSpec change。**
+> **待裁决点**：① **已由 D26-8 裁决并移交**（首刀窗口不采用槽层模板化；后续若抽公共槽模板须按 D26-8(d)③：通道描述含 `Dir`+`Payload`、**单 `PayloadT` 不得作为异构族通用解**、保留具名访问器、类型绑定用精确返回类型相等）——⛔ 原表述「流槽模板化 `StreamLeafBase<N, PayloadT>`」**已废止**，单 `PayloadT` 仅适用同构通道；② 多接口聚合模型（**接口组组合** 优于扁平 variadic L2 继承，须实证）—— MemMapped 族内下一需求，**优先级高于通用 Stream 族**；③ sideband 通道模型（`direct_*`/`wr_obs_*`/`rd_se_*`/`*_err`/irq 外设信号）；④ Leaf 类爆炸量级（F-4：`RegSpecT` 为用户类型 ⇒ 每 RegSpec 表一个新 C++ 类型）；⑤ 「叶子宽度 ≤64 bit」机制边界需在文档显式声明（`set_port_value` 对 >64 位静默截断）—— **对 canonical MM 族成立、对通用 Stream 族不成立**；⑥ 下一个组件族优先级排序（**MemMapped 派生族**（多接口/RegBlock）vs **proto 族**（APB/AXI4-Lite，对齐 example 外层）vs **通用 Stream 族**（ch-cpu 内部，payload>64 需 multi-word 桥接））。
+> **⚠ 评审预算**：ADR-X.26 oracle(1+1)/critic(1) 额度已用尽；若后续改动其**决策正文**需用户批准新一轮 critic。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-stream-bundle-leaf-generalization](improvements/cpptlm-tlm-unit-stream-bundle-leaf-generalization.md)（待起草） | P2 | ADR-X.26 组件库覆盖核查（`.rddf/reviews/ADR-X.26-component-library-coverage.md`）· 用户 2026-12-29 要求 | 2026-12-29 |
