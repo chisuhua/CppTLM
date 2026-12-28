@@ -41,7 +41,7 @@ namespace tlm::gpu {
             // P0 SIGSEGV fix (2026-10-08): destroy() 步骤 5 析构 eq_,
             // 但 destroy→init cycle (test_realip_facade_wiring.cc:118) 需 eq_ 可重入。
             // 在消费点重建,符合 ctor "每卡独立 EQ" 政策 (dgpu_board_shell.cc:23)
-            // 与 ADR-DGPU-02 uniform destruction 语义 (destroy 仍清空, load 重建)。
+            // 与统一析构顺序语义 (destroy 仍清空, load 重建; 现行依据: docs/designs/dgpu-board/architecture.md)。
             if (!eq_) {
                 eq_ = std::make_unique<EventQueue>();
             }
@@ -176,7 +176,7 @@ namespace tlm::gpu {
         }
         // Phase A2/B1: 分配 framebuffer_ (若 framebuffer_size_ 已知且未分配)
         // 顺序 Inv-2: (a) resize → (b) bind → (c) sim_thread
-        // ADR-DGPU-10: framebuffer_storage_ → vram_storage_ (unique_ptr)
+        // framebuffer_storage_ → vram_storage_ (unique_ptr; 命名 owner/injected 两级)
         if (framebuffer_ptr_ == nullptr && framebuffer_size_ > 0) {
             vram_storage_ = std::make_unique<uint8_t[]>(framebuffer_size_);
             framebuffer_ptr_ = vram_storage_.get();
@@ -783,7 +783,7 @@ namespace tlm::gpu {
             DPRINTF(MODULE, "[DGpuBoard] WARN: SOC 缺 'sdma' 实例, sdma 注入跳过\n");
         }
 
-        // T23C (Phase C 2026-10-07): 注入 vram_ctrl (per ADR-DGPU-05 单一真源)
+        // T23C (Phase C 2026-10-07): 注入 vram_ctrl (单一 VRAM 真源; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1)
         // VramControllerTLM 继承 MemoryTLM, set_backing_view 是 v2.2 backing-store
         // API 公有方法 (memory_tlm.hh:115), MUST NOT 1 lock: VramControllerTLM
         // 类不动 (per ADR-DGPU-11 决策 4), 仅调继承的 set_backing_view 注入
@@ -892,7 +892,7 @@ namespace tlm::gpu {
         }
     }
 
-    // ── D3a-2: display FB backing 注入 (镜像 bind_memory_backings, per ADR-DGPU-10) ──
+    // ── D3a-2: display FB backing 注入 (镜像 bind_memory_backings; owner/injected 两级) ──
     // owner 端: display_fb_storage_ 分配 (default-init, lazy commit)
     // injected 端: soc_->display_device().set_backing_view() + ep->set_display_device()
     // PcieDisplayDevice 由 DGpuSoc 直接持有 value 对象 (方案 B, design.md §3.3),

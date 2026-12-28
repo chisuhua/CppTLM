@@ -52,7 +52,7 @@
 ## 本目录铁律
 
 1. **跨仓契约不可单方面改**：`i_compute_device.hh` 的 **15 个方法**与 `instruction_descriptor.hh` 是 SM-owns-state 的**跨仓契约**（HSK-9）—— 改签名/语义须与 ArchForge 侧协商，⛔ 不要只改本仓。
-2. **单一 VRAM 真源 = `DGpuBoard`**：`vram_storage_` 是唯一 backing，`PcieMemoryDevice` 是**外观层**（注入指针，不自持存储）。⛔ 不要给外设另开一份显存（ADR-DGPU-05）。
+2. **单一 VRAM 真源 = `DGpuBoard`**：`vram_storage_` 是唯一 backing，`PcieMemoryDevice` 是**外观层**（注入指针，不自持存储）。⛔ 不要给外设另开一份显存（现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1）。
 3. **`PcieEndpointTLM` 已废弃**：`pcie_endpoint_tlm.h` 打 `[[deprecated]]`，新代码一律用 `include/tlm_legacy/pcie/pcie_endpoint_ip.hh`。
 4. **SM 子模块成对演进**：改接口头必须同步实现头（`.cc` 在 `src/tlm/gpu/`），否则 ChStream 端口契约漂移。
 5. **测试标签**：`[sm]` / `[minimal_dgpu_soc]` / `[dgpu_soc_timing]` / `[pcie-memory]` —— 按改动面选，别只跑 `[e2e]`。

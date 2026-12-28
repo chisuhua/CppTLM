@@ -48,12 +48,15 @@ type: fix
 | **AC-6 · D6 闸** | **新建** `scripts/test/adr_pointer_resolution_check.py`：4 判据面（① 指针解析：文件存在 **或** `docs-archived/adr/README.md` 归档清单有登记行 ② grandfather 基线**只减不增** ③ 排除台账可审计（理由必填 · 不再命中报「可清理」）④ 扫描面排除 III 类历史快照）+ 机械跳过（省略号形态 / `ADR-SOC-*` 跨仓）+ **6 项决定性变异自测**（`--selftest` · fixture 仓零污染）+ **ctest 注册**（`adr_pointer_resolution_check` + `..._selftest`） |
 | 台账 | 排除台账 `scripts/test/adr_pointer_resolution_exclude.txt`（7 条**闸自测探针**，各带理由）· 基线台账 `scripts/test/adr_pointer_resolution_baseline.txt`（1 条真实悬空 · architect 面） |
 | 真仓判别力 | 全仓违规 **1** 条（正由基线覆盖）⇒ 清空基线即红；基线外新增违规必红 |
+| **收敛批次 1 · AGENTS.md（12 处）** | **✅ 已完成**（2026-12-28）—— 「dGPU 关键 ADR」块改写为「dGPU 关键约束的现行依据」（原块把 5 份未签发提案列为「关键 ADR」⇒ **追溯赋权**）；KEY INVARIANTS 6 条按 D4 三分支改指；**修正**原引 `§4`（该章实为「7 条实施铁律」⇒ 真实章节为 §3.1/§3.2/§3.5） |
+| **收敛批次 2 · 代码注释（32 处 / 12 文件）** | **✅ 已完成**（2026-12-28）—— 按名引用**直接移除**并改指现行来源；`ADR-DGPU-08`（23 ABI 冻结）3 处 → **`ADR-088` §D5**（跨仓 · 须经 Hub 核实）⇒ v2 登记表 `II_code_comment` **37 → 6** |
+| **逐条处置记录** | **`.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`**（B1 12 行 + B2 32 行）—— ⚠ **必需载体**：改指后源码不再提及原 ADR ⇒ 登记表会**丢失** `needs_hub_verification` 标记 ⇒ 处置与 hub 标记必须另落（AC-3） |
 
 ### ⛔ 未做（按 D7 分派面与依赖）
 
 | 面 | 量 | 阻塞原因 |
 |---|---:|---|
-| **P1~P4 逐条收敛** · builder 面 | **125** 处 | `II_sub_doc` 24（AGENTS.md 12 · REPO-MAP 6 · docs/pcie 5 …）· `II_code_comment` 37（`dgpu_board_shell.hh` 6 · `pcie_memory_device.hh` 6 · `pcie_display_device.hh` 5 …）· `II_script` 25（`docs_sync_check.sh` 12 …）· `II_spec` 39（`minimal-dgpu-soc-architecture` 9 · `display-fb-homogenization` 5 …）—— 逐条处置需按 D4 三分支（`in_repo_backed` / `remote_backed` / `no_source`）判定，**须按批次走**（每批独立可审） |
+| **P1~P4 逐条收敛** · builder 面 | **剩余 68** 处 | 批次 1（AGENTS.md **12**）+ 批次 2（代码注释 **32**）**已完成**（2026-12-28）；剩余 = `II_spec` **39**（D7a 需 **RENAMED delta** + `openspec validate --strict` ⇒ 须走 openspec change 载体）+ `II_script` **29**（测试/脚本注释与判据文本 ⇒ 先过层 0；其中 **4** 行来自 `scripts/docs/gen_adr_ref_registry.py` 自身 ⇒ **工具面例外**）+ `II_code_comment` 剩余 **6**（`pcie_display_device.hh` **5** 处在**零 diff 守卫**内且**已偏离守卫基线** ⇒ 改注释**不可归因** ⇒ 待既存漂移修复或授权链更新基线；`include/tlm_legacy/pcie/AGENTS.md` **1** 处已是**显式路径**形态 + 效力判定 ⇒ 保留） |
 | **P1~P4 逐条收敛** · architect 面 | 203 处 | `II_arch_doc` 109 + `I_adr_active` 84 + `I_adr_cep_frozen` 10 ⇒ **归 architect**（per D7）· builder 不得改写 |
 | **P1~P4 逐条收敛** · append-only 面 | 56 处 | `II_improvement` 31 + `II_roadmap` 25 ⇒ **旧行不改写**，只追加更正行 |
 | **前置② Hub 核实** | 186 处 `needs_hub_verification=Y`（builder 面 26） | per D7b：**须交由有 Hub 仓读权限的会话/跨仓通道** ⇒ 本会话无该权限 ⇒ ⛔ 不得代填 Hub 正文细节 |

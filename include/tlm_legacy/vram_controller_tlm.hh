@@ -1,6 +1,6 @@
 // include/tlm_legacy/vram_controller_tlm.hh
 // VramControllerTLM: VRAM 控制器 (继承 MemoryTLM + 行缓冲 + bandwidth 上限)
-// Phase 4 cpptlm-dgpu-soc-timing-mvp T4 (per design.md §5 + ADR-DGPU-07 D3)
+// Phase 4 cpptlm-dgpu-soc-timing-mvp T4 (per design.md §5 + 演进 seam D3; 现行依据: docs/pcie/driver-visible-minimal-soc.md §7)
 //   - 继承 MemoryTLM: 复用 pending_resps_ / current_cycle_ / stats_ (per M10)
 //   - 覆盖 row_hit(): 真实行缓冲 (4K row) vs MemoryTLM 简化模型
 //   - bandwidth 上限: 128B req → 累加 wait cycles
@@ -144,7 +144,7 @@ public:
     uint64_t vram_row_misses() const noexcept { return vram_row_misses_; }
     uint64_t bandwidth_limit_waits() const noexcept { return bandwidth_limit_waits_; }
 
-    // on_config_loaded: 读 vram_size_bytes (per ADR-DGPU-05 单一真源)
+    // on_config_loaded: 读 vram_size_bytes (单一 VRAM 真源; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1)
     void on_config_loaded() override {
         // ── 声明即读取（`ADR-X.17` D-1）────────────────────────────────────
         // `vram_size_bytes` ⇒ **态① 真实消费**（`set_size_bytes` 是容量唯一入口）。

@@ -18,7 +18,7 @@
 // Frozen surface (0 修改):
 //   - include/bundles/noc_bundles_tlm.hh (NoCFlitBundle 既有, 16 字段 v2.1)
 //   - include/bundles/dgpu_fabric_bundles_tlm.hh (Fabric2VramCtrlBundle 既有)
-//   - include/abi/cpptlm_emulator.h (23 ABI 冻结, per ADR-DGPU-08 §2.3)
+//   - include/abi/cpptlm_emulator.h (23 ABI 冻结, per `ADR-088` §D5 —— 跨仓 Hub 仓 · 本仓无正文)
 //   - 4 target 模块现有 wire format (v1.1 不切, 用 accept_fn callback 注册机制)
 //
 // 作者: CppTLM Team / 日期: 2026-10-08 (E.0) / 2026-10-09 (E.1 v1.1 升级)

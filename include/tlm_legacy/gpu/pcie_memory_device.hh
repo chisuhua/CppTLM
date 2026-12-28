@@ -8,7 +8,7 @@
 //   - 2 SlavePorts (req_in[0]=SDMA, req_in[1]=GMMU) + 2 MasterPorts (resp_out[0/1])
 //   - 单 MultiPortStreamAdapter* adapter_ (v1.3 B3 撤销 N4 双 adapter)
 //   - wire-format: PcieTlpBundle 统一 (v1.8 H1)
-//   - backing 注入: set_backing_view (Phase 2 ADR-DGPU-10 已实现), bound=backing_view_size_
+//   - backing 注入: set_backing_view (Phase 2 已实现; 命名 owner/injected 两级), bound=backing_view_size_
 //   - handle_slave_port: bound 检查 + SLVERR 传播 (v1.4 B9)
 //   - kRegMemSizeLo/Hi 读 injected backing_view_size_ (v1.4 B12/B27)
 //
@@ -52,7 +52,7 @@ namespace tlm::gpu {
         /// 配置加载（`ADR-X.17` D-1「读取即声明」）
         ///
         /// ⚠️ `capacity_gb` ⇒ **态② 显式拒绝**：本设备的容量**由注入的 backing 决定**
-        ///    （`backing_view_size_`;per ADR-DGPU-05 单一 VRAM 真源 + D-AXI v1.4 B8
+        ///    （`backing_view_size_`;单一 VRAM 真源 + D-AXI v1.4 B8（现行依据: docs/pcie/driver-visible-minimal-soc.md §3.2）
         ///    「bound = injected backing size」）⇒ 配置里的容量值**不可能产生任何效果**
         ///    ⇒ 显式拒绝（配置写了即装配失败并报出键名）,⛔ 不静默丢弃。
         ///    ⚠️ BAR0 的 `kRegMemSizeLo/Hi` 读的是**注入后的** `backing_view_size_`
@@ -61,7 +61,7 @@ namespace tlm::gpu {
             reject_unsupported_param(
                 "capacity_gb",
                 "the capacity is defined by the injected backing view (backing_view_size_, "
-                "per ADR-DGPU-05 single-VRAM-source); this key has no effect");
+                "per single-VRAM-source（现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1）); this key has no effect");
         }
 
         static constexpr unsigned NUM_PORTS = 2;
@@ -126,14 +126,14 @@ namespace tlm::gpu {
         int mmio_write(uint64_t offset, const void* buf, size_t len);
 
         // ── Memory backing read/write (BAR 2, byte-level)
-        // v1.4 B7 (ADR-DGPU-05): memory_backing_ 删除, 改用 backing_view_ 注入
+        // v1.4 B7 (单一 VRAM 真源; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1): memory_backing_ 删除, 改用 backing_view_ 注入
         // v1.4 B8: bound = backing_view_size_ (非 kDefaultMemSize)
         // v1.4 B12: backing_view_==nullptr 返 -ENODEV
         // v1.4 B10: mutex 保护 host/sim 并发访问
         int memory_read(uint64_t offset, void* buf, size_t len);
         int memory_write(uint64_t offset, const void* buf, size_t len);
 
-        // ── backing view 注入 (per ADR-DGPU-10, 替代旧 memory_backing_ lazy alloc)
+        // ── backing view 注入 (owner/injected 两级, 替代旧 memory_backing_ lazy alloc)
         void set_backing_view(uint8_t* ptr, uint64_t size) noexcept {
             std::lock_guard<std::mutex> lock(backing_mutex_);
             backing_view_ = ptr;
@@ -184,7 +184,7 @@ namespace tlm::gpu {
         // BAR 0 寄存器空间
         std::array<uint8_t, kRegSize> registers_{};
 
-        // BAR 2 memory backing (injected by DGpuBoard, per ADR-DGPU-05 v1.4 B7)
+        // BAR 2 memory backing (injected by DGpuBoard, per v1.4 B7 单一 VRAM 真源; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1)
         uint8_t* backing_view_ = nullptr;
         uint64_t backing_view_size_ = 0;
         // Change A: VramController functional-mode 委托目标 (non-owning; nullptr=legacy fallback)

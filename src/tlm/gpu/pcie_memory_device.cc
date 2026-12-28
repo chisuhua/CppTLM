@@ -72,7 +72,7 @@ namespace tlm::gpu {
     }
 
     // ── Memory backing read/write (BAR 2) ──
-    // v1.4 B7 (ADR-DGPU-05): memory_backing_ 删除, 改用 backing_view_ 注入
+    // v1.4 B7 (单一 VRAM 真源; 现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1): memory_backing_ 删除, 改用 backing_view_ 注入
     // v1.4 B8: bound = backing_view_size_ (非 kDefaultMemSize)
     // v1.4 B12: backing_view_==nullptr 返 -ENODEV
     // v1.4 B10: mutex 保护 host/sim 并发访问

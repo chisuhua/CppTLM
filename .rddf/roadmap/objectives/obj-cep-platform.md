@@ -31065,3 +31065,28 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 ⛔ **冻结面零变更**（层 0 文件不在本次改动面内）。
 
 **⑥ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence`（📋 待批准）· `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（**Accepted** · D6/D7/D7b）· 机制侧通用件已转出 rdd-workflow `make-adr-namespace-and-pointer-gate-configurable`（已立 · 待 planner 审查）。
+
+### Entry #592 — 2026-12-28 [builder](**ADR 引用面收敛 · 批次 1（AGENTS.md KEY INVARIANTS 12 处）+ 批次 2（代码注释 32 处）** —— 消除「追溯赋权」+ 按 D4 三分支改指 · 逐条处置记录落 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`)
+
+**① 主题**：backlog `cpptlm-arch-doc-proposal-adr-convergence`（📋 待批准 · 用户 2026-12-28 裁决「继续实施改进 1/2/3」+「收敛批次：先 AGENTS.md 12 处，再代码注释 37 处」）的**引用面逐条收敛**前两批。
+
+**② 批次 1 · AGENTS.md（12 处）** —— 消除「追溯赋权」：
+- **「dGPU 关键 ADR」块改写为「dGPU 关键约束的现行依据」**：原块把 `ADR-DGPU-05~09` 列为「关键 ADR」⇒ 读者按「已签发契约」理解 ⇒ **追溯赋权**；现块逐条给出**现行真源** + 归档提案仅作历史背景（显式路径 `docs-archived/adr/ADR-DGPU-0X-*.md`）；
+- **KEY INVARIANTS 6 条改指**：Bundle 分层 → `docs/designs/dgpu-soc/architecture.md` §2.4；chip-internal AXI 边界 → `docs/pcie/driver-visible-minimal-soc.md` §3.6；23 ABI 冻结 → **`ADR-088` §D5**（**跨仓** Hub 仓 · 本仓无正文 · 须经 Hub 核实 · 登记见 `docs/adr/README.md` §6.2）；单一 VRAM 真源 → 同上 §3.1 / §3.2 / §3.5（**并修正原引 `§4` —— 该章实为「7 条实施铁律」**）；framebuffer 防劫持屏障 → **D4(iii) `no_source`**（原引 `ADR-DGPU-10` 无现行契约来源 ⇒ 依据 = 实现事实 + §2.2）；destroy→init → `docs/designs/dgpu-board/architecture.md`；
+- 每处均带**效力判定**（「⚠ 原引 … 为**未签发提案**、已归档，不承载决策效力」）⇒ 满足 `ADR-GOV-02` D4 判据（「只标未签发而不给替代指向/失效判定不算完成」）。
+
+**③ 批次 2 · 代码注释（32 处 · 12 个文件）** —— 按名引用**直接移除**并改指现行来源：
+`ADR-DGPU-05/06/07/10/02` 与 `ADR-X.12` 共 29 处 → 改指 `docs/pcie/driver-visible-minimal-soc.md` §2.2 / §3.1 / §3.2 / §3.5 / §3.6 / §7、`docs/designs/dgpu-soc/architecture.md` §2.4、`docs/designs/dgpu-board/architecture.md`、`docs/designs/dgpu-soc/d3-evolution-roadmap.md`、`cpptlm_config/models.py`；`ADR-DGPU-08`（23 ABI 冻结）3 处 → **`ADR-088` §D5**（跨仓 · 须经 Hub 核实）。
+⇒ v2 登记表 `II_code_comment` **37 → 6**（32 处按名引用全部消除）。
+
+**④ 逐条处置记录（必需载体）**：**`.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`**（B1 12 行 + B2 32 行；列 = batch / rel / old_target / d4_branch / new_source / needs_hub_verification / note）。
+⚠ **为何必需**：改指后源码**不再提及**原 ADR ⇒ v2 登记表**丢失**该行的 `needs_hub_verification` 标记（如 `ADR-DGPU-08` → 跨仓 `ADR-088`）⇒ 处置与 hub 标记必须另落载体（改进 3 的 AC-3「逐条有处置记录」）。
+
+**⑤ 排除与未做（诚实登记）**：
+- ⛔ **`include/tlm_legacy/gpu/pcie_display_device.hh` 5 处未改** —— 该头在**零 diff 守卫**集合内（`test_cep_module_factory_seam` / `test_cep_engine_and_numbering_contract` / `test_tlm_unit_kernel`），且**已偏离守卫基线**（`4ae6bfc4`，既存红 ⇒ 改注释**不可归因**）⇒ 待既存漂移修复或授权链更新基线后再处置；
+- ⛔ **未签发提案的工具面例外**：v2 登记表新增 4 行来自 `scripts/docs/gen_adr_ref_registry.py` 自身（`TARGETS` 列表 + 正则）⇒ 属**工具定义**而非载体引用 ⇒ 记为登记表口径的已知例外；
+- ⛔ **批次 3+ 未做**：`II_script` 29 处（测试/脚本注释与判据文本）、`II_spec` 39 处（D7a 需 RENAMED delta + `openspec validate --strict`）· architect 面 203 处 · append-only 面 56 处 · 186 处 Hub 核实。
+
+**⑥ 验证（已执行）**：`adr_pointer_resolution_check` ✓ · `docs_sync_check --strict` ✓ · `agents_md_lint` ✓ · `weak_assertion_gate_check` ✓ · v2 登记表重生成（546 → 520 行 · `II_code_comment` 37 → 6）· 编译 + 定向回归见本 change 的验证回执。
+
+**⑦ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence` · `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（**Accepted** · D2/D2a/D3/D4/D7/D7a/D7b）· v2 登记表 `.rddf/reviews/adr-reference-registry-2026-12-27-v2.tsv` · 处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv` · 台账 Entry #591（D6 闸）。

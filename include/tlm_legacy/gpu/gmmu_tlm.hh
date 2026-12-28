@@ -116,7 +116,7 @@ public:
     }
 
     // ── backing 注入 (DGpuBoard::bind_memory_backings 调用)
-    // ADR-DGPU-10: 新命名 set_mem_view (旧 set_backing 保留 deprecation wrapper)
+    // 新命名 set_mem_view (旧 set_backing 保留 deprecation wrapper; 命名 owner/injected 两级)
     void set_mem_view(uint8_t* ptr, uint64_t sz) noexcept {
         mem_view_ = ptr;
         mem_view_size_ = sz;

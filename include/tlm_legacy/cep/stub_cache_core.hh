@@ -37,7 +37,7 @@
 //      接口标识符出现(由 `test/test_cep_stub_cache_core.cc` 去注释后静态核对)。
 //
 // ── 集成面(per delta capability `cep-stub-cache-core`)──────────────────
-//   · **不**注册 23 ABI(per `ADR-DGPU-08`);**不**经 `ModuleFactory` 注册(本类是
+//   · **不**注册 23 ABI(per `ADR-088` §D5 —— 跨仓 Hub 仓 · 本仓无正文);**不**经 `ModuleFactory` 注册(本类是
 //     **testbench 定位**的组件,由测试夹具装配);**不**改动任何 frozen header。
 //   · `net_side` 由 **mock ProtocolEngine** 驱动(本 change 不引入真实协议引擎)。
 //

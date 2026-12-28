@@ -46,7 +46,7 @@ namespace tlm::pcie {
         if (bar == 2) {
             // BAR2 = VRAM aperture. No size check (ResizableBar may change
             // dynamically; match returns true and passes offset to PcieMemoryDevice
-            // which applies its own bound check per ADR-DGPU-05).
+            // which applies its own bound check per 单一 VRAM 真源（docs/pcie/driver-visible-minimal-soc.md §3.2）).
             out_target = BarTarget::Bar2VramAperture;
             return true;
         }

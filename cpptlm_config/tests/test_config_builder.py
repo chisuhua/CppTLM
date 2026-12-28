@@ -103,13 +103,13 @@ class TestModuleSpec(unittest.TestCase):
         from cpptlm_config.models import ModuleSpec
         from cpptlm_config.types import ModuleType
 
-        # Per ADR-X.12 and plan P1.2, ModuleSpec should have ports and port_groups
+        # Per 现行 ModuleSpec（cpptlm_config/models.py）字段 + plan P1.2
         spec = ModuleSpec(
             name="router_0_0",
             type=ModuleType.ROUTER_TLM,
             params={},
-            ports=[],       # New field per ADR-X.12
-            port_groups=[]  # New field per ADR-X.12
+            ports=[],       # New field per 现行 ModuleSpec（cpptlm_config/models.py）
+            port_groups=[]  # New field per 现行 ModuleSpec（cpptlm_config/models.py）
         )
         self.assertEqual(spec.ports, [])
         self.assertEqual(spec.port_groups, [])

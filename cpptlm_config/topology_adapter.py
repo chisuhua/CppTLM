@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """cpptlm_config/topology_adapter.py — Connect topology_generator.py and ConfigBuilder
 
-Ref: ADR-X.12 Decision 3 (encapsulation pattern)
+Ref: 封装形态 —— 现行实现见本文件（cpptlm_config 公开接口层）
 
 DEPRECATED (2026-06-17): 此包已被 cpptlm.topo + cpptlm.library 替代.
 scripts.topology_generator backend 已不存在, 此 adapter 仅保留向后兼容.

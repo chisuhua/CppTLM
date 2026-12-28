@@ -21,7 +21,7 @@
 // 本平面**只输出** invalidate 请求清单(per `ADR-CEP-03 §3.4`)。
 //
 // ── 集成面(per delta capability `cep-collective-plane-base`)────────
-//   · **不**注册 23 ABI(per `ADR-DGPU-08`);**不**经 `ModuleFactory` 注册
+//   · **不**注册 23 ABI(per `ADR-088` §D5 —— 跨仓 Hub 仓 · 本仓无正文);**不**经 `ModuleFactory` 注册
 //     (本类是 **testbench 定位**的组件,由测试夹具装配;per `07 号 §6.3` 最终形态口径);
 //   · **不**改动任何 frozen header;**不**引入 `include/tlm_legacy/cep/` 之外的依赖。
 //

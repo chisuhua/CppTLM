@@ -35,7 +35,7 @@ protected:
 
     // backing-store 注入 (v2.2, per spec/memory-tlm-backing-store)
     // nullptr = legacy 路径 (0xDEADBEEF + latency 采样); 非空 = 零时 memcpy 路径
-    // ADR-DGPU-10: backing_ptr_ → backing_view_ (injected-ChStream)
+    // backing_ptr_ → backing_view_ (injected-ChStream; 命名 owner/injected 两级)
     uint8_t* backing_view_ = nullptr;
     uint64_t backing_view_size_ = 0;
     uint64_t size_cap_ = 0;  // set_size_bytes 上限 (0 = 用 backing_view_size_)
@@ -113,7 +113,7 @@ public:
     // v2.2: backing-store API (per spec/memory-tlm-backing-store)
     // backing 已注入: tick() 走零时 memcpy 路径
     // backing == nullptr: 保留 v2.1 legacy 行为 (0xDEADBEEF + latency 采样)
-    // ADR-DGPU-10: 新命名 set_backing_view (旧 set_backing_store 保留 deprecation wrapper)
+    // 新命名 set_backing_view (旧 set_backing_store 保留 deprecation wrapper; 命名 owner/injected 两级)
     void set_backing_view(uint8_t* ptr, uint64_t size_bytes) noexcept {
         backing_view_ = ptr;
         backing_view_size_ = size_bytes;

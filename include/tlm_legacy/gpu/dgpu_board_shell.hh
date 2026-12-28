@@ -237,9 +237,9 @@ public:
     void set_msix_coalesce_timeout(std::chrono::microseconds timeout);
     std::chrono::microseconds msix_coalesce_timeout() const { return msix_coalesce_timeout_; }
 
-    // ── Phase A2/B1/B2/B3 framebuffer + 路由 flag (rename per ADR-DGPU-10 §4) ──
+    // ── Phase A2/B1/B2/B3 framebuffer + 路由 flag (命名 owner/injected 两级) ──
     void bind_memory_backings();
-    // ADR-DGPU-10: vram_storage_ 新命名, attach_vram_for_testing 替代
+    // vram_storage_ 新命名, attach_vram_for_testing 替代（命名 owner/injected 两级）
     void attach_vram_for_testing(uint8_t* ptr, uint64_t size) noexcept {
         framebuffer_ptr_ = ptr;
         framebuffer_size_ = size;
@@ -255,7 +255,7 @@ public:
     }
 
     // ── D3a-2 (cpptlm-dgpu-d3a1-display-injection-refactor): display FB owner 端 ──
-    // per ADR-DGPU-10 owner 端 + ADR-DGPU-05 单一真源; 镜像 bind_memory_backings/vram_storage_
+    // owner 端 + 单一真源; 镜像 bind_memory_backings/vram_storage_（现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1）
     // display_fb_storage_ 是 PcieDisplayDevice backing 唯一真源 (32MB/派生 size, default-init)
     // bind_display_backings 在 init() 期调用 (bind_memory_backings 之后), 经 soc_ 注入:
     //   soc_->display_device().set_backing_view(ptr, size) + ep->set_display_device(&dev)
@@ -326,7 +326,7 @@ private:
 
     // Phase A2: framebuffer_ 单一 backing 真源 (per gem5 PhysicalMemory 模式)
     // 初始化顺序 Inv-2: resize → bind_memory_backings → sim_thread_
-    // ADR-DGPU-10: 新字段 vram_storage_, 旧 framebuffer_storage_ 标 deprecated
+    // 新字段 vram_storage_, 旧 framebuffer_storage_ 标 deprecated（命名 owner/injected 两级）
     uint8_t* framebuffer_ptr_ = nullptr;
     uint64_t framebuffer_size_ = 0;
     GmmuTLM* gmmu_ = nullptr;  // 解析自 soc_::getInternalInstance("gmmu"), bind 时缓存
@@ -335,8 +335,8 @@ private:
     uint64_t vram_size_ = 0;                     // framebuffer 总大小
     [[deprecated("use vram_storage_")]] std::vector<uint8_t> framebuffer_storage_;  // compat alias
 
-    // ── D3a-2: display FB owner 端 (per ADR-DGPU-10, 镜像 vram_storage_) ──
-    // PcieDisplayDevice backing 唯一真源 (per ADR-DGPU-05); default-init, lazy commit
+    // ── D3a-2: display FB owner 端 (owner/injected 两级, 镜像 vram_storage_) ──
+    // PcieDisplayDevice backing 唯一真源 (现行依据: docs/pcie/driver-visible-minimal-soc.md §3.1); default-init, lazy commit
     // display_fb_size_override_: 顶层 JSON override (set_display_fb_size), 默认从 framebuffer_size_ 派生
     std::unique_ptr<uint8_t[]> display_fb_storage_;
     uint64_t display_fb_size_override_ = 0;
