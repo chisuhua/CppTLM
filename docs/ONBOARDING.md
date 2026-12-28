@@ -329,6 +329,7 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 | CEP 守门 | `scripts/test/cep_freeze_check.sh` | M1 冻结面授权闸(成员数以清单为准) |
 | 归档守门 | `scripts/test/archive_runtime_dep_check.py` | **归档件运行时依赖闸** —— 断言「运行时可能读到的归档目录必须已入库」（`openspec/changes/archive/` 被 `.gitignore` 排除 ⇒ worktree / 干净 clone 里缺失 ⇒ 运行时读它的测试必假红）；3 判据面 + 可审计排除台账 + 4 项决定性变异自测；已注册 ctest（`archive_runtime_dep_check`） |
 | 提交门禁 | `.rddf/commit-gate.json` + `.rddf/commit-gate.md` | **commit 门禁声明**（工具层自动跑）配套**分层口径**：L1 = commit 前秒级快子集 · L2 = 归档前/CI 全量；含「为什么 ctest/pytest 不进 L1」与「并发 argv = 仓内包装脚本」的裁决 |
+| ADR 守门 | `scripts/test/adr_pointer_resolution_check.py` | **ADR 指针解析闸**（per `ADR-GOV-02` D6）—— 现役载体里 `docs/adr/<file>.md` 路径须「文件存在 或 归档清单有登记行」；⛔ 不覆盖 III 类历史快照；grandfather 基线只减不增 + 排除台账可审计 + 6 项决定性变异自测；已注册 ctest（`adr_pointer_resolution_check`） |
 | CEP 守门 | `scripts/test/cep_archforge_alignment_check.sh` | 跨仓（ArchForge）对齐锚点守门（33 锚点） |
 | CEP 守门 | `scripts/test/cep_decl_alignment_check.sh` + `cep_decl_reverse_verify.sh` | 协议实例声明 ↔ schema 双向映射 + 反向验证 |
 | CEP 守门 | `scripts/test/cep_cohif_reverse_verify.sh` + `cep_protocol_engine_reverse_verify.sh` + `cep_protocol_bridge_reverse_verify.sh` + `cep_chstream_bidirectional_macro_reverse_verify.sh` | 队列 #7 `cpptlm-cep-cohif-carrier` 的 4 个**反向 fixture** 脚本（CohIf 载体 / ProtocolEngine 端口面 / ProtocolBridge 特化桥 / 装配宏编译期锁）—— 登记表见 `scripts/README.md` §反向 fixture 登记 |

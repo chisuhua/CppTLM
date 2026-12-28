@@ -31036,3 +31036,32 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 ⛔ **不动 `docs/architecture/**` / `docs/adr/**`**（改进 3 的 architect 面）。
 
 **⑥ 关联**：backlog `cpptlm-worktree-archive-sync`（📋 待批准 · 机制侧已转出 rdd-workflow `add-worktree-context-parity-check`）· 审查报告 `.rddf/reviews/rdd-workflow-feasibility-review-2026-12-28.md` §2.2 · 登记册 `.rddf/roadmap/objectives/obj-cep-platform-remaining.md` §0.1 增量刷新说明（2026-12-28）。
+
+### Entry #591 — 2026-12-28 [builder](**ADR 指针解析闸（D6）落地（backlog `cpptlm-arch-doc-proposal-adr-convergence` 的 builder 面）** —— 新闸 `adr_pointer_resolution_check.py` 4 判据面 + 基线只减不增 + 排除台账 + 6 项决定性变异自测)
+
+**① 主题**：backlog `cpptlm-arch-doc-proposal-adr-convergence`（📋 待批准 · 用户 2026-12-28 裁决「继续实施改进 1/2/3」）的 **D6 闸**（per `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md` **D6**）。
+
+**② 前置核查（两项，避免重复造物）**：
+- **前置① TSV v2 已先前存在** ⇒ 非本次产出：`scripts/docs/gen_adr_ref_registry.py` + `.rddf/reviews/adr-reference-registry-2026-12-27-v2.tsv`（546 行 · 列含 `target_source_kind` / `layer0` / `needs_hub_verification` / `disposition`）。
+- **既有闸 `cep_doc_ref_check.sh` 已覆盖「路径可达性 + 豁免清单」** ⇒ 但**缺** D6 的三条增量：①「归档清单**正向**解析」规则 ② **D2 载体类枚举**扫描面 ③ **grandfather 基线只减不增** ⇒ 本次以**新闸**补齐（D6 判据面独立，⛔ 不改既有 CEP 闸的判据口径 ⇒ 零回归风险）。
+
+**③ 处置**：
+- 新建 `scripts/test/adr_pointer_resolution_check.py` —— **4 个判据面**：① **指针解析**（`docs/adr/<file>.md` ⇒ 文件存在 **或** 在 `docs-archived/adr/README.md` 归档清单有登记行）② **grandfather 基线只减不增**（基线外必红 · 已不再命中报「可清理」）③ **排除台账可审计**（理由必填 · 不再命中报「可清理」）④ **扫描面排除 III 类历史快照**（D2 载体类枚举，不做全仓无差别 grep）；
+  机械跳过（规则固定在代码里）：省略号形态（散文引用）· `ADR-SOC-*`（**跨仓** ADR，ArchForge 侧）；
+- 台账：排除台账 `scripts/test/adr_pointer_resolution_exclude.txt`（**7 条**闸自测探针，各带理由）· 基线台账 `scripts/test/adr_pointer_resolution_baseline.txt`（**1 条**真实悬空 `ADR-P1.1.1-field-bundle-bridging.md` ⇒ **architect 面**，per D7 builder 不得改写）；
+- **6 项决定性变异自测**（`--selftest` · fixture 仓 · 零工作树污染）：基线报红 / 登记进基线转绿 / 基线外新增必红 / 基线扩容转绿 / 归档清单登记⇒解析通过 / 基线条目已修复⇒报可清理；
+- ctest 注册：`adr_pointer_resolution_check` + `adr_pointer_resolution_check_selftest`。
+
+**④ 验证（已执行）**：
+- `python3 scripts/test/adr_pointer_resolution_check.py` ⇒ ✓ 全部 ADR 指针已解析；
+- `python3 scripts/test/adr_pointer_resolution_check.py --selftest` ⇒ ✅ **6/6** 变异符合预期；
+- **真仓判别力实测**：全仓违规 **1** 条（正由基线覆盖）⇒ 清空基线即红；基线外新增违规必红；排除台账 0 问题。
+
+**⑤ 边界（⛔ 不得越读）**：
+⛔ **本条只落 D6 闸** —— 379 处引用面的**逐条收敛未启动**（builder 面 125 处 / architect 面 203 处 / append-only 56 处，见改进稿「实施结果」段）；
+⛔ **不改 `cep_doc_ref_check.sh` 的判据口径**（并存而非替代：前者管节号引用可达性，本闸管 ADR 指针解析）；
+⛔ **不做「按名引用未签发提案」的自动判定**（D6 明示本轮不做，需语义判别 ⇒ 二期）；
+⛔ **不代填 Hub 正文细节**（D7b：186 处 `needs_hub_verification` 须交有 Hub 读权限的会话）；
+⛔ **冻结面零变更**（层 0 文件不在本次改动面内）。
+
+**⑥ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence`（📋 待批准）· `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（**Accepted** · D6/D7/D7b）· 机制侧通用件已转出 rdd-workflow `make-adr-namespace-and-pointer-gate-configurable`（已立 · 待 planner 审查）。

@@ -1,0 +1,18 @@
+# ADR 指针解析闸 —— 排除台账（可审计登记面，非静默忽略）
+#
+# 格式：每行 `<ADR 文件名><TAB 或空白><理由>`（理由**必填** ⇒ 缺理由 ⇒ 闸报红）。
+# 语义：登记在案的指针**不要求**解析（闸不报红）；⛔ 未登记的一律报红。
+#
+# ⚠ 本台账**只登记「故意不存在」的指针**（闸自测探针 / 故意不存在的反例）。
+#   ⛔ 不得用它掩盖「产物缺失」—— 真实悬空引用应进**基线台账**
+#   （`adr_pointer_resolution_baseline.txt`，只减不增），而不是这里。
+# ⚠ 条目若已可解析（文件存在 或 归档清单有登记行）⇒ 闸报「可清理」（本台账不得腐化）。
+#
+# ── 闸自测探针（各闸 `--selftest` 用的**故意不存在**的 ADR 路径）──────────────
+ADR-CEP-99-mutation-test.md	闸 `docs_adr_index_check.sh --selftest` 的变异探针（故意不存在的 ADR 路径）
+ADR-CEP-99-mutation-unclassified.md	闸 `cep_adr_structural_check.sh` 的变异探针（故意不存在）
+ADR-CEP-02a-mutation-split.md	闸 `cep_decision_block_check.sh` 的变异探针（故意不存在）
+ADR-CEP-30-coverage-probe.md	闸 `cep_decision_block_check.sh` 的覆盖探针（故意不存在）
+ADR-CEP-31-nonumbered-probe.md	闸 `cep_decision_block_check.sh` 的无编号探针（故意不存在）
+ADR-CEP-DOES-NOT-EXIST.md	闸 `cep_freeze_check.sh` 的负控锚点（故意不存在）
+ADR-CEP-05-x.md	闸 `cep_doc_ref_registry.tsv` 的反例条目（故意不存在）

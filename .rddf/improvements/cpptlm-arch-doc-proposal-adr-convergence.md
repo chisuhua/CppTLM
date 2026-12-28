@@ -4,7 +4,7 @@ priority: P2
 phase: phase-12
 category: governance
 type: fix
-状态: "📋 **待批准**（2026-12-27 · planner 起草 · 规则前置 ADR-GOV-02 已 Accepted；**2026-12-28 裁决：机制侧已转出 rdd-workflow `make-adr-namespace-and-pointer-gate-configurable`（已立）**，本稿收窄为「落配置 + 退役自建闸（依赖通用件落地）+ 379 处逐条处置」，政策本体留本仓；待用户裁决后立项）"
+状态: "🟡 **部分实施**（2026-12-28 · 用户裁决「继续实施改进 1/2/3」· builder 侧已完成 **D6 闸**（新建 `scripts/test/adr_pointer_resolution_check.py` + 基线台账 + 排除台账 + 6 项决定性变异自测 · 已注册 ctest）+ 前置① TSV v2（**先前已存在**）；⛔ 未做：379 处引用面逐条收敛（builder 面 125 处 / architect 面 203 处 / append-only 56 处）+ 前置② Hub 核实（186 处需 Hub 读权限）；机制侧已转出 rdd-workflow `make-adr-namespace-and-pointer-gate-configurable`（已立，待 planner 审查））"
 主题: 工程健康度与技术债治理 (Health / Debt Remediation)
 依赖: ADR-GOV-02, ADR-GOV-01, ADR-088
 来源: 2026-12-24 用户裁决（11 份 📋 未签发提案 ADR 移入 `docs-archived/adr/`）+ ADR-GOV-02（引用有效性口径）+ `.rddf/reviews/adr-reference-registry-2026-12-27.tsv`（v1 草稿）
@@ -37,6 +37,29 @@ type: fix
 >
 > ⚠ **政策本体（`ADR-GOV-02`）留在本仓**：载体三态 / 层 0 冻结面 / D4 三分支 / grandfather 政策是本仓已签发 ADR，
 > **不可由 rdd-workflow 承担**。
+
+## 实施结果（2026-12-28 · builder 侧）
+
+### ✅ 已完成
+
+| 项 | 结果 |
+|---|---|
+| **前置① TSV v2** | **先前已存在**（非本次产出）：`scripts/docs/gen_adr_ref_registry.py` + `.rddf/reviews/adr-reference-registry-2026-12-27-v2.tsv`（546 行 · 列含 `target_source_kind` / `layer0` / `needs_hub_verification` / `disposition`）⇒ 本稿「前置①」无需再做 |
+| **AC-6 · D6 闸** | **新建** `scripts/test/adr_pointer_resolution_check.py`：4 判据面（① 指针解析：文件存在 **或** `docs-archived/adr/README.md` 归档清单有登记行 ② grandfather 基线**只减不增** ③ 排除台账可审计（理由必填 · 不再命中报「可清理」）④ 扫描面排除 III 类历史快照）+ 机械跳过（省略号形态 / `ADR-SOC-*` 跨仓）+ **6 项决定性变异自测**（`--selftest` · fixture 仓零污染）+ **ctest 注册**（`adr_pointer_resolution_check` + `..._selftest`） |
+| 台账 | 排除台账 `scripts/test/adr_pointer_resolution_exclude.txt`（7 条**闸自测探针**，各带理由）· 基线台账 `scripts/test/adr_pointer_resolution_baseline.txt`（1 条真实悬空 · architect 面） |
+| 真仓判别力 | 全仓违规 **1** 条（正由基线覆盖）⇒ 清空基线即红；基线外新增违规必红 |
+
+### ⛔ 未做（按 D7 分派面与依赖）
+
+| 面 | 量 | 阻塞原因 |
+|---|---:|---|
+| **P1~P4 逐条收敛** · builder 面 | **125** 处 | `II_sub_doc` 24（AGENTS.md 12 · REPO-MAP 6 · docs/pcie 5 …）· `II_code_comment` 37（`dgpu_board_shell.hh` 6 · `pcie_memory_device.hh` 6 · `pcie_display_device.hh` 5 …）· `II_script` 25（`docs_sync_check.sh` 12 …）· `II_spec` 39（`minimal-dgpu-soc-architecture` 9 · `display-fb-homogenization` 5 …）—— 逐条处置需按 D4 三分支（`in_repo_backed` / `remote_backed` / `no_source`）判定，**须按批次走**（每批独立可审） |
+| **P1~P4 逐条收敛** · architect 面 | 203 处 | `II_arch_doc` 109 + `I_adr_active` 84 + `I_adr_cep_frozen` 10 ⇒ **归 architect**（per D7）· builder 不得改写 |
+| **P1~P4 逐条收敛** · append-only 面 | 56 处 | `II_improvement` 31 + `II_roadmap` 25 ⇒ **旧行不改写**，只追加更正行 |
+| **前置② Hub 核实** | 186 处 `needs_hub_verification=Y`（builder 面 26） | per D7b：**须交由有 Hub 仓读权限的会话/跨仓通道** ⇒ 本会话无该权限 ⇒ ⛔ 不得代填 Hub 正文细节 |
+| **层 0 授权链** | builder 面 1 处 `layer0=Y` | per D2a：走台账 Entry + `cep_freeze_check.sh --update --authorized-by` |
+| **`openspec/specs` 改名**（D7a RENAMED delta） | 4 处 Requirement 标题 | 需**openspec change** 载体（P0 生成 proposal + delta）⇒ 属 change 流程，不在「直接改文件」范围 |
+| **退役自建生成器/闸** | `scripts/docs/gen_adr_index.py` + `scripts/test/docs_adr_index_check.sh` | **依赖 rdd-workflow R3 落地**（`make-adr-namespace-and-pointer-gate-configurable`）⇒ 先删会失守 |
 
 
 ## 架构依据

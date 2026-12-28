@@ -890,6 +890,22 @@ add_test(NAME archive_runtime_dep_check_selftest
 set_tests_properties(archive_runtime_dep_check_selftest
                      PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# ADR 指针解析闸(per `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md` **D6**)
+#  —— 扫描现役载体(D2 的 II 类 + I 类 ADR 显式路径行)中的 `docs/adr/<file>.md` 路径
+#     ⇒ 须满足二选一:① 文件存在 ② 在 `docs-archived/adr/README.md` 归档清单有登记行。
+#  —— ⛔ 不覆盖 III 类历史快照(快照内旧路径是事实,不是漂移);⛔ 本轮不做「按名引用未签发提案」判定(二期)。
+#  —— grandfather 基线只减不增 + 排除台账可审计(理由必填)+ 6 项决定性变异自测。
+#  ⚠ 与 `cep_doc_ref_check.sh` 并存而非替代:后者管**节号引用可达性**,本闸管**ADR 指针解析**。
+add_test(NAME adr_pointer_resolution_check
+         COMMAND python3 ${CMAKE_SOURCE_DIR}/scripts/test/adr_pointer_resolution_check.py)
+set_tests_properties(adr_pointer_resolution_check
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+add_test(NAME adr_pointer_resolution_check_selftest
+         COMMAND python3 ${CMAKE_SOURCE_DIR}/scripts/test/adr_pointer_resolution_check.py --selftest)
+set_tests_properties(adr_pointer_resolution_check_selftest
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # 登记册「旧口径残留串」的反向判据闸(per 登记册 §6.4 W2-b · 承载 G-10)
 #  —— §6.3.2 的 40 条反向判据此前只写在文档里、靠人跑;三处传播缺口(D-b/D-c/D-d)
 #     全是「上游已改、下游漏改」⇒ 判据必须进闸。MARK 词表固定在闸内(per §6.6 P-12)。

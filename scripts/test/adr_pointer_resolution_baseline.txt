@@ -1,0 +1,12 @@
+# ADR 指针解析闸 —— grandfather 基线台账（只减不增）
+#
+# 格式：每行 `<ADR 文件名><TAB 或空白><理由>`（理由**必填**）。
+# 语义：登记在案的**既有违规**不报红（存量债）；⛔ **基线外**的违规一律报红。
+#
+# ⚠ **只减不增**：基线条目若已不再命中（违规被修掉）⇒ 闸报「可清理」⇒ 请删除该行。
+#   ⛔ 基线**不得扩容** —— 扩容等于把新债写成「存量」，这是本台账存在的全部意义所在。
+#   ⇒ 处置真实悬空引用的正确路径是**修引用**（改指真实来源 / 按 ADR-GOV-02 D4 三分支标注），
+#     而非登记进本台账。
+#
+# ── 既有悬空引用（真实债 · 待各面处置）────────────────────────────────────────
+ADR-P1.1.1-field-bundle-bridging.md	docs/architecture/examples/hybrid/hybrid_tlm_cppHDL_design_v4.md 引用了一个既不在 docs/adr/、也不在 docs-archived/adr/README.md 归档清单的 ADR ⇒ **architect 面**（per ADR-GOV-02 D7，`docs/architecture/**` 归 architect）⇒ 待 architect 处置（改指真实来源或按 D4(ii) 标 remote_backed）；builder 面不得改写。
