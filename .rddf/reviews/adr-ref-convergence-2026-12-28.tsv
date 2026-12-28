@@ -1,4 +1,4 @@
-# ADR 引用收敛 · 逐条处置记录（batch 1 = AGENTS.md · batch 2 = 代码注释 · batch 3 = II_script 29 处）
+# ADR 引用收敛 · 逐条处置记录（batch 1 = AGENTS.md · batch 2 = 代码注释 · batch 3 = II_script 29 处 · batch 4 = II_spec 39 处）
 # 依据: docs/adr/ADR-GOV-02-adr-reference-validity-policy.md（D4 三分支 / D7 分派 / D2a 层 0）
 # 载体: 本文件 —— 改指后源码不再提及原 ADR ⇒ v2 登记表会丢失该行的 needs_hub_verification 标记
 #       ⇒ 逐条处置与 hub 标记必须落本记录（改进 3 的 AC-3「逐条有处置记录」）
@@ -76,3 +76,42 @@ B3	test/test_param_effect_landing.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver
 B3	test/test_pin_contract_pcie_controller_ip.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N
 B3	test/test_realip_pin_contract.cc	ADR-DGPU-06	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.6	N
 B3	test/test_realip_vram_ctrl_injection.cc	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N
+B4	openspec/specs/cep-stub-cache-core/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓 UsrLinuxEmu；本仓无正文，须经 Hub 核实；登记见 docs/adr/README.md §6.2）	Y	MODIFIED cep-stub-cache-core —— 23 ABI 冻结
+B4	openspec/specs/dgpu-soc-control-hub/spec.md	ADR-DGPU-09	in_repo_backed	docs/designs/dgpu-driver/architecture.md §2 BAR3+	N	MODIFIED dgpu-soc-control-hub-module —— BAR3 预留
+B4	openspec/specs/dgpu-soc-control-hub/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED dgpu-soc-pcie-memory-device-removal —— 23 ABI 0 diff
+B4	openspec/specs/dgpu-soc-control-hub/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（23 ABI，跨仓）+ ADR-X.22 V22-20 / ADR-X.24 V24-7（frozen headers）	Y	MODIFIED dgpu-soc-full-json-topology —— frozen headers + 23 ABI
+B4	openspec/specs/dgpu-soc-physical-ip-port-boundary/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（23 ABI，跨仓）+ ADR-X.22 V22-20 / ADR-X.24 V24-7（frozen headers）	Y	MODIFIED dgpu-soc-json-topology-direct-connect
+B4	openspec/specs/dgpu-soc-timing/spec.md	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N	MODIFIED 共享 vram_storage_ 真源 —— 单一 VRAM 真源
+B4	openspec/specs/dgpu-soc-timing/spec.md	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N	MODIFIED 共享 vram_storage_ 真源 —— v1.4 B7
+B4	openspec/specs/display-device-injection-refactor/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	RENAMED 标题：`PcieDisplayDevice non-owning + injected (per ADR-DGPU-10)` → `PcieDisplayDevice non-owning + injected`
+B4	openspec/specs/display-device-injection-refactor/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	MODIFIED DGpuBoard bind_display_backings —— owner 端
+B4	openspec/specs/display-device-injection-refactor/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED 23 ABI 冻结 + 0 新增
+B4	openspec/specs/display-device-injection-refactor/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	MODIFIED 新增 display_device_injection_ 测试家族 —— 编译期对称性
+B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	MODIFIED PcieDisplayDevice injected 端
+B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-02	in_repo_backed	docs/designs/dgpu-board/architecture.md	N	MODIFIED bind_display_backings() init 期调用 —— 软失败原则
+B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-02	in_repo_backed	docs/designs/dgpu-board/architecture.md	N	MODIFIED bind_display_backings() init 期调用 —— 析构顺序协议化
+B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED 23 ABI 冻结 + 0 新增
+B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-08	in_repo_backed	ADR-X.22 V22-20 / ADR-X.24 V24-7（冻结面）	N	MODIFIED 23 ABI 冻结 + 0 新增 —— pcie_endpoint_ip.h 零修改
+B4	openspec/specs/driver-visible-minimal-soc/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	MODIFIED Freeze Surface Untouched（Status Update 2026-10-03 行）
+B4	openspec/specs/gmmu-pte-wf/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（23 ABI，跨仓；须经 Hub 核实）+ ADR-X.22 V22-20 / ADR-X.24 V24-7（frozen headers）	Y	MODIFIED gc-frozen-surface-zero-diff
+B4	openspec/specs/lwc-bus-hub-mvp/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED lwc-frozen-surface-zero-diff
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N	RENAMED 标题：`单一 VRAM backing 真源(per ADR-DGPU-05 v1.4 B7)` → `单一 VRAM backing 真源(v1.4 B7)`
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	RENAMED 标题：`Backing 字段命名约定(per ADR-DGPU-10)` → `Backing 字段命名约定`
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	MODIFIED Backing 字段命名约定 —— owner 后缀唯一性
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-09	in_repo_backed	docs/designs/dgpu-soc/d3-evolution-roadmap.md	N	MODIFIED BAR 布局与代码真相对齐 —— doorbell 合成偏移
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md + docs/designs/dgpu-soc/architecture.md §2.4	N	MODIFIED Architecture.md 关联文档 —— 配套链接改指现行依据文档
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-09	in_repo_backed	docs/designs/dgpu-soc/d3-evolution-roadmap.md	N	RENAMED 标题：`doorbell 合成偏移是已裁定的现状(per ADR-DGPU-09 §2.2.2 + d3-evolution-roadmap)` → `... (per d3-evolution-roadmap)`
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-09	in_repo_backed	docs/designs/dgpu-soc/d3-evolution-roadmap.md	N	MODIFIED doorbell 合成偏移是已裁定的现状 —— 依据段
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-09	in_repo_backed	docs/designs/dgpu-soc/d3-evolution-roadmap.md	N	MODIFIED doorbell —— Scenario 风险追踪
+B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-09	in_repo_backed	docs/designs/dgpu-soc/d3-evolution-roadmap.md	N	MODIFIED doorbell —— Scenario 复活条件修订流程
+B4	openspec/specs/pcie-flr/spec.md	ADR-DGPU-10	no_source	实现事实 + docs/pcie/driver-visible-minimal-soc.md §2.2（防劫持屏障）	N	MODIFIED flr-tlp-handler —— 原引 ADR-DGPU-10 无现行契约来源 ⇒ 标注失效
+B4	openspec/specs/pcie-flr/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED flr-abi-entry —— 0 新增 ABI 函数
+B4	openspec/specs/pcie-host-test-flr-rebar/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED pcie-flr —— 0 调用 23 ABI
+B4	openspec/specs/pcie-host-test-flr-rebar/spec.md	ADR-DGPU-10	no_source	实现事实 + docs/pcie/driver-visible-minimal-soc.md §2.2（防劫持屏障）	N	MODIFIED pcie-flr —— routing_enabled_ flag 0 触动
+B4	openspec/specs/pcie-host-test-flr-rebar/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED pcie-resizable-bar-runtime —— 0 调用 23 ABI
+B4	openspec/specs/pcie-host-test-flr-rebar/spec.md	ADR-DGPU-10	no_source	实现事实 + docs/pcie/driver-visible-minimal-soc.md §2.2（防劫持屏障）	N	MODIFIED pcie-resizable-bar-runtime —— routing_enabled_ flag 0 触动
+B4	openspec/specs/pcie-resizable-bar-runtime/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED resizable-bar-abi-entry
+B4	openspec/specs/soc-internal-noc-data-flow/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（23 ABI，跨仓）+ ADR-X.22 V22-20 / ADR-X.24 V24-7（frozen headers）	Y	MODIFIED e1-zero-regression
+B4	openspec/specs/tlm-unit-assembly-surface/spec.md	ADR-DGPU-08	in_repo_backed	ADR-X.22 V22-20 / ADR-X.24 V24-7（有效 4 头冻结集）	N	MODIFIED tlm-unit-frozen-surface —— 改指已签发 ADR；标注原引未签发提案已归档不承载决策效力
+B4	openspec/specs/tlm-unit-kernel/spec.md	ADR-DGPU-08	blocked_delta	（未改）前言 blockquote（`## Requirements` 之前）—— OpenSpec delta 仅承载 ADDED/MODIFIED/REMOVED/RENAMED Requirements ⇒ 不可表达	N	Out of Scope：另案（前言编辑 / 新机制）；改指应为 ADR-X.22 V22-20 / ADR-X.24 V24-7
+B4	openspec/specs/vram-controller-functional-mode/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED vc-frozen-surface-zero-diff

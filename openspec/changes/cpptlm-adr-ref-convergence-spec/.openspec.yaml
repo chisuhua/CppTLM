@@ -1,0 +1,26 @@
+schema: spec-driven
+created: 2026-12-28
+goal: "ADR 引用面收敛 · 批次 4（`II_spec` 39 处，D7a）：按 ADR-GOV-02 D4 三分支把 `openspec/specs/**` 中对 11 份已归档未签发提案 ADR 的按名引用改指现行来源，并以 RENAMED + MODIFIED delta 走 openspec change 载体（⛔ 不直接改 main spec 正文）"
+affected_areas:
+  - openspec/specs/cep-stub-cache-core/spec.md
+  - openspec/specs/dgpu-soc-control-hub/spec.md
+  - openspec/specs/dgpu-soc-physical-ip-port-boundary/spec.md
+  - openspec/specs/dgpu-soc-timing/spec.md
+  - openspec/specs/display-device-injection-refactor/spec.md
+  - openspec/specs/display-fb-homogenization/spec.md
+  - openspec/specs/driver-visible-minimal-soc/spec.md
+  - openspec/specs/gmmu-pte-wf/spec.md
+  - openspec/specs/lwc-bus-hub-mvp/spec.md
+  - openspec/specs/minimal-dgpu-soc-architecture/spec.md
+  - openspec/specs/pcie-flr/spec.md
+  - openspec/specs/pcie-host-test-flr-rebar/spec.md
+  - openspec/specs/pcie-resizable-bar-runtime/spec.md
+  - openspec/specs/soc-internal-noc-data-flow/spec.md
+  - openspec/specs/tlm-unit-assembly-surface/spec.md
+  - openspec/specs/vram-controller-functional-mode/spec.md
+  - openspec/specs/tlm-unit-kernel/spec.md
+skip_specs: false
+x-phase: phase-12
+x-priority: P2
+x-status: proposed
+x-ledger: "backlog cpptlm-arch-doc-proposal-adr-convergence · ADR-GOV-02 D7a"

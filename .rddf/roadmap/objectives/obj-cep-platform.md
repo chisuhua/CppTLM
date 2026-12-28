@@ -471,7 +471,7 @@ phase-1~9 完成(2026-04 ~ 2027-02)后,**协议中立基线缺位**:
 
 ### 5.2 当前真实 baseline(2026-11-07 实测,per oracle B1)
 
-`openspec/changes/` 当前 **0 个 active**（实测,per `openspec list --json`；⇒ **当前 Proposed 并发 = 0/3**） —— ⛔ **本行不再承载逐次 KPI 变更的归档流水**（每次立项 / 归档 / slot 释放 / 暂存归档）：per 本节自述（`:476`）与**历史快照去向**（`:477`），那些流水**已由 §11 台账完整承载**（append-only）⇒ **删除不丢信息**（逐条可由台账 Entry 回查）
+`openspec/changes/` 当前 **1 个 active**（实测,per `openspec list --json`；⇒ **当前 Proposed 并发 = 1/3**） —— ⛔ **本行不再承载逐次 KPI 变更的归档流水**（每次立项 / 归档 / slot 释放 / 暂存归档）：per 本节自述（`:476`）与**历史快照去向**（`:477`），那些流水**已由 §11 台账完整承载**（append-only）⇒ **删除不丢信息**（逐条可由台账 Entry 回查）
 
 > **⚠️ 本节只承载「活口径」(当前实测值)** —— 逐次 KPI 变更的**归档流水**(每次立项 / 归档 / slot 释放 / 暂存归档)**不堆在本节** ⇒ 全部见 **§11 台账**(Entry #28 ~ #273 的 KPI 相关条目)。
 > **历史快照去向**:本节原先承载的 2026-10-20 三者暂存归档、2026-10-22 ~ 2026-11-07 的逐次 baseline 变更链,已由 §11 台账**完整承载**(append-only)⇒ **删除不丢信息**。
@@ -31098,7 +31098,7 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **② 逐条处置（29 = 8 改指 + 3 显式标注 + 12 闸豁免登记 + 4 工具面例外 + 2 blocked）**：
 - **8 处按 D4 改指**（`by_name` 按名引用消除）：`test/test_dgpu_soc_timing_inv.cc:62` · `test/test_display_device_injection.cc:105` · `test/test_param_effect_landing.cc:836` · `test/test_pin_contract_pcie_controller_ip.cc:154` · `test/test_realip_pin_contract.cc:93` · `test/test_realip_vram_ctrl_injection.cc:7` → 改指 `docs/pcie/driver-visible-minimal-soc.md` §3.1 / §3.2 / §3.6（`in_repo_backed`）；`test/test_cep_module_factory_seam.cc:189`（4 头冻结集）→ `ADR-X.22` V22-20 2026-12-15 SU / `ADR-X.24` V24-7（`in_repo_backed`）；`scripts/test/docs_sync_check.sh:173`（0 新增 ABI 约束）→ **`ADR-088` §D5**（跨仓 Hub 仓 · 本仓无正文 · 须经 Hub 核实 · `needs_hub_verification=Y`）。
 - **3 处显式归档标注**（`no_source`）：`scripts/test/docs_adr_index_check.sh:188/191`（自测变异目标历史说明）· `scripts/test/markdown_link_check.sh:57`（`AxiMemBundle` 切型决策已撤回）—— 显式 `docs-archived/adr/ADR-DGPU-0X-*.md` 路径 + 「📋 未签发提案 · 已归档 · 不承载决策效力」。
-- **12 处闸豁免登记数据保留**（`n/a_gate_exemption`）：`scripts/test/docs_sync_check.sh` 的 `VIRTUAL_PATHS` 11 条（`docs/adr/ADR-DGPU-01..10` + `ADR-X.12`，块注释已注明「11 份 📋 提案 ADR 移入归档」）· `scripts/test/cep_doc_ref_check.sh:143`（多编号合写豁免）—— 机器消费的豁免数据（非决策引用），改动会破坏既有闸的豁免语义。
+- **12 处闸豁免登记数据保留**（`n/a_gate_exemption`）：`scripts/test/docs_sync_check.sh` 的 `VIRTUAL_PATHS` 11 条（`ADR-DGPU-01..10` + `ADR-X.12` 的 11 条旧 `docs/adr/` 路径豁免，块注释已注明「11 份 📋 提案 ADR 移入归档」）· `scripts/test/cep_doc_ref_check.sh:143`（多编号合写豁免）—— 机器消费的豁免数据（非决策引用），改动会破坏既有闸的豁免语义。
 - **4 处工具面例外**：`scripts/docs/gen_adr_ref_registry.py`（`TARGETS` / `KNOWN_MAP` / 表头范围说明）—— 登记表生成器自身的扫描目标集，属工具定义非载体引用。
 - **2 处 blocked（D7a）**：`test/spec_purpose_batch3_attribution.json:314/315` 是 `openspec/specs/minimal-dgpu-soc-architecture/spec.md` 的 **Requirement 标题机器镜像**（`cep_spec_purpose_batch3_check.py` 校验 `carrier_matches_spec`）⇒ 与 `II_spec` 39 处同批走 openspec change（`RENAMED` delta + `openspec validate --strict`），⛔ 不可单独改。
 
@@ -31107,3 +31107,21 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **④ 边界（⛔ 不得越读）**：⛔ 不改 `include/tlm_legacy/gpu/pcie_display_device.hh` 5 处（**零 diff 冻结头守卫** `test_cep_module_factory_seam` / `test_cep_engine_and_numbering_contract` / `test_tlm_unit_kernel`；修改须先走 D2a 冻结头授权链）· ⛔ 不改 `openspec/specs/**`（D7a 走 openspec change）· ⛔ 不改 architect 面 203 处 / append-only 面 56 处 · ⛔ 不改 `scripts/**` 的豁免数据语义 · ⛔ 不代填 Hub 正文细节。
 
 **⑤ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence` · `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（D2/D2a/D4/D7/D7a/D7b）· 处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`（B3 29 行）· v2 登记表 `.rddf/reviews/adr-reference-registry-2026-12-27-v2.tsv`（518 行）· 台账 Entry #592（批次 1+2）。
+
+### Entry #594 — 2026-12-28 [builder](**ADR 引用面收敛 · 批次 4（`II_spec` 39 处 → openspec change `cpptlm-adr-ref-convergence-spec` 立项）** —— 16 capability delta（29 MODIFIED + 4 RENAMED）· `openspec validate --strict` ✓ · active 0→1 KPI 回填)
+
+**① 主题**：backlog `cpptlm-arch-doc-proposal-adr-convergence` 的**引用面逐条收敛 · 批次 4（`II_spec` 39 处）** —— per `ADR-GOV-02` **D7a**：走 openspec change 载体（`RENAMED` + `MODIFIED` delta），⛔ 不直接改 `openspec/specs/**` 正文。
+
+**② 载体**：新建 `openspec/changes/cpptlm-adr-ref-convergence-spec/`（`proposal.md` · `design.md` · `tasks.md` · `.openspec.yaml` + `specs/<capability>/spec.md` × 16）：
+- **4 个 Requirement 标题**走 `RENAMED`（`display-device-injection-refactor` 1 个 + `minimal-dgpu-soc-architecture` 3 个）—— 去掉标题内 `per ADR-DGPU-0X` 按名引用；
+- **29 个 Requirement 块**走 `MODIFIED`（whole block 含全部 Scenario）—— 覆盖 `II_spec` 39 处中的 **38 处**：`ADR-DGPU-08`（23 ABI 冻结 / 0 新增）→ **`ADR-088` §D5**（跨仓 · 须经 Hub 核实 · `needs_hub_verification=Y`）；`ADR-DGPU-05` → `docs/pcie/driver-visible-minimal-soc.md` §3.1；`ADR-DGPU-10` → `docs/pcie/display-device-mvp.md` §v1.2；`ADR-DGPU-09` → `docs/designs/dgpu-soc/d3-evolution-roadmap.md`；`ADR-DGPU-02` → `docs/designs/dgpu-board/architecture.md`；`ADR-DGPU-08`「4 头冻结集」→ `ADR-X.22` V22-20 / `ADR-X.24` V24-7；防劫持屏障 → 实现事实 + `docs/pcie/driver-visible-minimal-soc.md` §2.2（`no_source`）。
+- **1 处不可用 delta 表达**：`openspec/specs/tlm-unit-kernel/spec.md:9`（`## Requirements` 之前的前言 blockquote）—— OpenSpec delta 仅承载 `ADDED/MODIFIED/REMOVED/RENAMED Requirements`（Purpose 仅新 spec 播种；非 Requirement 文本不被携带）⇒ 本 change Out of Scope，登记另案（改指应为 `ADR-X.22` V22-20 / `ADR-X.24` V24-7）。
+- **顺带 1 处 gate 改写**：delta 中 `cc:679-681 P1.1 修复注释` → `cc:679-681 修复注释`（`cep_docs_sync_check.sh` 的 `06 §15.4 P 编号口径` 会扫 `openspec/changes/*/specs/**`；`P1.1` 不在白名单）—— 非判据语义变更。
+- 逐条处置记录：`.rddf/reviews/adr-ref-convergence-2026-12-28.tsv` **B4 39 行**；v2 登记表暂维持批次 3 版本（main spec 未变 ⇒ 引用面无新行；待 archive 合并后再重生成）。
+
+**③ 验证（已执行）**：`openspec validate cpptlm-adr-ref-convergence-spec --strict` ⇒ `Change ... is valid`（rc=0）；`git diff --name-only -- openspec/specs` ⇒ 空（archive 前 main spec 零改动）；`cep_docs_sync_check --strict` ✓；`docs_sync_check --strict` ✓；`agents_md_lint` ✓；`cep_freeze_check` ✓（105 件 hash 一致）；`adr_pointer_resolution_check` ✓；`rddf_stage_gate.sh` ✓（0 项跳过 · 已回填 KPI/proposed 并发 0/3 → 1/3，7 处活口径 + 登记册 §0.1）；`cep_registry_baseline_check` ⇒ 随本提交 git 跟踪后 active=1 == 文档 1（提交前实测 0 是因为 untracked）。
+**archive 合并（下一阶段 · 未执行）**：`openspec archive` → 同步 `test/spec_purpose_batch3_attribution.json:314/315` 的 requirement_titles → 复跑 `cep_spec_purpose_batch3_check` 14/14 / `cep_registry_baseline_check` / `rddf_stage_gate`（tasks T-2）。
+
+**④ 边界（⛔ 不得越读）**：⛔ 未改 `openspec/specs/**` 正文（仅 delta）；⛔ 未 archive（未合并）；⛔ 未动 architect 面 203 / append-only 56 / Hub 核实 186 / `pcie_display_device.hh` 5 处（冻结头授权链）；⛔ 未动 `docs/adr/**` 正文；⛔ 不宣称 `openspec validate --specs --strict` 的既存 58 红变绿。
+
+**⑤ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence` · `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（D2/D4/D7a）· change `cpptlm-adr-ref-convergence-spec` · 处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`（B4 39 行）· v2 登记表 `.rddf/reviews/adr-reference-registry-2026-12-27-v2.tsv` · 台账 Entry #593（批次 3）。
