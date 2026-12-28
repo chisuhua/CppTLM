@@ -873,6 +873,23 @@ add_test(NAME cep_registry_baseline_check
 set_tests_properties(cep_registry_baseline_check
                      PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
+# 归档件**运行时依赖闸**(per backlog `cpptlm-worktree-archive-sync`)
+#  —— `openspec/changes/archive/` 被 .gitignore 排除 ⇒ git worktree / 干净 clone 里缺失
+#     ⇒ 仓内**运行时**读归档件的测试必假红(实测 2026-12-27 C3 3 条 + C4 6 条)。
+#     ⚠ `cep_doc_ref_check.sh` 早已把该目录**整目录豁免**(未 force-add 的路径在干净 clone 中不可判)
+#     ⇒ 「运行时依赖面」此前**无闸覆盖** ⇒ 本闸补这一面。
+# 判据面 3 条:① 运行时字面量路径依赖 ② 按名扫描依赖 ③ ⏸ 暂存归档契约。
+add_test(NAME archive_runtime_dep_check
+         COMMAND python3 ${CMAKE_SOURCE_DIR}/scripts/test/archive_runtime_dep_check.py)
+set_tests_properties(archive_runtime_dep_check
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
+# 闸的**决定性变异自测**(fixture 仓 · 零工作树污染)—— 证明 3 个判据面均有牙。
+add_test(NAME archive_runtime_dep_check_selftest
+         COMMAND python3 ${CMAKE_SOURCE_DIR}/scripts/test/archive_runtime_dep_check.py --selftest)
+set_tests_properties(archive_runtime_dep_check_selftest
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
+
 # 登记册「旧口径残留串」的反向判据闸(per 登记册 §6.4 W2-b · 承载 G-10)
 #  —— §6.3.2 的 40 条反向判据此前只写在文档里、靠人跑;三处传播缺口(D-b/D-c/D-d)
 #     全是「上游已改、下游漏改」⇒ 判据必须进闸。MARK 词表固定在闸内(per §6.6 P-12)。

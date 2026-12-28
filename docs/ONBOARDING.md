@@ -327,6 +327,7 @@ Bundle (消息载荷) → StreamAdapter (适配) → ChStreamModuleBase → ChSt
 | CEP E2E 断言 | `scripts/test/cep_ssp_e2e_check.sh` | 证据目录断言集：4 件套 / 13 必纳 `not-collected` + 原因 / `_measured` 恰两项 / `protocol_path_msgs` **双向各自 > 0** / 档位 4 字段 + H9 偏离声明 |
 | CEP 洞检 | `test/test_cep_ssp_hole_check.sh` | SSP 声明的**全域静态洞检**：`states × events` 逐格解释 ⇒ 正控无洞 + 反向 fixture 按签名 `SSPE2E-01` 红（载体 CLI `build/bin/examples/cep_ssp_hole_check`）|
 | CEP 守门 | `scripts/test/cep_freeze_check.sh` | M1 冻结面授权闸(成员数以清单为准) |
+| 归档守门 | `scripts/test/archive_runtime_dep_check.py` | **归档件运行时依赖闸** —— 断言「运行时可能读到的归档目录必须已入库」（`openspec/changes/archive/` 被 `.gitignore` 排除 ⇒ worktree / 干净 clone 里缺失 ⇒ 运行时读它的测试必假红）；3 判据面 + 可审计排除台账 + 4 项决定性变异自测；已注册 ctest（`archive_runtime_dep_check`） |
 | CEP 守门 | `scripts/test/cep_archforge_alignment_check.sh` | 跨仓（ArchForge）对齐锚点守门（33 锚点） |
 | CEP 守门 | `scripts/test/cep_decl_alignment_check.sh` + `cep_decl_reverse_verify.sh` | 协议实例声明 ↔ schema 双向映射 + 反向验证 |
 | CEP 守门 | `scripts/test/cep_cohif_reverse_verify.sh` + `cep_protocol_engine_reverse_verify.sh` + `cep_protocol_bridge_reverse_verify.sh` + `cep_chstream_bidirectional_macro_reverse_verify.sh` | 队列 #7 `cpptlm-cep-cohif-carrier` 的 4 个**反向 fixture** 脚本（CohIf 载体 / ProtocolEngine 端口面 / ProtocolBridge 特化桥 / 装配宏编译期锁）—— 登记表见 `scripts/README.md` §反向 fixture 登记 |

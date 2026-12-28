@@ -4,7 +4,7 @@ priority: P1
 phase: phase-12
 category: tooling
 type: fix
-状态: "📋 **待批准**（2026-12-27 · planner 起草；源自 C3/C4 worktree 实测；**2026-12-28 裁决：机制侧已转出 rdd-workflow `add-worktree-context-parity-check`（已立）**，本稿仅保留本仓侧「方案 A/B 取舍 + `.gitignore` 改动 + 回归验证」；待用户裁决后立项）"
+状态: "🟡 **本仓侧已实施**（2026-12-28 · 用户裁决「继续实施改进 1/2/3」· builder 侧：3 个**运行时依赖**的归档目录 force-add 入库 + 新增防复发闸 `archive_runtime_dep_check.py`（3 判据面 + 4 变异自测 · 已注册 ctest）+ 登记册 §0.1 刷新 + 台账 Entry #590；机制侧已转出 rdd-workflow `add-worktree-context-parity-check`（已立，待 planner 审查）；⛔ 残留见文末 §残留）"
 主题: 工程健康度与技术债治理 (Health / Debt Remediation)
 依赖: 无
 来源: 2026-12-27 C4 收尾实证（worktree 缺 102 个 gitignored 归档件 ⇒ CEP 契约测试 6 条假红；C3 亦有同因 3 条）
@@ -30,6 +30,30 @@ type: fix
 >
 > ⚠ **AC-3 的落点已改**：若选方案 B，「写入 builder/worktree 流程文档」的落点在 **rdd-workflow 仓**
 > （`skills/rdd-builder/`），**不在本仓** ⇒ 本仓只能引用机制，不得声称已改本仓流程文档。
+
+## 实施结果（2026-12-28 · builder 侧）
+
+**处置口径 = 方案 A 的**收窄版**（只入库「运行时依赖面」的归档目录）**：
+
+| 项 | 结果 |
+|---|---|
+| 入库目录（3 个 / 16 件） | `2026-10-25-cpptlm-cep-directory-ordering-plane`（6）· `2026-10-25-cpptlm-cep-stub-cache-core`（5）· `2026-10-25-cpptlm-cep-poc-spike`（5） |
+| 选取口径 | **运行时读取面**（去注释后的源码字面量 + 按 change 名扫 archive）—— 这 3 个目录是 `test_cep_ordering_point_checker` / `test_cep_sharer_tracker_base` / `test_cep_stub_cache_core` / `test_cep_scenario_anchor_reconciliation` / `test_cep_poc_spike_verification` 的**判据输入** |
+| ⛔ **未**做 | 全部 231 个目录入库（≈11 MB）—— 注释/文档引用面（**48 个目录 / 2.19 MB**）属「可解析性」面 ⇒ 归 backlog `cpptlm-arch-doc-proposal-adr-convergence`（改进 3），**另案** |
+| ⛔ **未**改 | `.gitignore` 排除面（归档件「默认不入库」约定不动 —— 本次是 **force-add 例外**，与 2026-12-15 裁决同形）；任何 CEP 测试的**判据语义** |
+| **防复发闸** | `scripts/test/archive_runtime_dep_check.py` —— 3 判据面（① 运行时字面量路径依赖 ② 按名扫描依赖 ③ ⏸ 暂存归档契约）+ 可审计排除台账 `archive_runtime_dep_exclude.txt` + **4 项决定性变异自测**（`--selftest` · fixture 仓零污染）；已注册 ctest（`archive_runtime_dep_check` + `..._selftest`） |
+| **配套刷新** | 登记册 `obj-cep-platform-remaining.md` §0.1「OpenSpec」行：归档 **103 → 132**（CEP **44 → 47**）· 口径未变 · 台账 **Entry #590** |
+
+**为什么此前无闸覆盖**：`cep_doc_ref_check.sh:165` 早已把 `openspec/changes/archive/` **整目录豁免**
+（理由：未 force-add 的归档路径在干净 clone 中**不可判**）⇒ 「运行时依赖面」落在两个闸的间隙里 ⇒ 本次补闸。
+
+## 残留（仍待裁决）
+
+| # | 残留项 | 说明 |
+|---|---|---|
+| 1 | **方案 A 的完整口径** | 本次只入库**运行时依赖面**；是否把**全部**归档目录入库（解 `.gitignore:64` 的例外条款）或把「例外条款」改成「默认入库」⇒ 需裁决（影响 ≈11 MB 仓库体积 + `.gitignore` 契约文本）。 |
+| 2 | **注释/文档引用面的 48 个目录 / 2.19 MB** | 「读者按旧路径打不开」的可解析性问题 ⇒ 归改进 3（`cpptlm-arch-doc-proposal-adr-convergence`）的 D6 闸面，**不在本稿**。 |
+| 3 | **机制侧通用件** | rdd-workflow `add-worktree-context-parity-check`（已立 · 待 planner 审查）—— 本仓的清单式 carry + parity 检出依赖它落地。 |
 
 
 ## Why

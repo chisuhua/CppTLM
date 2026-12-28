@@ -31002,3 +31002,37 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **④ 边界（⛔ 不得越读）**：⛔ 冻结面变更仅“文末 SU 追加”（append-only），零既有行改动、零决策语义变更 · ⛔ 不改冻结面范围（globs / artifact_count / exclusions）· ⛔ 不改 4 份 ADR 的既有正文/既有 SU · ⛔ 本 Entry 不授权任何其它冻结件（尤其不授权 DGPU 旧引用的正文改写——那属于 ADR-GOV-02 D2/D3 的实施 change，且涉及未签发提案）。
 
 **⑤ 关联**：`docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（**Accepted**（用户 2026-12-27 接受）；审稿报告 `.rddf/reviews/ADR-GOV-02.md`）· `.rddf/reviews/adr-reference-registry-2026-12-27.tsv`（824 行引用登记，v1 草稿）· `.rddf/roadmap/objectives/obj-cpptlm-health-remediation.md` §11（293/294/295 行更正）· 先例 Entry #338（ADR-CEP-00A SU 冻结 hash 同步）/ Entry #588（路径字符串 SU 式变更）。
+
+### Entry #590 — 2026-12-28 [builder](**归档件运行时依赖入库 + 防复发闸（backlog `cpptlm-worktree-archive-sync` 实施）** —— 3 个运行时依赖的归档目录 force-add 入库 · 新闸 `archive_runtime_dep_check.py` 3 判据面 + 4 项决定性变异自测)
+
+**① 主题**：backlog `cpptlm-worktree-archive-sync`（📋 待批准 · 用户 2026-12-28 裁决「继续实施改进 1/2/3」）的**本仓侧实施** —— 消除 worktree 模式下的「归档件缺失 ⇒ CEP 契约测试假红」。
+
+**② 根因（实测，非推测）**：
+- `openspec/changes/archive/` 被 `.gitignore:64` 排除 ⇒ `git worktree add` 从 HEAD 建 ⇒ **被排除的子树不进 worktree**；
+- 仓内**运行时**（非注释）读归档件的载体实测 9 处字面量 + 4 组「按 change 名扫 archive」⇒ worktree 内**必然**读不到 ⇒ 假红；
+- 既有闸 `cep_doc_ref_check.sh:165` 早已把该目录**整目录豁免**（理由：未 force-add 的归档路径在干净 clone 中**不可判**）⇒ **「运行时依赖面」此前无闸覆盖**。
+
+**③ 处置（2 件）**：
+- **force-add 3 个运行时依赖的归档目录**（共 16 件）：`2026-10-25-cpptlm-cep-directory-ordering-plane`（6 件）· `2026-10-25-cpptlm-cep-stub-cache-core`（5 件）· `2026-10-25-cpptlm-cep-poc-spike`（5 件）——
+  选取口径 = **运行时**读取面（`test_cep_ordering_point_checker` / `test_cep_sharer_tracker_base` / `test_cep_stub_cache_core` / `test_cep_scenario_anchor_reconciliation` / `test_cep_poc_spike_verification`）；
+  ⛔ **未**采用改进稿的「全部 231 个目录入库」口径（≈11 MB）—— 本次只解决**运行时假红**根因；注释/文档引用面（48 个目录 / 2.19 MB）属 backlog `cpptlm-arch-doc-proposal-adr-convergence` 的「可解析性」面，**另案**。
+- **新增闸 `scripts/test/archive_runtime_dep_check.py`**（3 判据面 · 零假阳性设计）：① 运行时字面量路径依赖 ② 按名扫描依赖 ③ ⏸ 暂存归档契约；
+  作用域 = **仅运行时代码**（`test/` `include/` `src/` `cpptlm/` `cpptlm_config/`）—— `scripts/test/` 内的 archive 路径是判据/豁免登记面（纳入会假阳性）；
+  配可审计排除台账 `scripts/test/archive_runtime_dep_exclude.txt`（条目已不再命中 ⇒ 报「可清理」，台账不得腐化）；
+  **4 项决定性变异自测**（`--selftest`，fixture 仓 · 零工作树污染）：基线报红 / 入库转绿 / 新依赖报红 / 登记台账转绿 / 台账条目已入库报「可清理」。
+
+**④ 验证（已执行）**：
+- `python3 scripts/test/archive_runtime_dep_check.py` ⇒ ✓ 全部运行时依赖的归档目录均已入库；
+- `python3 scripts/test/archive_runtime_dep_check.py --selftest` ⇒ ✅ 4/4 变异符合预期（3 面均有牙）；
+- `python3 scripts/test/cep_registry_baseline_check.py` ⇒ ✅ 5 项文档取值 == 实测（登记册 §0.1「OpenSpec」行随本条刷新：归档 **103 → 132** · CEP **44 → 47**；**口径未变**）；
+- `bash scripts/test/cep_doc_ref_check.sh --strict` ⇒ ✅ 通过；`bash scripts/test/archive_verify_check.sh` ⇒ ✅ 扫面 95 / 基线 95 / 跟踪 95；
+- `bash scripts/test/cep_freeze_check.sh` ⇒ ✅ 105 件冻结产物 hash 全一致（**冻结面零变更** —— 本次入库的 3 个目录不在冻结清单 globs 内）；
+- 新建 worktree 实测 ⇒ 3 个目录的关键文件**在 worktree 内可见**（此前缺失）。
+
+**⑤ 边界（⛔ 不得越读）**：
+⛔ **不改任何 CEP 测试的判据语义**（改进稿 Out of Scope）—— 本次只让依赖**可得**，不改判据；
+⛔ **不改 `.gitignore` 的排除面**（归档件「默认不入库」约定不动；本次是 **force-add 例外**，与 2026-12-15 裁决（Entry 口径：force-add 11 个）同形）；
+⛔ **不冻结面变更**（`globs` / `artifact_count` / `exclusions` 均不变 ⇒ 无需 `--update` 授权链）；
+⛔ **不动 `docs/architecture/**` / `docs/adr/**`**（改进 3 的 architect 面）。
+
+**⑥ 关联**：backlog `cpptlm-worktree-archive-sync`（📋 待批准 · 机制侧已转出 rdd-workflow `add-worktree-context-parity-check`）· 审查报告 `.rddf/reviews/rdd-workflow-feasibility-review-2026-12-28.md` §2.2 · 登记册 `.rddf/roadmap/objectives/obj-cep-platform-remaining.md` §0.1 增量刷新说明（2026-12-28）。
