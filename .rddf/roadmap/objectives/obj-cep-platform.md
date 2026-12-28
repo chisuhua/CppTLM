@@ -31125,3 +31125,28 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **④ 边界（⛔ 不得越读）**：⛔ 未改 `openspec/specs/**` 正文（仅 delta）；⛔ 未 archive（未合并）；⛔ 未动 architect 面 203 / append-only 56 / Hub 核实 186 / `pcie_display_device.hh` 5 处（冻结头授权链）；⛔ 未动 `docs/adr/**` 正文；⛔ 不宣称 `openspec validate --specs --strict` 的既存 58 红变绿。
 
 **⑤ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence` · `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（D2/D4/D7a）· change `cpptlm-adr-ref-convergence-spec` · 处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv`（B4 39 行）· v2 登记表 `.rddf/reviews/adr-reference-registry-2026-12-27-v2.tsv` · 台账 Entry #593（批次 3）。
+
+### Entry #595 — 2026-12-28 [builder](**任务 1 收尾 · 全量重链 + ctest 回归 + 修复批次 2 引入的零 diff 守卫回归** —— `stub_cache_core.hh` 注释改指违反 `test_cep_module_factory_seam` H1 守卫，回退 1 行)
+
+**① 主题**：handoff 任务 1 —— 全量重链（`nice -n 10 cmake --build build -j"$(build-budget.sh)"`，预算并发 1）+ 受影响 ctest 子集 + 既存基线核对。
+
+**② 全量重链**：393/393 步完成，0 `error:`；`build/lib/libcpptlm_core.a` 95/95 先行完成，`build/bin/cpptlm_tests` 于 16:15 (+0800) 重新链接。
+
+**③ 首轮 ctest 子集（7 项）**：2 通过（`agents_md_lint_all` · `tlm_unit_kernel`）· 5 失败：
+- **`cep_module_factory_seam`**：12 case 中 1 failed = `test/test_cep_module_factory_seam.cc:251` `H1: stub 自创建起前向 0 diff`；
+- **`cep_all`**：666 case 中 1 failed —— 同一 case（`[cep]` 通配覆盖）；
+- `cep_spec_strict_check`：既存 2 份红（`cep-channel-dependency-gate` / `cep-core-contracts` Requirement 正文 >500 字符）⇒ exit 2（前置不满足）；
+- `cep_parity_trace_e2e`：环境缺 `packet_pb2` / protoc（gem5 trace 生成失败；未触碰 parity 相关文件）；
+- `cep_full_green_run_check`：既存 `config_sha256 与磁盘不一致`。
+- **订正 Entry #592 ⑤**：该条称 `pcie_display_device.hh`「已偏离守卫基线 4ae6bfc4（既存红）」基于 12-25 旧二进制（早于 12-26 `frozen_header_norm.hh` 归一化）——本次全量重链后 `tlm_unit_kernel` 通过 ⇒ **4 个冻结头归一化后与基线一致，守卫绿**；`pcie_display_device.hh` 5 处的唯一阻塞 = D2a 零 diff 守卫授权链（而非既存漂移）。
+
+**④ 根因与修复**：批次 2（`cfea29ae`）改了 `include/tlm_legacy/cep/stub_cache_core.hh:40` 的注释（`ADR-DGPU-08` → `ADR-088 §D5`）；该文件被 `ADR-CEP-05` 决策 1 的**前向零 diff 守卫**覆盖（基线 `7a2efe23`，per `ADR-GOV-02` D2a 层 0）⇒ 守卫红。**修复 = 回退该行为基线原文**（1 行）；同步处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv` B2 该行改 `blocked_layer0`（未改/已回退 · 待 consumer 守卫授权链），improvement 稿批次 2 计数 **32 → 31 + 1 回退**、剩余 `II_code_comment` **6 → 7**（`pcie_display_device.hh` 5 + `stub_cache_core.hh` 1 均在零 diff 守卫内）。
+**复跑**：`[cep][module-factory-seam]` 12 cases / 359 assertions ✓；`[cep]` 666 cases / 14377 assertions ✓（`cep_all` 转绿）。
+
+**⑤ 既存基线（原 6 条）现状**：`cep_docs_sync_check` ✓ · `rddf_stage_gate` ✓ · `cep_gate_selftest` ✓（167s，KPI 活口径回填后转绿）· `cep_registry_baseline_check` ✓ · `cep_spec_strict_check` 仍红（2 份）· `cep_full_green_run_check` 仍红（config_sha256）；另 `cep_parity_trace_e2e` 红因环境缺 protoc/packet_pb2。
+
+**⑥ 闸复跑（已执行）**：`docs_sync_check --strict` ✓ · `cep_docs_sync_check --strict` ✓ · `agents_md_lint --all` ✓ · `cep_freeze_check` ✓（105 hash）· `adr_pointer_resolution_check` ✓ · `cep_doc_ref_check --strict` ✓ · `cep_registry_baseline_check` ✓ · `rddf_stage_gate` ✓（0 跳过）· `weak_assertion_gate_check` ✓ · `cep_spec_purpose_batch3_check` 14/14 ✓ · `cep_gate_selftest` ✓。
+
+**⑦ 边界**：⛔ 未改 `include/tlm_legacy/gpu/pcie_display_device.hh` 5 处（零 diff 守卫 · 需 D2a 授权链）· ⛔ 未改 4 个冻结头 · ⛔ 未动 `openspec/specs/**` · ⛔ 未代填 Hub 核实 186 处。
+
+**⑧ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence` · `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（D2a 层 0）· `docs/adr/ADR-CEP-05-stub-cache-core-interface.md`（决策 1）· 处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv` · 台账 Entry #592（批次 1+2）。
