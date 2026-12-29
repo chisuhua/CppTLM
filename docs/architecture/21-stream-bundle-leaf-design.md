@@ -1,8 +1,8 @@
 # 21 — Stream Bundle 叶子层详细契约（首刀：CppHDL MemMapped Ram Slave）
 
-> **状态**: 🟡 起草中（与 `ADR-X.26` 配套的详细设计契约，v0.3 · 2026-12-29；本版新增 §9.1 协议族扩展缝候选边界（非规范性，移交 follow-up））
+> **状态**: ✅ 已实施并归档（与 `ADR-X.26` 配套的详细设计契约，v0.3 · 2026-12-29；本版新增 §9.1 协议族扩展缝候选边界（非规范性，移交 follow-up）；对应 change 于 2026-12-29 归档）
 > **真源优先级**: 决策与取舍以 `docs/adr/ADR-X.26-stream-bundle-leaf-layer.md` 为准；本文展开接口/字段/相位/测试契约。
-> **关联 change**: `backlog: cpptlm-tlm-unit-stream-bundle-leaf`（待 planner 立项）
+> **关联 change**: `openspec/changes/archive/2026-12-29-cpptlm-tlm-unit-stream-bundle-leaf/`（已归档；验收报告 `.rddf/reviews/cpptlm-tlm-unit-stream-bundle-leaf-verify.md`）
 > **Parent**: `docs/architecture/15-tlm-unit-architecture.md` · `16-tlm-unit-subtopology-system-design.md` · `19-tlm-unit-leaf-shell-pilot-design.md` · `20-tlm-unit-design-container-infrastructure.md`
 > **CppHDL 版本锚点**: `CppHDL@af302f192a70f7c053e3c5d8d21591abec952246`（2026-12-28 工作树干净；签发前复核 `build/libcpphdl.a` 由该源码构建）
 
