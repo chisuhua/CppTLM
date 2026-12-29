@@ -1773,3 +1773,23 @@ TEST_CASE("V26-11/AC-7: cpphdl 双实例 ctx_swap 非 LIFO 析构 + 状态隔离
     SUCCEED("non-LIFO destroy ok");
 }
 #endif
+
+// ---------------------------------------------------------------- AC-1：VarResolver 空 object 保持类型
+
+TEST_CASE("AC-1/AC-4: VarResolver 保持 object/array/null 类型（空 object 不塌缩）",
+          "[stream_bundle][mem_mapped][ac1][ac4]") {
+    const nlohmann::json cfg = nlohmann::json{
+        {"a", nlohmann::json::object()},
+        {"b", nullptr},
+        {"c", nlohmann::json::array()},
+        {"d", nlohmann::json{{"e", nlohmann::json::object()}}}};
+    cpptlm::VarResolver resolver(cfg);
+    const auto out = resolver.resolveAll(cfg);
+    REQUIRE(out["a"].is_object());
+    REQUIRE(out["a"].empty());
+    REQUIRE(out["b"].is_null());
+    REQUIRE(out["c"].is_array());
+    REQUIRE(out["d"].is_object());
+    REQUIRE(out["d"]["e"].is_object());
+    REQUIRE(out["d"]["e"].empty());
+}

@@ -75,7 +75,7 @@ sha256sum docs/adr/ADR-X.26-stream-bundle-leaf-layer.md \
 - **内容哈希（修订后）**：
   | 路径 | 修订后 sha256 |
   |---|---|
-  | `docs/adr/ADR-X.26-stream-bundle-leaf-layer.md` | `2963f590edb5d2f1b4f289380f59e1f15dfeb1662d58eaeb1c804e919fdfd6fb` |
+  | `docs/adr/ADR-X.26-stream-bundle-leaf-layer.md` | `f40f414a3d8e6e0f20fb91326c56fefff8a278e0abd208b0a5001807f97a9e76` |
   | `docs/architecture/21-stream-bundle-leaf-design.md` | `759bea45fe0109767289c4bb0d7c48b41a16b7e42dbf8f0b1052a5bcc3b7054c`（未变） |
   | `docs/adr/README.md` | `ac5954c89053536d535c1f2df263ab88db19728115792405317f5477bfdd82ff`（未变） |
   | `docs/architecture/README.md` | `00fe7ac7b0589450f53111a9bd7f863ba1c4857876c9c54332f16d410179029e`（未变） |

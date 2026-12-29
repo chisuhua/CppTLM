@@ -177,7 +177,7 @@
 
 ### 2026-12-29 · V26-1 允许修改清单扩项（`include/utils/var_resolver.hh` 1 行）
 
-**背景**：change `cpptlm-tlm-unit-stream-bundle-leaf` 的 AC-4 要求 `ModuleFactory::instantiateAll` 的 JSON 中 `params:{}` 走 `on_config_loaded` 默认分支并成功，同时 `params:null` 抛 `ParamValidationError`。实测 `include/utils/var_resolver.hh::VarResolver::resolveAll` 的 object 分支 `nlohmann::json result;` 默认是 `null`，空 object 零循环 ⇒ 返回 `null`（与数组分支已修为 `json::array()` 的 commit `458a9d7` 同构遗留）。`src/core/module_factory.cc:311` 对整棵 config 过该函数 ⇒ JSON `params:{}` 与 `params:null` 在 `on_config_loaded` 不可区分。
+**背景**：change `cpptlm-tlm-unit-stream-bundle-leaf` 的 AC-4 要求 `ModuleFactory::instantiateAll` 的 JSON 中 `params:{}` 走 `on_config_loaded` 默认分支并成功，同时 `params:null` 抛 `ParamValidationError`。实测 `include/utils/var_resolver.hh::VarResolver::resolveAll` 的 object 分支修复前为 `nlohmann::json result;`（默认是 `null`），空 object 零循环 ⇒ 返回 `null`（与数组分支已修为 `json::array()` 的 commit `458a9d7` 同构遗留）。`src/core/module_factory.cc:311` 对整棵 config 过该函数 ⇒ JSON `params:{}` 与 `params:null` 在 `on_config_loaded` 不可区分。
 
 **决定**：扩项 V26-1 的允许修改既有文件清单，加入 `include/utils/var_resolver.hh`，**仅限** `VarResolver::resolveAll` object 分支初始化为 `nlohmann::json result = nlohmann::json::object();` 的 1 行语义改动（与数组分支对称）。`params:null` / 非 object / 数组 / 标量语义不变。不改 `src/core/**`、不改 main spec 契约面（`skip_specs: true` 与 AC-9b 无 spec delta 不变）。测试断言并入白名单内 `test/test_stream_bundle_mem_mapped.cc`（不改 `test/test_var_resolver.cc`）。
 
