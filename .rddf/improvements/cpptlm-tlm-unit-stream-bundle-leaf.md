@@ -8,7 +8,7 @@ type: feature
 依赖: [ADR-X.26, ADR-X.17, ADR-X.20, ADR-X.21, ADR-X.22, ADR-X.23, ADR-X.25, docs/architecture/21-stream-bundle-leaf-design.md]
 来源: "ADR-X.26（Proposed · oracle APPROVE + critic APPROVE_WITH_CONDITIONS · 0 BLOCKER）· docs/architecture/21-stream-bundle-leaf-design.md（v0.2）· 用户 2026-12-28 三轮拍板（首个 IP、基类+backend 组合、JSON 选 backend 验证面、独立 CMake 开关、细粒度周期对齐、首刀范围）"
 生成时间: 2026-12-28
-状态: "✅ **已批准**（2026-12-28 user 指令「切planner 立 OpenSpec change」；metis 1 轮已回填 P0/6+P1/8 全部处置；待 builder P0 生成 proposal）"
+状态: "✅ **已完成并归档**（2026-12-29 归档） · 原记录：✅ **已批准**（2026-12-28 user 指令「切planner 立 OpenSpec change」；metis 1 轮已回填 P0/6+P1/8 全部处置；待 builder P0 生成 proposal）"
 roadmap_ref:
   project_id: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
   phase: phase-1
