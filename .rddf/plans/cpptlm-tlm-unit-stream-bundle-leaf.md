@@ -54,8 +54,8 @@
 
 **Files:**
 - Create: `include/bundles/mem_mapped_bundles_tlm.hh`
-- Create: `test/test_stream_bundle_mem_mapped.cc`（本任务只建骨架 + 1 个 bootstrap 用例）
-- Create: `src/tlm_unit/mem_mapped_ram_leaf.cc`（bootstrap TU：承载 `cpptlm_stream_bundle_leaf` 的唯一源，供后续任务就地扩写）
+- Create: `test/test_stream_bundle_mem_mapped.cc`
+- Create: `src/tlm_unit/mem_mapped_ram_leaf.cc`
 
 - [ ] **Step 1: Write the failing test（Bundle 字段/宽度/布局/两 struct 不同型）**
 
@@ -197,9 +197,9 @@ Expected: PASS（bootstrap 用例绿）。
 ### Task 2: 构建骨架（叶子库 + 独立测试可执行文件 + add_test）（AC-9a 骨架）
 
 **Files:**
-- Modify: `CMakeLists.txt`（新增 option + `CPPHDL_ROOT` cache 变量 + ON 分支 4 文件存在性检查）
-- Modify: `src/CMakeLists.txt`（新增两个 target）
-- Modify: `test/CMakeLists.txt`（`list(REMOVE_ITEM ...)` + 独立可执行文件 + `add_test`）
+- Modify: `CMakeLists.txt`
+- Modify: `src/CMakeLists.txt`
+- Modify: `test/CMakeLists.txt`
 
 - [ ] **Step 1: Write the failing test（目标可执行文件必须存在且跑得起来）**
 
@@ -1753,8 +1753,9 @@ Expected: PASS（未 attach 抛 + 背压多拍稳定 + 恰好交付一次绿）�
 
 **Files:**
 - Create: `src/tlm_unit/mem_mapped_ram_leaf_cpphdl.cc`
-- Modify: `src/tlm_unit/mem_mapped_ram_leaf.cc`（工厂表加条件 extern 项）
-- Modify: `CMakeLists.txt` / `src/CMakeLists.txt`（若 Task 2 已铺好则只微调）
+- Modify: `src/tlm_unit/mem_mapped_ram_leaf.cc`
+- Modify: `CMakeLists.txt`
+- Modify: `src/CMakeLists.txt`
 
 - [ ] **Step 1: Write the failing test（OFF 构建下 `has_backend("cpphdl")==false`；ON 构建下为 true）**
 
@@ -2002,8 +2003,8 @@ Expected: PASS（OFF：behavioral 全绿、`cpphdl` 被拒）。
 
 **Files:**
 - Modify: `test/test_stream_bundle_mem_mapped.cc`
-- Modify: `AGENTS.md`（STRUCTURE 树 + 子目录 AGENTS 索引两处登记）
-- Modify: `include/AGENTS.md`（新文件表登记）
+- Modify: `AGENTS.md`
+- Modify: `include/AGENTS.md`
 
 - [ ] **Step 1: Write the failing test（测试 TU 内注册 + JSON 装配 + 未进外部二进制类型表）**
 
@@ -2092,4 +2093,5 @@ Expected: 全部通过。
 - **类型一致性**：`bundles::MemMapped*Bundle` 五类型在 Task 1 定义、Task 4/6/8/9/10/11 引用，字段名（`addr/opcode/size/len/burst/id`、`data/resp/corrupt/id/last`、`data/wstrb/last`）全库一致；`FlowSlot<T>`、`StreamSpec`、`LastBeat`、`kIndex*` 仅在 Task 4 定义一次；`Trunc` 字段名（`addr/id/len/size/opcode/burst/wstrb/data`）在 Task 6 定义、Task 9 复用（并按 Task 9 Step 3 提升到 `detail` 命名空间供测试访问）；`truncate` 有 `RdReq` 与 `WrAddr` 两个重载，**不共用**（两者是刻意不同的 struct）。
 - **fake-green 防护**：Task 5 的 Step 4 预期**链接期失败**（头/符号分离），Task 6 补齐后转绿；Task 15 含对拍器负控；Task 13 含未 attach 抛与背压多拍稳定；Task 9 含 `len+1` 拍数与截断期望表。
 - **范围纪律**：不新增白名单外文件（无 `src/tlm_unit/CMakeLists.txt`、无子目录 `AGENTS.md`）；不触碰 `include/{core,framework,tlm_legacy}/**`、`src/{core,framework,tlm}/**` 与 8 个冻结头；`cpptlm_core` 不含 L3 符号（独立库 `cpptlm_stream_bundle_leaf`）。
+- **`**Files:**` 是机器读清单**：`builder_deps._plan_files` 只剥**首尾**反引号与尾随 `:行号`，⛔ **尾随散文会污染路径集并虚高 `file_count`**（初稿 17 条含中文注解 ⇒ 修正后 13 条，与 AC-1 白名单 8 新增 + 5 修改**精确一致**）。故本 plan 的每条 `- Create/Modify/Test:` 均以反引号路径收尾，注解一律移入 Step 3 散文。
 - **已知留白（不掩盖）**：Task 15 的 ON 分支差分循环为**唯一实质留白**，须在 P2 执行期实写（步骤已给出规格：种子表/拍数上限/PRNG 消耗等价/fire 驱动输入保持/排空后 256 字扫读/每类覆盖 ≥2/负控）；其余 15 个 Task 的代码与命令均已具体到可直接执行。
