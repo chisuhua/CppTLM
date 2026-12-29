@@ -9,11 +9,14 @@
     "cpptlm-cep-spec-requirement-split",
     "cpptlm-baseline-and-governance-sync",
     "cpptlm-deadcode-and-naming-clarity",
-    "cpptlm-module-factory-decomposition"
+    "cpptlm-module-factory-decomposition",
+    "cpptlm-tlm-unit-stream-bundle-leaf"
   ],
   "proposals_approved_count": 9,
   "features_active": [],
-  "awaiting_builder": [],
+  "awaiting_builder": [
+    "cpptlm-tlm-unit-stream-bundle-leaf"
+  ],
   "recommended_route": "complex",
   "active_objectives": [
     {
@@ -21,17 +24,17 @@
       "priority": "P0",
       "status": "active",
       "review_by": "2027-03-26",
-      "theme": "CppTLM \u5de5\u7a0b\u5065\u5eb7\u5ea6\u4e0e\u6280\u672f\u503a\u6cbb\u7406\uff1a\u540c\u6b65\u9762\u56de\u5f52\u4fee\u590d \u2192 \u673a\u5668\u5c42\u5f3a\u5236 \u2192 \u6d4b\u8bd5\u503a\u5f52\u4f4d \u2192 \u57fa\u7ebf\u5f52\u771f \u2192 \u7ed3\u6784\u503a\u6536\u655b",
+      "theme": "CppTLM 工程健康度与技术债治理：同步面回归修复 → 机器层强制 → 测试债归位 → 基线归真 → 结构债收敛",
       "next_sprint_candidates": [
-        "cpptlm-doc-ref-and-gate-repair",
-        "cpptlm-deprecation-attribute-enforcement",
-        "cpptlm-compiler-warning-gate",
-        "cpptlm-test-regression-restoration",
-        "cpptlm-src-coverage-gap",
-        "cpptlm-cep-spec-requirement-split",
-        "cpptlm-baseline-and-governance-sync",
-        "cpptlm-deadcode-and-naming-clarity",
-        "cpptlm-module-factory-decomposition"
+        "**C1 立项**（`cpptlm-doc-ref-and-gate-repair`）—— 理由：HEAD 带着红色提交（main 领先 `origin/main` 11 commits），",
+        "**C2 立项**（`cpptlm-deprecation-attribute-enforcement`）—— W1 的第二项，与 C1 文件面不交",
+        "**C3 起草**（`cpptlm-compiler-warning-gate`）—— 依赖 C2 归档（否则 warning 基线会被 C2 改动影响）。",
+        "**C4 起草**（`cpptlm-test-regression-restoration`）—— 与 C3 文件面不交（`test/` vs `include/`+`src/`）。",
+        "**C5 起草**（`cpptlm-src-coverage-gap`）—— 依赖 G5 的构建配置结论。",
+        "**C6 起草**（`cpptlm-cep-spec-requirement-split`）—— 需先确认拆分不触判据（G6）。",
+        "**C7 起草**（`cpptlm-baseline-and-governance-sync`）—— 与 C1 同动 `docs/` ⇒ 排在 C1 之后。",
+        "**C8 起草**（`cpptlm-deadcode-and-naming-clarity`）—— 需先出 3 项裁决（孤儿头 / `PcieAxiBridgeIP` / `LwcBusHub`）。",
+        "**C9 起草**（`cpptlm-module-factory-decomposition`）—— **工程量最大**（2706 行），排在 W3 末位；"
       ]
     }
   ]
