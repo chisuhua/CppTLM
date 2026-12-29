@@ -187,6 +187,90 @@ if(CPPTLM_WITH_PTX_EMU)
     target_link_libraries(cpptlm_core PUBLIC ptxemu_core)
 endif()
 
+# ==============================================================================
+# Stream Bundle 叶子层：非桥接静态库（C++17，不进 cpptlm_core）
+# ==============================================================================
+add_library(cpptlm_stream_bundle_leaf STATIC
+    tlm_unit/mem_mapped_ram_leaf.cc
+)
+target_compile_features(cpptlm_stream_bundle_leaf PUBLIC cxx_std_17)
+target_include_directories(cpptlm_stream_bundle_leaf PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include/core
+)
+target_link_libraries(cpptlm_stream_bundle_leaf PUBLIC cpptlm_core)
+if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+    # PUBLIC：mem_mapped_ram_leaf.cc 的工厂表要用同一宏判断 cpphdl 是否编入
+    target_compile_definitions(cpptlm_stream_bundle_leaf PUBLIC
+        CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+endif()
+
+# ==============================================================================
+# Stream Bundle 叶子层：CppHDL 桥接静态库（仅 ON；CppHDL/LLVM 全部 PRIVATE）
+# ==============================================================================
+if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+    # 从 CppHDL 构建缓存解析 LLVM/JIT/编译器；⛔ 禁止硬编码 LLVM-22
+    set(_ch_cache "${CPPHDL_ROOT}/build/CMakeCache.txt")
+    file(STRINGS "${_ch_cache}" _llvm_dir_line REGEX "^LLVM_DIR:")
+    file(STRINGS "${_ch_cache}" _jit_line     REGEX "^CH_JIT_ENABLE:")
+    file(STRINGS "${_ch_cache}" _cxx_line     REGEX "^CMAKE_CXX_COMPILER:")
+    # 缓存行格式：`NAME:TYPE=VALUE`（含引号时去引号）
+    string(REGEX REPLACE "^[^=]*=" "" _llvm_dir "${_llvm_dir_line}")
+    string(STRIP "${_llvm_dir}" _llvm_dir)
+    string(REGEX REPLACE "^[^=]*=" "" _jit "${_jit_line}")
+    string(STRIP "${_jit}" _jit)
+    string(REGEX REPLACE "^[^=]*=" "" _ch_cxx "${_cxx_line}")
+    string(STRIP "${_ch_cxx}" _ch_cxx)
+    if(NOT _llvm_dir OR NOT EXISTS "${_llvm_dir}")
+        message(FATAL_ERROR "Cannot parse LLVM_DIR from ${_ch_cache}")
+    endif()
+    if(NOT _ch_cxx)
+        message(FATAL_ERROR "Cannot parse CMAKE_CXX_COMPILER from ${_ch_cache}")
+    endif()
+    # 编译器一致性核对：CppHDL 与 CppTLM 必须用同一编译器（不一致 ⇒ 明确诊断）
+    get_filename_component(_ch_cxx_real "${_ch_cxx}" REALPATH)
+    get_filename_component(_my_cxx_real "${CMAKE_CXX_COMPILER}" REALPATH)
+    if(NOT _ch_cxx_real STREQUAL _my_cxx_real)
+        message(FATAL_ERROR
+            "CppHDL bridge: compiler mismatch — CppHDL built with ${_ch_cxx} "
+            "but CppTLM uses ${CMAKE_CXX_COMPILER}; configure with "
+            "-DCMAKE_CXX_COMPILER=${_ch_cxx}")
+    endif()
+    message(STATUS "CppHDL bridge: LLVM_DIR=${_llvm_dir} CH_JIT_ENABLE=${_jit} CXX=${_ch_cxx}")
+
+    find_package(LLVM CONFIG REQUIRED PATHS "${_llvm_dir}" NO_DEFAULT_PATH)
+    add_library(cpptlm_mem_mapped_cpphdl_bridge STATIC
+        tlm_unit/mem_mapped_ram_leaf_cpphdl.cc
+    )
+    target_compile_features(cpptlm_mem_mapped_cpphdl_bridge PRIVATE cxx_std_23)
+    target_include_directories(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/../include
+        ${CMAKE_CURRENT_SOURCE_DIR}/../include/core
+        ${CMAKE_CURRENT_SOURCE_DIR}/../external/json
+        ${CPPHDL_ROOT}/include
+        ${CPPHDL_ROOT}/include/core
+        ${CPPHDL_ROOT}/include/ast
+        ${CPPHDL_ROOT}/include/abstract
+        ${CPPHDL_ROOT}/include/utils
+        ${CPPHDL_ROOT}/external/inipp
+        ${LLVM_INCLUDE_DIRS}
+    )
+    target_compile_definitions(cpptlm_mem_mapped_cpphdl_bridge PRIVATE CH_LOG_VERBOSE=0)
+    # CppHDL 头为外部代码：关闭仓级 -Werror 告警类（不影响本仓源码纪律）
+    target_compile_options(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
+        -Wno-unused-parameter -Wno-unused-value -Wno-deprecated-copy)
+    if(_jit STREQUAL "ON")
+        target_compile_definitions(cpptlm_mem_mapped_cpphdl_bridge PRIVATE CH_JIT_ENABLED=1)
+    endif()
+    # libcpphdl.a 必须在匹配版本 LLVM 库之前
+    target_link_libraries(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
+        ${CPPHDL_ROOT}/build/libcpphdl.a
+        LLVM
+        LLVM-${LLVM_VERSION_MAJOR}
+    )
+    target_link_directories(cpptlm_mem_mapped_cpphdl_bridge PRIVATE ${LLVM_LIBRARY_DIRS})
+endif()
+
 # T-W3-2 (T-ae-1): 23 ABI 暴露层 SHARED 库 cpptlm_emulator
 # (per ADR-088 §D5 + ADR-SOC-07 D5 + Oracle Q2: 19 forward ABI + 3 register
 # 函数 = 22 显式 CPPTLM_EMULATOR_EXPORT 导出; 默认 -fvisibility=hidden)

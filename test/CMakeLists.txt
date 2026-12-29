@@ -20,6 +20,32 @@ endif()
 # IPtxEmuDevice 实际 API (init/sm_exe_once/attach_timing/get_warp_status 等 13 个方法)
 # 重新设计测试, 重命名为 test_ptxemu_public_api_*.cc / test_cuda_core_adapter_*.cc.
 
+# ==============================================================================
+# Stream Bundle 叶子层：独立测试可执行文件
+# ==============================================================================
+# 主 cpptlm_tests 不链 cpptlm_core 之外的叶子库 ⇒ 本测试必须从 GLOB 结果中移出，
+# 否则会被 file(GLOB "test_*.cc") 收进主二进制而链接失败。
+list(REMOVE_ITEM TEST_SOURCES
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_mem_mapped.cc")
+
+add_executable(cpptlm_stream_bundle_tests
+    test_stream_bundle_mem_mapped.cc
+    catch_amalgamated.cpp
+)
+target_include_directories(cpptlm_stream_bundle_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+# 注意：本 target 继承根 CMakeLists 的 CMAKE_CXX_STANDARD 23（Task 16 需 include
+# core/module_factory.hh，其含 C++23 <print>）。叶子**库**才是 C++17；
+# 其 5 个公共头的 C++17 洁净性由 AC-2 的独立 -std=c++17 探针证明，不由本二进制证明。
+target_link_libraries(cpptlm_stream_bundle_tests PRIVATE
+    cpptlm_core
+    cpptlm_stream_bundle_leaf
+)
+if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+    target_link_libraries(cpptlm_stream_bundle_tests PRIVATE cpptlm_mem_mapped_cpphdl_bridge)
+endif()
+add_test(NAME stream_bundle_mem_mapped
+         COMMAND cpptlm_stream_bundle_tests "[stream_bundle][mem_mapped]" -r compact)
+
 # 将 Catch2 amalgamated 源直接加入编译（避免外部依赖）
 add_executable(cpptlm_tests ${TEST_SOURCES} catch_amalgamated.cpp)
 

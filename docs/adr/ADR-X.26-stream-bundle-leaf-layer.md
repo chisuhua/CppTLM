@@ -170,3 +170,17 @@
 - [ ] **V26-13（构建与文档闸）**：默认 OFF 配置/构建/ctest 无新增失败；`BUILD_RTL` 不受影响、`src/rtl` 与 `test/rtl` CMake 零 diff；ON 且 `CPPHDL_ROOT` 无效在独立 build 目录 `FATAL_ERROR`；ON 且有效时 `has_backend("cpphdl")==true`、差分用例真实执行（非 `SUCCEED` 空转）且全绿；测试为独立可执行文件 + `add_test` 显式源；`Debug + USE_ASAN=ON` 下跑 `[stream_bundle][mem_mapped]` 0 ASan/LSan 错误（测试不调 `startAllTicks()`）；过闸命令：`bash scripts/test/docs_sync_check.sh --strict`、`python3 scripts/test/agents_md_lint.py --all --strict`、`bash scripts/test/docs_index_consistency_check.sh`、`bash scripts/test/docs_adr_index_check.sh`、`python3 scripts/test/adr_pointer_resolution_check.py`；无 `.disabled` 测试、无 TODO。
 - [ ] **V26-14（推迟清单落盘）**：change `proposal.md` 的 Non-Goals/Out of Scope 写明 D26-6 推迟项（含不含 `TlmUnit` MemMapped 壳/Packet E2E、不含 JSON `connections[]` 流接线、不含多 outstanding、不暴露流端口、不动 `direct_we`/`wr_obs_*` 公开面、不做宽度参数化、不提升 8 个参考模块、不进生产 `ModuleFactory`/`param_admission`、不挂进 `TlmUnit` `internal_factory`/`children_`），并写明**壳阶段装配形态（`internal_factory` adapter 路线 vs `ADR-X.25` C++ 组合路线）留待壳阶段裁决**；本 change 验收条款不含 core Step 5/6/7a/7b/7c 改造。
 - [x] **V26-15（选项 J / D26-8 决策落盘，纯文档判据）**：选项表恰有 1 行以 `| J.` 开头、且既有 `| G.`（`HybridCacheWrapper` 时序选项）原样保留；D26-8 含 D26-8(a)~(d) 及「接口组组合 / `last_beat` 与 `last` 字段无关 / >64-bit / `cpptlm-tlm-unit-stream-bundle-leaf-generalization`」锚点；D26-1~D26-7、V26-1~V26-14、Metadata 范围外行相对**本轮决策修订前的 sha256 区段快照**逐字一致（⚠ **禁止对未入 git 文件使用裸 `git diff`**——ADR-X.26/doc21 当前为 untracked，`git diff` 对其恒为空）；本项仅核对文档，由 architect 于 P0 前核验并勾选，**不映射为首刀实现 AC、不要求任何模板或第二族代码**。
+
+---
+
+## Status Update
+
+### 2026-12-29 · V26-1 允许修改清单扩项（`include/utils/var_resolver.hh` 1 行）
+
+**背景**：change `cpptlm-tlm-unit-stream-bundle-leaf` 的 AC-4 要求 `ModuleFactory::instantiateAll` 的 JSON 中 `params:{}` 走 `on_config_loaded` 默认分支并成功，同时 `params:null` 抛 `ParamValidationError`。实测 `include/utils/var_resolver.hh::VarResolver::resolveAll` 的 object 分支 `nlohmann::json result;` 默认是 `null`，空 object 零循环 ⇒ 返回 `null`（与数组分支已修为 `json::array()` 的 commit `458a9d7` 同构遗留）。`src/core/module_factory.cc:311` 对整棵 config 过该函数 ⇒ JSON `params:{}` 与 `params:null` 在 `on_config_loaded` 不可区分。
+
+**决定**：扩项 V26-1 的允许修改既有文件清单，加入 `include/utils/var_resolver.hh`，**仅限** `VarResolver::resolveAll` object 分支初始化为 `nlohmann::json result = nlohmann::json::object();` 的 1 行语义改动（与数组分支对称）。`params:null` / 非 object / 数组 / 标量语义不变。不改 `src/core/**`、不改 main spec 契约面（`skip_specs: true` 与 AC-9b 无 spec delta 不变）。测试断言并入白名单内 `test/test_stream_bundle_mem_mapped.cc`（不改 `test/test_var_resolver.cc`）。
+
+**范围与语义**：V26-1~V26-15 原文行一字不动（V26-15 的区段 sha256 保持可复现）；本段为有效追加。同期受控治理同步：`.rddf/improvements/cpptlm-tlm-unit-stream-bundle-leaf.md` 与 `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf/proposal.md` 的 AC-1 白名单同步；`design.md` §11 与 `baseline-snapshot.md` 追加修订记录（原 P0 sha256 不覆盖）。
+
+**依据**：2026-12-29 oracle + metis 咨询（空 object 塌缩根因 / 回归风险静态评估低 / 推荐路径 A）与用户裁决「选 A」。

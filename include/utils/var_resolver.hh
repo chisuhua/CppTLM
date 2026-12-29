@@ -19,7 +19,7 @@ public:
 
     nlohmann::json resolveAll(nlohmann::json j) {
         if (j.is_object()) {
-            nlohmann::json result;
+            nlohmann::json result = nlohmann::json::object();
             for (auto& [key, val] : j.items()) {
                 result[key] = resolveAll(val);
             }

@@ -258,7 +258,7 @@ target_link_libraries(cpptlm_stream_bundle_leaf PUBLIC cpptlm_core)
 # ---- Stream Bundle 叶子层：CppHDL 桥接静态库（仅 ON；CppHDL/LLVM 全 PRIVATE）----
 if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
     # 从 CppHDL 构建缓存解析 LLVM/JIT/编译器，⛔ 禁止硬编码 LLVM-22
-    _ch_cache "${CPPHDL_ROOT}/build/CMakeCache.txt"
+    set(_ch_cache "${CPPHDL_ROOT}/build/CMakeCache.txt")
     file(STRINGS "${_ch_cache}" _llvm_dir_line REGEX "^LLVM_DIR:")
     file(STRINGS "${_ch_cache}" _jit_line     REGEX "^CH_JIT_ENABLE:")
     file(STRINGS "${_ch_cache}" _cxx_line     REGEX "^CMAKE_CXX_COMPILER:")
@@ -316,7 +316,11 @@ add_executable(cpptlm_stream_bundle_tests
     catch_amalgamated.cpp
 )
 target_include_directories(cpptlm_stream_bundle_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_features(cpptlm_stream_bundle_tests PRIVATE cxx_std_17)
+# ⚠ 本 target **继承根 CMakeLists 的 CMAKE_CXX_STANDARD 23**，**不得**降到 C++17：
+#   Task 16 需 include core/module_factory.hh，其第 23 行 `#include <print>`（C++23 专有）。
+#   分层澄清：**叶子库** cpptlm_stream_bundle_leaf = C++17；**桥接库** = C++23；**本测试** = C++23。
+#   叶子 5 个公共头的 C++17 洁净性由 AC-2 的独立 `-std=c++17 -fsyntax-only` 探针证明，
+#   **不由本二进制证明**（二进制在 23 下编译，探针才是 17 证据）。
 target_link_libraries(cpptlm_stream_bundle_tests PRIVATE
     cpptlm_core
     cpptlm_stream_bundle_leaf

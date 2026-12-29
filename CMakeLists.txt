@@ -64,6 +64,25 @@ option(BUILD_RTL "Build CppHDL RTL bridge (Spike)" OFF)
 option(CPPTLM_WITH_PTX_EMU "Build PTX-EMU core as static lib (S1)" OFF)
 
 # ==============================================================================
+# Stream Bundle 叶子层（CppHDL MemMapped 桥接）
+# ==============================================================================
+# 默认 OFF：OFF 完全跳过 CppHDL/LLVM 任何检查，既有构建零影响。
+option(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE "Build CppHDL MemMapped bridge" OFF)
+set(CPPHDL_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/external/CppHDL" CACHE PATH "CppHDL source root")
+
+if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+    foreach(_req
+        "${CPPHDL_ROOT}/include/ch.hpp"
+        "${CPPHDL_ROOT}/include/ch-dev/ch_mem_mapped_ram_slave.h"
+        "${CPPHDL_ROOT}/build/libcpphdl.a"
+        "${CPPHDL_ROOT}/build/CMakeCache.txt")
+        if(NOT EXISTS "${_req}")
+            message(FATAL_ERROR "CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE=ON but missing: ${_req}")
+        endif()
+    endforeach()
+endif()
+
+# ==============================================================================
 # 编译选项
 # ==============================================================================
 add_compile_options(-Wall -Wextra -Wpedantic)

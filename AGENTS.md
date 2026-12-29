@@ -48,6 +48,7 @@ include/                 # 所有 .hh（src/ 只放 .cc，不混用）
     lwc/                 # LWC 总线 hub（header-only, 32-port cap）
   framework/             # StreamAdapter 转换层 + AXI4Mapper + protocol_bridge
   bundles/ abi/ ext/ metrics/ rtl/ utils/
+  tlm_unit/              # Stream Bundle 叶子层（L1/L2/L3 + Backend 公共头；独立库，不入 cpptlm_core）
   chstream_register.hh   # REGISTER_CHSTREAM / REGISTER_ALL 宏入口
   modules.hh             # REGISTER_MODULE（REGISTER_OBJECT 自 v2.2 起 no-op）
   modules_cluster.hh     # 9 个 SimModule 派生类集中注册
@@ -55,6 +56,7 @@ include/                 # 所有 .hh（src/ 只放 .cc，不混用）
 src/                     # .cc 实现 + main.cpp
   core/ tlm/ framework/ abi/ bundles/ rtl/ utils/
   tlm/cluster/ tlm/pcie/ tlm/gpu/
+  tlm_unit/              # Stream Bundle 叶子层（L3 + cpphdl 桥接）
   main.cpp
 
 test/                    # Catch2 v3.7.0（规模见 §KEY INVARIANTS；file GLOB 例外）
@@ -470,6 +472,8 @@ strings build/bin/cpptlm_tests | grep -c "<marker>"        # 3. 修复在 binary
 - `cpptlm_config/AGENTS.md` — Python 配置验证与生成工具
 - `docs/research/AGENTS.md` — 框架级调研（CEP 一致性 / gem5 协议族 / cpptlm 融合）
 - `docs/research/oswald/AGENTS.md` — Oswald *Gen 族* 论文侧证据锚点层（抽取件 + 21 条承重论断行级锚点）
+- `include/tlm_unit/` — Stream Bundle 叶子层公共头（L1/L2/L3 + Backend；无子目录 AGENTS.md）
+- `src/tlm_unit/` — Stream Bundle 叶子层实现（behavioral + cpphdl 桥接；无子目录 AGENTS.md）
 
 **分工纪律（子目录文件只写本目录特有）**：
 

@@ -59,3 +59,24 @@ sha256sum docs/adr/ADR-X.26-stream-bundle-leaf-layer.md \
   **允许新增/修改白名单**（AC-1 精确文件清单）与**豁免面**；
 - 对**豁免面**中曾为 untracked 的文件，额外用 §3 的 sha256 复算比对内容；
 - ⚠ 不得用裸 `git diff` 对 untracked 文件证明「零改动」（恒绿假象）。
+
+---
+
+## 修订附录（2026-12-29 · AC-1 白名单扩项，用户选 A）
+
+> 原 P0 快照（§1~§5）保持不变；本附录只追加扩项记录，不覆盖任何原 sha256。
+
+- **白名单 +1 既有文件**：`include/utils/var_resolver.hh`（仅 `VarResolver::resolveAll` object 分支初始化为 `nlohmann::json::object()` 的 1 行）。理由：AC-4 要求 JSON `params:{}` 成功且 `params:null` 抛，而既有空 object 塌缩使两条路径在 `on_config_loaded` 不可区分（根因 `include/utils/var_resolver.hh:22` + `src/core/module_factory.cc:311`）。依据：2026-12-29 oracle + metis 咨询与用户裁决「选 A」。
+- **受控治理同步 diff**（相对 P0 基线 `f42270a4` 的预期 diff，非越权）：
+  - `docs/adr/ADR-X.26-stream-bundle-leaf-layer.md`：仅追加 `## Status Update` 段，V26-1~V26-15 原文行不动（V26-15 区段 sha256 仍可复现）。
+  - `.rddf/improvements/cpptlm-tlm-unit-stream-bundle-leaf.md` 与 `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf/proposal.md`：仅同步 AC-1 白名单。
+  - `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf/design.md` §11 与 `baseline-snapshot.md`：同步白名单与追加本附录。
+  - 测试断言并入既有白名单文件 `test/test_stream_bundle_mem_mapped.cc`（不改 `test/test_var_resolver.cc`）。
+- **内容哈希（修订后）**：
+  | 路径 | 修订后 sha256 |
+  |---|---|
+  | `docs/adr/ADR-X.26-stream-bundle-leaf-layer.md` | `2963f590edb5d2f1b4f289380f59e1f15dfeb1662d58eaeb1c804e919fdfd6fb` |
+  | `docs/architecture/21-stream-bundle-leaf-design.md` | `759bea45fe0109767289c4bb0d7c48b41a16b7e42dbf8f0b1052a5bcc3b7054c`（未变） |
+  | `docs/adr/README.md` | `ac5954c89053536d535c1f2df263ab88db19728115792405317f5477bfdd82ff`（未变） |
+  | `docs/architecture/README.md` | `00fe7ac7b0589450f53111a9bd7f863ba1c4857876c9c54332f16d410179029e`（未变） |
+- **回归口径**：`include/utils/var_resolver.hh` 为 header-only，由 `module_factory.cc` 编入 `cpptlm_core`；修复后需默认 OFF 全量 `ctest`（AC-9a）与 ON 差分回归复核。

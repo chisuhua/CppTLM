@@ -14,6 +14,11 @@
 | `chstream_register.hh` | REGISTER_CHSTREAM 宏（注册 TLM 模块 + StreamAdapter + 多端口适配器） |
 | `modules.hh` | REGISTER_OBJECT 宏（v2.2 起为 no-op, CPUSim 已退场）+ REGISTER_MODULE 宏（参数化, P2-T2.4 起支持 9 个 SimModule 集中注册） |
 | `modules_cluster.hh` | P2-T2.4: 集中注册 9 个 SimModule 派生类 (CpuCluster + 4 GPU 端 + 3 基础设施 + 1 顶层) |
+| `bundles/mem_mapped_bundles_tlm.hh` | Stream Bundle 叶子层：MemMapped 5 流 TLM Bundle + canonical 宽度/编码常量（无 CppHDL 类型） |
+| `tlm_unit/stream_bundle_leaf.hh` | L1 协议无关叶子基类（adapter 注入守卫 + 复位编排；零 MemMapped 标识符） |
+| `tlm_unit/mem_mapped_leaf.hh` | L2 MemMapped 族基类（5 条单写者直通信号槽 + `kStreamSpecs` + `LastBeat` 快照） |
+| `tlm_unit/mem_mapped_backend.hh` | 非模板 `MemMappedBackend` 接口 + `has_backend`/`create_mem_mapped_backend` 工厂声明 |
+| `tlm_unit/mem_mapped_ram_leaf.hh` | L3 `MemMappedRamLeaf`（持 `unique_ptr<MemMappedBackend>`，构造期默认 behavioral） |
 
 ## 注册宏体系
 
