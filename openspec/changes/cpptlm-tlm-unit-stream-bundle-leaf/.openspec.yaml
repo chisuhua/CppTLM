@@ -1,0 +1,27 @@
+schema: spec-driven
+created: 2026-12-29
+goal: "CppHDL MemMapped 5 流首刀：Stream Bundle 叶子层（L1 通用 + L2/L3 MemMapped）+ Backend 组合 + 独立 CppHDL 桥接 target（ADR-X.26）"
+affected_areas:
+  - include/bundles/mem_mapped_bundles_tlm.hh
+  - include/tlm_unit/stream_bundle_leaf.hh
+  - include/tlm_unit/mem_mapped_backend.hh
+  - include/tlm_unit/mem_mapped_leaf.hh
+  - include/tlm_unit/mem_mapped_ram_leaf.hh
+  - src/tlm_unit/mem_mapped_ram_leaf.cc
+  - src/tlm_unit/mem_mapped_ram_leaf_cpphdl.cc
+  - test/test_stream_bundle_mem_mapped.cc
+  - CMakeLists.txt
+  - src/CMakeLists.txt
+  - test/CMakeLists.txt
+# ⛔ **零 delta spec**：本 change 只加**实现层**——叶子层三类型（L1/L2/L3）+ 5 个 MemMapped Bundle
+#    + Behavioral/CppHdl 两个 backend + 独立 CMake 选项 `CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE` 与测试可执行文件，
+#    ⛔ 不改任何 main spec（`openspec/specs/**`）的契约面 ⇒ 无 delta 可写。
+#    依据：`docs/adr/ADR-X.26-stream-bundle-leaf-layer.md` D26-6 推迟项 + improvement「无 spec delta（显式声明）」；
+#    新叶子层契约待壳阶段/后续正式 spec 化（`ADR-X.26` D26-8(d) 已把扩展缝边界与未裁决项移交 follow-up）。
+#    ⇒ 按 openspec 的口径声明 `skip_specs: true`（纯实现层新增，无 delta 可写）。
+#    ⚠️ 若后续有人想在本 change 里**顺带**改 main spec ⇒ 必须先去掉本行并补 delta spec。
+skip_specs: true
+x-phase: P0
+x-priority: P1
+x-status: proposed
+x-ledger: obj-tlm-unit-assembly
