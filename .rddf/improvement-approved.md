@@ -81,7 +81,6 @@ git worktree remove /tmp/base-wt
 | [cpptlm-baseline-and-governance-sync](improvements/cpptlm-baseline-and-governance-sync.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
 | [cpptlm-deadcode-and-naming-clarity](improvements/cpptlm-deadcode-and-naming-clarity.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
 | [cpptlm-module-factory-decomposition](improvements/cpptlm-module-factory-decomposition.md) | P2 | 2026-12-26 | phase-12 · objective-cpptlm-health-remediation · W3 · user 会话指令批准 |
-| [cpptlm-tlm-unit-stream-bundle-leaf](improvements/cpptlm-tlm-unit-stream-bundle-leaf.md) | P1 | 2026-12-28 | phase-1（沿用 TlmUnit 族先例）· ADR-X.26（Proposed · oracle APPROVE + critic APPROVE_WITH_CONDITIONS）· user 指令「切planner 立 OpenSpec change」 |
 
 ### 批准详情（2026-12-15 · `module-group-and-gates` 会话）
 
@@ -248,11 +247,12 @@ git worktree remove /tmp/base-wt
 - CL-2 已归档（`2026-12-23-cpptlm-tlm-unit-nested-port-error-path`；AC-1~AC-5 PASS；`.rddf/reviews/cpptlm-tlm-unit-nested-port-error-path-verify.md`）。
 - CL-3 已归档（`2026-12-23-cpptlm-tlm-unit-doc-guide-agents-sync`；AC-1~AC-6 PASS；`.rddf/reviews/cpptlm-tlm-unit-doc-guide-agents-sync-verify.md`）。
 - D4（doc17 V17-17 / V17-21）= `deferral-rationale`（user 2026-12-23 裁决；objective §11 落盘），⛔ 不阻塞 CL-2/CL-3。
-| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 2026-12-27 | 已实施 |
+| [cpptlm-tlm-unit-stream-bundle-leaf](improvements/cpptlm-tlm-unit-stream-bundle-leaf.md) | P1 | 2026-12-29 | 已实施 |
 | [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
 | [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 2026-12-26 | 已实施 |
 | [cpptlm-deprecation-attribute-enforcement](improvements/cpptlm-deprecation-attribute-enforcement.md) | P0 | 2026-12-26 | 已实施 |
 | [cpptlm-doc-ref-and-gate-repair](improvements/cpptlm-doc-ref-and-gate-repair.md) | P0 | 2026-12-26 | 已实施 |
+| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 2026-12-26 | 已实施 |
 | [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
 | [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
 | [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | 已实施 |

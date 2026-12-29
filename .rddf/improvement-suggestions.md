@@ -332,7 +332,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-stream-bundle-leaf](improvements/cpptlm-tlm-unit-stream-bundle-leaf.md) | P1 | ADR-X.26 · 用户 2026-12-28 拍板 | 2026-12-28 |
 
 ## 2026-12-29 · Stream Bundle 叶子层通用化 / 协议族扩展路径（1 份 · phase-1）
 

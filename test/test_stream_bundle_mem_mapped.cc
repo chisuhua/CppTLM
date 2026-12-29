@@ -662,7 +662,68 @@ struct DiffStats {
     unsigned rd_priority = 0;
     unsigned trunc_req = 0;
     unsigned nonidle_reset = 0;
+    unsigned hold_checks = 0;
+    bool have_prev_a = false;
+    bool have_prev_b = false;
+    MemMappedSlaveLeafBase::LastBeat prev_a{};
+    MemMappedSlaveLeafBase::LastBeat prev_b{};
 };
+
+/// 比较单一流的 payload 逐字段相等（仅在 valid 拍使用）。
+bool flow_payload_equal(const MemMappedSlaveLeafBase::LastBeat& p,
+                        const MemMappedSlaveLeafBase::LastBeat& c, unsigned i) {
+    using L2 = MemMappedSlaveLeafBase;
+    switch (i) {
+        case L2::kIndexRdReq:
+            return p.rd_req_payload.addr.read() == c.rd_req_payload.addr.read() &&
+                   p.rd_req_payload.opcode.read() == c.rd_req_payload.opcode.read() &&
+                   p.rd_req_payload.size.read() == c.rd_req_payload.size.read() &&
+                   p.rd_req_payload.len.read() == c.rd_req_payload.len.read() &&
+                   p.rd_req_payload.burst.read() == c.rd_req_payload.burst.read() &&
+                   p.rd_req_payload.id.read() == c.rd_req_payload.id.read();
+        case L2::kIndexRdBeat:
+            return p.rd_beat_payload.data.read() == c.rd_beat_payload.data.read() &&
+                   p.rd_beat_payload.resp.read() == c.rd_beat_payload.resp.read() &&
+                   p.rd_beat_payload.corrupt.read() == c.rd_beat_payload.corrupt.read() &&
+                   p.rd_beat_payload.id.read() == c.rd_beat_payload.id.read() &&
+                   p.rd_beat_payload.last.read() == c.rd_beat_payload.last.read();
+        case L2::kIndexWrAddr:
+            return p.wr_addr_payload.addr.read() == c.wr_addr_payload.addr.read() &&
+                   p.wr_addr_payload.opcode.read() == c.wr_addr_payload.opcode.read() &&
+                   p.wr_addr_payload.size.read() == c.wr_addr_payload.size.read() &&
+                   p.wr_addr_payload.len.read() == c.wr_addr_payload.len.read() &&
+                   p.wr_addr_payload.burst.read() == c.wr_addr_payload.burst.read() &&
+                   p.wr_addr_payload.id.read() == c.wr_addr_payload.id.read();
+        case L2::kIndexWrBeat:
+            return p.wr_beat_payload.data.read() == c.wr_beat_payload.data.read() &&
+                   p.wr_beat_payload.wstrb.read() == c.wr_beat_payload.wstrb.read() &&
+                   p.wr_beat_payload.last.read() == c.wr_beat_payload.last.read();
+        case L2::kIndexWrResp:
+            return p.wr_resp_payload.resp.read() == c.wr_resp_payload.resp.read() &&
+                   p.wr_resp_payload.corrupt.read() == c.wr_resp_payload.corrupt.read() &&
+                   p.wr_resp_payload.id.read() == c.wr_resp_payload.id.read();
+        default:
+            return false;
+    }
+}
+
+/// 背压保持断言：上一拍 valid && !ready 的流本拍必须 valid 保持且 payload 逐字段不变。
+void assert_hold_stable(const MemMappedSlaveLeafBase::LastBeat& prev,
+                        const MemMappedSlaveLeafBase::LastBeat& cur,
+                        const char* who, unsigned beat_no, DiffStats& st) {
+    using L2 = MemMappedSlaveLeafBase;
+    for (unsigned i = 0; i < L2::kFlowCount; ++i) {
+        if (!(prev.valid[i] && !prev.ready[i])) {
+            continue;
+        }
+        ++st.hold_checks;
+        if (!cur.valid[i] || !flow_payload_equal(prev, cur, i)) {
+            FAIL(std::string(who) + " beat " + std::to_string(beat_no) + ": flow " +
+                 std::to_string(i) + " valid&&!ready hold violated (valid " +
+                 std::to_string(prev.valid[i]) + "->" + std::to_string(cur.valid[i]) + ")");
+        }
+    }
+}
 
 /// 逐拍比对 5 流 valid/ready/fire + valid 拍的 OUT payload。
 bool compare_beats(const MemMappedSlaveLeafBase::LastBeat& a,
@@ -724,6 +785,13 @@ void pair_step(MemMappedRamLeaf& a, MemMappedRamLeaf& b, bool out_ready, DiffSta
     a.tick();
     b.tick();
 
+    if (st.have_prev_a) {
+        assert_hold_stable(st.prev_a, a.last_beat(), "behavioral", st.beats, st);
+    }
+    if (st.have_prev_b) {
+        assert_hold_stable(st.prev_b, b.last_beat(), "cpphdl", st.beats, st);
+    }
+
     std::string why;
     if (!compare_beats(a.last_beat(), b.last_beat(), &why)) {
         const auto& rp = a.rd_req_slot().payload;
@@ -784,6 +852,10 @@ void pair_step(MemMappedRamLeaf& a, MemMappedRamLeaf& b, bool out_ready, DiffSta
         if (lb.fire[L2::kIndexWrAddr]) { l->wr_addr_slot().valid = false; }
         if (lb.fire[L2::kIndexWrBeat]) { l->wr_beat_slot().valid = false; }
     }
+    st.prev_a = a.last_beat();
+    st.prev_b = b.last_beat();
+    st.have_prev_a = true;
+    st.have_prev_b = true;
 }
 
 void pair_drive_rd_req(MemMappedRamLeaf& a, MemMappedRamLeaf& b, uint32_t addr,
@@ -837,10 +909,13 @@ void pair_drain(MemMappedRamLeaf& a, MemMappedRamLeaf& b, DiffStats& st) {
     using L2 = MemMappedSlaveLeafBase;
     for (unsigned i = 0; i < 10000; ++i) {
         // Idle 且 wr_beat 不 ready：环境撤回遗留的 wr_beat valid（无事务可接收）
+        // ⚠ 这是排空边界的受控撤回（非上游保持路径）⇒ 清空跨拍保持基线，避免下一拍误判。
         if (a.rd_req_slot().ready && !a.wr_beat_slot().ready &&
             a.wr_beat_slot().valid && b.wr_beat_slot().valid) {
             a.wr_beat_slot().valid = false;
             b.wr_beat_slot().valid = false;
+            st.have_prev_a = false;
+            st.have_prev_b = false;
         }
         // 排空态（wr_beat_ready=1 且当前无 wr_beat valid）⇒ 补 last=1 结束
         if (a.wr_beat_slot().ready && !a.wr_beat_slot().valid &&
@@ -937,6 +1012,23 @@ TEST_CASE("V26-12: 双 backend 逐拍差分 + 黑盒 RAM 等价 + 覆盖计数 +
             e.rd_beat_payload.data.write(0x12345678u);
             REQUIRE_FALSE(compare_beats(d, e, nullptr));
         }
+
+        // ---- 段末黑盒扫读：排空到 Idle 后合法 rd_req 扫读全部 256 字逐字比对 ----
+        auto sweep_blackbox = [&](const char* tag) {
+            pair_drain(behavioral, cpphdl_leaf, st);
+            for (uint32_t i = 0; i < kWords; ++i) {
+                const uint32_t addr = i * 4u;
+                const uint32_t a = blackbox_read_word(behavioral, addr, i & 0xFu);
+                const uint32_t b = blackbox_read_word(cpphdl_leaf, addr, i & 0xFu);
+                if (a != b) {
+                    FAIL(std::string(tag) + ": blackbox sweep mismatch at word " +
+                         std::to_string(i));
+                }
+            }
+            // 直接驱动叶子叶口的 blackbox 读不经过 pair_step，清空跨拍保持基线
+            st.have_prev_a = false;
+            st.have_prev_b = false;
+        };
 
         // ---- 固定种子 {1,2,3} 的随机激励（每阻力每拍 PRNG 消耗次数固定）----
         for (uint32_t seed : {1u, 2u, 3u}) {
@@ -1046,31 +1138,57 @@ TEST_CASE("V26-12: 双 backend 逐拍差分 + 黑盒 RAM 等价 + 覆盖计数 +
                 pair_step(behavioral, cpphdl_leaf, out_ready, st);
             }
 
-            // 每 seed 一段：非 Idle 复位（接受读后未消费时复位）
-            pair_drain(behavioral, cpphdl_leaf, st);
+            // 每 seed 一段：先排空并做 256 字黑盒回读，再验非 Idle 复位，复位后再回读一次
+            sweep_blackbox("post-random-segment");
             pair_drive_rd_req(behavioral, cpphdl_leaf, 0u, kOpGet, kSize4B, 0u,
                               kBurstIncr, 0x3u);
             pair_step(behavioral, cpphdl_leaf, true, st);
             REQUIRE(behavioral.last_beat().fire[MemMappedSlaveLeafBase::kIndexRdReq]);
             behavioral.reset();
             cpphdl_leaf.reset();
+            st.have_prev_a = false;
+            st.have_prev_b = false;
             using L2 = MemMappedSlaveLeafBase;
             REQUIRE(behavioral.last_beat().valid[L2::kIndexRdBeat] == false);
             for (unsigned i = 0; i < L2::kFlowCount; ++i) {
                 REQUIRE(behavioral.last_beat().fire[i] == false);
             }
             ++st.nonidle_reset;
+            sweep_blackbox("post-reset");
         }
 
-        // ---- 排空后黑盒扫读全部 256 字，逐字比对 ----
-        pair_drain(behavioral, cpphdl_leaf, st);
-        for (uint32_t i = 0; i < kWords; ++i) {
-            const uint32_t addr = i * 4u;
-            const uint32_t a = blackbox_read_word(behavioral, addr, i & 0xFu);
-            const uint32_t b = blackbox_read_word(cpphdl_leaf, addr, i & 0xFu);
-            if (a != b) {
-                FAIL("blackbox sweep mismatch at word " + std::to_string(i));
-            }
+        // ---- 确定性段：非法写 / bad last / 部分 wstrb 之后各回读 256 字 ----
+        {
+            // 非法写（窗口外）排空 → SlaveErr
+            pair_drive_wr_addr(behavioral, cpphdl_leaf, 0x400u, kOpPutFull, kSize4B,
+                               0u, kBurstIncr, 0x5u);
+            pair_drive_wr_beat(behavioral, cpphdl_leaf, 0xDEADBEEFu, 0xFu, true);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            sweep_blackbox("post-illegal-write");
+        }
+        {
+            // 合法 wr_addr 首拍 last=0 ⇒ 不提交并转 WrErrDrain → SlaveErr
+            pair_drive_wr_addr(behavioral, cpphdl_leaf, 0x3FCu, kOpPutFull, kSize4B,
+                               0u, kBurstIncr, 0x6u);
+            pair_drive_wr_beat(behavioral, cpphdl_leaf, 0xFFFFFFFFu, 0xFu, false);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            pair_drive_wr_beat(behavioral, cpphdl_leaf, 0u, 0u, true);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            sweep_blackbox("post-bad-last");
+        }
+        {
+            // 部分 wstrb 合法写后回读
+            pair_drive_wr_addr(behavioral, cpphdl_leaf, 0x40u, kOpPutPartial, kSize4B,
+                               0u, kBurstIncr, 0x7u);
+            pair_drive_wr_beat(behavioral, cpphdl_leaf, 0x11223344u, 0x5u, true);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            pair_step(behavioral, cpphdl_leaf, true, st);
+            sweep_blackbox("post-partial-wstrb");
         }
 
         // ---- 覆盖计数：每类 >= 2 ----
@@ -1085,6 +1203,7 @@ TEST_CASE("V26-12: 双 backend 逐拍差分 + 黑盒 RAM 等价 + 覆盖计数 +
         REQUIRE(st.rd_priority >= 2u);
         REQUIRE(st.trunc_req >= 2u);
         REQUIRE(st.nonidle_reset >= 2u);
+        REQUIRE(st.hold_checks >= 2u);
     }
 #endif
 }
@@ -1749,12 +1868,226 @@ TEST_CASE("V26-11/AC-7: 复位清快照/中途复位无旧响应/RAM 跨复位�
         leaf.reset();
         REQUIRE(leaf_read_word(leaf, 0x10u) == 0xCAFEBABEu);
     }
+    SECTION("RdErr 中间拍与末拍前复位：清错误流且不再产生旧 SlaveErr 拍") {
+        // 中间拍（len=3 ⇒ 4 个错误拍）：第 1 拍被背压卡住后复位
+        {
+            AttachedFixture af(eq);
+            auto& fx = af.fx();
+            auto& leaf = af.leaf();
+            fx.drive_rd_req(0x0, kOpGet, 3u /*非法 size*/, 3u, kBurstIncr, 0x1);
+            fx.step();
+            REQUIRE(leaf.last_beat().fire[L2::kIndexRdReq] == true);
+            fx.set_out_ready(false);
+            fx.step();   // RdErr 第 1 拍 valid && !ready
+            REQUIRE(leaf.rd_beat_slot().valid == true);
+            REQUIRE(leaf.rd_beat_slot().payload.resp.read() == 2u);
+            REQUIRE(leaf.last_beat().rd_beat_payload.last.read() == 0u);
+            leaf.reset();
+            fx.set_out_ready(true);
+            for (int i = 0; i < 10; ++i) {
+                fx.step();
+                REQUIRE(leaf.last_beat().valid[L2::kIndexRdBeat] == false);
+                REQUIRE(leaf.last_beat().valid[L2::kIndexWrResp] == false);
+                for (unsigned f = 0; f < L2::kFlowCount; ++f) {
+                    REQUIRE(leaf.last_beat().fire[f] == false);
+                }
+            }
+        }
+        // 末拍前（len=1 ⇒ 2 个错误拍）：第 1 拍 fire 后、生成 last=1 末拍前复位
+        {
+            AttachedFixture af(eq);
+            auto& fx = af.fx();
+            auto& leaf = af.leaf();
+            fx.drive_rd_req(0x0, kOpGet, 3u /*非法 size*/, 1u, kBurstIncr, 0x2);
+            fx.step();
+            REQUIRE(leaf.last_beat().fire[L2::kIndexRdReq] == true);
+            fx.step();   // RdErr 第 1 拍（last=0）fire
+            REQUIRE(leaf.last_beat().valid[L2::kIndexRdBeat] == true);
+            REQUIRE(leaf.last_beat().fire[L2::kIndexRdBeat] == true);
+            REQUIRE(leaf.last_beat().rd_beat_payload.last.read() == 0u);
+            leaf.reset();
+            for (int i = 0; i < 10; ++i) {
+                fx.step();
+                REQUIRE(leaf.last_beat().valid[L2::kIndexRdBeat] == false);
+                REQUIRE(leaf.last_beat().fire[L2::kIndexRdBeat] == false);
+            }
+        }
+    }
+    SECTION("WrBeat 等 beat 中途复位：清待收 beat 且不写 RAM") {
+        AttachedFixture af(eq);
+        auto& fx = af.fx();
+        auto& leaf = af.leaf();
+        leaf_write_word(leaf, 0x20u, 0x11223344u);
+        REQUIRE(leaf_read_word(leaf, 0x20u) == 0x11223344u);
+        fx.drive_wr_addr(0x20u, kOpPutFull, kSize4B, 0u, kBurstIncr, 0x3);
+        fx.step();   // 接受 wr_addr ⇒ 进入 WrBeat
+        REQUIRE(leaf.last_beat().fire[L2::kIndexWrAddr] == true);
+        fx.step();   // WrBeat 等 beat（无 wr_beat valid）
+        REQUIRE(leaf.last_beat().ready[L2::kIndexWrBeat] == true);
+        REQUIRE(leaf.last_beat().fire[L2::kIndexWrBeat] == false);
+        leaf.reset();
+        for (int i = 0; i < 10; ++i) {
+            fx.step();
+            REQUIRE(leaf.last_beat().valid[L2::kIndexWrResp] == false);
+            REQUIRE(leaf.last_beat().ready[L2::kIndexWrBeat] == false);
+            for (unsigned f = 0; f < L2::kFlowCount; ++f) {
+                REQUIRE(leaf.last_beat().fire[f] == false);
+            }
+        }
+        REQUIRE(leaf_read_word(leaf, 0x20u) == 0x11223344u);   // 未提交
+    }
+    SECTION("WrErrDrain 未到最后与最后一拍前复位：清槽且不产生错误应答") {
+        // 未到最后（已收 last=0 拍，仍在排空）
+        {
+            AttachedFixture af(eq);
+            auto& fx = af.fx();
+            auto& leaf = af.leaf();
+            fx.drive_wr_addr(0x400u, kOpPutFull, kSize4B, 3u /*非法 len*/, kBurstIncr, 0x4);
+            fx.step();
+            REQUIRE(leaf.last_beat().fire[L2::kIndexWrAddr] == true);
+            fx.drive_wr_beat(0x11111111u, 0xFu, false);
+            fx.step();   // 排空第 1 拍 last=0（仍在 WrErrDrain）
+            REQUIRE(leaf.last_beat().fire[L2::kIndexWrBeat] == true);
+            REQUIRE(leaf.last_beat().valid[L2::kIndexWrResp] == false);
+            leaf.reset();
+            for (int i = 0; i < 10; ++i) {
+                fx.step();
+                REQUIRE(leaf.last_beat().valid[L2::kIndexWrResp] == false);
+                REQUIRE(leaf.last_beat().valid[L2::kIndexRdBeat] == false);
+            }
+        }
+        // 最后一拍前（last=1 已驱动但未送拍即复位）
+        {
+            AttachedFixture af(eq);
+            auto& fx = af.fx();
+            auto& leaf = af.leaf();
+            fx.drive_wr_addr(0x400u, kOpPutFull, kSize4B, 3u, kBurstIncr, 0x4);
+            fx.step();
+            fx.drive_wr_beat(0x11111111u, 0xFu, false);
+            fx.step();   // last=0 拍 fire，仍在排空
+            REQUIRE(leaf.last_beat().fire[L2::kIndexWrBeat] == true);
+            fx.drive_wr_beat(0x22222222u, 0xFu, true);
+            REQUIRE(leaf.wr_beat_slot().valid == true);
+            leaf.reset();
+            REQUIRE(leaf.wr_beat_slot().valid == false);   // 清 in.valid
+            for (int i = 0; i < 10; ++i) {
+                fx.step();
+                REQUIRE(leaf.last_beat().valid[L2::kIndexWrResp] == false);
+                for (unsigned f = 0; f < L2::kFlowCount; ++f) {
+                    REQUIRE(leaf.last_beat().fire[f] == false);
+                }
+            }
+        }
+    }
+    SECTION("WrResp 中途复位：清响应槽且已提交 RAM 保留") {
+        AttachedFixture af(eq);
+        auto& fx = af.fx();
+        auto& leaf = af.leaf();
+        fx.drive_wr_addr(0x0u, kOpPutFull, kSize4B, 0u, kBurstIncr, 0x7);
+        fx.drive_wr_beat(0xABCD1234u, 0xFu, true);
+        fx.step();   // 接受 wr_addr
+        fx.step();   // 接受 wr_beat(last=1) ⇒ 提交并转 WrResp
+        fx.set_out_ready(false);
+        fx.step();   // WrResp valid && !ready
+        REQUIRE(leaf.wr_resp_slot().valid == true);
+        REQUIRE(leaf.wr_resp_slot().payload.resp.read() == 0u);
+        leaf.reset();
+        fx.set_out_ready(true);
+        for (int i = 0; i < 10; ++i) {
+            fx.step();
+            REQUIRE(leaf.last_beat().valid[L2::kIndexWrResp] == false);
+            for (unsigned f = 0; f < L2::kFlowCount; ++f) {
+                REQUIRE(leaf.last_beat().fire[f] == false);
+            }
+        }
+        REQUIRE(leaf_read_word(leaf, 0x0u) == 0xABCD1234u);   // 已提交内容保留
+    }
+    SECTION("WrErrResp 中途复位：清错误响应槽") {
+        AttachedFixture af(eq);
+        auto& fx = af.fx();
+        auto& leaf = af.leaf();
+        fx.drive_wr_addr(0x400u, kOpPutFull, kSize4B, 0u, kBurstIncr, 0x8);
+        fx.drive_wr_beat(0xDEADBEEFu, 0xFu, true);
+        fx.step();   // 接受非法 wr_addr ⇒ WrErrDrain
+        fx.step();   // 接受 wr_beat(last=1) ⇒ WrErrResp
+        fx.set_out_ready(false);
+        fx.step();   // WrErrResp valid && !ready
+        REQUIRE(leaf.wr_resp_slot().valid == true);
+        REQUIRE(leaf.wr_resp_slot().payload.resp.read() == 2u);
+        leaf.reset();
+        fx.set_out_ready(true);
+        for (int i = 0; i < 10; ++i) {
+            fx.step();
+            REQUIRE(leaf.last_beat().valid[L2::kIndexWrResp] == false);
+            for (unsigned f = 0; f < L2::kFlowCount; ++f) {
+                REQUIRE(leaf.last_beat().fire[f] == false);
+            }
+        }
+        REQUIRE(leaf_read_word(leaf, 0x0u) == 0u);   // 非法写零改动
+    }
+    SECTION("valid && !ready 保持期间复位：清 in.valid/OUT 暂存与叶子输出，空跑 10 拍无旧响应；RAM 保留") {
+        AttachedFixture af(eq);
+        auto& fx = af.fx();
+        auto& leaf = af.leaf();
+        leaf_write_word(leaf, 0x10u, 0xCAFEBABEu);
+        REQUIRE(leaf_read_word(leaf, 0x10u) == 0xCAFEBABEu);
+        fx.drive_rd_req(0x0u, kOpGet, kSize4B, 0u, kBurstIncr, 0x9);
+        fx.step();   // 接受读
+        fx.set_out_ready(false);
+        fx.step();   // rd_beat valid && !ready
+        fx.drive_wr_addr(0x20u, kOpPutFull, kSize4B, 0u, kBurstIncr, 0xA);   // 挂在非 ready 槽
+        REQUIRE(leaf.rd_beat_slot().valid == true);
+        REQUIRE(leaf.last_beat().valid[L2::kIndexRdBeat] == true);
+        REQUIRE(leaf.last_beat().ready[L2::kIndexRdBeat] == false);
+        REQUIRE(leaf.wr_addr_slot().valid == true);
+        leaf.reset();
+        fx.set_out_ready(true);
+        // 清 in.valid / OUT 暂存 / 叶子输出 / 旧 payload
+        REQUIRE(leaf.rd_req_slot().valid == false);
+        REQUIRE(leaf.rd_beat_slot().valid == false);
+        REQUIRE(leaf.wr_addr_slot().valid == false);
+        REQUIRE(leaf.wr_beat_slot().valid == false);
+        REQUIRE(leaf.wr_resp_slot().valid == false);
+        REQUIRE(leaf.rd_req_slot().payload.addr.read() == 0u);
+        REQUIRE(leaf.rd_beat_slot().payload.data.read() == 0u);
+        REQUIRE(leaf.wr_addr_slot().payload.addr.read() == 0u);
+        REQUIRE(leaf.wr_beat_slot().payload.data.read() == 0u);
+        REQUIRE(leaf.wr_resp_slot().payload.id.read() == 0u);
+        const auto cleared = leaf.last_beat();
+        for (unsigned f = 0; f < L2::kFlowCount; ++f) {
+            REQUIRE(cleared.valid[f] == false);
+            REQUIRE(cleared.ready[f] == false);
+            REQUIRE(cleared.fire[f] == false);
+        }
+        REQUIRE(cleared.rd_beat_payload.data.read() == 0u);
+        REQUIRE(cleared.wr_resp_payload.id.read() == 0u);
+        // 空跑 10 拍：无旧响应/幽灵 beat/残留 payload
+        for (int i = 0; i < 10; ++i) {
+            fx.step();
+            const auto& b = leaf.last_beat();
+            REQUIRE(b.valid[L2::kIndexRdBeat] == false);
+            REQUIRE(b.valid[L2::kIndexWrResp] == false);
+            REQUIRE(b.fire[L2::kIndexRdBeat] == false);
+            REQUIRE(b.fire[L2::kIndexWrResp] == false);
+            REQUIRE(b.ready[L2::kIndexRdReq] == true);
+            REQUIRE(b.ready[L2::kIndexWrAddr] == true);
+            REQUIRE(b.ready[L2::kIndexWrBeat] == false);
+            REQUIRE(b.rd_beat_payload.data.read() == 0u);
+            REQUIRE(b.rd_beat_payload.id.read() == 0u);
+            REQUIRE(b.wr_resp_payload.id.read() == 0u);
+        }
+        REQUIRE(leaf_read_word(leaf, 0x10u) == 0xCAFEBABEu);   // RAM 保留
+    }
 }
 
 #if defined(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
 TEST_CASE("V26-11/AC-7: cpphdl 双实例 ctx_swap 非 LIFO 析构 + 状态隔离",
           "[stream_bundle][mem_mapped][ac7]") {
     using namespace tlm_unit::mem_mapped;
+    // 负控说明（变异）：移除 CppHdlBackend::Impl::~Impl() 中的 ch::core::ctx_swap 后，
+    // 析构 a 会把线程局部 ctx_curr_ 写回备份值（非存活 b 的 context），随后
+    // leaf_read_word(*b) 的 CppHdlBackend::step 在悬垂/错误 context 下运行 ⇒ 本用例应失败
+    // （崩溃或断言）；保留 ctx_swap 时下述非 LIFO 序列通过 ⇒ 用例对保护具判别力。
     EventQueue eq;
     auto a = std::make_unique<MemMappedRamLeaf>("a", &eq);
     auto b = std::make_unique<MemMappedRamLeaf>("b", &eq);
