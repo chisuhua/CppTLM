@@ -4,12 +4,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-cep-basis-source-kind-and-cell-free](improvements/cpptlm-cep-basis-source-kind-and-cell-free.md) | P1 | 台账 Entry #249 / #251（D-1 可机器判 + DoD 戊） | 2026-11-06 |
-| [cpptlm-cep-stub-cache-chstream-surface](improvements/cpptlm-cep-stub-cache-chstream-surface.md) | P0 | ADR-CEP-19 决策 9（显式延期→实施态）/ 台账 Entry #291~#296 | 2026-11-08 |
-| [cpptlm-cep-bidirectional-multiport-inbound](improvements/cpptlm-cep-bidirectional-multiport-inbound.md) | P0 | 台账 Entry #310(R-5/R-6 残余)+ #317(全量盘点 · P1 实施轨最高价值) | 2026-11-09 |
-| [cpptlm-cep-gate-strength-tooling](improvements/cpptlm-cep-gate-strength-tooling.md) | P1 | 台账 Entry #340 §13.2（C1）+ Entry #341 之后立项；oracle 审查 1 轮（需改后批准,5 MUST 全落）；来源 = `docs/guide/cep-usage.md` §12.8 未结义务清单 R-a / R-e / R-f / R-g / R-h | 2026-11-12 |
-| [cpptlm-cep-invariant-gate-teeth](improvements/cpptlm-cep-invariant-gate-teeth.md) | P1 | 台账 Entry #359（D-1~D-5）+ Entry #361（D-6~D-9 + C3a/C3b 切片）；来源 = architect 三次报告 §五 4 处裁决 + oracle 1 轮判定；metis 1 轮 12 条已落盘 | 2026-11-12 |
-| [cpptlm-cep-dod-reading-consistency](improvements/cpptlm-cep-dod-reading-consistency.md) | P1 | 台账 Entry #340 的 C4 行（范围纪律：只做 MUST-FIX-1/2）+ Entry #332 ⑧ + Entry #359 ⑤ 四行判据；来源 = architect 二次报告 §六 Q3（锚点重定位，planner 域答复）；metis 1 轮 P0×4 / P1×4 / P2×3 全部落盘 | 2026-11-12 |
 
 ## 2026-11-20 · CEP 平台剩余任务规划批次（10 份）
 
@@ -19,24 +13,12 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cep-d1-archive-verify-backfill](improvements/cep-d1-archive-verify-backfill.md) | **P0** | 登记册 §1.1 D-1 / §6.2 S3-5；user 拍板 Q-8（分层处置）+ Q-13（统一覆盖，闸不按 `cep` 前缀特判）⇒ **乙层 8 份追溯补验 + 新闸 `archive_verify_check.sh`** | 2026-11-20 |
-| [cep-stage-gate-p5-hardening](improvements/cep-stage-gate-p5-hardening.md) | P1 | 登记册 §6.2 S3-11 / 队列 2 **I-0**；architect Q-6a 裁决（P-5 判据形态 = **措辞锚定 + 命中数计数**，⛔ 不用行号）+ Q-6b/c/d（登记面收敛 / TODO 行规则 / 闸头转指）⇒ **顺序机关落地 + P-5 判据修正** | 2026-11-20 |
-| [cep-invariant-modeling-batch1](improvements/cep-invariant-modeling-batch1.md) | P1 | 登记册 §6.2 S1-1 批 1；architect Q-4（3 条 invariant 判据形态，载体 = 裁决记录 §2.4）+ M-1 + C-1 + C-2 + Q-5（13 键 golden）⇒ **3 条处置落地**（⛔ 非「3 条建模」）| 2026-11-20 |
-| [cep-invariant-modeling-batch2](improvements/cep-invariant-modeling-batch2.md) | P2 | 登记册 §6.2 S1-1 批 2；architect Q-4（schema 13→14 形态）+ 队列 2 **I-6a**（litmus change）⇒ **⏳ 阻塞**：user ratify 未落 | 2026-11-20 |
 | [cep-tier2-second-family-tilelink](improvements/cep-tier2-second-family-tilelink.md) | P1 | ⛔ **⏸ 已拆分 · 不可开工**(2026-11-21 architect 裁决:engine 侧观测落点路径与 TLE-05 冲突 ⇒ 目标由 **I-7a**(`TreeManager::view_of`)+ **I-7b**(`cep-tilelink-home-side-state-driver`)承接)｜原登记:登记册 §6.2 S1-2；队列 2 **I-7**；⇒ **⛔ BLOCKED**：`TreeManager` 无 `view_of`（仅 `lookup`，有副作用）⇒ 须 architect 裁 Q-a | 2026-11-20 |
-| [cep-doc-hygiene-kpi-and-impl-state](improvements/cep-doc-hygiene-kpi-and-impl-state.md) | P2 | 登记册 §6.2 S2-6 / S3-6 / S3-7 / S3-8（A 类 2 项）+ 队列 2 I-1 / I-2 / I-3 | 2026-11-20 |
-| [cep-registry-stale-cleanup](improvements/cep-registry-stale-cleanup.md) | P1 | 登记册 §6.2 S2-6b/d / S3-1 / S3-2 / S3-9；architect Q-7（5 处 canonical = 台账 §11）+ Q-6e（R 编号空间冻结）⇒ **登记面收敛** | 2026-11-20 |
-| [cep-spec-stale-refs-r14-r15-r20](improvements/cep-spec-stale-refs-r14-r15-r20.md) | P2 | 登记册 §6.2 S3-8（B 类 **5** 项）；user Q-9（B → openspec change）+ 裁决记录 §10.9.3（R-12 / R-13 由 A 类改归 B 类）⇒ **走 openspec change**（占 1 KPI slot）| 2026-11-20 |
-| [cep-archforge-ci-failclosed](improvements/cep-archforge-ci-failclosed.md) | P2 | 登记册 §6.2 S2-8；user Q-10 拍板**方案甲**（缺席打 `[SKIP]` + CMake `SKIP_REGULAR_EXPRESSION` ⇒ ctest 记 **Skipped 而非 Passed**）⇒ 队列 2 **I-9** | 2026-11-20 |
-| [cep-openspec-version-pinning](improvements/cep-openspec-version-pinning.md) | P3 | 登记册 §6.2 S3-4；队列 2 **I-8**（`openspec` 版本未 pinning ⇒ 版本漂移不可察）| 2026-11-20 |
 
 ## 2026-11-21 · I-6 / I-7 架构裁决后的两份 backlog（2 份）
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cep-memory-model-operational-trace](improvements/cep-memory-model-operational-trace.md) | P2 | architect 裁决记录 `.rddf/reviews/cep-invariant-batch2-adjudication-2026-11-21.md` §三（登记册 §6.4 队列 2 的 **I-6 决策 2**：本仓**不定义** `rfe/fr/ws` 语义 ⇒ 独立立项）| 2026-11-21 |
-| [cep-tilelink-tree-manager-view-of](improvements/cep-tilelink-tree-manager-view-of.md) | P2 | architect 裁决记录同文件 §四（登记册 §6.4 队列 2 的 **I-7 决策 3** = I-7 拆 a/b；本单元 = **I-7a** = `TreeManager::view_of` const 纯查询；⚠️ 旧单元 `cep-tier2-second-family-tilelink` 的 engine 侧观测落点路径与 TLE-05 冲突 ⇒ 已标 ⏸ 不可开工）| 2026-11-21 |
-| [cep-tilelink-home-side-state-driver](improvements/cep-tilelink-home-side-state-driver.md) | P2 | architect 裁决记录同文件 §四（登记册 §6.4 队列 2 的 **I-7 决策 3** = I-7 拆 a/b；本单元 = **I-7b**；前置 = **I-7a** `TreeManager::view_of`）| 2026-11-21 |
 
 ## 2026-11-23 · Gen 族 Gap 闭合批次（2 份）
 
@@ -48,8 +30,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cep-protocol-engine-capability-declaration](improvements/cep-protocol-engine-capability-declaration.md) | P1 | gap 分析 G1（协议 FSM 承载能力无机器可查的现状面）；来源 = `.rddf/roadmap/cep-gen-family-gap-closure.md` §2.2 F1/F2/F3 + §2.3 G1；先例 = `MesifProtocolEngine::kEngineDecisions[]` | 2026-11-23 |
-| [cep-litmus-falsifier-naming-disambiguation](improvements/cep-litmus-falsifier-naming-disambiguation.md) | P2 | gap 分析 G6（「litmus」命名与能力错配）；来源 = 同文件 §2.3 G6；✅ **已实施阶段 1 并归档**（零冻结面 · 零 main spec delta · `skip_specs: true`；⏸ 阶段 2 另立） | 2026-11-23 |
 
 ## 2026-11-25 · ADR-CEP-22 SU ⑥ 的 L2 承接（1 份）
 
@@ -60,11 +40,6 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cep-memory-model-runtime-trace](improvements/cep-memory-model-runtime-trace.md) | P2 | `ADR-CEP-22` SU(2026-11-25) ⑥ 的 **L2** 行 | 2026-11-25 |
-| [cep-ssp-cp-q1b-landing](improvements/cep-ssp-cp-q1b-landing.md) | P1 | `CP-Q-1b` 裁决（已 ratify R1~R4）+ 3 份 ADR SU | 2026-11-26 |
-| [cep-ssp-batch2](improvements/cep-ssp-batch2.md) | P1 | 批 1 的 `cep-ssp-declaration.md:57`（⑦⑧⑨⑩）+ `ADR-CEP-24` 决策 6 | 2026-11-26 |
-| [cep-ssp-config-surface](improvements/cep-ssp-config-surface.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.3（SYN-1）· architect 裁决 `SYN-D1`（v2）· metis 1 轮 | 2026-11-28 |
-| [cep-ssp-e2e-demo](improvements/cep-ssp-e2e-demo.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.4（SYN-3）· 用户 3 项裁决（2026-11-29）· metis 1 轮 15 条 | 2026-11-29 |
-| [cep-ssp-l3-wiring](improvements/cep-ssp-l3-wiring.md) | P1 | objective `obj-cep-ssp-driven-pipeline` §4.5（SYN-4 · 前置 3）· 用户 2 项裁决（2026-11-30：F6 作用域 (b) + 形态 = `SspDrivenProtocolEngine` 自身）· metis 1 轮 16 条（⇒ **拆 S1/S2**：本单元 = S1 机制侧 · **零冻结面**；S2 = `cep-ssp-l3-judgeability` 待立项）| 2026-11-30 |
 
 ## 2026-12-01 · TLMModule Legacy 清理（1 份）
 
@@ -73,7 +48,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-module-legacy-cleanup](improvements/cpptlm-tlm-module-legacy-cleanup.md) | P1 | 用户计划 + `ADR-X.19`（Proposed） | 2026-12-01 |
 
 ## 2026-12-02 · TlmUnit 事务层内核 Phase 1（1 份）
 
@@ -84,7 +58,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-kernel](improvements/cpptlm-tlm-unit-kernel.md) | P1 | `ADR-X.20`（Proposed）· 取代 BlueModule 计划 · metis 1 轮 18 条 | 2026-12-02 |
 
 ## 2026-12-04 · TlmUnit 拓扑级 PoC 验证（1 份）
 
@@ -98,7 +71,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-poc](improvements/cpptlm-tlm-unit-poc.md) | P1 | `ADR-X.18`（Proposed）+ doc17 §6 的 45 条 P 判据 · metis 1 轮已处置 | 2026-12-04 |
 
 ## 2026-12-04 · TlmUnit 装配面批次（2 份）
 
@@ -109,8 +81,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-subtopology](improvements/cpptlm-tlm-unit-subtopology.md) | **P0** | `ADR-X.21`（Proposed）+ 其 2026-12-04 SU 环检测义务 · 范围 = D1~D8 + D7b + 层数上限 | 2026-12-04 |
-| [cpptlm-tlm-unit-json-assembly](improvements/cpptlm-tlm-unit-json-assembly.md) | P1 · 🟢 **可立项**（2026-12-07 解阻：subtopology 已归档） | `ADR-X.22`（Proposed，Parent X.21）· 前置 = subtopology（✅ 已归档）· ⚠️ 与 C2 同改 `classify_endpoint` ⇒ **串行，C2 先** | 2026-12-04 |
 
 ## 2026-12-07 · 装配面硬化批次（2 份）
 
@@ -127,8 +97,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-port-manager-ownership-lifetime](improvements/cpptlm-port-manager-ownership-lifetime.md) | **P0** · ✅ **已归档**（2026-12-07） | `ADR-X.23`（Proposed · 0 BLOCKER）· 范围 = D1~D8 + V23-1~V23-9 判据（+ metis 增补 9 条决定性 AC）· CI 绿门按**窄声明** | 2026-12-07 |
-| [cpptlm-tlm-unit-directional-cycle-detection](improvements/cpptlm-tlm-unit-directional-cycle-detection.md) | P1 · ✅ **已归档**（2026-12-08） | `ADR-X.22` 2026-12-07 SU（方向维度）· 范围 = V22-19 + V22-19b 展开为 15 条 AC（+ delta spec MODIFIED）· 前置 = 上一行 | 2026-12-07 |
 
 ## 2026-12-10 · ADR-X.22 转 Accepted 收口批次（1 份）
 
@@ -142,7 +110,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-assembly-v22-closeout](improvements/cpptlm-tlm-unit-assembly-v22-closeout.md) | P1 · ✅ **已归档**（2026-12-10 · 7/7 task · verifier 6 pass + AC-2 partial ⇒ `verification_state=passed` · critic 轮 1 `APPROVE_WITH_CONDITIONS` / 0 BLOCKER · 归档件 `openspec/changes/archive/2026-12-10-cpptlm-tlm-unit-assembly-v22-closeout/`） | `ADR-X.22` 2026-12-10 SU + `.rddf/reviews/ADR-X.22-V22-evidence-audit.md` · 前置 = json-assembly 已归档 | 2026-12-10 |
 
 ## 2026-12-11 · ADR-X.22 剩余门槛收口批次（3 份）
 
@@ -155,13 +122,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-b7-ambiguity-candidate-set](improvements/cpptlm-tlm-unit-b7-ambiguity-candidate-set.md) | P1 · ✅ **已完成 · 已闭合**（决策包 · AC-2 三方映射表 + AC-3 变异/差集/配置面补测 + AC-5 交接片段 352 字符 + AC-7 落序与闸判据 + AC-9 交接包 ⇒ **AC-1~AC-9 全闭合**；⚠️ 非实施 change、不占 Proposed slot；G1~G3 常驻闸已落测（2026-12-18 · `scripts/test/spec_su_anchor_check.sh` + ctest `spec_su_anchor_check`）） | `ADR-X.22` 2026-12-11 SU（B-7 候选集 + main spec 假契约 + F-14 指针）· 三口径裁定为第一顺位产物 | 2026-12-11 |
-| [cpptlm-tlm-unit-v22-evidence-backfill](improvements/cpptlm-tlm-unit-v22-evidence-backfill.md) | P1 · ✅ **已批准**（2026-12-11 user 批准）· ✅ **已归档**（change `cpptlm-tlm-unit-v22-evidence-backfill`，2026-12-11；验收 10/10 PASS） | `ADR-X.22` 2026-12-11 SU（V22-2 / V22-10 取证缺口 + V22-23 变异载体缺失）+ critic 轮 1 BLOCKER B1 | 2026-12-11 |
-| [cpptlm-tlm-unit-v22-residual-governance](improvements/cpptlm-tlm-unit-v22-residual-governance.md) | P1 · ✅ **已完成 · 已闭合**（治理面 · AC-1~AC-9 全闭：AC-2/7/9 由 2026-12-13 交接包交付 · **AC-5 由 2026-12-18 change `cpptlm-tlm-unit-assembly-surface-purpose-fix` 闭合** —— `## Purpose` 占位改实质 Purpose ⇒ spec strict valid） | `ADR-X.22` 2026-12-11 SU（无活载体风险 + AC-2 判据形式）+ critic 轮 1/2 的 SF-1/SF-2/SF-5/NIT-3 + metis 1 轮（21 findings） | 2026-12-11 |
-| [cpptlm-tlm-unit-b7-ambiguity-implementation](improvements/cpptlm-tlm-unit-b7-ambiguity-implementation.md) | P1 · ✅ **已实现并归档**（change `cpptlm-tlm-unit-b7-ambiguity-implementation`，2026-12-13 归档；`[b7-ambiguity]` **12 例** + 三变异逐条吻合 + 回归差集 **0**（前 255 / 后 259）+ witness 四选一 = **`no-op`** · 验收 11 AC：10 pass / 1 partial（AC-7 已由 architect 计数更正闭合）/ 0 fail · ⛔ delta 落序守卫（`ADR-X.22:348`）已满足 · 📌 **P1 计数口径已闭合（2026-12-13）**：命令 `grep -l '"group:' configs/*.json examples/**/*.json` ⇒ **7 份**；**可独立运行 6 份**（A 跑 5 + 本轮补 `soc_cluster_a.json`）；`configs/base.json` = 模板片段（`common/modules.json` **存在**，但只定义 `l1_template` 而 base 引用未定义的 `l1`）⇒ `rc=139`，且 **Oct-08 基线同样 rc=139** ⇒ pre-existing，⛔ 原记「缺 include 文件」的论据有误） | `ADR-X.22` 2026-12-11 候选集 SU（裁决一~八 + 验收矩阵 T1~T16）· oracle REJECT 12 条 + critic 10 SHOULD_FIX 全吸收 | 2026-12-11 |
-| [cpptlm-module-group-instance-registry-fix](improvements/cpptlm-module-group-instance-registry-fix.md) | P1 · ✅ **已实施**（2026-12-14 planner 同步 · F-14 全量修复载体 · 组表按名覆盖 / 跨装配残留 / 失败清理误摘 + 残余闭合 · 剪枝缺口的**实现**由 A 承接 · 实现由两个**已归档** change 承接：D3 = `cpptlm-module-group-unregister-delete-removal` · D1/D2/D4/D5 = `cpptlm-module-group-instance-registry-fix` · 决策真源 `ADR-X.24`（Proposed）· AC-1~AC-7 实质内容均达成 · ⛔ **未完全闭合**：G-1 交接包载体（✅ 已建 2026-12-14 builder · commit `93cd6fca`）· G-2 change AC 弱化差异 · G-3 `ADR-X.22` 残余回填（✅ 已回填 2026-12-14 architect）· G-4 转 Accepted 待 user 裁决 · G-5 三项 critic backlog（✅ 已裁决 2026-12-14 architect：三项均维持 backlog、均不升为 D2/D4 修订）⇒ 详见 improvement「已知缺口与交办」段） | `ADR-X.22:325`（F-14 全量修复另立载体）+ `:359` ⑥ 具名载体门槛 + ③ 的 AC-4（条件已解除） | 2026-12-11 | `ADR-X.22` 2026-12-11 SU（无活载体风险 + AC-2 判据形式）+ critic SF-1/SF-2/SF-5/NIT-3 | 2026-12-11 |
-| [cpptlm-gate-drift-reconcile](improvements/cpptlm-gate-drift-reconcile.md) | P1 · ✅ **已实施**（2026-12-14 builder 实施 + 验收 · 7 闸 → 6 绿 + 1 阻塞 · 台账 Entry **#580** · 验收报告 `.rddf/reviews/cpptlm-gate-drift-reconcile-verify.md` · metis 1 轮已回填（P0 7 / P1 5 / P2 3 + 6 边界）· 7 闸 = **6 绿 + 1 阻塞**：G-E 被 `cep-ssp-l3-judgeability` T5.6/AC-17 阻塞 ⇒ 只登记不修 · ✅ **口径已裁决（2026-12-14 user）**：Q-1 = (b) 窄词法修正 + SELFTEST · Q-2 = (a) `git ls-files` 入库口径 · Q-3 = `rdd-quick`（builder P0 判定）· G-E 阻塞登记（T5.6/AC-17）） | 2026-12-14 实测（仓根）：7 闸 7 红 —— `cep_docs_sync_check` 26 处（**4 个文件**：10/10/3/3）· `cep_registry_baseline_check` 5 项计数（声明在 `obj-cep-platform-remaining.md:22/27/28`；disk 198 / tracked 87 / 日期过滤 63 vs 53）· `archive_verify_check` 2 项缺 `-verify.md` · `cep_doc_ref_check` 1 处（**分支名** `openspec/cep-ssp-l3-wiring` 被路径闸误捕）· `cep_e2e_reconcile_check` 1 orphan（阻塞）· `cep_iag_gate_reconcile_check` C6 12≠13（清单在 `scripts/CMakeLists.txt:78`）· `cep_ssp_declaration` ctest 工作目录缺陷（仓根实跑全绿） | 2026-12-14 |
-| [cpptlm-module-group-assembly-failure-rollback](improvements/cpptlm-module-group-assembly-failure-rollback.md) | P1 · ✅ **已实施并归档**（2026-12-14 · 台账 Entry **#582** · 实现 `5630b365` · 归档 `855dd98a` · AC-1~AC-10 全 ✅ · 2 处决定性变异 · 20 例/128 · 回归 `[pcie]` 453/36777 · 承接 S1 裁决「② 改机制」· metis 1 轮已回填（P0 5 / P1 5 / P2 2 + 6 边界）· ✅ **Q-1 已决 = (B) 失败时恢复旧代登记**（`ADR-X.24` SU「S1 收口」条 · oracle APPROVE · critic 0 BLOCKER · 新增判据 `V24-11` ①~⑧）· AC 已按 V24-11 重写 · Q-2 门槛按 ≥2 模块/公共 API/schema（若新增访问器 ⇒ 走 OpenSpec change）· **待 user 批准**） | `ADR-X.24` §Status Update 2026-12-14「G-5 收口」条的 **S1** 行（失败路径下 `getAllInstances()` 与 `registeredInstanceNames()` 不同源 · 可达）⇒ D2 清理点 1 的机制变更 | 2026-12-14 |
 
 ## 2026-12-16 · D3-β 前置登记（1 项 · 仅登记未起草）
 
@@ -179,7 +139,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-blueprint-contract-gate](improvements/cpptlm-tlm-unit-blueprint-contract-gate.md) | P1 · ✅ 已实施并归档（2026-12-16 · `2026-12-16-cpptlm-tlm-unit-blueprint-contract-gate`） | doc16 §5 2026-12-16 D3-α 前置 · V16-4 | 2026-12-16 |
 
 ## 2026-12-16 · D3-α 其余切片（1 份）
 
@@ -189,7 +148,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-blueprint-base-container-migration](improvements/cpptlm-tlm-unit-blueprint-base-container-migration.md) | P1 · ✅ 已实施并归档（2026-12-16 · `2026-12-16-cpptlm-tlm-unit-blueprint-base-container-migration`） | D3-α 其余切片 · architect design handoff | 2026-12-16 |
 
 ## 2026-12-17 · D4 实例级端口数（1 份）
 
@@ -198,7 +156,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-instance-port-count](improvements/cpptlm-tlm-unit-instance-port-count.md) | P1 · ✅ 已实施并归档（2026-12-17 · `2026-12-17-cpptlm-tlm-unit-instance-port-count` · 4/4 AC PASS · doc16 V16-7 已勾） | doc16 §3.4 D4 / V16-7 · architect design handoff | 2026-12-17 |
 
 ## 2026-12-17 · D5 类型级蓝图注册表（1 份）
 
@@ -207,7 +164,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-d5-blueprint-registry](improvements/cpptlm-tlm-unit-d5-blueprint-registry.md) | P1 · ✅ 已实施并归档（2026-12-18 · `2026-12-18-cpptlm-tlm-unit-d5-blueprint-registry` · 7/7 AC PASS · 实现 `17fc0f71` · doc16 V16-6 待 architect 回填） | doc16 §3.6 D5 / V16-6 · doc18 v0.3 · architect design handoff · metis 1 轮 | 2026-12-17 |
 
 ## 2026-12-18 · D5 测试缺口补齐（1 份）
 
@@ -232,12 +188,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-general-resolver](improvements/cpptlm-tlm-unit-general-resolver.md) | P1 | ADR-X.25 D25-2/D25-4（V25-2/V25-3/V25-7） | 2026-12-19 |
-| [cpptlm-tlm-unit-root-cycle-detection](improvements/cpptlm-tlm-unit-root-cycle-detection.md) | P1 | ADR-X.25 D25-4（V25-7）· 依赖 general-resolver | 2026-12-19 |
-| [cpptlm-tlm-unit-txn-runtime](improvements/cpptlm-tlm-unit-txn-runtime.md) | P1 | ADR-X.25 D25-3/D25-6（V25-4/5/6/10）· 依赖 general-resolver | 2026-12-19 |
-| [cpptlm-tlm-unit-blueprint-base](improvements/cpptlm-tlm-unit-blueprint-base.md) | P1 | ADR-X.25 D25-5（V25-8）· 依赖 general-resolver/root-cycle/txn-runtime | 2026-12-19 |
-| [cpptlm-tlm-unit-typical-modules](improvements/cpptlm-tlm-unit-typical-modules.md) | P1 | ADR-X.25 V25-1/V25-11~15 · 依赖前四个 change | 2026-12-19 |
-| [cpptlm-tlm-unit-e2e-scenarios](improvements/cpptlm-tlm-unit-e2e-scenarios.md) | P1 | ADR-X.25 V25-16~18/V25-9~10 · 依赖前五个 change | 2026-12-19 |
 
 ## 2026-12-21 · TlmUnit hardening 拆 change（4 份）
 
@@ -247,10 +197,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-reset](improvements/cpptlm-tlm-unit-reset.md) | P1 | hardening C1 / I1~I3 · AC-1~AC-3 + 共享 AC-9 | 2026-12-21 |
-| [cpptlm-tlm-unit-port-helper](improvements/cpptlm-tlm-unit-port-helper.md) | P1 | hardening C2 / I4 · AC-4 + 共享 AC-9 · 依赖 reset | 2026-12-21 |
-| [cpptlm-tlm-unit-consistency](improvements/cpptlm-tlm-unit-consistency.md) | P1 | hardening C3 / I5~I7 · AC-5 + 共享 AC-9 · 依赖 reset | 2026-12-21 |
-| [cpptlm-tlm-unit-spec-doc-hygiene](improvements/cpptlm-tlm-unit-spec-doc-hygiene.md) | P1 | hardening C4 / I8~I11 · AC-6~AC-8 + 共享 AC-9 · 依赖前三 | 2026-12-21 |
 
 ## 2026-12-22 · TlmUnit 审计收口 backlog 登记（2 份待起草）
 
@@ -269,7 +215,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-spec-and-test-alignment](improvements/cpptlm-tlm-unit-spec-and-test-alignment.md) | P1 · ✅ **已归档**（2026-12-23；AC-1~AC-6 PASS；`2026-12-23-cpptlm-tlm-unit-spec-and-test-alignment`） | 审计 A1~A4（spec strict + stale Purpose 引用 + V17-13 假通过） | 2026-12-22 |
 
 ## 2026-12-23 · TlmUnit 审计收口 CL-2 / CL-3 草案（2 份）
 
@@ -278,8 +223,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-nested-port-error-path](improvements/cpptlm-tlm-unit-nested-port-error-path.md) | P1 · ✅ **已归档**（2026-12-23；AC-1~AC-5 PASS；`2026-12-23-cpptlm-tlm-unit-nested-port-error-path`） | 审计 D1（端口层错误名取装配路径） | 2026-12-23 |
-| [cpptlm-tlm-unit-doc-guide-agents-sync](improvements/cpptlm-tlm-unit-doc-guide-agents-sync.md) | P2 · ✅ **已归档**（2026-12-23；AC-1~AC-6 PASS；`2026-12-23-cpptlm-tlm-unit-doc-guide-agents-sync`） | 审计 B6~B10 + D2（docs/guide + AGENTS + ONBOARDING + format） | 2026-12-23 |
 
 ## 2026-12-23 · TlmUnit backlog 复核更正与补登（4 份待起草）
 
@@ -347,7 +290,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-stream-bundle-leaf-generalization](improvements/cpptlm-tlm-unit-stream-bundle-leaf-generalization.md) | P2 | ADR-X.26 组件库覆盖核查（`.rddf/reviews/ADR-X.26-component-library-coverage.md`）· ADR-X.27（Proposed · oracle→critic APPROVE）· 用户 2026-12-30 批准方案 A 并要求登记后续候选 | 2026-12-30 |
 
 ## 2026-12-30 · RegBlock 寄存器描述单一真源（ChRegSpec + 生成纯 C++ 表）（1 份 · phase-1）
 
@@ -357,7 +299,6 @@
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-regblock-spec-single-source](improvements/cpptlm-tlm-unit-regblock-spec-single-source.md) | P2 | ADR-X.28（Accepted · oracle→critic 双审 0 BLOCKER）· 用户 2026-12-30 拍板 B-1 | 2026-12-30 |
 
 ## 2026-12-30 · RegBlock 收口遗留 backlog（1 份待起草）
 

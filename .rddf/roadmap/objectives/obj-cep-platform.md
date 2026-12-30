@@ -471,7 +471,7 @@ phase-1~9 完成(2026-04 ~ 2027-02)后,**协议中立基线缺位**:
 
 ### 5.2 当前真实 baseline(2026-11-07 实测,per oracle B1)
 
-`openspec/changes/` 当前 **1 个 active**（实测,per `openspec list --json`；⇒ **当前 Proposed 并发 = 1/3**） —— ⛔ **本行不再承载逐次 KPI 变更的归档流水**（每次立项 / 归档 / slot 释放 / 暂存归档）：per 本节自述（`:476`）与**历史快照去向**（`:477`），那些流水**已由 §11 台账完整承载**（append-only）⇒ **删除不丢信息**（逐条可由台账 Entry 回查）
+`openspec/changes/` 当前 **2 个 active**（实测,per `openspec list --json`；⇒ **当前 Proposed 并发 = 2/3**） —— ⛔ **本行不再承载逐次 KPI 变更的归档流水**（每次立项 / 归档 / slot 释放 / 暂存归档）：per 本节自述（`:476`）与**历史快照去向**（`:477`），那些流水**已由 §11 台账完整承载**（append-only）⇒ **删除不丢信息**（逐条可由台账 Entry 回查）
 
 > **⚠️ 本节只承载「活口径」(当前实测值)** —— 逐次 KPI 变更的**归档流水**(每次立项 / 归档 / slot 释放 / 暂存归档)**不堆在本节** ⇒ 全部见 **§11 台账**(Entry #28 ~ #273 的 KPI 相关条目)。
 > **历史快照去向**:本节原先承载的 2026-10-20 三者暂存归档、2026-10-22 ~ 2026-11-07 的逐次 baseline 变更链,已由 §11 台账**完整承载**(append-only)⇒ **删除不丢信息**。
@@ -31166,3 +31166,19 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **④ 边界（⛔ 不得越读）**：⛔ 阈值/闸判据零变更 · ⛔ 不改其余 spec · ⛔ 不改 `docs/adr/ADR-CEP-*` 正文 · ⛔ 冻结面范围不变（globs / artifact_count / exclusions）· ⛔ 不改生产代码。
 
 **⑤ 关联**：change `cpptlm-cep-spec-requirement-split` · improvement `.rddf/improvements/cpptlm-cep-spec-requirement-split.md` · `docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json` · 先例 Entry #588
+
+### Entry #597 — 2026-12-31 [builder](**立项占 slot KPI 活口径 1/3 → 2/3 同步（7 处）+ registry §0.1 active 回填** —— `cpptlm-cep-spec-requirement-split` 占第 2 slot)
+
+**① 根因**：change `cpptlm-cep-spec-requirement-split` 的 `openspec/changes/<name>/` 建成后 `openspec list --json` 实测 active = **2**（既有 `cpptlm-adr-ref-convergence-spec` + 本 change）⇒ `cep_docs_sync_check` 断言①（KPI baseline == 实测）与 `rddf_stage_gate` P-5 要求全部活口径当前态统一 `2/3`；`cep_registry_baseline_check` 要求 `obj-cep-platform-remaining.md` §0.1 的 active 数 == 实测 2。
+
+**② 同步（7 处 + 1 处）**：
+- `.rddf/roadmap.md:5` · `.rddf/roadmap/phases/phase-10.md:209` · `.rddf/improvements/cpptlm-cep-umbrella.md:306` · `.rddf/improvements/cpptlm-cep-nvlink-sharp.md:31` + `:211`：`当前真实 baseline = 1/3` / `当前实测 **1/3**` → `2/3`
+- `.rddf/roadmap/objectives/obj-cep-platform.md:474`：`当前 **1 个 active**` → `**2 个 active**`；`当前 Proposed 并发 = 1/3` → `2/3`
+- `AGENTS.md:318`：`实测基线 (2026-12-28) 1 个 active → 1/3` → `(2026-12-31) 2 个 active → 2/3`
+- `.rddf/roadmap/objectives/obj-cep-platform-remaining.md` §0.1 OpenSpec 行：`active **1** · KPI **1/3**` → `active **2** · KPI **2/3**`
+
+**③ 验证**：`bash scripts/test/cep_docs_sync_check.sh --strict` rc=0；`python3 scripts/test/cep_registry_baseline_check.py` rc=0（5 项）；`bash scripts/test/rddf_stage_gate.sh` rc=0（P-5 ✓）；`bash scripts/test/cep_gate_selftest.sh` rc=0（34 项 fixture 全通过）。
+
+**④ 边界**：⛔ 仅现行态 KPI 数字 / active 计数同步；⛔ 不改任何决策/判据/阈值；本 change 归档后须把 8 处回填 `2/3 → 1/3`（释放 slot）。
+
+**⑤ 关联**：change `cpptlm-cep-spec-requirement-split` · 先例 Entry #467 / #472 / #475（立项占 slot KPI 同步）· Entry #596（本 change 冻结面 hash 同步）
