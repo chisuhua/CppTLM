@@ -19,6 +19,11 @@
 | `tlm_unit/mem_mapped_leaf.hh` | L2 MemMapped 族基类（5 条单写者直通信号槽 + `kStreamSpecs` + `LastBeat` 快照） |
 | `tlm_unit/mem_mapped_backend.hh` | 非模板 `MemMappedBackend` 接口 + `has_backend`/`create_mem_mapped_backend` 工厂声明 |
 | `tlm_unit/mem_mapped_ram_leaf.hh` | L3 `MemMappedRamLeaf`（持 `unique_ptr<MemMappedBackend>`，构造期默认 behavioral） |
+| `tlm_unit/interface_bundle.hh` | 业务接口 Bundle：显式字段表 + 独立于 sizeof 的 wire 位布局（C++23，无 CppHDL） |
+| `tlm_unit/interface_channel.hh` | `Dir`/`Role` 视图、`flip_view`、`SidebandSpec`、`ResetPolicy` traits |
+| `tlm_unit/mem_mapped_reg_block_spec.hh` | RegBlock 纯 C++ 寄存器表（window/6 项/access_code） |
+| `tlm_unit/mem_mapped_reg_block_leaf.hh` | L3 `MemMappedRegBlockLeaf` + sideband 快照 + 5 流 PayloadTraits 特化 |
+| `tlm_unit/mem_mapped_reg_block_backend.hh` | 非模板 `MemMappedRegBlockBackend` 接口 + 独立工厂声明 |
 
 ## 注册宏体系
 
