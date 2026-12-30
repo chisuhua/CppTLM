@@ -9,14 +9,11 @@
     "cpptlm-cep-spec-requirement-split",
     "cpptlm-baseline-and-governance-sync",
     "cpptlm-deadcode-and-naming-clarity",
-    "cpptlm-module-factory-decomposition",
-    "cpptlm-tlm-unit-regblock-spec-single-source"
+    "cpptlm-module-factory-decomposition"
   ],
   "proposals_approved_count": 10,
   "features_active": [],
-  "awaiting_builder": [
-    "cpptlm-tlm-unit-regblock-spec-single-source"
-  ],
+  "awaiting_builder": [],
   "recommended_route": "complex",
   "active_objectives": [
     {
@@ -24,17 +21,17 @@
       "priority": "P0",
       "status": "active",
       "review_by": "2027-03-26",
-      "theme": "CppTLM 工程健康度与技术债治理：同步面回归修复 → 机器层强制 → 测试债归位 → 基线归真 → 结构债收敛",
+      "theme": "CppTLM \u5de5\u7a0b\u5065\u5eb7\u5ea6\u4e0e\u6280\u672f\u503a\u6cbb\u7406\uff1a\u540c\u6b65\u9762\u56de\u5f52\u4fee\u590d \u2192 \u673a\u5668\u5c42\u5f3a\u5236 \u2192 \u6d4b\u8bd5\u503a\u5f52\u4f4d \u2192 \u57fa\u7ebf\u5f52\u771f \u2192 \u7ed3\u6784\u503a\u6536\u655b",
       "next_sprint_candidates": [
-        "**C1 立项**（`cpptlm-doc-ref-and-gate-repair`）—— 理由：HEAD 带着红色提交（main 领先 `origin/main` 11 commits），",
-        "**C2 立项**（`cpptlm-deprecation-attribute-enforcement`）—— W1 的第二项，与 C1 文件面不交",
-        "**C3 起草**（`cpptlm-compiler-warning-gate`）—— 依赖 C2 归档（否则 warning 基线会被 C2 改动影响）。",
-        "**C4 起草**（`cpptlm-test-regression-restoration`）—— 与 C3 文件面不交（`test/` vs `include/`+`src/`）。",
-        "**C5 起草**（`cpptlm-src-coverage-gap`）—— 依赖 G5 的构建配置结论。",
-        "**C6 起草**（`cpptlm-cep-spec-requirement-split`）—— 需先确认拆分不触判据（G6）。",
-        "**C7 起草**（`cpptlm-baseline-and-governance-sync`）—— 与 C1 同动 `docs/` ⇒ 排在 C1 之后。",
-        "**C8 起草**（`cpptlm-deadcode-and-naming-clarity`）—— 需先出 3 项裁决（孤儿头 / `PcieAxiBridgeIP` / `LwcBusHub`）。",
-        "**C9 起草**（`cpptlm-module-factory-decomposition`）—— **工程量最大**（2706 行），排在 W3 末位；"
+        "**C1 \u7acb\u9879**\uff08`cpptlm-doc-ref-and-gate-repair`\uff09\u2014\u2014 \u7406\u7531\uff1aHEAD \u5e26\u7740\u7ea2\u8272\u63d0\u4ea4\uff08main \u9886\u5148 `origin/main` 11 commits\uff09\uff0c",
+        "**C2 \u7acb\u9879**\uff08`cpptlm-deprecation-attribute-enforcement`\uff09\u2014\u2014 W1 \u7684\u7b2c\u4e8c\u9879\uff0c\u4e0e C1 \u6587\u4ef6\u9762\u4e0d\u4ea4",
+        "**C3 \u8d77\u8349**\uff08`cpptlm-compiler-warning-gate`\uff09\u2014\u2014 \u4f9d\u8d56 C2 \u5f52\u6863\uff08\u5426\u5219 warning \u57fa\u7ebf\u4f1a\u88ab C2 \u6539\u52a8\u5f71\u54cd\uff09\u3002",
+        "**C4 \u8d77\u8349**\uff08`cpptlm-test-regression-restoration`\uff09\u2014\u2014 \u4e0e C3 \u6587\u4ef6\u9762\u4e0d\u4ea4\uff08`test/` vs `include/`+`src/`\uff09\u3002",
+        "**C5 \u8d77\u8349**\uff08`cpptlm-src-coverage-gap`\uff09\u2014\u2014 \u4f9d\u8d56 G5 \u7684\u6784\u5efa\u914d\u7f6e\u7ed3\u8bba\u3002",
+        "**C6 \u8d77\u8349**\uff08`cpptlm-cep-spec-requirement-split`\uff09\u2014\u2014 \u9700\u5148\u786e\u8ba4\u62c6\u5206\u4e0d\u89e6\u5224\u636e\uff08G6\uff09\u3002",
+        "**C7 \u8d77\u8349**\uff08`cpptlm-baseline-and-governance-sync`\uff09\u2014\u2014 \u4e0e C1 \u540c\u52a8 `docs/` \u21d2 \u6392\u5728 C1 \u4e4b\u540e\u3002",
+        "**C8 \u8d77\u8349**\uff08`cpptlm-deadcode-and-naming-clarity`\uff09\u2014\u2014 \u9700\u5148\u51fa 3 \u9879\u88c1\u51b3\uff08\u5b64\u513f\u5934 / `PcieAxiBridgeIP` / `LwcBusHub`\uff09\u3002",
+        "**C9 \u8d77\u8349**\uff08`cpptlm-module-factory-decomposition`\uff09\u2014\u2014 **\u5de5\u7a0b\u91cf\u6700\u5927**\uff082706 \u884c\uff09\uff0c\u6392\u5728 W3 \u672b\u4f4d\uff1b"
       ]
     }
   ]
