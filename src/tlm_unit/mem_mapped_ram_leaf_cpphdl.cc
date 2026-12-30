@@ -32,6 +32,103 @@ namespace tlm_unit::mem_mapped {
         static_assert(canonical::kRespSlaveErr == static_cast<unsigned>(Resp::SlaveErr));
         static_assert(canonical::kBurstIncr == static_cast<unsigned>(Burst::Incr));
 
+        // ---- D2 canonical 对齐（ADR-X.27 D27-5 / design §8）----
+        // 10 个已建模编码值（3 Opcode + 6 Resp + 1 Burst）
+        static_assert(canonical::kRespExOkay == static_cast<unsigned>(Resp::ExOkay));
+        static_assert(canonical::kRespDecErr == static_cast<unsigned>(Resp::DecErr));
+        static_assert(canonical::kRespRetry == static_cast<unsigned>(Resp::Retry));
+        static_assert(canonical::kRespDenied == static_cast<unsigned>(Resp::Denied));
+        consteval bool ram_leaf_d2_unmodeled_codes_ok() {
+            const bool modeled_op_ok = canonical::kOpHint != canonical::kOpGet &&
+                                       canonical::kOpHint != canonical::kOpPutFull &&
+                                       canonical::kOpHint != canonical::kOpPutPartial &&
+                                       canonical::kOpArithmetic != canonical::kOpGet &&
+                                       canonical::kOpArithmetic != canonical::kOpPutFull &&
+                                       canonical::kOpArithmetic != canonical::kOpPutPartial &&
+                                       canonical::kOpLogical != canonical::kOpGet &&
+                                       canonical::kOpLogical != canonical::kOpPutFull &&
+                                       canonical::kOpLogical != canonical::kOpPutPartial;
+            const bool unmodeled_op_distinct = canonical::kOpHint != canonical::kOpArithmetic &&
+                                               canonical::kOpHint != canonical::kOpLogical &&
+                                               canonical::kOpArithmetic != canonical::kOpLogical;
+            const bool modeled_burst_ok = canonical::kBurstFixed != canonical::kBurstIncr &&
+                                          canonical::kBurstWrap != canonical::kBurstIncr &&
+                                          canonical::kBurstReserved != canonical::kBurstIncr;
+            const bool unmodeled_burst_distinct =
+                canonical::kBurstFixed != canonical::kBurstWrap &&
+                canonical::kBurstFixed != canonical::kBurstReserved &&
+                canonical::kBurstWrap != canonical::kBurstReserved;
+            const bool reserved_ranges_ok =
+                canonical::kOpReservedFirst > canonical::kOpLogical &&
+                canonical::kOpReservedLast < (uint64_t{1} << canonical::kOpcodeWidth) &&
+                canonical::kRespReservedFirst > canonical::kRespDenied &&
+                canonical::kRespReservedFirst < (uint64_t{1} << canonical::kRespWidth);
+            return modeled_op_ok && unmodeled_op_distinct && modeled_burst_ok &&
+                   unmodeled_burst_distinct && reserved_ranges_ok;
+        }
+        static_assert(ram_leaf_d2_unmodeled_codes_ok(),
+                      "D2 canonical unmodeled opcode/burst collision");
+
+        // 字段布局断言（不使用 sizeof/offsetof）
+        constexpr auto d2_rd_req_layout =
+            ch::core::get_bundle_layout<canonical::MemMappedRdReq<32, 4>>();
+        constexpr auto d2_rd_beat_layout =
+            ch::core::get_bundle_layout<canonical::MemMappedRdBeat<32, 4>>();
+        constexpr auto d2_wr_addr_layout =
+            ch::core::get_bundle_layout<canonical::MemMappedWrAddr<32, 4>>();
+        constexpr auto d2_wr_beat_layout =
+            ch::core::get_bundle_layout<canonical::MemMappedWrBeat<32, 4>>();
+        constexpr auto d2_wr_resp_layout =
+            ch::core::get_bundle_layout<canonical::MemMappedWrResp<4>>();
+        static_assert(std::tuple_size_v<decltype(d2_rd_req_layout)> == 6);
+        static_assert(std::tuple_size_v<decltype(d2_rd_beat_layout)> == 5);
+        static_assert(std::tuple_size_v<decltype(d2_wr_addr_layout)> == 6);
+        static_assert(std::tuple_size_v<decltype(d2_wr_beat_layout)> == 3);
+        static_assert(std::tuple_size_v<decltype(d2_wr_resp_layout)> == 3);
+        static_assert(std::get<0>(d2_rd_req_layout).offset == 0 &&
+                      std::get<0>(d2_rd_req_layout).width == 32);
+        static_assert(std::get<1>(d2_rd_req_layout).offset == 32 &&
+                      std::get<1>(d2_rd_req_layout).width == 4);
+        static_assert(std::get<2>(d2_rd_req_layout).offset == 36 &&
+                      std::get<2>(d2_rd_req_layout).width == 3);
+        static_assert(std::get<3>(d2_rd_req_layout).offset == 39 &&
+                      std::get<3>(d2_rd_req_layout).width == 8);
+        static_assert(std::get<4>(d2_rd_req_layout).offset == 47 &&
+                      std::get<4>(d2_rd_req_layout).width == 2);
+        static_assert(std::get<5>(d2_rd_req_layout).offset == 49 &&
+                      std::get<5>(d2_rd_req_layout).width == 4);
+        static_assert(std::get<0>(d2_rd_beat_layout).offset == 0 &&
+                      std::get<0>(d2_rd_beat_layout).width == 32);
+        static_assert(std::get<1>(d2_rd_beat_layout).offset == 32 &&
+                      std::get<1>(d2_rd_beat_layout).width == 3);
+        static_assert(std::get<2>(d2_rd_beat_layout).offset == 35 &&
+                      std::get<2>(d2_rd_beat_layout).width == 1);
+        static_assert(std::get<3>(d2_rd_beat_layout).offset == 36 &&
+                      std::get<3>(d2_rd_beat_layout).width == 4);
+        static_assert(std::get<4>(d2_rd_beat_layout).offset == 40 &&
+                      std::get<4>(d2_rd_beat_layout).width == 1);
+        static_assert(std::get<0>(d2_wr_addr_layout).offset == 0 &&
+                      std::get<0>(d2_wr_addr_layout).width == 32);
+        static_assert(std::get<5>(d2_wr_addr_layout).offset == 49 &&
+                      std::get<5>(d2_wr_addr_layout).width == 4);
+        static_assert(std::get<0>(d2_wr_beat_layout).offset == 0 &&
+                      std::get<0>(d2_wr_beat_layout).width == 32);
+        static_assert(std::get<1>(d2_wr_beat_layout).offset == 32 &&
+                      std::get<1>(d2_wr_beat_layout).width == 4);
+        static_assert(std::get<2>(d2_wr_beat_layout).offset == 36 &&
+                      std::get<2>(d2_wr_beat_layout).width == 1);
+        static_assert(std::get<0>(d2_wr_resp_layout).offset == 0 &&
+                      std::get<0>(d2_wr_resp_layout).width == 3);
+        static_assert(std::get<1>(d2_wr_resp_layout).offset == 3 &&
+                      std::get<1>(d2_wr_resp_layout).width == 1);
+        static_assert(std::get<2>(d2_wr_resp_layout).offset == 4 &&
+                      std::get<2>(d2_wr_resp_layout).width == 4);
+        static_assert(ch::core::get_bundle_width<canonical::MemMappedRdReq<32, 4>>() == 53);
+        static_assert(ch::core::get_bundle_width<canonical::MemMappedRdBeat<32, 4>>() == 41);
+        static_assert(ch::core::get_bundle_width<canonical::MemMappedWrAddr<32, 4>>() == 53);
+        static_assert(ch::core::get_bundle_width<canonical::MemMappedWrBeat<32, 4>>() == 37);
+        static_assert(ch::core::get_bundle_width<canonical::MemMappedWrResp<4>>() == 8);
+
         using RamT = ch::ch_device<ch::ch_dev::ChMemMappedRamSlave<
             kAddrWidth, kIdWidth, kDataWidth, kStrbWidth, kWords, kWindowBase, kWindowSize>>;
 

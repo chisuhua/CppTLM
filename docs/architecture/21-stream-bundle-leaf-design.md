@@ -29,7 +29,7 @@
 | `src/tlm_unit/mem_mapped_ram_leaf.cc` | BehavioralBackend + L3 实现 + 编译期条件工厂表 |
 | `src/tlm_unit/mem_mapped_ram_leaf_cpphdl.cc` | `CppHdlBackend` 全部定义（PIMPL）与 `create_mem_mapped_cpphdl_backend()`；仅桥接 target 编译（C++23 + CppHDL） |
 | `test/test_stream_bundle_mem_mapped.cc` | 夹具 + Behavioral/差分/参数/装配用例（标签 `[stream_bundle][mem_mapped]`） |
-| target `cpptlm_stream_bundle_leaf`（STATIC） | 非桥接叶子实现（`mem_mapped_ram_leaf.cc`）；`CXX_STANDARD 17`；`PUBLIC` 链 `cpptlm_core`；**不进 `cpptlm_core`** |
+| target `cpptlm_stream_bundle_leaf`（STATIC） | 非桥接叶子实现（`mem_mapped_ram_leaf.cc` + ADR-X.27 新增 RegBlock）；`CXX_STANDARD 23`（ADR-X.27 D27-4 scoped 更新；原 5 个公共头 C++17 探针保留）；`PUBLIC` 链 `cpptlm_core`；**不进 `cpptlm_core`** |
 | target `cpptlm_mem_mapped_cpphdl_bridge`（STATIC，仅 ON） | 桥接实现；`CXX_STANDARD 23`；CppHDL/LLVM include/定义/库全部 `PRIVATE` |
 | target `cpptlm_stream_bundle_tests`（可执行） | 在 `test/CMakeLists.txt` 的 `add_executable(cpptlm_tests ...)` **之前** `list(REMOVE_ITEM TEST_SOURCES ...)` 移出本测试，显式源 + `catch_amalgamated.cpp`；链 `cpptlm_core` + `cpptlm_stream_bundle_leaf`（ON 时在其后链 `cpptlm_mem_mapped_cpphdl_bridge`）；`add_test(NAME stream_bundle_mem_mapped COMMAND cpptlm_stream_bundle_tests "[stream_bundle][mem_mapped]" -r compact)` |
 
@@ -43,7 +43,9 @@
 
 ## 3. Canonical MemMapped 5 流契约
 
-### 3.1 固定常量（单一真源）
+### 3.1 常量（分层真源：协议编码真源在 CppHDL，实例参数为 D26-1 契约）
+
+**分层真源口径（ADR-X.27 D27-5 / D2）**：协议字段宽度与编码（`Opcode`/`Resp`/`Burst` 及 `kOpcodeWidth`/`kRespWidth`/`kBurstWidth`/`kSizeWidth`/`kLenWidth`）的真源是 CppHDL `interconnect/canonical/fields.h`；TLM 侧 `include/bundles/mem_mapped_bundles_tlm.hh` 的常量/枚举是**本地镜像**，由桥接 `.cc` 的全量 `static_assert` 对账（ADR-X.27 D2 首里程碑补齐 10 个已建模编码值、未建模 opcode/burst 冲突自由断言与字段布局断言）。`kAddrWidth/kIdWidth/kDataWidth/kStrbWidth/kWindowBase/kWindowSize/kWords` 这 7 个实例参数是 **D26-1 的本侧实例契约**（同时作为 `ChMemMappedRamSlave<AW,IDW,DW,SW,Words,WindowBase,WindowSize>` 模板实参）。
 
 `namespace tlm_unit::mem_mapped` 内 `constexpr`（同时是 CppHDL `ChMemMappedRamSlave<AW,IDW,DW,SW,Words,WindowBase,WindowSize>` 的模板实参，桥接 `.cc` 用 `static_assert` 对齐 CppHDL canonical 常量）：
 
@@ -57,7 +59,7 @@
 | `kWindowSize` | 1024 | 2 的幂 |
 | `kWords` | 256 | `Words * (DW/8) == WindowSize` |
 
-字段编码常量：`kOpcodeWidth=4, kRespWidth=3, kBurstWidth=2, kSizeWidth=3, kLenWidth=8`；`opcode ∈ {Get=0, PutFull=1, PutPartial=2}`；`resp ∈ {Okay=0, ExOkay=1, SlaveErr=2, DecErr=3, Retry=4, Denied=5}`；`burst` 合法值仅 `Incr=0`（`Fixed=1` 也非法）。
+字段编码常量：`kOpcodeWidth=4, kRespWidth=3, kBurstWidth=2, kSizeWidth=3, kLenWidth=8`；`opcode ∈ {Get=0, PutFull=1, PutPartial=2}`；`resp ∈ {Okay=0, ExOkay=1, SlaveErr=2, DecErr=3, Retry=4, Denied=5}`；`burst` 合法值仅 `Incr=0`（`Fixed=1` 也非法）。上述编码为 CppHDL `fields.h` 的本地镜像（见本节首段分层真源口径）。
 
 ### 3.2 5 条流（叶子视角方向冻结）
 
@@ -258,3 +260,7 @@ std::unique_ptr<MemMappedBackend> create_mem_mapped_backend(const std::string& k
 | V26-12 差分/黑盒 RAM/负控 | 拍前 `last_beat` 比对 + 扫读 256 字 + 覆盖计数 + 对拍器负控 + OFF/ON |
 | V26-13 构建/零回归/文档闸 | OFF/ON 构建正负例 + 独立测试可执行文件 + ASan/LSan 过滤集 + 5 条文档闸命令 |
 | V26-14 推迟清单 | proposal Non-Goals/Out of Scope 核对 + 无 core Step 5/6/7a/7b/7c 条款 |
+
+## 11. Follow-up 承接指针（ADR-X.27 / generalization change，非规范性）
+
+首刀之后的「业务接口 Bundle 抽象 + CppHDL 桥接契约 + 第二真实组件 `ChMemMappedRegBlock` + D2 对齐 + C2 C++23 探针」由 `docs/adr/ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md` 承接（D27-1~D27-5 / V27-1~V27-8），实施载体为 `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf-generalization/`（proposal/design/tasks/baseline-snapshot）。本节原 `EXT-AC-1~6` 保留为历史候选边界，实施口径以 ADR-X.27 与对应 change 为准。
