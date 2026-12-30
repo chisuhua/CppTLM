@@ -31150,3 +31150,19 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **⑦ 边界**：⛔ 未改 `include/tlm_legacy/gpu/pcie_display_device.hh` 5 处（零 diff 守卫 · 需 D2a 授权链）· ⛔ 未改 4 个冻结头 · ⛔ 未动 `openspec/specs/**` · ⛔ 未代填 Hub 核实 186 处。
 
 **⑧ 关联**：backlog `cpptlm-arch-doc-proposal-adr-convergence` · `docs/adr/ADR-GOV-02-adr-reference-validity-policy.md`（D2a 层 0）· `docs/adr/ADR-CEP-05-stub-cache-core-interface.md`（决策 1）· 处置记录 `.rddf/reviews/adr-ref-convergence-2026-12-28.tsv` · 台账 Entry #592（批次 1+2）。
+
+### Entry #596 — 2026-12-31 [builder](**CEP spec Requirement 正文拆分（`cep-channel-dependency-gate` / `cep-core-contracts`）冻结面 hash 同步** —— 2 件 hash 变更 · 非规范 blockquote 说明搬入 Scenario · 零 SHALL/MUST 语义变更 · 授权 Entry #596)
+
+**① 主题**：change `cpptlm-cep-spec-requirement-split`（objective `obj-cpptlm-health-remediation`）把 2 份超长 CEP Requirement 正文（505 / 511 字符）中的非规范 blockquote 说明搬入同 requirement 的 1 个新 Scenario，使 `openspec validate <spec> --strict` 与 `cep_spec_strict_check.sh` 恢复可判（cep-* strict 基线 2 红 → 0 红）。
+
+**② 冻结面 hash 同步（2 件 · 1 次 `--update` · 授权 Entry #596）**：
+- `openspec/specs/cep-channel-dependency-gate/spec.md` —— `requirements[0]` 正文 505→124 字符；4 行 blockquote（定位 / 输入源 / 红绿 / 不可验证条款）原文搬入新 Scenario（场景 9→10）
+- `openspec/specs/cep-core-contracts/spec.md` —— `requirements[15]`（`cep-flow-support-value-lock`）正文 511→193 字符；2 行 blockquote（边界 / 依据）原文搬入新 Scenario（场景 52→53）
+
+⇒ SHALL/MUST 规范化行集合与 base 逐条相等（差集为空）；不新增 SHALL/MUST；逐件 diff 仅 Requirement 正文/Scenario 载体移动，零判据语义变更 · `artifact_count` 105 不变 · `globs` 不变 · `exclusions` 不变。
+
+**③ 验证**：`openspec validate cep-channel-dependency-gate --strict` / `openspec validate cep-core-contracts --strict` valid；`bash scripts/test/cep_spec_strict_check.sh` rc=0（含反向 fixture 绿）；`cep_freeze_check.sh --update --authorized-by "Entry #596"` 后无参 `bash scripts/test/cep_freeze_check.sh` rc=0；`openspec validate --changes --strict` rc=0；全量 ctest 失败集 ⊆ 修复前基线。
+
+**④ 边界（⛔ 不得越读）**：⛔ 阈值/闸判据零变更 · ⛔ 不改其余 spec · ⛔ 不改 `docs/adr/ADR-CEP-*` 正文 · ⛔ 冻结面范围不变（globs / artifact_count / exclusions）· ⛔ 不改生产代码。
+
+**⑤ 关联**：change `cpptlm-cep-spec-requirement-split` · improvement `.rddf/improvements/cpptlm-cep-spec-requirement-split.md` · `docs/implementation/2026-10-21-cep-stage0-freeze-manifest.json` · 先例 Entry #588

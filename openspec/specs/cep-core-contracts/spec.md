@@ -469,8 +469,13 @@ CEP SHALL 对 06-bis 的 7 项既有产物给出**逐项处置**,并对**协议�
 
 CEP SHALL 对**本仓权威**协议实例（`include/tlm_legacy/cep/protocol_instances.json` 的 `repo_owned_instance_ids`）的 `flow_support` 声明值建立**值层的变更检测义务**：声明值发生变更时 SHALL 同步更新仓内期望表并附台账 Entry；期望表与声明源不一致时 SHALL 判红。
 
-> **边界（⛔ 不得过度声称）**：本 Requirement 规定的是**变更检测义务**，**不**赋予本仓对声明值的**独立权威** —— 值的权威仍是声明源 `include/tlm_legacy/cep/protocol_instances.json`；**镜像实例**（`moesi_gpu` / `mesif`）的权威在 ArchForge，**不在本 Requirement 范围内**。
-> **依据**：`ADR-CEP-02 §2`（canonical 10 流清单）· `ADR-CEP-12 §13`（权威分区）· `ADR-CEP-04 §13`（第 6 种 SharerTracker 的追加式修订）。
+#### Scenario: 边界与依据（说明性限定）
+
+- **WHEN** 对照本 Requirement 的权威边界与依据
+- **THEN** 适用以下说明性限定（原文照录，不构成新增判据）：
+
+  > **边界（⛔ 不得过度声称）**：本 Requirement 规定的是**变更检测义务**，**不**赋予本仓对声明值的**独立权威** —— 值的权威仍是声明源 `include/tlm_legacy/cep/protocol_instances.json`；**镜像实例**（`moesi_gpu` / `mesif`）的权威在 ArchForge，**不在本 Requirement 范围内**。
+  > **依据**：`ADR-CEP-02 §2`（canonical 10 流清单）· `ADR-CEP-12 §13`（权威分区）· `ADR-CEP-04 §13`（第 6 种 SharerTracker 的追加式修订）。
 
 #### Scenario: 期望表逐键登记 repo_owned 实例的 10 流声明值
 
