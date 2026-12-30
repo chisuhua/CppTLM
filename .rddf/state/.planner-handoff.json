@@ -6,7 +6,6 @@
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
     "cpptlm-src-coverage-gap",
-    "cpptlm-cep-spec-requirement-split",
     "cpptlm-baseline-and-governance-sync",
     "cpptlm-deadcode-and-naming-clarity",
     "cpptlm-module-factory-decomposition"

@@ -471,7 +471,7 @@ phase-1~9 完成(2026-04 ~ 2027-02)后,**协议中立基线缺位**:
 
 ### 5.2 当前真实 baseline(2026-11-07 实测,per oracle B1)
 
-`openspec/changes/` 当前 **2 个 active**（实测,per `openspec list --json`；⇒ **当前 Proposed 并发 = 2/3**） —— ⛔ **本行不再承载逐次 KPI 变更的归档流水**（每次立项 / 归档 / slot 释放 / 暂存归档）：per 本节自述（`:476`）与**历史快照去向**（`:477`），那些流水**已由 §11 台账完整承载**（append-only）⇒ **删除不丢信息**（逐条可由台账 Entry 回查）
+`openspec/changes/` 当前 **1 个 active**（实测,per `openspec list --json`；⇒ **当前 Proposed 并发 = 1/3**） —— ⛔ **本行不再承载逐次 KPI 变更的归档流水**（每次立项 / 归档 / slot 释放 / 暂存归档）：per 本节自述（`:476`）与**历史快照去向**（`:477`），那些流水**已由 §11 台账完整承载**（append-only）⇒ **删除不丢信息**（逐条可由台账 Entry 回查）
 
 > **⚠️ 本节只承载「活口径」(当前实测值)** —— 逐次 KPI 变更的**归档流水**(每次立项 / 归档 / slot 释放 / 暂存归档)**不堆在本节** ⇒ 全部见 **§11 台账**(Entry #28 ~ #273 的 KPI 相关条目)。
 > **历史快照去向**:本节原先承载的 2026-10-20 三者暂存归档、2026-10-22 ~ 2026-11-07 的逐次 baseline 变更链,已由 §11 台账**完整承载**(append-only)⇒ **删除不丢信息**。
@@ -31182,3 +31182,17 @@ F6 ② 此前只是**问题清单**（第八则 ③ 原文），用户已裁 F6 
 **④ 边界**：⛔ 仅现行态 KPI 数字 / active 计数同步；⛔ 不改任何决策/判据/阈值；本 change 归档后须把 8 处回填 `2/3 → 1/3`（释放 slot）。
 
 **⑤ 关联**：change `cpptlm-cep-spec-requirement-split` · 先例 Entry #467 / #472 / #475（立项占 slot KPI 同步）· Entry #596（本 change 冻结面 hash 同步）
+
+### Entry #598 — 2026-12-31 [builder](**归档 `cpptlm-cep-spec-requirement-split` —— 2 份超长 CEP Requirement 拆分 · KPI 2/3 → 1/3 释放 slot · 冻结面 2 件 hash 同步**)
+
+**① 归档**：change `cpptlm-cep-spec-requirement-split` 已归档至 `openspec/changes/archive/2026-12-31-cpptlm-cep-spec-requirement-split/`（实现 commit `f2b029d4` + 冻结清单 `8cbf6c6b` + KPI 占槽 `064e4e41`；归档合并 commit `40e02d21`；worktree/branch 已清理）。
+
+**② 验收**：`.rddf/state/verifier/.ac-verdict-cpptlm-cep-spec-requirement-split.json`：`verification_state = passed`、`failed_acs = []`（AC-1~AC-8 全 pass；`ac_fingerprint = f714e7d0…`、`codebase_commit = 064e4e41…`）；`rddf rdd-verify` aggregate exit 0；验收报告 `.rddf/reviews/cpptlm-cep-spec-requirement-split-verify.md`。
+
+**③ 结果（实测）**：`cep-channel-dependency-gate` req[0] 正文 505→124 字符（场景 9→10）；`cep-core-contracts` req[15]（`cep-flow-support-value-lock`）511→193（场景 52→53）；SHALL/MUST 规范化行集合逐条相等（不增不减）；`cep_spec_strict_check.sh` rc=0（含反向 fixture 绿）；`cep_freeze_check` rc=0（2 件 hash 同步，授权 Entry #596）；`docs/adr/` 零 diff；`scripts/test/cep_spec_purpose_batch*_check.py` 零 diff；全量 ctest 失败集 = {`cep_full_green_run_check`}（既存 config sha 漂移）⊆ 修复前 7 条。
+
+**④ KPI 释放（2/3 → 1/3 · 8 处）**：`.rddf/roadmap.md` · `.rddf/roadmap/phases/phase-10.md` · `obj-cep-platform.md:474` · `.rddf/improvements/cpptlm-cep-umbrella.md` · `.rddf/improvements/cpptlm-cep-nvlink-sharp.md` ×2 · `AGENTS.md:318` · `obj-cep-platform-remaining.md` §0.1 active 2→1 / KPI 2/3→1/3。
+
+**⑤ 边界**：⛔ 不改 openspec 阈值 / 闸判据 / 其余 spec / `ADR-CEP-*` 正文 / 生产代码；⛔ 冻结面范围不变（globs / artifact_count / exclusions）；⛔ `purpose_batch` 闸脚本零改动。
+
+**⑥ 关联**：change `cpptlm-cep-spec-requirement-split`（已归档）· Entry #596（冻结 hash）· Entry #597（占槽 KPI 2/3）· objective `obj-cpptlm-health-remediation`（§1.2 第 12 项）
