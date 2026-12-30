@@ -142,6 +142,14 @@ type: refactor
 ⇒ 这**改变了头文件** ⇒ 但**公开面零变化** ⇒ ABI 影响：无（本仓是静态库 + 显式导出 ABI 由
 `include/abi/cpptlm_emulator.h` 管）⇒ ⛔ 仍须 AC-6 复核。
 
+## 关键场景
+
+- **S1 行数与 Step 拆分**：GIVEN `ModuleFactory::instantiateAll` 现为 2706 行，WHEN 按 19 个既有 Step 标记拆成私有成员函数 + 装配上下文结构体，THEN `awk` 统计主函数 ≤ 800 行，且函数名含 Step 号的函数数 = 19（每个 Step 标记可映射到一个函数）。
+- **S2 Step 顺序与位置约束不变**：GIVEN 拆分前后的两份源码，WHEN 抽取 Step 编号调用序列比对，THEN 逐条相等；Step 0.3（插件加载之后）与 Step 2 的 RAII `transfer` 时机不被移动。
+- **S3 行为零变更对账**：GIVEN 拆分前后全量与拓扑配置，WHEN 跑 ctest 与逐拓扑实例化，THEN 通过集 / 失败集完全相等、`cpptlm_tests` case 数 / assertion 数完全相等、全部 `configs/*.json` 的实例化结果（成功/失败 + 实例名集合）逐条相等。
+- **S4 latency helper 与公开面零变更**：GIVEN 6 处重复的 `conn.value("latency", 0)`，WHEN 收敛为具名 helper，THEN `module_factory.cc` 中该写法 0 命中、`connection_resolver.cc:42` 共用同一 helper，且 `git diff -- include/core/module_factory.hh` 仅新增私有成员（公开签名零变更）。
+- **S5 定向测试与分步可评审**：GIVEN 拆分后的关键 Step，WHEN 补测试并查 git 历史，THEN ≥3 个 TEST_CASE 覆盖 Step 0.3 / 5.5 / 7d 失败路径且 ctest Passed、构建零错误零新增 warning、`include/abi/` 与冻结面零 diff、每条 commit 改动行数 ≤400 且粒度 ≤1 Step。
+
 ## Acceptance
 
 - [ ] **AC-1**：`instantiateAll` ≤ **800 行** —— 取数：`awk '/bool ModuleFactory::instantiateAll/,/^}/' src/core/module_factory.cc | wc -l` ≤ 800。

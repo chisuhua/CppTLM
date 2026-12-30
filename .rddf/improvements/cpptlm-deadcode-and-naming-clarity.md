@@ -140,6 +140,14 @@ const uint64_t latency_cycles = Doorbell::MIN_LATENCY_NS; // 250 cycles (cycle_n
 **第 4 项的落点**：源文件改名 ⇒ `src/CMakeLists.txt` 的 `set(CORE_SOURCES ...)` 显式列举（AGENTS.md：**禁 GLOB**）
 ⇒ 必须同步改 CMake 列表（⛔ 漏改 ⇒ 链接期 undefined reference）。
 
+## 关键场景
+
+- **S1 零引用头裁决**：GIVEN `dgpu_bundles_tlm.hh` 与 `pcie_acs_extended_cap.hh` 两个零 `#include` 头，WHEN 逐条实测语义等价性，THEN 每个头在「删除 / 接线并补测 / 标注未实施并登记」中三选一并在验收报告写明依据；保留者 `#include` ≥1，删除者文件不存在 ⇒ 零引用头数量 = 0。
+- **S2 `PcieAxiBridgeIP` 可达性**：GIVEN 该类型未注册（不可 JSON 实例化），WHEN 裁决落地，THEN 二选一：注册则 `--list-types` 包含且有守护测试；未注册则头文件显式标注且有守护测试断言其**不在** `--list-types`。
+- **S3 `LwcBusHub` 可达性**：GIVEN 生产零引用（仅 test 可达），WHEN 裁决落地，THEN 二选一：至少 1 个 `configs/*.json` 真实使用；或隔离/标注 + 同步 `AGENTS.md` 的 LWC 不变式措辞。
+- **S4 AXI 文件名 ↔ 函数名对齐**：GIVEN 两文件互换的命名陷阱，WHEN 改回 + 同步 `src/CMakeLists.txt`，THEN `grep -l` 核对文件名与函数名双向一致、`cpptlm_tests "[axi]"` 的 case 数 / assertion 数完全相等、全量构建 0 error。
+- **S5 ns→cycle 与边界零扩散**：GIVEN `pcie_bar_router_mvp.cc:83` 的 `_NS` 常量赋给 `_cycles` 变量，WHEN 改用 `kSimCycleNs` 显式换算，THEN 该文件引用 `kSimCycleNs` 且不再出现该直赋写法；`include/abi/` 零 diff、全量 ctest 失败集 ⊆ 修复前 7 条、ADR/spec 零 diff。
+
 ## Acceptance
 
 - [ ] **AC-1**：**零引用头数归零** —— 取数：对每个「裁决后仍保留」的头，`grep -rc '#include "<basename>"' src/ test/ include/`

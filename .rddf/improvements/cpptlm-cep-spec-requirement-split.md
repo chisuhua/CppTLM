@@ -68,6 +68,14 @@ or split it into separate requirements that each state one behavior`）。
   - ⛔ **不动其余 149 份 spec**（本次只处理实测红了的 2 份）。
   - ⛔ **不改 `docs/adr/ADR-CEP-*.md`**（判据真源在 ADR，不在 spec 的散文措辞）。
 
+## 关键场景
+
+- **S1 `cep-channel-dependency-gate` req[0] 拆分**：GIVEN `openspec/specs/cep-channel-dependency-gate/spec.md` 的超长 `requirements[0]`，WHEN 把散文（示例 / 边界情形 / 解释）搬进 scenario 并留下单行为正文，THEN `openspec validate cep-channel-dependency-gate --strict` rc=0、不再出现 `Requirement text is very long (>500 characters)`。
+- **S2 `cep-core-contracts` req[15]（`cep-flow-support-value-lock`）拆分**：GIVEN 同一 spec 的 `requirements[15]`，WHEN 同样拆分，THEN `openspec validate cep-core-contracts --strict` rc=0、该超长错误不出现。
+- **S3 判据等价与场景守恒**：GIVEN 拆分前后的两份 spec，WHEN 抽取全部 `SHALL`/`MUST` 行的规范化文本做集合比对并统计 `#### Scenario:` 行数，THEN 差集为空且场景总数 ≥ 原值（不引入新的 SHALL、不丢场景）。
+- **S4 严格闸恢复可判**：GIVEN 修后的 2 份 spec，WHEN `ctest --test-dir build -R cep_spec_strict_check` 与 `openspec validate --changes --strict`，THEN 前者 Passed 且第三段「毒化反查」为绿（⛔ 不得再因基线红 exit 2），后者 rc=0。
+- **S5 零契约扩散与无回归**：GIVEN 改动范围，WHEN `git diff` 核对与全量 ctest 对账，THEN `docs/adr/` 零 diff、`scripts/test/cep_spec_purpose_batch*_check.py` 改动仅载体解析（阈值/判据未动）、失败条目集合 ⊆ 修复前的 7 条（预期 `cep_spec_strict_check` 移出 ⇒ ⊆ 6）。
+
 ## Why
 
 **不做的代价**：① `cep_spec_strict_check` 持续 exit 2 ⇒ **CI 噪音 + 闸失效**；

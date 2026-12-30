@@ -367,3 +367,13 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | `cpptlm-examples-cmake-build-tests-off-fix`（待起草） | P2 | `examples/CMakeLists.txt:208` `add_dependencies(cpptlm_tests ...)` 引用不存在的 target ⇒ `BUILD_TESTS=OFF`（examples 默认 ON）时 configure 失败；当前绕行 = 同时 `-DBUILD_EXAMPLES=OFF`；与 RegBlock spec change 无关（验收报告 AC-5 附注） | 2026-12-30 |
+
+## 2026-12-31 · TlmUnit/StreamBundle 侧可复用流量发生器方向（1 份待起草）
+
+> **来源**：用户 2026-12-31 讨论 —— 新 TLM 系统（替代 `tlm_legacy` 的 `TrafficGenTLM`）：基于 **TlmUnit 壳 + Stream Bundle 叶子层** 的可复用流量发生器；Stream Bundle 叶子层可接 CppHDL 设备（如 CppHDL `ch-verify` 的 `MemMappedDriver`，`include/ch-verif/ch_verif_mem_mapped.h`），探索「TlmUnit 流量发生器 + CppHDL 后端驱动」。
+> **性质**：⏳ 待起草（只登记，未立项，不占 KPI slot；**前置未决** = TlmUnit 壳形态与多拍背压 Packet 面映射（doc21 §9 三问）· initiator/master 侧叶子基类缺失（现 L2 `MemMappedSlaveLeafBase` 只覆盖 slave 侧）· 多接口聚合模型 ADR）。
+> **注意**：CppHDL 侧 `MemMappedDriver`/`MemMappedBfm` 是测试用 BFM（直接驱 CppHDL 设计信号），不是可综合 module；与 TLM `CppHdlBackend`（叶侧驱 CppHDL 设备）不可对同一 DUT 双重驱动 ⇒ 需先定两侧角色/仿真域边界。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| `cpptlm-tlm-unit-traffic-generator`（待起草） | P2 | 用户 2026-12-31 讨论：TlmUnit 壳 + Stream Bundle 叶子层的可复用流量发生器，后端可走 CppHDL（ch-verify `MemMappedDriver`） | 2026-12-31 |

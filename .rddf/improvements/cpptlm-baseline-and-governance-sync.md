@@ -160,6 +160,14 @@ AGENTS.md **KEY INVARIANTS** 节写：
 **第 2 项的门禁内容选择**：建议 `verify_commands` = ① `ctest --test-dir build -R '<关键条目集>'`
 ② `python3 -m pytest cpptlm_config/tests/ test/python/ -q` ⇒ **全绿且快**（⛔ 不含全量 ctest 17 分钟）。
 
+## 关键场景
+
+- **S1 登记册三计数归真**：GIVEN 当前 `obj-cep-platform-remaining.md` §0.1 的过期计数（152 / 97 / 103），WHEN 刷新为实测值并标注取数命令与日期，THEN `ctest -R cep_registry_baseline_check` 由 Failed 转 Passed，且每处计数旁有命令 + 日期。
+- **S2 commit-gate 手写声明**：GIVEN `.rddf/commit-gate.json` 已 tracked，WHEN 读声明并逐条执行 `verify_commands`，THEN 为显式 argv、不含 `cpptlm/tests/`、不含裸 `python3 -m pytest`，且逐条 rc=0。
+- **S3 ABI 声明归真**：GIVEN `include/abi/cpptlm_emulator.h` 实测 15 个导出函数，WHEN 改 4 份 AGENTS.md 的声明，THEN `grep -rn '23 ABI'` 输出为空且 `include/abi/` 零 diff。
+- **S4 deferral 汇总载体**：GIVEN 132 条历史 deferral，WHEN 新建 `docs/audit/deferral-registration-census-2026-12-26.md`，THEN 条目数 ≥132、每条含 {来源文档, 行号, 短语, 终态判定, 建议动作} 五要素、不含工具仓「共 108 条」字样。
+- **S5 基线对齐与无回归**：GIVEN 已入库 run 的 config hash 漂移，WHEN 对齐基线并跑全量 ctest，THEN `cep_full_green_run_check` 由 Failed 转 Passed、全量 ctest 失败集 ⊆ 修复前 7 条（预期移出 2 条）、未新增 `.gitignore` 规则。
+
 ## Acceptance
 
 - [ ] **AC-1**：**登记册三计数 == 实测** —— 取数：`ctest --test-dir build -R cep_registry_baseline_check` → **Passed**

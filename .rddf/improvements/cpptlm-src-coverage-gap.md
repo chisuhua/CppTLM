@@ -104,6 +104,13 @@ basename 无命中，但**符号** `clone_for_split` 在 `test/test_*.cc` 里有
 **第 3 项的落点**：`test/CMakeLists.txt` 已有 `file(GLOB TEST_SOURCES ...)`（AGENTS.md 允许 test/ 例外）
 ⇒ 新测试文件**自动收录** ⇒ 只需加 `add_test` 注册。
 
+## 关键场景
+
+- **S1 `PluginLoader` 三条以上路径**：GIVEN 测试用 `.so`、不存在的路径与 `LoadPolicy`/critical severity 配置，WHEN 调用加载器，THEN 成功路径真实 `dlopen` 并解析符号、失败路径走 `dlerror` 分支、策略拒绝/critical 升级抛 `PluginLoadException`（新测试 ≥3 个 TEST_CASE）。
+- **S2 `DynamicLoader` 去重注册**：GIVEN 同一 `.so` 的绝对路径，WHEN 连续加载两次，THEN 注册表**条目数**不变（断言条目数，不仅是存在性）。
+- **S3 `HybridCacheWrapper` 处置裁决**：GIVEN `#ifdef BUILD_RTL` 构建条件，WHEN 按 G5 确认构建配置，THEN 二选一：可构建则测试在 RTL 构建下执行并通过；不可构建则验收报告记录 deferral（项 / 理由 / 被否替代方案 / 接受人 / 到期复核点）。
+- **S4 测试载体与回归约束**：GIVEN 新增测试与测试用 `.so` target，WHEN 跑 ctest 与`git diff`，THEN `test/CMakeLists.txt` 仅用现有工具链、新测试被 ctest 收录并 Passed、全量 ctest 失败集 ⊆ 修复前 7 条、`src/` 零 diff、无新增 `.disabled`。
+
 ## Acceptance
 
 - [ ] **AC-1**：`src/core/plugin_loader.cc` 的**每个公开行为分支**都有测试覆盖 —— 取数：
