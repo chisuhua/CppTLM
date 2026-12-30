@@ -263,7 +263,7 @@ git worktree remove /tmp/base-wt
 | **范围边界** | 方案 A 首里程碑：业务接口 Bundle 三层契约（POD payload + 编译期 `Dir`/`Role` 视图 + wire 位布局）+ 桥帮助层 + 真实 `ChMemMappedRegBlock` E2E + `MemMappedRegBlockBackend` + D2 canonical 对齐 + C2 C++23 探针；无 spec delta；⛔ 不含通用 variadic 槽模板 / `pack_words` / >64-bit multi-word / 多接口聚合 / proto 族（已登记 backlog 候选，builder 不得实现）/ 运行期端口描述符 / JSON `connections[]` / `TlmUnit` 壳 / 生产 `param_admission` / 改动冻结首刀与 5 个既有 struct 布局 |
 | **后续候选** | 通用 variadic 槽模板、`pack_words`/`>64-bit`、多接口聚合、proto 族、跨进程 ABI/`layout_id` 均登记在 improvement「后续调研 / 提案候选」并附重开触发；不占本 change scope |
 | **前置** | ADR-X.27 双审完成（Proposed）；`ADR-X.26` SU / doc21 §9.1 指针已由 architect 前置；CppHDL 锚点 `7360bdd77601e1aa3b87b20aa7711ee8e4faa54b`（实施前按 AC-8 固化 baseline-snapshot） |
-| **落点** | 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf-generalization/proposal.md`（增强层路径下 planner 不手写 proposal） |
+| **落点** | 已归档：`openspec/changes/archive/2026-12-30-cpptlm-tlm-unit-stream-bundle-leaf-generalization/`（归档 commit `d66816a4`） |
 | **批准日期** | 2026-12-30 |
 
 ## 2026-12-30 · RegBlock 寄存器描述单一真源（user 批准进入 · metis 1 轮已回填）
@@ -280,8 +280,17 @@ git worktree remove /tmp/base-wt
 | **AC** | 8 条（AC-1~AC-8；映射 ADR-X.28 V28-1~V28-8 并做可执行化增补） |
 | **范围边界** | 仅 MemMapped RegBlock spec 载体形态：私有真源头 `ChRegSpec` + 生成器（`--write`/`--check`）+ 提交生成头 + ON `add_test(regblock_spec_freshness)` + 保留/加固 `static_assert`；不改寄存器语义与 6 项数值、不改 CppHDL 仓、不改 RAM 叶子、不把 CppHDL 头引入 `include/`、不改 ADR 正文、不新增 `scripts/test/*.sh` |
 | **前置** | architect 已前置完成：ADR-X.28 落盘与审稿、ADR-X.27 Tier 2 部分取代补丁、README 索引 + §6.1；当前工作树含这些未提交产物（P0 基线减法须 sha256 固化） |
-| **落点** | 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-regblock-spec-single-source/proposal.md`（增强层路径下 planner 不手写 proposal） |
+| **落点** | 已归档：`openspec/changes/archive/2026-12-30-cpptlm-tlm-unit-regblock-spec-single-source/`（归档 commit `5e4a4900`；验收报告 `.rddf/reviews/cpptlm-tlm-unit-regblock-spec-single-source-verify.md`；ADR-X.28 已转 `Accepted`） |
 | **批准日期** | 2026-12-30 |
+
+## 已实施
+
+> 表体例固定为 **4 列**（提案链接 / 优先级 / 完成日期 / 状态）—— `_lib/state.sh` 的 `register_implemented_proposal` / `mark_approved_completed` / `sweep_implemented_proposals` 按 `## 已实施` 标题 + 首个 `|---` 表块插入与盘点。
+
+| 提案 | 优先级 | 完成日期 | 状态 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-regblock-spec-single-source](improvements/cpptlm-tlm-unit-regblock-spec-single-source.md) | P2 | 2026-12-30 | 已实施 |
+| [cpptlm-tlm-unit-stream-bundle-leaf-generalization](improvements/cpptlm-tlm-unit-stream-bundle-leaf-generalization.md) | P2 | 2026-12-30 | 已实施 |
 | [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
 | [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 2026-12-26 | 已实施 |
 | [cpptlm-deprecation-attribute-enforcement](improvements/cpptlm-deprecation-attribute-enforcement.md) | P0 | 2026-12-26 | 已实施 |

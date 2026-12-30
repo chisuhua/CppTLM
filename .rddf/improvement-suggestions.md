@@ -352,9 +352,18 @@
 ## 2026-12-30 · RegBlock 寄存器描述单一真源（ChRegSpec + 生成纯 C++ 表）（1 份 · phase-1）
 
 > **来源**：`ADR-X.28`（Proposed · oracle 2 轮 REJECT→APPROVE + critic arch 档 APPROVE_WITH_CONDITIONS，0 BLOCKER · `.rddf/reviews/ADR-X.28.md`）；用户 2026-12-30 拍板 B-1。
-> **性质**：✅ 已批准（2026-12-30 user 指令「切builder批准进入」；metis 1 轮已回填；待 builder P0 生成 OpenSpec change）。
+> **性质**：✅ 已完成并归档（2026-12-30 归档 · 归档 commit `5e4a4900` · 验收报告 `.rddf/reviews/cpptlm-tlm-unit-regblock-spec-single-source-verify.md` · ADR-X.28 已转 `Accepted`）。
 > **前置（architect 已完成，不属本 change）**：`ADR-X.28` 落盘 + 审稿报告；`ADR-X.27` Tier 2 部分取代补丁（横幅/SU/修订记录）；`docs/adr/README.md` 索引重生成 + §6.1 取代链登记。
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| [cpptlm-tlm-unit-regblock-spec-single-source](improvements/cpptlm-tlm-unit-regblock-spec-single-source.md) | P2 | ADR-X.28（Proposed · oracle→critic 双审 0 BLOCKER）· 用户 2026-12-30 拍板 B-1 | 2026-12-30 |
+| [cpptlm-tlm-unit-regblock-spec-single-source](improvements/cpptlm-tlm-unit-regblock-spec-single-source.md) | P2 | ADR-X.28（Accepted · oracle→critic 双审 0 BLOCKER）· 用户 2026-12-30 拍板 B-1 | 2026-12-30 |
+
+## 2026-12-30 · RegBlock 收口遗留 backlog（1 份待起草）
+
+> **来源**：`.rddf/reviews/cpptlm-tlm-unit-regblock-spec-single-source-verify.md` AC-5 附注（预存无关缺陷，本 change 未触碰）；用户 2026-12-30 裁决「登记 backlog」。
+> **性质**：⏳ 待起草（只登记，未立项，不占 KPI slot）。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| `cpptlm-examples-cmake-build-tests-off-fix`（待起草） | P2 | `examples/CMakeLists.txt:208` `add_dependencies(cpptlm_tests ...)` 引用不存在的 target ⇒ `BUILD_TESTS=OFF`（examples 默认 ON）时 configure 失败；当前绕行 = 同时 `-DBUILD_EXAMPLES=OFF`；与 RegBlock spec change 无关（验收报告 AC-5 附注） | 2026-12-30 |
