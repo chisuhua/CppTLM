@@ -26,7 +26,8 @@ endif()
 # 主 cpptlm_tests 不链 cpptlm_core 之外的叶子库 ⇒ 本测试必须从 GLOB 结果中移出，
 # 否则会被 file(GLOB "test_*.cc") 收进主二进制而链接失败。
 list(REMOVE_ITEM TEST_SOURCES
-    "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_mem_mapped.cc")
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_mem_mapped.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_reg_block.cc")
 
 add_executable(cpptlm_stream_bundle_tests
     test_stream_bundle_mem_mapped.cc
@@ -45,6 +46,23 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
 endif()
 add_test(NAME stream_bundle_mem_mapped
          COMMAND cpptlm_stream_bundle_tests "[stream_bundle][mem_mapped]" -r compact)
+
+# ADR-X.27: 业务接口 Bundle generalization / RegBlock 第二真实组件
+add_executable(cpptlm_stream_bundle_reg_block_tests
+    test_stream_bundle_reg_block.cc
+    catch_amalgamated.cpp
+)
+target_include_directories(cpptlm_stream_bundle_reg_block_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(cpptlm_stream_bundle_reg_block_tests PRIVATE
+    cpptlm_core
+    cpptlm_stream_bundle_leaf
+)
+if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+    target_link_libraries(cpptlm_stream_bundle_reg_block_tests PRIVATE
+        cpptlm_mem_mapped_cpphdl_bridge)
+endif()
+add_test(NAME stream_bundle_reg_block
+         COMMAND cpptlm_stream_bundle_reg_block_tests "[stream_bundle][reg_block]" -r compact)
 
 # 将 Catch2 amalgamated 源直接加入编译（避免外部依赖）
 add_executable(cpptlm_tests ${TEST_SOURCES} catch_amalgamated.cpp)

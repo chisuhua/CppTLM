@@ -74,6 +74,7 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
     foreach(_req
         "${CPPHDL_ROOT}/include/ch.hpp"
         "${CPPHDL_ROOT}/include/ch-dev/ch_mem_mapped_ram_slave.h"
+        "${CPPHDL_ROOT}/include/ch-dev/ch_mem_mapped_reg_block.h"
         "${CPPHDL_ROOT}/build/libcpphdl.a"
         "${CPPHDL_ROOT}/build/CMakeCache.txt")
         if(NOT EXISTS "${_req}")

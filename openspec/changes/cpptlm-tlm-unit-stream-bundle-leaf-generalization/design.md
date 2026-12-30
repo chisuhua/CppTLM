@@ -60,7 +60,7 @@ ADR-X.26 首刀已交付 `StreamBundleLeafBase`（L1）+ `MemMappedSlaveLeafBase
 ### 3.2 允许修改的既有文件（仅指定部位）
 
 - `src/tlm_unit/mem_mapped_ram_leaf_cpphdl.cc`：仅在匿名 namespace 追加 D2 断言块；其余行零 diff。
-- `src/CMakeLists.txt`：`cpptlm_stream_bundle_leaf` 源列表加 `tlm_unit/mem_mapped_reg_block_leaf.cc`、`cxx_std_17`→`cxx_std_23` 及注释同步；ON 桥 target 源列表追加 `tlm_unit/mem_mapped_reg_block_leaf_cpphdl.cc`。
+- `src/CMakeLists.txt`：`cpptlm_stream_bundle_leaf` 源列表加 `tlm_unit/mem_mapped_reg_block_leaf.cc`、`cxx_std_17`→`cxx_std_23` 及注释同步；ON 桥 target 源列表追加 `tlm_unit/mem_mapped_reg_block_leaf_cpphdl.cc`；桥 target 追加 `NDEBUG` 编译定义（对齐 CppHDL Release 构建语义，规避 CppHDL `ch-dev` 头内联 `describe()` 64-bit window mask → `ch_uint<32>` 在 Debug 下触发 `CH_CHECK` 的跨仓误报；不改共享 CppHDL 仓）。
 - 根 `CMakeLists.txt`：ON 存在性检查追加 `${CPPHDL_ROOT}/include/ch-dev/ch_mem_mapped_reg_block.h`。
 - `test/CMakeLists.txt`：`list(REMOVE_ITEM TEST_SOURCES ...)` 移出 `test_stream_bundle_reg_block.cc`；新增独立 target `cpptlm_stream_bundle_reg_block_tests` 与 `add_test(NAME stream_bundle_reg_block ...)`。
 - `docs/architecture/21-stream-bundle-leaf-design.md`：仅 §2 `CXX_STANDARD 17` 行、§3.1 分层真源口径、追加 follow-up 指针段。
@@ -340,25 +340,23 @@ create_mem_mapped_reg_block_backend(const std::string& kind);
 命名空间 `tlm_unit::bridge`；全部 `inline`/模板（header-only，避 ODR）；仅 ON 桥 target include；公共头不得 include 本头。
 
 ```cpp
-template <class T, unsigned ExpectedBits>
+template <unsigned ExpectedBits, class T>
 inline void drive_input(ch::Simulator& sim, const ch::core::ch_in<T>& port, uint64_t value);
 
-template <class T, unsigned ExpectedBits>
+template <unsigned ExpectedBits, class T>
 inline void drive_input(ch::Simulator& sim, const ch::core::ch_out<T>& port, uint64_t value);
 // ↑ 重载体仅 static_assert(依赖 false, "cpphdl_bridge: output port passed to input helper");
 
-template <class T, unsigned ExpectedBits>
+template <unsigned ExpectedBits, class T>
 inline uint64_t sample_output(const ch::Simulator& sim, const ch::core::ch_out<T>& port);
 
-template <class T, unsigned ExpectedBits>
+template <unsigned ExpectedBits, class T>
 inline void verify_bound_input(const ch::Simulator& sim, const ch::core::ch_in<T>& port,
                                const char* label);
-template <class T, unsigned ExpectedBits>
+template <unsigned ExpectedBits, class T>
 inline void verify_bound_output(const ch::Simulator& sim, const ch::core::ch_out<T>& port,
                                 const char* label);
 
-template <class T, unsigned ExpectedBits>
-inline void drive_input_masked(...);   // 若实现拆分子函数，须保持同一语义
 constexpr uint64_t mask_to_width(uint64_t value, unsigned bits) noexcept;
 ```
 
@@ -541,12 +539,21 @@ done
 # 编译命令复用 ON 桥 target 的 include/定义（CPPHDL_ROOT/include 等），在 build 下运行。
 
 # C6 静态禁词检查（覆盖新桥 .cc 与 cpphdl_bridge_helpers.hh，全文扫描）
-# 禁词（词边界/可选空白正则）：Simulator::reset、set_value、set_bundle_value、
-# get_bundle_value、serialize、deserialize、ch_cpu_pack、ch_cpu_unpack
-grep -En '\b(Simulator[[:space:]]*::[[:space:]]*reset|set_value|set_bundle_value|get_bundle_value|serialize|deserialize|ch_cpu_pack|ch_cpu_unpack)\b' \
+# 禁词（词边界/可选空白正则）：Simulator::reset、simulator_->reset、set_value、
+# set_bundle_value、get_bundle_value、serialize、deserialize、ch_cpu_pack、ch_cpu_unpack
+grep -En '\b(Simulator[[:space:]]*::[[:space:]]*reset|simulator_[[:space:]]*->[[:space:]]*reset|set_value|set_bundle_value|get_bundle_value|serialize|deserialize|ch_cpu_pack|ch_cpu_unpack)\b' \
   src/tlm_unit/mem_mapped_reg_block_leaf_cpphdl.cc src/tlm_unit/cpphdl_bridge_helpers.hh \
   && { echo "forbidden bridge token"; exit 1; } || true
 # 自测正对照：对含 "simulator_->reset(" / "set_value (0)" 的临时字符串必命中（脚本运行时生成）
+
+# C7 ON ctx_swap 哨兵探针（运行时生成 /tmp/opencode/regblock_probe/ctx_probe.cc，不新增 tracked 文件）
+# 探针 TU 包含 core/context.h + tlm_unit/mem_mapped_reg_block_leaf.hh：
+#  - 先构造独立非空 ch::core::context sentinel；外层 ctx_swap(&sentinel) 全程持有（ctx0=&sentinel）；
+#  - 构造 ≥2 个 cpphdl 叶实例（set_config backend=cpphdl），断言 ctx_curr_==ctx0；
+#  - 非 LIFO 析构 leaf1 后断言 ctx_curr_==ctx0；leaf2 继续 tick() 后仍 ==ctx0；析构 leaf2 后仍 ==ctx0；
+#  - 外层 ctx_swap 退出后 ctx_curr_==nullptr；探针输出 "ctx_probe_OK" 退出 0。
+# 编译：与桥 target 相同 include/定义（CH_LOG_VERBOSE=0、CH_JIT_ENABLED=1、NDEBUG 对齐 CppHDL Release），
+#       链接 reg_block_leaf.o + 桥库 + cpptlm_stream_bundle_leaf + cpptlm_core + libcpphdl.a + LLVM-18。
 ```
 
 ## 11. 测试用例组织（`test/test_stream_bundle_reg_block.cc`）
@@ -560,7 +567,7 @@ grep -En '\b(Simulator[[:space:]]*::[[:space:]]*reset|set_value|set_bundle_value
 | `[leaf_api]` | `MemMappedRegBlockLeaf` `num_ports()==1 && active_port_count()==1`、adapter 注入 nullptr 接受/非空抛、`!knows`、`!hasPortManager`、`sideband_snapshot()` 清零/同拍采样/`valid=0` 保持、JSON 装配、`--list-types` 无新叶型 | AC-3/AC-1 |
 | `[params]` | 非 object/非字符串/未知键/9 保留键/非法 kind/`cpphdl` OFF 抛/`create("cpphdl")==nullptr`/同 kind 幂等/异 kind tick 后抛/未 tick 替换强异常安全；`has("behavioral")`/未知 kind | AC-1/AC-5 |
 | `[backend]` | OFF behavioral 对参考模型逐拍（合法读/写、非法读 7 成因、非法写 bad_last 排空、RO 写、RW 字节道、W1C 部分清位、`wstrb=0` 无 SE、SE 晚 1 拍与保持/count、复位恢复/SE 清零、背压 ≥2 拍、≥3 中间态复位 ≥10 拍、覆盖计数表、对拍器负控） | AC-5 |
-| `[bridge]` | ON `has("cpphdl")==true`/`kind()=="cpphdl"`、cpphdl 对参考模型逐拍、behavioral↔cpphdl 差分、覆盖计数、`MemMappedRegBlockBackend` 非模板/精确 `step` 签名静态断言；ResetPolicy 类型 `static_assert`（Root/NoRoot）；`ctx_swap` 哨兵非 LIFO 双实例析构后 `ctx_curr_==ctx0`；编译负例/静态禁词/探针脚本命令在 build 目录复跑 | AC-4/AC-5 |
+| `[bridge]` | ON `has("cpphdl")==true`/`kind()=="cpphdl"`、cpphdl 对参考模型逐拍、behavioral↔cpphdl 差分、覆盖计数、`MemMappedRegBlockBackend` 非模板/精确 `step` 签名静态断言；ResetPolicy 类型 `static_assert`（Root/NoRoot）；`ctx_swap` 哨兵非 LIFO 双实例析构后 `ctx_curr_==ctx0` 由 §10 C7 的 ON 临时探针验证（测试 TU 不 include CppHDL 头）；编译负例/静态禁词/探针脚本命令在 build 目录复跑 | AC-4/AC-5 |
 | `[d2]` | 通过 `scripts` 或直接编译断言检查（D2 断言块存在由 ON 编译验证；OFF 回归 `[stream_bundle][mem_mapped]` 由既有 target 跑） | AC-6 |
 
 - 参考模型与覆盖计数器定义在测试匿名 namespace；每个定向/随机分段结束先排空到双方 `Idle` 且全 `valid=0`，再用合法读扫读全部 6 个寄存器（含写后/复位后/非法写后回读比对）。

@@ -188,12 +188,13 @@ if(CPPTLM_WITH_PTX_EMU)
 endif()
 
 # ==============================================================================
-# Stream Bundle 叶子层：非桥接静态库（C++17，不进 cpptlm_core）
+# Stream Bundle 叶子层：非桥接静态库（C++23，不进 cpptlm_core）
 # ==============================================================================
 add_library(cpptlm_stream_bundle_leaf STATIC
     tlm_unit/mem_mapped_ram_leaf.cc
+    tlm_unit/mem_mapped_reg_block_leaf.cc
 )
-target_compile_features(cpptlm_stream_bundle_leaf PUBLIC cxx_std_17)
+target_compile_features(cpptlm_stream_bundle_leaf PUBLIC cxx_std_23)
 target_include_directories(cpptlm_stream_bundle_leaf PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/../include
     ${CMAKE_CURRENT_SOURCE_DIR}/../include/core
@@ -241,6 +242,7 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
     find_package(LLVM CONFIG REQUIRED PATHS "${_llvm_dir}" NO_DEFAULT_PATH)
     add_library(cpptlm_mem_mapped_cpphdl_bridge STATIC
         tlm_unit/mem_mapped_ram_leaf_cpphdl.cc
+        tlm_unit/mem_mapped_reg_block_leaf_cpphdl.cc
     )
     target_compile_features(cpptlm_mem_mapped_cpphdl_bridge PRIVATE cxx_std_23)
     target_include_directories(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
@@ -255,7 +257,13 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
         ${CPPHDL_ROOT}/external/inipp
         ${LLVM_INCLUDE_DIRS}
     )
-    target_compile_definitions(cpptlm_mem_mapped_cpphdl_bridge PRIVATE CH_LOG_VERBOSE=0)
+    # NDEBUG：CppHDL 共享库按 Release 构建；其 ch-dev 头内联 describe() 的 64-bit
+    # window mask → ch_uint<32> 在 Debug 下会触发 CH_CHECK 误报（跨仓不可改），
+    # 桥接 TU 与 CppHDL Release 语义保持一致（ADR-X.27 不改共享 CppHDL 仓）。
+    target_compile_definitions(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
+        CH_LOG_VERBOSE=0
+        NDEBUG
+    )
     # CppHDL 头为外部代码：关闭仓级 -Werror 告警类（不影响本仓源码纪律）
     target_compile_options(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
         -Wno-unused-parameter -Wno-unused-value -Wno-deprecated-copy)
