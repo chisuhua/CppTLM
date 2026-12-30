@@ -4,7 +4,7 @@ priority: P2
 phase: phase-1
 category: core-impl
 type: feature
-状态: "✅ 已批准（2026-12-30 user 批准方案 A + 要求登记后续候选 · metis 1 轮已回填 · 待 rdd-builder P0 生成 proposal）"
+状态: "✅ **已完成并归档**（2026-12-30 归档） · 原记录：✅ 已批准（2026-12-30 user 批准方案 A + 要求登记后续候选 · metis 1 轮已回填 · 待 rdd-builder P0 生成 proposal）"
 主题: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 依赖: [ADR-X.27, ADR-X.26, ADR-X.25, ADR-X.20, ADR-X.21, docs/architecture/21-stream-bundle-leaf-design.md]
 来源: "ADR-X.27（Proposed · oracle APPROVE + critic APPROVE · 0 BLOCKER · `.rddf/reviews/ADR-X.27.md`）· ADR-X.26 D26-8(d) 移交 · 用户 2026-12-29/30 拍板 A/B1/C2/D2 与方案 A"

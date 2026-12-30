@@ -348,3 +348,13 @@
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
 | [cpptlm-tlm-unit-stream-bundle-leaf-generalization](improvements/cpptlm-tlm-unit-stream-bundle-leaf-generalization.md) | P2 | ADR-X.26 组件库覆盖核查（`.rddf/reviews/ADR-X.26-component-library-coverage.md`）· ADR-X.27（Proposed · oracle→critic APPROVE）· 用户 2026-12-30 批准方案 A 并要求登记后续候选 | 2026-12-30 |
+
+## 2026-12-30 · RegBlock 寄存器描述单一真源（ChRegSpec + 生成纯 C++ 表）（1 份 · phase-1）
+
+> **来源**：`ADR-X.28`（Proposed · oracle 2 轮 REJECT→APPROVE + critic arch 档 APPROVE_WITH_CONDITIONS，0 BLOCKER · `.rddf/reviews/ADR-X.28.md`）；用户 2026-12-30 拍板 B-1。
+> **性质**：✅ 已批准（2026-12-30 user 指令「切builder批准进入」；metis 1 轮已回填；待 builder P0 生成 OpenSpec change）。
+> **前置（architect 已完成，不属本 change）**：`ADR-X.28` 落盘 + 审稿报告；`ADR-X.27` Tier 2 部分取代补丁（横幅/SU/修订记录）；`docs/adr/README.md` 索引重生成 + §6.1 取代链登记。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| [cpptlm-tlm-unit-regblock-spec-single-source](improvements/cpptlm-tlm-unit-regblock-spec-single-source.md) | P2 | ADR-X.28（Proposed · oracle→critic 双审 0 BLOCKER）· 用户 2026-12-30 拍板 B-1 | 2026-12-30 |

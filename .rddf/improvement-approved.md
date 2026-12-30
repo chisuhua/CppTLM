@@ -275,3 +275,20 @@ git worktree remove /tmp/base-wt
 | [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | 已实施 |
 | [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
 | [cpptlm-tlm-unit-stream-bundle-leaf](improvements/cpptlm-tlm-unit-stream-bundle-leaf.md) | P1 | 2026-12-28 | 已实施 |
+
+## 2026-12-30 · RegBlock 寄存器描述单一真源（user 批准进入 · metis 1 轮已回填）
+
+> **授权人**：`user` · **批准形式**：用户指令「切builder批准进入」（2026-12-30）—— 批准进入 rdd-builder P0；⛔ 非代签
+> **落点三处**：本节 + improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready/awaiting_builder`
+
+### `cpptlm-tlm-unit-regblock-spec-single-source`（P2 · feature · RegBlock spec 单一真源 + 生成纯 C++ 表）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | `docs/adr/ADR-X.28-regblock-spec-single-source-generated-table.md`（v0.3 · Proposed · oracle 2 轮 → critic arch 档 APPROVE_WITH_CONDITIONS · 0 BLOCKER · `.rddf/reviews/ADR-X.28.md`）；`ADR-X.27` D27-3 其余条款保持有效 |
+| **起草 / 审查** | 2026-12-30 planner 起草 · metis 1 轮已回填（`## metis 结论`；15 项全采纳，含 `add_test` 注册位置修正 / 基线减法 / 生成器变异 seam / 链接面机判） · user 批准进入 P0 |
+| **AC** | 8 条（AC-1~AC-8；映射 ADR-X.28 V28-1~V28-8 并做可执行化增补） |
+| **范围边界** | 仅 MemMapped RegBlock spec 载体形态：私有真源头 `ChRegSpec` + 生成器（`--write`/`--check`）+ 提交生成头 + ON `add_test(regblock_spec_freshness)` + 保留/加固 `static_assert`；不改寄存器语义与 6 项数值、不改 CppHDL 仓、不改 RAM 叶子、不把 CppHDL 头引入 `include/`、不改 ADR 正文、不新增 `scripts/test/*.sh` |
+| **前置** | architect 已前置完成：ADR-X.28 落盘与审稿、ADR-X.27 Tier 2 部分取代补丁、README 索引 + §6.1；当前工作树含这些未提交产物（P0 基线减法须 sha256 固化） |
+| **落点** | 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-regblock-spec-single-source/proposal.md`（增强层路径下 planner 不手写 proposal） |
+| **批准日期** | 2026-12-30 |

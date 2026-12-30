@@ -16,9 +16,9 @@
 |------|------|---------|
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
 | **DGPU 系列**（dGPU 应用架构） | 5 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 |
-| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 24 | ✅ 已实施 6 · ✅ 已确认 2 · ✅ Accepted 11 · 🟢 Proposed 1 · 🟡 部分实施 2 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
+| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 25 | ✅ 已实施 6 · ✅ 已确认 2 · ✅ Accepted 11 · 🟢 Proposed 2 · 🟡 部分实施 2 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
 | **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 8 | ✅ 已实施 3 · ✅ 已确认 3 · ✅ Accepted 2 |
-| **合计** | **64** | — |
+| **合计** | **65** | — |
 
 > **口径说明**：`ADR-CEP-NUMBER-MAP.md` 是**编号预分配表**（非决策），计入 CEP 份数；
 > `ADR-P1-TEMPLATE.md` 是**模板**（非决策），计入其他份数。
@@ -100,6 +100,7 @@
 | [ADR-X.25-tlm-unit-general-infrastructure.md](./ADR-X.25-tlm-unit-general-infrastructure.md) | TlmUnit 通用逻辑/IP 模块基础设施（端口/事务运行时/层次拓扑契约） | ✅ Accepted |
 | [ADR-X.26-stream-bundle-leaf-layer.md](./ADR-X.26-stream-bundle-leaf-layer.md) | Stream Bundle 叶子层与 CppHDL MemMapped 首刀（LeafBase + Backend 组合） | ✅ Accepted |
 | [ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md](./ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md) | 业务接口 Bundle 抽象与 CppHDL 桥接契约 | 🟢 Proposed |
+| [ADR-X.28-regblock-spec-single-source-generated-table.md](./ADR-X.28-regblock-spec-single-source-generated-table.md) | RegBlock 寄存器描述单一真源（ChRegSpec）与纯 C++ 表生成（B-1） | 🟢 Proposed |
 | [ADR-X.3-reset-strategy.md](./ADR-X.3-reset-strategy.md) | 复位策略 | 📋 待确认 |
 | [ADR-X.4-plugin-system.md](./ADR-X.4-plugin-system.md) | 插件系统 | ✅ 已实施 |
 | [ADR-X.5-build-system.md](./ADR-X.5-build-system.md) | 构建系统 | ✅ 已实施 |
@@ -134,6 +135,7 @@
 |-----------|--------|---------|----------------------------------|
 | [ADR-X.6-transaction-integration.md](./ADR-X.6-transaction-integration.md) | `ADR-X.20` D2/D4 | 身份载体与分配机制 | 2026-12-02 SU |
 | [ADR-X.8-fragment-handling.md](./ADR-X.8-fragment-handling.md) | `ADR-X.20` D9 | 部分：Bundle 侧三字段退役；§3 标识语义仍有效 | 2026-12-02 SU |
+| [ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md](./ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md) | `ADR-X.28` | 部分：D27-3/D27-5/V27-5 的 RegBlock spec 双表手工形态（别名落点与生成表策略）；其余仍有效 | 2026-12-30 SU |
 
 > 详见 [ADR-X-SUMMARY.md](./ADR-X-SUMMARY.md)「被取代于」列；上述两份正文保留（ADR 不可变），效力以取代者为准。X.1/X.7 的取代链见 6.3（已归档）。
 

@@ -15,34 +15,34 @@
     "/workspace/main/CppTLM|architect": {
       "work_root": "/workspace/main/CppTLM",
       "role": "architect",
-      "session_id": "ses_d3f76ffa0ffeXOpFuoPaf8LnIm",
+      "session_id": "ses_d394493f1ffeJFGUSkqgAEcw8v",
       "kind": "main",
-      "claim_gen": 89,
+      "claim_gen": 91,
       "state": "released",
-      "acquired_at": "2026-12-30T02:56:53.492Z",
-      "heartbeat_at": "2026-12-30T03:42:23.264Z",
-      "released_at": "2026-12-30T03:47:14.139Z"
+      "acquired_at": "2026-12-30T11:35:01.785Z",
+      "heartbeat_at": "2026-12-30T11:48:35.439Z",
+      "released_at": "2026-12-30T12:07:08.010Z"
     },
     "/workspace/main/CppTLM|builder": {
       "work_root": "/workspace/main/CppTLM",
       "role": "builder",
-      "session_id": "ses_d3f76ffa0ffeXOpFuoPaf8LnIm",
+      "session_id": "ses_d394493f1ffeJFGUSkqgAEcw8v",
       "kind": "main",
-      "claim_gen": 145,
+      "claim_gen": 146,
       "state": "active",
-      "acquired_at": "2026-12-30T05:57:25.663Z",
-      "heartbeat_at": "2026-12-30T06:28:17.078Z"
+      "acquired_at": "2026-12-30T12:20:55.415Z",
+      "heartbeat_at": "2026-12-30T13:16:51.905Z"
     },
     "/workspace/main/CppTLM|planner": {
       "work_root": "/workspace/main/CppTLM",
       "role": "planner",
-      "session_id": "ses_d3f76ffa0ffeXOpFuoPaf8LnIm",
+      "session_id": "ses_d394493f1ffeJFGUSkqgAEcw8v",
       "kind": "main",
-      "claim_gen": 110,
+      "claim_gen": 111,
       "state": "released",
-      "acquired_at": "2026-12-30T03:47:14.116Z",
-      "heartbeat_at": "2026-12-30T04:27:54.867Z",
-      "released_at": "2026-12-30T05:57:25.799Z"
+      "acquired_at": "2026-12-30T12:07:07.966Z",
+      "heartbeat_at": "2026-12-30T12:20:55.085Z",
+      "released_at": "2026-12-30T12:20:55.436Z"
     },
     "/workspace/main/CppTLM|verifier": {
       "work_root": "/workspace/main/CppTLM",
@@ -502,8 +502,13 @@
     },
     "ses_d3f76ffa0ffeXOpFuoPaf8LnIm": {
       "work_root": "/workspace/main/CppTLM",
+      "role": "architect",
+      "claim_gen": 90
+    },
+    "ses_d394493f1ffeJFGUSkqgAEcw8v": {
+      "work_root": "/workspace/main/CppTLM",
       "role": "builder",
-      "claim_gen": 145
+      "claim_gen": 146
     }
   }
 }

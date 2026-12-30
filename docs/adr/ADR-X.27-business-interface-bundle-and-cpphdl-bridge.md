@@ -18,6 +18,8 @@
 - **序号说明**: `ADR-X.26` 已占，本文取 `X.27`
 - **范围外**: 不改已归档 `cpptlm-tlm-unit-stream-bundle-leaf` 的 AC/代码；不改 `ADR-X.26` 正文与 `V26-1~15`（仅允许 append `## Status Update`）；不改共享 CppHDL 仓（跨仓建议单列）；本期不做 >64-bit multi-word 桥接（D27-3 给出本期结论与重开条件）；不做多接口聚合/通用 variadic 槽模板/通用运行期端口描述符；不做 JSON `connections[]` 流接线 / stream-set adapter / `TlmUnit` 壳装配 / `internal_factory` / 生产 `param_admission`；不改 `bundles::MemMapped*Bundle` 5 个既有 struct 字段布局与 `Opcode`/`Burst` 枚举成员集合
 
+> ⚠️ **Superseded-By**: `ADR-X.28`（RegBlock 寄存器描述单一真源 ChRegSpec + 生成纯 C++ 表） · **Scope**: D27-3 中「纯 C++ 表 `kMemMappedRegBlockTable` 与桥 `.cc` 内 `ChRegSpec` 别名 `MemMappedRegBlockTestSpec` 双表手工分置」的形态条款；D27-5 / V27-5 中对应的别名落点与文件位置限制（`ChRegSpec` 别名移至桥私有头 `src/tlm_unit/mem_mapped_reg_block_spec_cpphdl.hh`，纯 C++ 表改为由生成器产出并提交入库） · **Remaining-Active**: D27-1 / D27-2 / D27-4；D27-3 的其余桥接契约与寄存器数值语义（window base/size 与 6 项寄存器取值不变）与测试契约；D27-5 的其余白名单与兼容条款；V27-1~V27-4、V27-6~V27-8 判据 · **Evidence**: `docs/adr/README.md` §6.1 · `ADR-X.28` · 本文 `## Status Update`（2026-12-30 · 部分取代）
+
 ---
 
 ## Context（背景与问题）
@@ -118,3 +120,21 @@ ADR-X.26 首刀以 `ChMemMappedRamSlave` 验证了 `StreamBundleLeafBase` + 非�
 - [ ] **V27-6（D26-8(d) 闭合、首刀零回归与 D2 首里程碑）**：proposal/design 对 D26-8(d)①~④ 给出与 D27-3 一致的本期结论；D2 断言落点按 D27-5（`mem_mapped_ram_leaf_cpphdl.cc` 仅追加断言块）且 10 个已建模编码值（3 Opcode+6 Resp+1 Burst）、未建模 opcode/burst 冲突自由断言、字段布局 `static_assert` 与 `doc21` §3.1 分层真源口径全部落地；**不改 5 个既有 struct 字段布局，不新增 `Opcode`/`Burst` 枚举成员**；零 diff 精确清单与允许修改/新增清单按 D27-5 机判（`git diff --name-only <base>` + `git ls-files --others --exclude-standard`），`include/tlm_unit/*` 首刀 4 头与 `include/bundles/mem_mapped_bundles_tlm.hh`、`mem_mapped_ram_leaf.cc`、`test_stream_bundle_mem_mapped.cc` 等零 diff；既有 `[stream_bundle][mem_mapped]` OFF/ON 全绿；`ADR-X.26` 仅 append `## Status Update`（既有行/正文/V26 区段 sha256 不变，`docs_adr_revision_check.sh` 通过）；新测试载体按 D27-5 的 `list(REMOVE_ITEM)` + 独立可执行文件 + `[stream_bundle][reg_block]` 标签 + `add_test` 落盘。
 - [ ] **V27-7（扩展与布局兼容）**：布局身份 = 完整 golden 元组（叶数/路径/名/偏移/宽度/`total_bits`），不设手动 `layout_id` 豁免；绑定特定 IP 时精确全等（尾部追加字段若增大 `total_bits` 必须与旧 IP golden 失配，除非 adapter 显式更新）；C++ 类型源码演进测试断言「尾部追加字段后既有字段 `(path,offset,width)` 前缀不变」；负例：篡改偏移表/交换字段副本喂给比较器必报不匹配，插入/重排字段触发编译失败或 golden 失配；本期只承诺同仓重编译 + 位布局 golden，不声称跨进程 ABI/版本协商。
 - [ ] **V27-8（构建、标准、验收闸与文档闸）**：follow-up 实现将 `cpptlm_stream_bundle_leaf` 的 `cxx_std_17` 改为 `cxx_std_23` 并给出新头 C++23 探针证据（原 5 头 C++17 探针保留）；OFF/ON 构建通过（ON 且 `CPPHDL_ROOT` 无效的独立 build 目录 `FATAL_ERROR`；ON 存在性检查含 `ch_mem_mapped_reg_block.h`）；默认 OFF 全量 `ctest` 相对主仓基线新增失败 = 0；ASan 配置组合为 `Debug + USE_ASAN=ON + CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE=ON`，同时跑新 `cpptlm_stream_bundle_reg_block_tests` 与含首刀非 LIFO `ctx_swap` 用例的既有 `cpptlm_stream_bundle_tests`（至少覆盖非 LIFO 多实例析构、`ResetPolicy` 循环、RegBlock 桥差分），若 LLVM/CppHDL 非插桩库有既有泄漏则要求干净基线对照 + 有记录的 LSan 抑制，且本 change 新增泄漏/ASan 错误 = 0；实施前在 change `baseline-snapshot.md` 记录 CppHDL `HEAD` + 全量 `git diff HEAD` sha256（覆盖基线全部脏文件）+ 未跟踪文件路径清单 + `af302f19..HEAD` 区间 diff 哈希 + `build/libcpphdl.a` sha256/mtime，并给出只读核对结论（检查 `include/core/**`、`include/bv/**`、`include/simulator.h`、`src/**` 等影响 ABI/链接语义的源码相对旧库构建时点是否有实质差异；有差异交跨仓属主/用户裁决，不在本 change 改共享 CppHDL）；验收时比对快照相等并核对 CppTLM change 未引入 CppHDL diff；冻结目录/冻结头零 diff；`docs_sync_check.sh --strict`、`agents_md_lint.py --all --strict`（含根 `AGENTS.md` STRUCTURE `src/` 行与私有头豁免说明同步）、`docs_index_consistency_check.sh`、`docs_adr_index_check.sh`、`adr_pointer_resolution_check.py`、`docs_adr_revision_check.sh` 全绿（状态变更先 `python3 scripts/docs/gen_adr_index.py --write`）；新增文件及修改文件新增 diff 行无 `TODO`/`FIXME`、无新增 `.disabled`。
+
+---
+
+## Status Update
+
+### 2026-12-30 · 部分取代（D27-3 / D27-5 / V27-5 的 RegBlock spec 形态条款）→ `ADR-X.28`
+
+**原因**：用户拍板 **B-1** —— RegBlock 寄存器描述以 CppHDL `ch::ch_dev::ChRegSpec` 为单一真源，构建期生成纯 C++ 表提交入库，OFF 只消费生成文件（零 CppHDL），ON/CI 增加生成新鲜度检查（fail-closed）；详见 `ADR-X.28` D28-1~D28-6。
+
+**取代范围（Scope）**：D27-3 中「纯 C++ 表 `kMemMappedRegBlockTable` 与桥 `.cc` 内 `ChRegSpec` 别名 `MemMappedRegBlockTestSpec` 双表手工分置」的形态条款，及 D27-5 / V27-5 中对应的别名落点与文件位置限制（`ChRegSpec` 别名移至桥私有头 `src/tlm_unit/mem_mapped_reg_block_spec_cpphdl.hh`；`include/tlm_unit/mem_mapped_reg_block_spec.hh` 改为生成产物并提交入库）。
+
+**保持有效（Remaining-Active）**：D27-1 / D27-2 / D27-4；D27-3 的其余桥接契约（`ChMemMappedRegBlock<32,4,32,4,...>` 实例、L3/Backend/工厂、语义与 SE/reset 契约）与测试契约；**6 项寄存器数值与 window base/size 不变**（仅载体归属变化）；D27-5 的其余白名单与兼容条款；V27-1~V27-4、V27-6~V27-8 判据。`## Status` 与既有正文不改。
+
+**依据**：`ADR-X.28`（与本文同批次 oracle → critic 双审；报告 `.rddf/reviews/ADR-X.28.md`）；`ADR-GOV-01` Tier 2（SU + 四字段横幅 + 修订记录）。
+
+## 修订记录
+
+- **2026-12-30 · Tier 2 · 部分取代标记（`ADR-X.28`）**：按 `ADR-GOV-01` D3 在 `## Metadata` 后追加四字段 `Superseded-By` 横幅并 append 本 SU；**不改** `## Decision` / `## Verification` / `## Status` 与既有正文（D27-3 的 RegBlock spec 形态条款效力由 `ADR-X.28` 取代，其余仍有效）；`docs/adr/README.md` §6.1 登记取代链；base commit `725f2ecf`；oracle + critic 双审（报告 `.rddf/reviews/ADR-X.28.md`）；**决策语义零变**（既有正文与判据原文零改动）。
