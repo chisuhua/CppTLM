@@ -263,8 +263,8 @@ std::unique_ptr<MemMappedBackend> create_mem_mapped_backend(const std::string& k
 
 ## 11. Follow-up 承接指针（ADR-X.27 / generalization change，非规范性）
 
-首刀之后的「业务接口 Bundle 抽象 + CppHDL 桥接契约 + 第二真实组件 `ChMemMappedRegBlock` + D2 对齐 + C2 C++23 探针」由 `docs/adr/ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md` 承接（D27-1~D27-5 / V27-1~V27-8），实施载体为 `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf-generalization/`（proposal/design/tasks/baseline-snapshot）。本节原 `EXT-AC-1~6` 保留为历史候选边界，实施口径以 ADR-X.27 与对应 change 为准。
+首刀之后的「业务接口 Bundle 抽象 + CppHDL 桥接契约 + 第二真实组件 `ChMemMappedRegBlock` + D2 对齐 + C2 C++23 探针」由 `docs/adr/ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md` 承接（D27-1~D27-5 / V27-1~V27-8），实施载体为 `openspec/changes/archive/2026-12-30-cpptlm-tlm-unit-stream-bundle-leaf-generalization/`（已归档；proposal/design/tasks/baseline-snapshot）。本节原 `EXT-AC-1~6` 保留为历史候选边界，实施口径以 ADR-X.27 与对应 change 为准。
 
 ## 12. Follow-up 承接指针（ADR-X.28 / RegBlock spec 单一真源，非规范性）
 
-RegBlock 寄存器描述的**来源形态**（原 ADR-X.27 D27-3 双表手工分置）由 `docs/adr/ADR-X.28-regblock-spec-single-source-generated-table.md` 部分取代（D28-1~D28-6 / V28-1~V28-8）：唯一人工真源 = CppHDL `ch::ch_dev::ChRegSpec`（私有头 `src/tlm_unit/mem_mapped_reg_block_spec_cpphdl.hh`），构建期由独立生成器（`cpptlm_mem_mapped_reg_block_spec_gen`）产出纯 C++ 表 `include/tlm_unit/mem_mapped_reg_block_spec.hh` 并提交入库；OFF 消费提交件（零 CppHDL），ON 注册 `add_test(regblock_spec_freshness)`（`--check` 字节级 fail-closed）。实施载体为 `openspec/changes/cpptlm-tlm-unit-regblock-spec-single-source/`；寄存器语义与 6 项数值不变，ADR-X.27 其余判据仍有效。
+RegBlock 寄存器描述的**来源形态**（原 ADR-X.27 D27-3 双表手工分置）由 `docs/adr/ADR-X.28-regblock-spec-single-source-generated-table.md` 部分取代（D28-1~D28-6 / V28-1~V28-8）：唯一人工真源 = CppHDL `ch::ch_dev::ChRegSpec`（私有头 `src/tlm_unit/mem_mapped_reg_block_spec_cpphdl.hh`），构建期由独立生成器（`cpptlm_mem_mapped_reg_block_spec_gen`）产出纯 C++ 表 `include/tlm_unit/mem_mapped_reg_block_spec.hh` 并提交入库；OFF 消费提交件（零 CppHDL），ON 注册 `add_test(regblock_spec_freshness)`（`--check` 字节级 fail-closed）。实施载体为 `openspec/changes/archive/2026-12-30-cpptlm-tlm-unit-regblock-spec-single-source/`（已归档；验收报告 `.rddf/reviews/cpptlm-tlm-unit-regblock-spec-single-source-verify.md`）；寄存器语义与 6 项数值不变，ADR-X.27 其余判据仍有效。
