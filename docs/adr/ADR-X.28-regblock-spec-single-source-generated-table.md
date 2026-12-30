@@ -2,7 +2,7 @@
 
 ## Status
 
-2026-12-30 · v0.3（oracle 2 轮 [第 1 轮 REJECT 7 组阻断 → v0.2 闭合复审 APPROVE]；critic arch 档 1 轮 APPROVE_WITH_CONDITIONS，0 BLOCKER；SHOULD_FIX/NIT 已处置）— Proposed
+2026-12-30 · v0.4（oracle 2 轮 [第 1 轮 REJECT 7 组阻断 → v0.2 闭合复审 APPROVE]；critic arch 档 1 轮 APPROVE_WITH_CONDITIONS，0 BLOCKER；2026-12-30 change 归档并验收通过，见 `## Status Update`）— Accepted
 
 > ⚠️ **状态行书写约束**（机械闸 `scripts/docs/gen_adr_index.py`）：状态源 = `## Status` 之后首个非空行；判定取行内词表命中的**最后一个** ⇒ 状态词必须放在行尾，后续说明不得再出现其他状态词。
 
@@ -12,8 +12,8 @@
 - **Date**: 2026-12-30
 - **Parent**: `docs/architecture/21-stream-bundle-leaf-design.md` · `ADR-X.26` · `ADR-X.27`（部分取代，见下「取代关系」）
 - **取代关系（部分取代 `ADR-X.27`）**：**Scope** = `ADR-X.27` D27-3 中「纯 C++ 表与桥 `.cc` 内 `ChRegSpec` 别名双表手工分置」的形态条款 + D27-5 / V27-5 中对应的别名落点与文件位置限制（`ChRegSpec` 别名移至桥私有头 + 生成表）；**Remaining-Active** = D27-1 / D27-2 / D27-4、D27-3 的其余桥接与寄存器数值语义（本 change 内不变：window base/size 与 6 项寄存器取值不变）与测试契约、V27 其余判据仍有效。按 `ADR-GOV-01` **Tier 2** 流程对 `ADR-X.27` 追加 `## Status Update` + 紧随 `## Metadata` 的四字段 `Superseded-By` 横幅（`Scope` / `Remaining-Active` / `Evidence`）+ `## 修订记录`（末条须为 Tier 2）+ `docs/adr/README.md` §6.1 登记行（与本文同批次双审）；不改 `ADR-X.27` 既有正文与 `## Status` 词表外取值。
-- **关联 change**: `backlog: cpptlm-tlm-unit-regblock-spec-single-source`（待 planner 立项；立项后按 `ADR-GOV-01` Tier 1b 回填并追加 `## 修订记录`）
-- **AC 映射**: 待 planner 立项后回填（V28-1~V28-8 为前瞻判据；change 尚未立项时允许暂缺）
+- **关联 change**: `openspec/changes/archive/2026-12-30-cpptlm-tlm-unit-regblock-spec-single-source/`（2026-12-30 归档；归档 commit `5e4a4900`（单亲提交）；归档目录按 `.gitignore` 不入库、下列路径为本机归档位置，跨环境锚点为归档 commit `5e4a4900`；实现 commit `ebbb4392` 仅本机 reflog 可达（分支已随归档清理））
+- **AC 映射**: `V28-1~V28-8` ↔ change `AC-1~AC-8`（**编号**按序 1:1 对应；AC 文本为 V28 的实施细化；V28-7 的 `ADR-X.27` 横幅/SU/修订记录与 `docs/adr/README.md` §6.1 前置项已在 commit `a9b3af8a` 落地，本 change 按 P0 基线减法验收；AC-5 附注见验收报告）；验收主证据 = 已入库 `.rddf/reviews/cpptlm-tlm-unit-regblock-spec-single-source-verify.md`（含 `ac_fingerprint`），本机 gitignored verdict cache `.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-regblock-spec-single-source.json`（`verification_state = passed`，`failed_acs = []`）为辅助
 - **审稿记录**: `.rddf/reviews/ADR-X.28.md`（oracle → critic 审稿记录，含意图检查点）
 - **范围外**: 不改 `ChMemMappedRegBlock` 的寄存器语义（RO/RW/W1C/SE/reset/window）与 D27-3 的 6 项数值；不改 `ADR-X.27` 正文与其余 V27 判据（仅 Tier 2 append SU/横幅/修订记录）；不改 CppHDL 仓；不改 MemMapped RAM 叶子的 D2 镜像口径（另议）；不把 CppHDL 头引入 `include/` 公共头；不改变 OFF 默认构建零 CppHDL 依赖；不推广到 RAM/其他组件；不改根 `CMakeLists.txt` 既有 OFF/ON 开关语义。
 
@@ -118,11 +118,27 @@
 
 ## Verification
 
-- [ ] **V28-1（单一真源头与桥引用）**：`src/tlm_unit/mem_mapped_reg_block_spec_cpphdl.hh` 存在，含 include guard/`#pragma once` 与 `tlm_unit::mem_mapped` 命名空间，只含 CppHDL RegSpec 别名与必要 include、无 TLM 运行时行为；桥 `.cc` 直接 include 该头、不再手写第二份寄存器条目清单；`src/tlm_unit/mem_mapped_reg_block_leaf_cpphdl.cc` 的端口驱动与布局断言块相对 base 零 diff。
-- [ ] **V28-2（生成物形态与初版数值兼容）**：`include/tlm_unit/mem_mapped_reg_block_spec.hh` 为生成物、带 `GENERATED ... DO NOT EDIT` 标记、真源为固定仓库相对路径、不含 `${CPPHDL_ROOT}`/临时路径/时间戳/`__FILE__`/`__DATE__`；完整保留 `RegBlockAccess`/`RegBlockSpecEntry`/window 常量/`kMemMappedRegBlockRegCount`/`MemMappedRegBlockTable`/`kMemMappedRegBlockTable`/`detail::{reg_block_mask, reg_block_table_valid}` 及其 `static_assert` 且头注释不称「真源」；`src/tlm_unit/mem_mapped_reg_block_leaf.cc` 与 `test/test_stream_bundle_reg_block.cc` 对 base 零 diff；既有 `[stream_bundle][reg_block]` golden 显式通过（`./build/bin/cpptlm_stream_bundle_reg_block_tests "[stream_bundle][reg_block]"` 或 `ctest --test-dir <off_build> -R stream_bundle_reg_block --output-on-failure`）。
-- [ ] **V28-3（OFF 零 CppHDL 硬证据）**：干净 OFF 目录以 `-DCPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE=OFF -DCPPHDL_ROOT=/tmp/opencode/nonexistent-cpphdl` 配置并构建成功；OFF 构建系统中不存在生成器 target/命令（`build.ninja` 无生成器引用）；对生成后的 `mem_mapped_reg_block_spec.hh` 重跑 V27-1 两条独立 C++23 探针（`-fsyntax-only` 自包含 + 独立 `-M` 依赖闭包无 CppHDL 路径/`module_factory.hh`）；OFF `[stream_bundle][reg_block]` 全绿。
-- [ ] **V28-4（生成器形态与真源变异反向测试，零工作树写入）**：生成器为独立可执行、仅复用 ON 编译设置、不链接 `libcpphdl.a`/LLVM/桥静态库；`main()` 不构造 CppHDL 运行时对象、不做文本解析；`--write` 可刷新且输出与提交文件逐字节一致；`--check` 对提交文件通过。在构建目录私有临时子目录做三类变异（均不写源码树）：① 篡改候选 `.hh`（含仅插入空白/注释的变异）⇒ `--check` 非 0；② 临时副本真源改 `reset`、翻转 `write_side_effect`、增删一个 `RegEntry` ⇒ 生成输出对应字段/条数变化，旧提交文件对变异真源 `--check` 必红、用新输出转绿（杀硬编码生成器）；③ 候选文件缺失或生成器返回非 0 ⇒ 检查失败。
-- [ ] **V28-5（自动入口 fail-closed 与 CI 边界如实）**：ON 配置下 `regblock_spec_freshness` ctest 用例存在并被 `ctest` 实际执行；不手动调用任何命令，陈旧提交文件使该 ON 自动入口检查必红；若挂 `ALL` 自定义 target 则显式依赖生成器可执行 target；文档/报告写明当前 GitHub Actions CI OFF-only、不执行本检查、Skipped 不计为通过。
-- [ ] **V28-6（ON 对账断言保留与加固）**：桥 TU 保留全部既有 `static_assert`（window base/size、`tuple_size_v<entries> == entries.size()`、逐项 `offset/width/reset/read_side_effect/write_side_effect`、`static_cast<unsigned>(E::access)`），无「或等价机械校验」替代；补 `RegBlockAccess` 枚举值锁与 `ch::interconnect::window_fits(Spec::window, 32)` 断言；ON 构建与 ON 测试通过。
-- [ ] **V28-7（文件白名单与文档闸）**：`git diff --name-only <base>` + `git ls-files --others --exclude-standard` 对账 D28-6 三张清单（零 diff 文件确为零 diff；仅白名单内文件被改/新增）；`ADR-X.27` 仅 append Tier 2 `## Status Update` / 四字段 `Superseded-By` 横幅 / `## 修订记录`（末条 Tier 2）且既有正文与 `## Status` 未动；`docs/adr/README.md` §6.1 有取代链登记行；依次通过 `python3 scripts/docs/gen_adr_index.py --write` + `--check`、`bash scripts/test/docs_adr_index_check.sh`、`bash scripts/test/docs_index_consistency_check.sh`、`bash scripts/test/docs_sync_check.sh --strict`、`python3 scripts/test/agents_md_lint.py --all --strict`、`python3 scripts/test/adr_pointer_resolution_check.py`、`bash scripts/test/docs_adr_revision_check.sh`；无新增 `TODO`/`FIXME`、无新增 `.disabled`。
-- [ ] **V28-8（跨仓基线证据）**：change `baseline-snapshot.md` 记录生成所用 CppHDL `HEAD` 与 `include/ch-dev/ch_dev_common.h` 的 sha256；生成文件内容不含 CppHDL HEAD SHA。
+- [x] **V28-1（单一真源头与桥引用）**：`src/tlm_unit/mem_mapped_reg_block_spec_cpphdl.hh` 存在，含 include guard/`#pragma once` 与 `tlm_unit::mem_mapped` 命名空间，只含 CppHDL RegSpec 别名与必要 include、无 TLM 运行时行为；桥 `.cc` 直接 include 该头、不再手写第二份寄存器条目清单；`src/tlm_unit/mem_mapped_reg_block_leaf_cpphdl.cc` 的端口驱动与布局断言块相对 base 零 diff。
+- [x] **V28-2（生成物形态与初版数值兼容）**：`include/tlm_unit/mem_mapped_reg_block_spec.hh` 为生成物、带 `GENERATED ... DO NOT EDIT` 标记、真源为固定仓库相对路径、不含 `${CPPHDL_ROOT}`/临时路径/时间戳/`__FILE__`/`__DATE__`；完整保留 `RegBlockAccess`/`RegBlockSpecEntry`/window 常量/`kMemMappedRegBlockRegCount`/`MemMappedRegBlockTable`/`kMemMappedRegBlockTable`/`detail::{reg_block_mask, reg_block_table_valid}` 及其 `static_assert` 且头注释不称「真源」；`src/tlm_unit/mem_mapped_reg_block_leaf.cc` 与 `test/test_stream_bundle_reg_block.cc` 对 base 零 diff；既有 `[stream_bundle][reg_block]` golden 显式通过（`./build/bin/cpptlm_stream_bundle_reg_block_tests "[stream_bundle][reg_block]"` 或 `ctest --test-dir <off_build> -R stream_bundle_reg_block --output-on-failure`）。
+- [x] **V28-3（OFF 零 CppHDL 硬证据）**：干净 OFF 目录以 `-DCPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE=OFF -DCPPHDL_ROOT=/tmp/opencode/nonexistent-cpphdl` 配置并构建成功；OFF 构建系统中不存在生成器 target/命令（`build.ninja` 无生成器引用）；对生成后的 `mem_mapped_reg_block_spec.hh` 重跑 V27-1 两条独立 C++23 探针（`-fsyntax-only` 自包含 + 独立 `-M` 依赖闭包无 CppHDL 路径/`module_factory.hh`）；OFF `[stream_bundle][reg_block]` 全绿。
+- [x] **V28-4（生成器形态与真源变异反向测试，零工作树写入）**：生成器为独立可执行、仅复用 ON 编译设置、不链接 `libcpphdl.a`/LLVM/桥静态库；`main()` 不构造 CppHDL 运行时对象、不做文本解析；`--write` 可刷新且输出与提交文件逐字节一致；`--check` 对提交文件通过。在构建目录私有临时子目录做三类变异（均不写源码树）：① 篡改候选 `.hh`（含仅插入空白/注释的变异）⇒ `--check` 非 0；② 临时副本真源改 `reset`、翻转 `write_side_effect`、增删一个 `RegEntry` ⇒ 生成输出对应字段/条数变化，旧提交文件对变异真源 `--check` 必红、用新输出转绿（杀硬编码生成器）；③ 候选文件缺失或生成器返回非 0 ⇒ 检查失败。
+- [x] **V28-5（自动入口 fail-closed 与 CI 边界如实）**：ON 配置下 `regblock_spec_freshness` ctest 用例存在并被 `ctest` 实际执行；不手动调用任何命令，陈旧提交文件使该 ON 自动入口检查必红；若挂 `ALL` 自定义 target 则显式依赖生成器可执行 target；文档/报告写明当前 GitHub Actions CI OFF-only、不执行本检查、Skipped 不计为通过。
+- [x] **V28-6（ON 对账断言保留与加固）**：桥 TU 保留全部既有 `static_assert`（window base/size、`tuple_size_v<entries> == entries.size()`、逐项 `offset/width/reset/read_side_effect/write_side_effect`、`static_cast<unsigned>(E::access)`），无「或等价机械校验」替代；补 `RegBlockAccess` 枚举值锁与 `ch::interconnect::window_fits(Spec::window, 32)` 断言；ON 构建与 ON 测试通过。
+- [x] **V28-7（文件白名单与文档闸）**：`git diff --name-only <base>` + `git ls-files --others --exclude-standard` 对账 D28-6 三张清单（零 diff 文件确为零 diff；仅白名单内文件被改/新增）；`ADR-X.27` 仅 append Tier 2 `## Status Update` / 四字段 `Superseded-By` 横幅 / `## 修订记录`（末条 Tier 2）且既有正文与 `## Status` 未动；`docs/adr/README.md` §6.1 有取代链登记行；依次通过 `python3 scripts/docs/gen_adr_index.py --write` + `--check`、`bash scripts/test/docs_adr_index_check.sh`、`bash scripts/test/docs_index_consistency_check.sh`、`bash scripts/test/docs_sync_check.sh --strict`、`python3 scripts/test/agents_md_lint.py --all --strict`、`python3 scripts/test/adr_pointer_resolution_check.py`、`bash scripts/test/docs_adr_revision_check.sh`；无新增 `TODO`/`FIXME`、无新增 `.disabled`。
+- [x] **V28-8（跨仓基线证据）**：change `baseline-snapshot.md` 记录生成所用 CppHDL `HEAD` 与 `include/ch-dev/ch_dev_common.h` 的 sha256；生成文件内容不含 CppHDL HEAD SHA。
+
+---
+
+## Status Update
+
+### 2026-12-30 · change 归档与 V28-1~V28-8 核销
+
+**归档**：change `cpptlm-tlm-unit-regblock-spec-single-source` 已归档至 `openspec/changes/archive/2026-12-30-cpptlm-tlm-unit-regblock-spec-single-source/`（实现分支原 tip `ebbb4392`（分支已随归档清理，该 commit 仅本机 reflog 可达）；归档 commit `5e4a4900`（单亲提交，非 merge）；归档目录按 `.gitignore` 不入库、仅本机可解析）。
+
+**验收**：已入库 `.rddf/reviews/cpptlm-tlm-unit-regblock-spec-single-source-verify.md`（含 `ac_fingerprint`）/ 本机 gitignored verdict cache `.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-regblock-spec-single-source.json`：`verification_state = passed`、`failed_acs = []`（AC-1~AC-8 ↔ V28-1~V28-8 全部 pass；1 轮无回环；AC-5 附注见验收报告）。V28-1~V28-8 逐条核销为 `[x]`。
+
+**状态变更**：由 Proposed 转 Accepted（决策已由归档 change 实施并验收）。
+
+## 修订记录
+
+- **2026-12-30 · Tier 2 · 收口（Metadata 回填 + V28-1~V28-8 核销 + Status 转 Accepted）**：**旧→新**：① `## Metadata` 关联 change：`backlog: cpptlm-tlm-unit-regblock-spec-single-source`（待 planner 立项）→ 归档路径 `openspec/changes/archive/2026-12-30-cpptlm-tlm-unit-regblock-spec-single-source/` + 归档 `5e4a4900`（单亲，跨环境锚点）/ 实现 `ebbb4392`（仅本机 reflog 可达）（并注明归档目录不入库）；AC 映射：`待 planner 立项后回填` → `V28-1~V28-8` ↔ change `AC-1~AC-8`（编号对应）+ 已入库验收报告指针；② `## Status` 行 `Proposed` → `Accepted` 并追加归档说明；③ `## Verification` 的 V28-1~V28-8 行首 `[ ]` → `[x]`（判据文本逐字未改）；④ append `## Status Update`（「2026-12-30 · change 归档与 V28-1~V28-8 核销」）与本节；⑤ `docs/adr/README.md` 生成区间由 `python3 scripts/docs/gen_adr_index.py --write` 机械重生成。**语义比较基线声明**：相对 base commit `29c52789`，仅改 Status 行、Metadata 的关联 change / AC 映射两行、V28-1~V28-8 行首勾选框，并新增 append-only `## Status Update` 与 `## 修订记录`、重生成 README 生成区间；D28-1~D28-6 决策正文、Context、Consequences、Alternatives、Verification 判据文本（去行首勾选框后逐字一致）、`ADR-X.27` 与既有审稿记录零 diff；新 SU 仅记录归档 / 验收 / 状态事实，不新增或取代任何 SHALL 或判据义务 ⇒ 按 `ADR-GOV-01` D0「有效语义 = 正文 + 全部有效 SU」，有效语义无扩缩。基准依据 = 本文 `## Status Update`「2026-12-30 · change 归档与 V28-1~V28-8 核销」（SU 日期 + 小节）+ 归档 commit `5e4a4900`（跨环境可达；实现 commit `ebbb4392` 仅本机 reflog 可达）+ 已入库验收报告 `.rddf/reviews/cpptlm-tlm-unit-regblock-spec-single-source-verify.md`；审查报告 = `.rddf/reviews/ADR-X.28-closeout-review.md`（收口审 oracle → critic，含 consumer 证据）。
