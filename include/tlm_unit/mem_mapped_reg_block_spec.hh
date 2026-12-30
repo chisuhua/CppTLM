@@ -1,8 +1,9 @@
 // include/tlm_unit/mem_mapped_reg_block_spec.hh
-// RegBlock 纯 C++23 寄存器表（无 CppHDL 类型）——behavioral 与测试参考模型共享的数据真源。
-// 契约真源：docs/adr/ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md D27-3。
-// 命名空间：tlm_unit::mem_mapped（与 L2/L3/Backend 同域）。
-// 作者 CppTLM Team / 日期 2026-12-30
+// GENERATED FILE — DO NOT EDIT.
+// 由 CppHDL RegSpec 真源生成（本文件非真源；契约 docs/adr/ADR-X.28-regblock-spec-single-source-generated-table.md）。
+// 真源路径: src/tlm_unit/mem_mapped_reg_block_spec_cpphdl.hh
+// 生成命令: cpptlm_mem_mapped_reg_block_spec_gen --write include/tlm_unit/mem_mapped_reg_block_spec.hh
+// 命名空间: tlm_unit::mem_mapped（与 L2/L3/Backend 同域）。
 #ifndef TLM_UNIT_MEM_MAPPED_REG_BLOCK_SPEC_HH
 #define TLM_UNIT_MEM_MAPPED_REG_BLOCK_SPEC_HH
 
@@ -40,8 +41,8 @@ inline constexpr MemMappedRegBlockTable kMemMappedRegBlockTable = {
         {0x00, 32, 0x11111111ull, 1, false, false},
         {0x04, 32, 0x5ull, 0, false, false},
         {0x08, 32, 0xFull, 2, false, false},
-        {0x0C, 32, 0ull, 1, true, false},
-        {0x10, 32, 0ull, 1, false, true},
+        {0x0C, 32, 0x0ull, 1, true, false},
+        {0x10, 32, 0x0ull, 1, false, true},
         {0x14, 8, 0xFFull, 1, false, false},
     }},
 };
@@ -88,7 +89,7 @@ constexpr bool reg_block_table_valid(const MemMappedRegBlockTable& t) {
 }
 
 static_assert(reg_block_table_valid(kMemMappedRegBlockTable),
-              "tlm_unit::mem_mapped: kMemMappedRegBlockTable violates ChRegSpec constraints");
+              "tlm_unit::mem_mapped: kMemMappedRegBlockTable violates RegSpec constraints");
 
 }  // namespace detail
 

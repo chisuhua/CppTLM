@@ -56,7 +56,7 @@ include/                 # 所有 .hh（src/ 只放 .cc，不混用）
 src/                     # .cc 实现 + main.cpp
   core/ tlm/ framework/ abi/ bundles/ rtl/ utils/
   tlm/cluster/ tlm/pcie/ tlm/gpu/
-  tlm_unit/              # Stream Bundle 叶子层（L3 + cpphdl 桥接；cpphdl_bridge_helpers.hh 为 ON 桥私有首例 .hh 豁免）
+  tlm_unit/              # Stream Bundle 叶子层（L3 + cpphdl 桥接；ON 桥私有 .hh 豁免两类：cpphdl_bridge_helpers.hh / mem_mapped_reg_block_spec_cpphdl.hh[ChRegSpec 单一真源]）
   main.cpp
 
 test/                    # Catch2 v3.7.0（规模见 §KEY INVARIANTS；file GLOB 例外）

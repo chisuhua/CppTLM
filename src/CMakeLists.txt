@@ -240,12 +240,10 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
     message(STATUS "CppHDL bridge: LLVM_DIR=${_llvm_dir} CH_JIT_ENABLE=${_jit} CXX=${_ch_cxx}")
 
     find_package(LLVM CONFIG REQUIRED PATHS "${_llvm_dir}" NO_DEFAULT_PATH)
-    add_library(cpptlm_mem_mapped_cpphdl_bridge STATIC
-        tlm_unit/mem_mapped_ram_leaf_cpphdl.cc
-        tlm_unit/mem_mapped_reg_block_leaf_cpphdl.cc
-    )
-    target_compile_features(cpptlm_mem_mapped_cpphdl_bridge PRIVATE cxx_std_23)
-    target_include_directories(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
+
+    # 仅编译设置（include/defs/options；无链接传递项）：桥库与 RegBlock spec 生成器共用。
+    add_library(cpptlm_mem_mapped_cpphdl_compile_settings INTERFACE)
+    target_include_directories(cpptlm_mem_mapped_cpphdl_compile_settings INTERFACE
         ${CMAKE_CURRENT_SOURCE_DIR}/../include
         ${CMAKE_CURRENT_SOURCE_DIR}/../include/core
         ${CMAKE_CURRENT_SOURCE_DIR}/../external/json
@@ -260,16 +258,21 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
     # NDEBUG：CppHDL 共享库按 Release 构建；其 ch-dev 头内联 describe() 的 64-bit
     # window mask → ch_uint<32> 在 Debug 下会触发 CH_CHECK 误报（跨仓不可改），
     # 桥接 TU 与 CppHDL Release 语义保持一致（ADR-X.27 不改共享 CppHDL 仓）。
-    target_compile_definitions(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
+    target_compile_definitions(cpptlm_mem_mapped_cpphdl_compile_settings INTERFACE
         CH_LOG_VERBOSE=0
         NDEBUG
     )
     # CppHDL 头为外部代码：关闭仓级 -Werror 告警类（不影响本仓源码纪律）
-    target_compile_options(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
+    target_compile_options(cpptlm_mem_mapped_cpphdl_compile_settings INTERFACE
         -Wno-unused-parameter -Wno-unused-value -Wno-deprecated-copy)
-    if(_jit STREQUAL "ON")
-        target_compile_definitions(cpptlm_mem_mapped_cpphdl_bridge PRIVATE CH_JIT_ENABLED=1)
-    endif()
+
+    add_library(cpptlm_mem_mapped_cpphdl_bridge STATIC
+        tlm_unit/mem_mapped_ram_leaf_cpphdl.cc
+        tlm_unit/mem_mapped_reg_block_leaf_cpphdl.cc
+    )
+    target_compile_features(cpptlm_mem_mapped_cpphdl_bridge PRIVATE cxx_std_23)
+    target_link_libraries(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
+        cpptlm_mem_mapped_cpphdl_compile_settings)
     # libcpphdl.a 必须在匹配版本 LLVM 库之前
     target_link_libraries(cpptlm_mem_mapped_cpphdl_bridge PRIVATE
         ${CPPHDL_ROOT}/build/libcpphdl.a
@@ -277,6 +280,27 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
         LLVM-${LLVM_VERSION_MAJOR}
     )
     target_link_directories(cpptlm_mem_mapped_cpphdl_bridge PRIVATE ${LLVM_LIBRARY_DIRS})
+    if(_jit STREQUAL "ON")
+        # CH_JIT_ENABLED=1 只挂在桥 target 自身：生成器不链 libcpphdl/LLVM，
+        # 若经共享编译设置收到该宏会在链接期拉入 ch::core 运行时符号（ADR-X.28 D28-3 允许的张力处置）。
+        target_compile_definitions(cpptlm_mem_mapped_cpphdl_bridge PRIVATE CH_JIT_ENABLED=1)
+    endif()
+
+    # RegBlock spec 生成器（ADR-X.28 D28-3）：独立可执行，仅复用编译设置（不链桥库/libcpphdl/LLVM）。
+    # 生成命令：cpptlm_mem_mapped_reg_block_spec_gen --write <path> | --check <path>
+    add_executable(cpptlm_mem_mapped_reg_block_spec_gen
+        tlm_unit/mem_mapped_reg_block_spec_gen.cc
+    )
+    target_compile_features(cpptlm_mem_mapped_reg_block_spec_gen PRIVATE cxx_std_23)
+    target_link_libraries(cpptlm_mem_mapped_reg_block_spec_gen PRIVATE
+        cpptlm_mem_mapped_cpphdl_compile_settings)
+    target_compile_definitions(cpptlm_mem_mapped_reg_block_spec_gen PRIVATE
+        REGBLOCK_SPEC_GEN_TMP_DIR="${CMAKE_CURRENT_BINARY_DIR}/regblock_spec_gen_tmp")
+    # ch.hpp 头含 inline 定义引用 ch::core 运行时符号（libcpphdl 侧）；生成器不链接 libcpphdl/LLVM。
+    # 用 section GC 丢弃未被生成器实际使用的 inline 定义（ADR-X.28 D28-3 允许的张力处置，记 design §8）。
+    target_compile_options(cpptlm_mem_mapped_reg_block_spec_gen PRIVATE
+        -ffunction-sections -fdata-sections)
+    target_link_options(cpptlm_mem_mapped_reg_block_spec_gen PRIVATE -Wl,--gc-sections)
 endif()
 
 # T-W3-2 (T-ae-1): 23 ABI 暴露层 SHARED 库 cpptlm_emulator

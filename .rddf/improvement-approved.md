@@ -265,16 +265,6 @@ git worktree remove /tmp/base-wt
 | **前置** | ADR-X.27 双审完成（Proposed）；`ADR-X.26` SU / doc21 §9.1 指针已由 architect 前置；CppHDL 锚点 `7360bdd77601e1aa3b87b20aa7711ee8e4faa54b`（实施前按 AC-8 固化 baseline-snapshot） |
 | **落点** | 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf-generalization/proposal.md`（增强层路径下 planner 不手写 proposal） |
 | **批准日期** | 2026-12-30 |
-| [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
-| [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 2026-12-26 | 已实施 |
-| [cpptlm-deprecation-attribute-enforcement](improvements/cpptlm-deprecation-attribute-enforcement.md) | P0 | 2026-12-26 | 已实施 |
-| [cpptlm-doc-ref-and-gate-repair](improvements/cpptlm-doc-ref-and-gate-repair.md) | P0 | 2026-12-26 | 已实施 |
-| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 2026-12-26 | 已实施 |
-| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
-| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
-| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | 已实施 |
-| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
-| [cpptlm-tlm-unit-stream-bundle-leaf](improvements/cpptlm-tlm-unit-stream-bundle-leaf.md) | P1 | 2026-12-28 | 已实施 |
 
 ## 2026-12-30 · RegBlock 寄存器描述单一真源（user 批准进入 · metis 1 轮已回填）
 
@@ -292,3 +282,13 @@ git worktree remove /tmp/base-wt
 | **前置** | architect 已前置完成：ADR-X.28 落盘与审稿、ADR-X.27 Tier 2 部分取代补丁、README 索引 + §6.1；当前工作树含这些未提交产物（P0 基线减法须 sha256 固化） |
 | **落点** | 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-regblock-spec-single-source/proposal.md`（增强层路径下 planner 不手写 proposal） |
 | **批准日期** | 2026-12-30 |
+| [cep-ssp-l3-judgeability](improvements/cep-ssp-l3-judgeability.md) | P1 | 2026-12-15 | 已实施 |
+| [cpptlm-compiler-warning-gate](improvements/cpptlm-compiler-warning-gate.md) | P1 | 2026-12-26 | 已实施 |
+| [cpptlm-deprecation-attribute-enforcement](improvements/cpptlm-deprecation-attribute-enforcement.md) | P0 | 2026-12-26 | 已实施 |
+| [cpptlm-doc-ref-and-gate-repair](improvements/cpptlm-doc-ref-and-gate-repair.md) | P0 | 2026-12-26 | 已实施 |
+| [cpptlm-test-regression-restoration](improvements/cpptlm-test-regression-restoration.md) | P1 | 2026-12-26 | 已实施 |
+| [cpptlm-tlm-unit-d5-blueprint-registry-test-gaps](improvements/cpptlm-tlm-unit-d5-blueprint-registry-test-gaps.md) | P1 | 2026-12-18 | 已实施 |
+| [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
+| [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | 已实施 |
+| [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
+| [cpptlm-tlm-unit-stream-bundle-leaf](improvements/cpptlm-tlm-unit-stream-bundle-leaf.md) | P1 | 2026-12-28 | 已实施 |

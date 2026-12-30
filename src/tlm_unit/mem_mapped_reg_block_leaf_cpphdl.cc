@@ -9,6 +9,7 @@
 #define NDEBUG 1
 #include "tlm_unit/mem_mapped_reg_block_backend.hh"
 #include "tlm_unit/mem_mapped_reg_block_spec.hh"
+#include "mem_mapped_reg_block_spec_cpphdl.hh"
 
 #include "ch-dev/ch_mem_mapped_reg_block.h"
 #include "ch.hpp"
@@ -216,15 +217,14 @@ namespace tlm_unit::mem_mapped {
         static_assert(ch::core::get_bundle_width<canonical::MemMappedWrBeat<32, 4>>() == 37);
         static_assert(ch::core::get_bundle_width<canonical::MemMappedWrResp<4>>() == 8);
 
-        // ---- RegBlock bridge 私有 Spec（与纯 C++ 表对账）----
-        using MemMappedRegBlockTestSpec = ch::ch_dev::ChRegSpec<
-            0x10000000ull, 0x1000,
-            ch::ch_dev::RegEntry<0x00, 32, 0x11111111ull, ch::ch_dev::RegAccess::RW>,
-            ch::ch_dev::RegEntry<0x04, 32, 0x5ull, ch::ch_dev::RegAccess::RO>,
-            ch::ch_dev::RegEntry<0x08, 32, 0xFull, ch::ch_dev::RegAccess::W1C>,
-            ch::ch_dev::RegEntry<0x0C, 32, 0ull, ch::ch_dev::RegAccess::RW, true, false>,
-            ch::ch_dev::RegEntry<0x10, 32, 0ull, ch::ch_dev::RegAccess::RW, false, true>,
-            ch::ch_dev::RegEntry<0x14, 8, 0xFFull, ch::ch_dev::RegAccess::RW>>;
+        // ---- RegBlock bridge 私有 Spec（与纯 C++ 表对账；真源见 mem_mapped_reg_block_spec_cpphdl.hh）----
+        static_assert(static_cast<unsigned>(RegBlockAccess::RO) ==
+                      static_cast<unsigned>(ch::ch_dev::RegAccess::RO));
+        static_assert(static_cast<unsigned>(RegBlockAccess::RW) ==
+                      static_cast<unsigned>(ch::ch_dev::RegAccess::RW));
+        static_assert(static_cast<unsigned>(RegBlockAccess::W1C) ==
+                      static_cast<unsigned>(ch::ch_dev::RegAccess::W1C));
+        static_assert(ch::interconnect::window_fits(MemMappedRegBlockTestSpec::window, 32));
 
         static_assert(MemMappedRegBlockTestSpec::window.base == kMemMappedRegBlockWindowBase);
         static_assert(MemMappedRegBlockTestSpec::window.size == kMemMappedRegBlockWindowSize);

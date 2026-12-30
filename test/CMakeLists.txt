@@ -64,6 +64,13 @@ endif()
 add_test(NAME stream_bundle_reg_block
          COMMAND cpptlm_stream_bundle_reg_block_tests "[stream_bundle][reg_block]" -r compact)
 
+# ADR-X.28 D28-4: RegBlock spec 生成新鲜度检查（仅 ON；受 BUILD_TESTS 门控由根 CMake 保证）
+if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+    add_test(NAME regblock_spec_freshness
+             COMMAND $<TARGET_FILE:cpptlm_mem_mapped_reg_block_spec_gen>
+                     --check ${CMAKE_SOURCE_DIR}/include/tlm_unit/mem_mapped_reg_block_spec.hh)
+endif()
+
 # 将 Catch2 amalgamated 源直接加入编译（避免外部依赖）
 add_executable(cpptlm_tests ${TEST_SOURCES} catch_amalgamated.cpp)
 
