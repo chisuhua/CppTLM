@@ -257,3 +257,21 @@ git worktree remove /tmp/base-wt
 | [cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip](improvements/cpptlm-tlm-unit-d7-unfreeze-pcie-endpoint-ip.md) | P2 | 2026-12-15 | 已实施 |
 | [cpptlm-tlm-unit-p5-leaf-shell-pilot](improvements/cpptlm-tlm-unit-p5-leaf-shell-pilot.md) | P1 | 2026-12-18 | 已实施 |
 | [cpptlm-tlm-unit-ppr18-two-bucket-cycle-report](improvements/cpptlm-tlm-unit-ppr18-two-bucket-cycle-report.md) | P1 | 2026-12-15 | 已实施 |
+
+## 2026-12-30 · Stream Bundle 叶子层通用化（user 批准方案 A · metis 1 轮已回填）
+
+> **授权人**：`user` · **批准形式**：用户指令「批准方案 A, 但是要记录后续可能的通用 variadic 槽模板 / pack_words， 多接口聚合 / proto 族接入的可能性，或留后续继续调研提案」（2026-12-30）—— 批准进入 rdd-builder P0；⛔ 非代签
+> **落点三处**：本节 + improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready`
+
+### `cpptlm-tlm-unit-stream-bundle-leaf-generalization`（P2 · feature · 业务接口 Bundle + CppHDL 桥接 + RegBlock 第二真实组件）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | `docs/adr/ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md`（Proposed · oracle → critic 双审 APPROVE · 0 BLOCKER · `.rddf/reviews/ADR-X.27.md`）· `ADR-X.26` D26-8(d) 移交与 D26-7 scoped 更新 · `ADR-X.25` D25-1/D25-6 · `ADR-X.20` D2/D9 · `ADR-X.21` D3b · `docs/architecture/21-stream-bundle-leaf-design.md` §9.1 `EXT-AC-1~6` |
+| **起草 / 审查** | 2026-12-30 planner 起草 · 用户批准方案 A · metis 1 轮已回填（`## metis 结论`；P0/P1/P2 逐项处置，含后续候选登记） |
+| **AC** | 8 条（AC-1~AC-8；映射 ADR-X.27 V27-1~V27-8 与 `EXT-AC-1~6`） |
+| **范围边界** | 方案 A 首里程碑：业务接口 Bundle 三层契约（POD payload + 编译期 `Dir`/`Role` 视图 + wire 位布局）+ 桥帮助层 + 真实 `ChMemMappedRegBlock` E2E + `MemMappedRegBlockBackend` + D2 canonical 对齐 + C2 C++23 探针；无 spec delta；⛔ 不含通用 variadic 槽模板 / `pack_words` / >64-bit multi-word / 多接口聚合 / proto 族（已登记 backlog 候选，builder 不得实现）/ 运行期端口描述符 / JSON `connections[]` / `TlmUnit` 壳 / 生产 `param_admission` / 改动冻结首刀与 5 个既有 struct 布局 |
+| **后续候选** | 通用 variadic 槽模板、`pack_words`/`>64-bit`、多接口聚合、proto 族、跨进程 ABI/`layout_id` 均登记在 improvement「后续调研 / 提案候选」并附重开触发；不占本 change scope |
+| **前置** | ADR-X.27 双审完成（Proposed）；`ADR-X.26` SU / doc21 §9.1 指针已由 architect 前置；CppHDL 锚点 `7360bdd77601e1aa3b87b20aa7711ee8e4faa54b`（实施前按 AC-8 固化 baseline-snapshot） |
+| **落点** | 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-stream-bundle-leaf-generalization/proposal.md`（增强层路径下 planner 不手写 proposal） |
+| **批准日期** | 2026-12-30 |

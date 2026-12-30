@@ -192,3 +192,9 @@
 **验收**：`.rddf/reviews/cpptlm-tlm-unit-stream-bundle-leaf-verify.md` / 机读判决 `.rddf/state/verifier/.ac-verdict-cpptlm-tlm-unit-stream-bundle-leaf.json`：`verification_state = passed`、`failed_acs = []`；AC-13 记 partial（CppHDL 共享仓 HEAD 已漂移至 `49d885f8`，锚点 `af302f19` 为其祖先且 `include/ch-dev`、`include/interconnect/canonical` 零 diff；全量 OFF ctest 6 项失败与主仓基线 `a1cfd80c` 同集同因，本 change 新增失败 0）。V26-1~V26-14 逐条核销为 `[x]`（对应 change AC-1~AC-9b；其中 AC-9a 即 AC-13 记 partial，仅剩 CppHDL HEAD 锚点字面项）；V26-15 已于决策落盘时核销。
 
 **状态**：由 Proposed 转 Accepted（决策已由归档 change 实施并验收）。
+
+### 2026-12-30 · D26-8(d) 移交 ADR-X.27 承接 + D26-7 target 标准声明 scoped 更新
+
+- `ADR-X.27`（业务接口 Bundle 抽象与 CppHDL 桥接契约，Proposed）已承接 D26-8(d)①~④ 的本期裁决（B1 `ChMemMappedRegBlock`；per-interface-shape 显式组合；本期不抽公共 variadic 槽模板；≤64-bit 桥接、>64-bit multi-word 留待真实消费者），详见 ADR-X.27 D27-3。
+- D26-7 中 `cpptlm_stream_bundle_leaf` target 的标准声明经 ADR-X.27 D27-4 **scoped 更新为 `cxx_std_23`（`PUBLIC`）**（因新增公共接口头为 C++23）；V26-2 的 5 个 MemMapped 公共头 C++17 `-fsyntax-only` 探针义务不变、不取代，原 5 头与已归档 change AC 不动。
+- 实施范围、精确白名单与验证判据以 ADR-X.27 D27-5 / V27-1~V27-8 为准；本段仅 append 有效语义说明（per ADR-GOV-01 D0），不改本 ADR 既有正文与 V26 区段。

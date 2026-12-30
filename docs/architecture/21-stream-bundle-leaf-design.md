@@ -221,6 +221,7 @@ std::unique_ptr<MemMappedBackend> create_mem_mapped_backend(const std::string& k
 
 > **决策真源 = `docs/adr/ADR-X.26-stream-bundle-leaf-layer.md` 的选项 J 与 D26-8**（本节仅展开 D26-8(b)/(d)，**不新增能力**）。本节**不占用** `V26-*` 编号、不映射为首刀实现 AC。
 > **背景**：2026-12-29 对「L2 流槽模板化」的正式评估（底稿见 `.rddf/reviews/ADR-X.26-l2-templating-option.md`），结论 = **首刀维持非模板**，边界移交 follow-up improvement `cpptlm-tlm-unit-stream-bundle-leaf-generalization`。
+> **2026-12-30 承接**：D26-8(d) 已由 `docs/adr/ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md` 承接（D27-1~D27-5；本期结论与实施白名单以 ADR-X.27 为准）；本节保留为历史候选边界，不重写 `EXT-AC-*` 原文。
 
 **已裁边界**（= D26-8(b)）：
 

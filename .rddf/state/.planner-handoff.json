@@ -2,18 +2,21 @@
   "schema": "planner-handoff-v1",
   "version": 1,
   "owner": "rdd-planner",
-  "planner_complete_at": "2026-12-25T17:58:05.074992+00:00",
+  "planner_complete_at": "2026-12-30T04:26:46.479647+00:00",
   "current_sprint": "sprint-2026-12",
   "proposals_ready": [
     "cpptlm-src-coverage-gap",
     "cpptlm-cep-spec-requirement-split",
     "cpptlm-baseline-and-governance-sync",
     "cpptlm-deadcode-and-naming-clarity",
-    "cpptlm-module-factory-decomposition"
+    "cpptlm-module-factory-decomposition",
+    "cpptlm-tlm-unit-stream-bundle-leaf-generalization"
   ],
-  "proposals_approved_count": 9,
+  "proposals_approved_count": 10,
   "features_active": [],
-  "awaiting_builder": [],
+  "awaiting_builder": [
+    "cpptlm-tlm-unit-stream-bundle-leaf-generalization"
+  ],
   "recommended_route": "complex",
   "active_objectives": [
     {

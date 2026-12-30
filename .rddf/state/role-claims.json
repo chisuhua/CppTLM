@@ -17,31 +17,32 @@
       "role": "architect",
       "session_id": "ses_d3f76ffa0ffeXOpFuoPaf8LnIm",
       "kind": "main",
-      "claim_gen": 88,
+      "claim_gen": 89,
       "state": "released",
-      "acquired_at": "2026-12-29T13:32:20.106Z",
-      "heartbeat_at": "2026-12-29T13:37:41.060Z",
-      "released_at": "2026-12-29T13:45:52.689Z"
+      "acquired_at": "2026-12-30T02:56:53.492Z",
+      "heartbeat_at": "2026-12-30T03:42:23.264Z",
+      "released_at": "2026-12-30T03:47:14.139Z"
     },
     "/workspace/main/CppTLM|builder": {
       "work_root": "/workspace/main/CppTLM",
       "role": "builder",
       "session_id": "ses_d3f76ffa0ffeXOpFuoPaf8LnIm",
       "kind": "main",
-      "claim_gen": 144,
+      "claim_gen": 145,
       "state": "active",
-      "acquired_at": "2026-12-29T13:45:52.645Z",
-      "heartbeat_at": "2026-12-29T13:45:52.645Z"
+      "acquired_at": "2026-12-30T05:57:25.663Z",
+      "heartbeat_at": "2026-12-30T06:28:17.078Z"
     },
     "/workspace/main/CppTLM|planner": {
       "work_root": "/workspace/main/CppTLM",
       "role": "planner",
-      "session_id": "ses_d43984ff8ffeAOc2Kw3kVB2p2g",
+      "session_id": "ses_d3f76ffa0ffeXOpFuoPaf8LnIm",
       "kind": "main",
-      "claim_gen": 109,
-      "state": "active",
-      "acquired_at": "2026-12-28T15:20:54.054Z",
-      "heartbeat_at": "2026-12-28T15:36:19.959Z"
+      "claim_gen": 110,
+      "state": "released",
+      "acquired_at": "2026-12-30T03:47:14.116Z",
+      "heartbeat_at": "2026-12-30T04:27:54.867Z",
+      "released_at": "2026-12-30T05:57:25.799Z"
     },
     "/workspace/main/CppTLM|verifier": {
       "work_root": "/workspace/main/CppTLM",
@@ -502,7 +503,7 @@
     "ses_d3f76ffa0ffeXOpFuoPaf8LnIm": {
       "work_root": "/workspace/main/CppTLM",
       "role": "builder",
-      "claim_gen": 144
+      "claim_gen": 145
     }
   }
 }
