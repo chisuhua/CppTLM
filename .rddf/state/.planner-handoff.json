@@ -8,11 +8,14 @@
     "cpptlm-src-coverage-gap",
     "cpptlm-baseline-and-governance-sync",
     "cpptlm-deadcode-and-naming-clarity",
-    "cpptlm-module-factory-decomposition"
+    "cpptlm-module-factory-decomposition",
+    "cpptlm-tlm-unit-traffic-generator"
   ],
   "proposals_approved_count": 10,
   "features_active": [],
-  "awaiting_builder": [],
+  "awaiting_builder": [
+    "cpptlm-tlm-unit-traffic-generator"
+  ],
   "recommended_route": "complex",
   "active_objectives": [
     {

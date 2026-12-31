@@ -282,6 +282,25 @@ git worktree remove /tmp/base-wt
 | **落点** | 已归档：`openspec/changes/archive/2026-12-30-cpptlm-tlm-unit-regblock-spec-single-source/`（归档 commit `5e4a4900`；验收报告 `.rddf/reviews/cpptlm-tlm-unit-regblock-spec-single-source-verify.md`；ADR-X.28 已转 `Accepted`） |
 | **批准日期** | 2026-12-30 |
 
+## 2026-12-31 · TlmUnit 流量发生器（user 批准 · metis 1 轮已回填）
+
+> **授权人**：`user` · **批准形式**：用户指令「批准，按你建议的顺序走 1 -> 2 -> 3」（2026-12-31）—— 批准进入 rdd-builder P0；⛔ 非代签
+> **落点三处**：本节 + improvement `状态:` 行 + `.rddf/state/.planner-handoff.json::proposals_ready/awaiting_builder`
+
+### `cpptlm-tlm-unit-traffic-generator`（P2 · feature · 跨壳双层流量发生器）
+
+| 字段 | 值 |
+|---|---|
+| **架构依据** | `docs/adr/ADR-X.29-tlm-unit-traffic-generator-form.md`（v0.5 · Proposed · oracle 第 2 批 BLOCK→闭合 · critic REJECT→闭合→复审 APPROVE · `.rddf/reviews/ADR-X.29.md`）；`docs/adr/ADR-X.30-traffic-generator-cpphdl-domain-boundary.md`（v0.5 · Proposed · 同批复审 APPROVE）；`docs/architecture/22-tlm-unit-traffic-generator-design.md`（v0.5，305 行）；`ADR-X.20` D2/D4 + 2026-12-31 SU；`ADR-X.22`；`ADR-X.25`；`ADR-X.26`；`ADR-X.27`；`ADR-X.28` |
+| **起草 / 审查** | 2026-12-31 planner 起草 · metis 1 轮已回填（`## metis 结论`；P0×8 + P1×5 + P2×7 共 20 条逐条处置，19 条闭合、1 条交 architect）· user 批准进入 P0 |
+| **AC** | 24 条（AC-1~AC-24）+ `## V→AC 映射` 表（V29-1~V29-8 / V30-1~V30-6 逐项）；含 `**delta**: modified tlm-unit-kernel` 语义要求（`tuk-01` / `tuk-09`） |
+| **范围边界** | 首刀 = M1~M5 纵切（跨壳目标形态：生成器壳 ⇄ Packet ⇄ 对端壳 ⇄ DUT 叶）；同壳中间态仅为验证手段 / 测试夹具；⛔ 不含 M6 / 多拍（U2 首刀单拍 `beat_len==0`）/ 背压注入（U12 首刀无）/ `max_outstanding>1` / 新 CppHDL 桥 / 修改冻结面（`TxnBlock` / `payload_type_registry` / `packet.hh` / `tlm_unit_codec.hh` / 既有从侧叶与桥）|
+| **前置** | architect 已前置完成：ADR-X.29/ADR-X.30 v0.5 落盘与双批审稿、doc22 v0.5、doc15 §5.1/§5.2 澄清、`ADR-X.20` 2026-12-31 SU、`ADR-X.22` 留实施 change 纯 SU append 义务、`ADR-X.27`/`ADR-X.28` 既有生效；当前工作树含这些未提交产物（P0 基线减法须 sha256 固化） |
+| **后续 backlog（具名）** | `cpptlm-tlm-unit-typed-slot-json-connection`（U9）· `cpptlm-tlm-unit-multi-interface-aggregation`（U10）· `cpptlm-tlm-unit-arbitrary-cpphdl-dut-master-bridge`（U13）· `cpptlm-tlm-unit-traffic-generator-multibeat`（U2）· 既有 `cpptlm-tlm-unit-nonzero-latency-backpressure-research`（U14） |
+| **architect 遗留（交 architect 文档收口，planner 写集不含 `docs/adr/**` / `docs/architecture/**`）** | ① `ADR-X.29` / `ADR-X.30` Metadata「**AC 映射**：待 planner 立项后回填」→ 按本 improvement 的 `## V→AC 映射` 表回填（按 ADR 规则走 `## Status Update` 或 Metadata 行）；② `docs/architecture/22-tlm-unit-traffic-generator-design.md` §11 `U9`「待登记」与 §13「improvement 尚未起草」已失真 → 最小状态更新（本 change 不修该文件） |
+| **落点** | 待 builder P0 生成 `openspec/changes/cpptlm-tlm-unit-traffic-generator/proposal.md`（增强层路径下 planner 不手写 proposal） |
+| **批准日期** | 2026-12-31 |
+
 ## 已实施
 
 > 表体例固定为 **4 列**（提案链接 / 优先级 / 完成日期 / 状态）—— `_lib/state.sh` 的 `register_implemented_proposal` / `mark_approved_completed` / `sweep_implemented_proposals` 按 `## 已实施` 标题 + 首个 `|---` 表块插入与盘点。

@@ -364,6 +364,12 @@ PoC = **Packet-only 边界 + 容器统一**；拆分/聚合/时间层为 Phase 2
   - **不改**：本 ADR 其余决策与判据文本、Status（Accepted）。
   - **关联**：`ADR-X.25` · `cpptlm-tlm-unit-txn-runtime`。
 
+- **2026-12-31 · `ADR-X.29` 承载范围澄清同步（append-only · 不改决策文本）**：
+  - **SU 条款（唯一性适用范围限定）**：D4「只留 `TxnBlock` 一个载体 / 不再有第二个 extension」与 D2「三个薄载体共用同一 `TxnBlock`」的**唯一性约束对象 = 交易事务身份与事务元数据载体**（`handle` / `parent` / `sibling_*` / `completion` / `type_id` / `len` / `flags`）—— 仍禁止任何承载这些字段的第二套载体；**业务协议内容字段**允许由业务族专属 `tlm_extension<T>` 承载（须不含 `TxnBlock` 8 字段）；`V-14` 的机械判据对象仍是**身份载体**（不得据以禁止业务 extension）。
+  - **依据 / 关联**：用户 2026-12-31 裁决原文（`ADR-X.29` Metadata「用户裁决（2026-12-31）」条 ③④）+ `ADR-X.29` D29-7「承载分层契约」+ `docs/architecture/15-tlm-unit-architecture.md` §5.1/§5.2（2026-12-31 真源 1 边界澄清修订）+ SystemC TLM 2.0 官方语义（异构 `tlm_extension<T>` 并存、`deep_copy_from` 深拷贝）。
+  - **不改**：本 ADR 其余决策与判据文本、Status（Accepted）、既有 SU 原文。
+  - **关联**：`ADR-X.29` · `docs/architecture/15-tlm-unit-architecture.md`。
+
 ## 修订记录
 
 - **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（6 处 / 行 33,38,42,51）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

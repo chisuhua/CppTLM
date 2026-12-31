@@ -16,9 +16,9 @@
 |------|------|---------|
 | **CEP 系列**（Coherence Exploration Platform） | 27 | ✅ 已签发 23 · 🟢 Proposed 1 · 🟡 起草中 3 |
 | **DGPU 系列**（dGPU 应用架构） | 5 | ✅ 已签发 2 · 🟢 Proposed 1 · 🟡 起草中 2 |
-| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 25 | ✅ 已实施 6 · ✅ 已确认 2 · ✅ Accepted 12 · 🟢 Proposed 1 · 🟡 部分实施 2 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
+| **X 系列**（框架基础：事务 / 错误 / 复位 / 参数 / 端口） | 27 | ✅ 已实施 6 · ✅ 已确认 2 · ✅ Accepted 12 · 🟢 Proposed 3 · 🟡 部分实施 2 · 📋 待确认 1 · 🟡 汇总（多阶段） 1 |
 | **其他**（INC / LIB / METRIC / NV / TEMPLATE） | 8 | ✅ 已实施 3 · ✅ 已确认 3 · ✅ Accepted 2 |
-| **合计** | **65** | — |
+| **合计** | **67** | — |
 
 > **口径说明**：`ADR-CEP-NUMBER-MAP.md` 是**编号预分配表**（非决策），计入 CEP 份数；
 > `ADR-P1-TEMPLATE.md` 是**模板**（非决策），计入其他份数。
@@ -101,7 +101,9 @@
 | [ADR-X.26-stream-bundle-leaf-layer.md](./ADR-X.26-stream-bundle-leaf-layer.md) | Stream Bundle 叶子层与 CppHDL MemMapped 首刀（LeafBase + Backend 组合） | ✅ Accepted |
 | [ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md](./ADR-X.27-business-interface-bundle-and-cpphdl-bridge.md) | 业务接口 Bundle 抽象与 CppHDL 桥接契约 | 🟢 Proposed |
 | [ADR-X.28-regblock-spec-single-source-generated-table.md](./ADR-X.28-regblock-spec-single-source-generated-table.md) | RegBlock 寄存器描述单一真源（ChRegSpec）与纯 C++ 表生成（B-1） | ✅ Accepted |
+| [ADR-X.29-tlm-unit-traffic-generator-form.md](./ADR-X.29-tlm-unit-traffic-generator-form.md) | TlmUnit 流量发生器的形态（跨壳双层 + 业务 extension 承载 + 里程碑计划） | 🟢 Proposed |
 | [ADR-X.3-reset-strategy.md](./ADR-X.3-reset-strategy.md) | 复位策略 | 📋 待确认 |
+| [ADR-X.30-traffic-generator-cpphdl-domain-boundary.md](./ADR-X.30-traffic-generator-cpphdl-domain-boundary.md) | 流量发生器与 CppHDL 域的边界（对端模型档 / 角色划分 / 事务层一致性） | 🟢 Proposed |
 | [ADR-X.4-plugin-system.md](./ADR-X.4-plugin-system.md) | 插件系统 | ✅ 已实施 |
 | [ADR-X.5-build-system.md](./ADR-X.5-build-system.md) | 构建系统 | ✅ 已实施 |
 | [ADR-X.6-transaction-integration.md](./ADR-X.6-transaction-integration.md) | TransactionContext 与现有 Packet/Extension 整合方案 | ✅ 已实施 |

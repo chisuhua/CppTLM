@@ -309,12 +309,25 @@
 |---|---|---|---|
 | `cpptlm-examples-cmake-build-tests-off-fix`（待起草） | P2 | `examples/CMakeLists.txt:208` `add_dependencies(cpptlm_tests ...)` 引用不存在的 target ⇒ `BUILD_TESTS=OFF`（examples 默认 ON）时 configure 失败；当前绕行 = 同时 `-DBUILD_EXAMPLES=OFF`；与 RegBlock spec change 无关（验收报告 AC-5 附注） | 2026-12-30 |
 
-## 2026-12-31 · TlmUnit/StreamBundle 侧可复用流量发生器方向（1 份待起草）
+## 2026-12-31 · TlmUnit/StreamBundle 侧可复用流量发生器方向（1 份 · 已起草）
 
 > **来源**：用户 2026-12-31 讨论 —— 新 TLM 系统（替代 `tlm_legacy` 的 `TrafficGenTLM`）：基于 **TlmUnit 壳 + Stream Bundle 叶子层** 的可复用流量发生器；Stream Bundle 叶子层可接 CppHDL 设备（如 CppHDL `ch-verify` 的 `MemMappedDriver`，`include/ch-verif/ch_verif_mem_mapped.h`），探索「TlmUnit 流量发生器 + CppHDL 后端驱动」。
-> **性质**：⏳ 待起草（只登记，未立项，不占 KPI slot；**前置未决** = TlmUnit 壳形态与多拍背压 Packet 面映射（doc21 §9 三问）· initiator/master 侧叶子基类缺失（现 L2 `MemMappedSlaveLeafBase` 只覆盖 slave 侧）· 多接口聚合模型 ADR）。
-> **注意**：CppHDL 侧 `MemMappedDriver`/`MemMappedBfm` 是测试用 BFM（直接驱 CppHDL 设计信号），不是可综合 module；与 TLM `CppHdlBackend`（叶侧驱 CppHDL 设备）不可对同一 DUT 双重驱动 ⇒ 需先定两侧角色/仿真域边界。
+> **性质**：✅ **已批准**（2026-12-31 · user 指令「批准，按你建议的顺序走 1 -> 2 -> 3」· planner 起草 · `ADR-X.29`/`ADR-X.30` Proposed · metis 1 轮已回填 · 待 rdd-builder P0 生成 openspec proposal；未立项，不占 KPI slot）。原「前置未决」（壳形态 / master 侧叶子基类 / 多接口聚合）已由 `ADR-X.29` / `ADR-X.30` 裁决（首刀即按跨壳目标形态；master 侧叶子粒度见 D29-4；多接口聚合仍为 U10 外部 backlog）。
+> **注意**：CppHDL 侧 `MemMappedDriver`/`MemMappedBfm` 是测试用 BFM（直接驱 CppHDL 设计信号），不是可综合 module；与 TLM `CppHdlBackend`（叶侧驱 CppHDL 设备）不可对同一 DUT 双重驱动 ⇒ 角色边界已由 `ADR-X.30` D30-1/D30-3 裁决（复用既有 `params.backend="cpphdl"`，零新桥）。
 
 | Improvement | Priority | 来源 | 创建日期 |
 |---|---|---|---|
-| `cpptlm-tlm-unit-traffic-generator`（待起草） | P2 | 用户 2026-12-31 讨论：TlmUnit 壳 + Stream Bundle 叶子层的可复用流量发生器，后端可走 CppHDL（ch-verify `MemMappedDriver`） | 2026-12-31 |
+| [cpptlm-tlm-unit-traffic-generator](improvements/cpptlm-tlm-unit-traffic-generator.md) | P2 | `ADR-X.29`（Proposed）/ `ADR-X.30`（Proposed）· 用户 2026-12-31 五条裁决 · metis 1 轮已回填 | 2026-12-31 |
+
+## 2026-12-31 · `ADR-X.29` 外部 backlog 具名登记（U9 / U10 / U13 / U2 多拍 · 4 份 · 待起草）
+
+> **来源**：`ADR-X.29` D29-3 / D29-6 / D29-9 · `ADR-X.30` D30-2 · doc22 §11 未裁决清单（原 `U11` 并入 `U9`）· `cpptlm-tlm-unit-traffic-generator` improvement 的 B 组表 / A 组 U2 处置。
+> **性质**：⏳ 待起草（只登记 backlog，未立项，不占 KPI slot）。
+> **触发面**：`U9` = doc21 §9 Q2 的协调面（`V22-18` / `tlm-unit-assembly-surface` spec / Step 7a 假端口改造）+ `ADR-X.26` 选项 D 复活条件；`U10` = `ADR-X.27` D27-3 ② 重开条件（第三个真实多接口组件提案）；`U13` = `ADR-X.30` D30-2 非首刀提案（带跨仓基线义务：CppHDL `HEAD` + `libcpphdl.a` sha256）；`U2` = 首个真实多拍 DUT 场景。
+
+| Improvement | Priority | 来源 | 创建日期 |
+|---|---|---|---|
+| `cpptlm-tlm-unit-typed-slot-json-connection`（待起草） | P3 | `ADR-X.29` D29-3 / doc22 §11 `U9`（原 `U11` 并入）；触发面 = doc21 §9 Q2 | 2026-12-31 |
+| `cpptlm-tlm-unit-multi-interface-aggregation`（待起草） | P3 | `ADR-X.29` / doc22 §11 `U10`；`ADR-X.27` D27-3 ② 重开条件 | 2026-12-31 |
+| `cpptlm-tlm-unit-arbitrary-cpphdl-dut-master-bridge`（待起草） | P3 | `ADR-X.29` / doc22 §11 `U13`；`ADR-X.30` D30-2 非首刀提案（跨仓基线义务） | 2026-12-31 |
+| `cpptlm-tlm-unit-traffic-generator-multibeat`（待起草） | P3 | `ADR-X.29` / doc22 §11 `U2`（首刀只产单拍 `beat_len=0`；多拍请求 / 响应拼装） | 2026-12-31 |

@@ -307,13 +307,15 @@ struct TxnBlock {
 ### 5.1 边界契约
 
 - 外部：`Packet`，只带 `tlm_generic_payload` 核心 + **唯一** `TxnBlock` extension。
+  - ⚠️ **「唯一」的适用范围 = 交易事务（身份 / 元数据）载体**：⛔ 不得存在**第二个**承载 `handle` / `parent` / `sibling_*` / `completion` / `type_id` / `len` / `flags` 的载体（初版 `ProtoMetaExt` 与 `TxnIdExt` 即属此类，**已退役**，见 §5.2）。
+  - ✅ **业务专属 extension 允许**：协议 / 业务的**内容**字段可由业务族自有的 `tlm_extension` 派生类型承载（例：`tlm_unit::mem_mapped::MemMappedReqExt` / `MemMappedRespExt`），随 `tlm_generic_payload` 深拷贝（`deep_copy_from` 克隆全部 extension）跨 `TlmUnit` 边界；⛔ 业务 extension **不得**承载交易事务字段（身份 / 元数据仍只由 `TxnBlock` 承载）。
 - 内部：Bundle（ChStream）或直连数据。
 - 出向响应**必须**携带 `TxnBlock`（`handle != 0`）；**首个响应解码即 fail-loud**（含单元名）。
 
 ### 5.2 载荷字节与元数据
 
 - **载荷字节复用 `payload->get_data_ptr()`**，不另开 `std::vector`。
-- **元数据（`type_id`/`len`/`flags`）已并入 `TxnBlock`** ⇒ **不再有第二个 extension**（初版的 `ProtoMetaExt` 与 `TxnIdExt` **均已退役**；`TransactionContextExt` 的**身份职责**亦退役）。
+- **元数据（`type_id`/`len`/`flags`）已并入 `TxnBlock`** ⇒ **不再有第二个承载交易事务的 extension**（初版的 `ProtoMetaExt` 与 `TxnIdExt` **均已退役**；`TransactionContextExt` 的**身份职责**亦退役）。⚠️ 「不再有第二个 extension」**仅指交易事务载体**；**业务专属 extension 不受此限**（见 §5.1）⇒ ⛔ 机械判据 `ADR-X.20` V-14「仓内不得再有第二套**身份**载体」**只针对身份载体**，不得据以禁止业务 extension。
 - `type_id` 由**单一定义单元**的显式注册表分配（`type_registry.cc` 外链单例 + `register_type`）；未注册 ⇒ 装配期 fail-loud。⚠️ `inline` 函数内 static 在**每个 DSO 各一份** ⇒ 跨 `.so` 不可靠；header-only 场景必须声明「插件 DSO 不共享注册表」。
 - ⚠️ **容量边界**：`type_id` ≤ 255、`len` ≤ 65535；越界 ⇒ 边界 fail-loud（不得静默截断/回绕）。
 - ⚠️ `set_data_length` 是 `delete[] + new + memset`（`include/tlm_legacy/tlm_stub.hh:220`）⇒ 先 resize 再写；`Packet::payload_resize` 当前是「清空」，PoC 前必须修或删。
@@ -393,3 +395,15 @@ struct TxnBlock {
 | `ADR-X.8` | 分片标识设计（复用，不复活 `FragmentBuffer`） |
 | `ADR-X.19` | `TLMModule` 删除（删除偏离实现，不否定能力） |
 | `ADR-CEP-07` / `ADR-DGPU-08` | 冻结面与 23 ABI 约束 |
+
+---
+
+## 修订记录
+
+- **2026-12-31 · 真源 1 边界澄清修订（真源 1 变更路径；仅借用 ADR-GOV-01 D5 记录字段体例）· 载荷层 §5.1/§5.2 承载范围澄清（业务专属 extension 允许）**：
+  - **旧→新**：① §5.1 首条「只带 `tlm_generic_payload` 核心 + **唯一** `TxnBlock` extension」⇒ 保留原句，并**追加适用范围限定**：「唯一」= **交易事务（身份/元数据）载体**唯一（⛔ 第二个身份载体仍禁止）；**新增**一条「✅ **业务专属 extension 允许**」+ 其禁止项（⛔ 业务 extension 不得承载交易事务字段）。② §5.2 第二条「**不再有第二个 extension**（初版 `ProtoMetaExt` 与 `TxnIdExt` 均已退役）」⇒ 改为「**不再有第二个承载交易事务的 extension**」+ **适用范围注解**（「仅指交易事务载体；业务专属 extension 不受此限」+ 指向 §5.1 + 澄清 `ADR-X.20` V-14 机械判据**只针对身份载体**）。
+  - **Tier / 变更路径**：**真源 1 边界澄清修订**（真源 1 变更路径：真源 1 变更须 Oracle 评审或 ADR 触发，per 根 `AGENTS.md` 真源分级；`ADR-GOV-01` 首版适用范围为 `ADR-X` 系列 ⇒ **本文不属 `ADR-GOV-01` 的适用范围对象**，仅**借用** `ADR-GOV-01` D5 的记录字段体例：旧→新 / base commit / 依据 / 审查报告 / 语义比较基线声明）⇒ 本轮按 **oracle + critic 双审**执行。
+  - **base commit**: `2d046201`（HEAD；本修订前的 `docs/architecture/15-tlm-unit-architecture.md` 版本）。
+  - **依据**：`ADR-X.29` D29-7「业务 extension 承载 + 分层承载契约」+ `ADR-X.20` 2026-12-31 `## Status Update`（D2/D4 唯一性适用范围限定）+ `ADR-X.20` D2「三个薄载体共用同一 `TxnBlock`：① payload extension（外部 Packet 跳）② Bundle 扁平字段（壳内）③ 账本条目」+ `ADR-X.20` R8 / V-14（机械判据的对象是**身份载体**）+ **SystemC TLM 2.0 官方语义**（Accellera 参考实现：`tlm_extension<T>::ID = register_extension(typeid(T))` 允许异构 extension 并存；`deep_copy_from` 对 extensions 走 `clone()`/`copy_from()` 深拷贝；官方头注释把 extension 定位为「向 GP 附加协议/实现专属字段」的正规机制）+ 仓内既有业务 extension 形态（`include/ext/mem_exts.hh` 6 类 + `include/ext/error_context_ext.hh` 有生产消费点）+ `include/tlm_legacy/tlm_stub.hh:1-3`（自述「Stub of SystemC TLM 2.0 `tlm_generic_payload`」）。
+  - **审查报告**：`.rddf/reviews/ADR-X.29.md`（本轮 oracle → critic，含本条澄清）。
+  - **语义比较基线声明**：相对 base commit，本条**仅**改 §5.1 首条（追加两条限定子项）与 §5.2 第二条（限定措辞 + 追加注解）两处文本；§1~§4、§5 其余条目、§6~§9 零 diff；既有判据 / 引用 / 数值 / 表项**逐字不变** ⇒ **唯一扩展允许集的变化**：由「身份载体（`TxnBlock`）唯一」扩为「身份载体唯一 + 业务专属 extension 允许」；其余语义（`TxnBlock` 8 字段冻结、`type_id` 注册语义、`get_data_ptr()` 载荷字节复用）**无扩缩**。
