@@ -4,7 +4,7 @@ priority: P2
 phase: phase-1
 category: core-impl
 type: feature
-状态: "✅ **已批准**（2026-12-31 · user 指令「批准，按你建议的顺序走 1 -> 2 -> 3」· metis 1 轮已回填（P0×8 + P1×5 + P2×7 逐条处置）· 待 rdd-builder P0 生成 openspec proposal）"
+状态: "✅ **已完成并归档**（2026-12-31 归档） · 原记录：✅ **已批准**（2026-12-31 · user 指令「批准，按你建议的顺序走 1 -> 2 -> 3」· metis 1 轮已回填（P0×8 + P1×5 + P2×7 逐条处置）· 待 rdd-builder P0 生成 openspec proposal）"
 主题: 通用基础架构 (事务/错误/复位/拓扑/metrics) v1.2 治理完成
 依赖: [ADR-X.29, ADR-X.30, ADR-X.20, ADR-X.22, ADR-X.25, ADR-X.26, ADR-X.27, ADR-X.28, docs/architecture/22-tlm-unit-traffic-generator-design.md]
 来源: "ADR-X.29（Proposed · v0.5 · oracle 第 2 批 BLOCK→闭合 · critic REJECT→闭合→复审 APPROVE）· ADR-X.30（Proposed · v0.5 · 同批复审 APPROVE）· 用户 2026-12-31 五条裁决 · `.rddf/improvement-suggestions.md` 2026-12-31 登记"
