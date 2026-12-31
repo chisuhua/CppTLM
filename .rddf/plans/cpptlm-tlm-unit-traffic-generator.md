@@ -1,6 +1,6 @@
 # cpptlm-tlm-unit-traffic-generator Implementation Plan
 
-> **For agentic workers:** Implement this plan task-by-task, following the TDD 5-step structure below. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** Implement this plan task-by-task, following the TDD 5-step structure below. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 交付 M1~M5 纵切的跨壳双层流量发生器（生成器壳 ⇄ Packet ⇄ 对端壳 ⇄ DUT 叶）—— master 侧叶（L2+L3+FSM+PRNG 单源）· 业务 extension 承载 · MemMapped 族 target 壳 · 生成器壳（`TxnBlock` 身份/账本/`id` 租约/上界）· 两壳 Packet 接线与事务层判据。
 
@@ -40,23 +40,23 @@
 - Create: `include/ext/mem_mapped_protocol_exts.hh`
 - Create: `test/test_mem_mapped_protocol_exts.cc`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `test/test_mem_mapped_protocol_exts.cc`（标签 `[traffic_gen][ext]`）：字段集断言（`MemMappedReqExt` 含 `opcode/size/beat_len/burst/id/wstrb`；`MemMappedRespExt` 含 `resp/corrupt/id/last`）· `clone()` 深拷贝互不影响 · `copy_from()` 逐字段 · `set_extension` 旧指针回收 · `clone_for_split` 后两 payload 的 extension 独立 · `get_extension<T>() == nullptr` 时解码侧 fail-loud 判据 · 静态检查（头只 include `tlm_stub.hh` + `<cstdint>`；`clone`/`copy_from` 带 `override`；⛔ 无 `TxnBlock` 8 字段名）。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 `cmake --build build -j"$($HOME/.config/opencode/scripts/build-budget.sh)" --target cpptlm_traffic_generator_tests`（先建 target）→ 编译失败（头不存在）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 新建 `include/ext/mem_mapped_protocol_exts.hh`；`register_type` 用法由壳侧构造期调用；`type_id` 获取经 `payload_type_registry::register_type("MemMappedReqExt")` 返回值（⛔ 硬编码）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 `./build/bin/cpptlm_traffic_generator_tests "[traffic_gen][ext]"` → 全绿。
 
-- [ ] **Step 5: Commit（工具层验证门）**
+- [x] **Step 5: Commit（工具层验证门）**
 
 `git add` 后单独 `git commit`（commit 单独成段，见根纪律）。
 
@@ -68,23 +68,23 @@
 - Create: `src/tlm_unit/mem_mapped_master_gen_leaf.cc`
 - Create: `test/test_mem_mapped_traffic_gen_master.cc`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `test/test_mem_mapped_traffic_gen_master.cc`（`[traffic_gen][master]`）：master L2 5 槽方向反转 + `LastBeat`；**测试 TU 桩叶**制造 `valid && !ready` ≥2 拍 stall（不进生产库）；同壳中间态三相 + 两侧同拍同 `fire`；相①全量重写（残留 `wr_addr.valid` 不复现）；`leaf->reset(config)` 一次后无残留；`add_child` 一次 / `do_reset` 不重复 reset（桩叶 pin 计数）；FSM 五态迁移全覆盖；`comb()`/`settle_from_fire()`；同拍不同时 `rd_req`+`wr_addr`；`fire` 取自 `last_beat()`；SplitMix64 golden（同 `rng_seed` 两次逐笔相同；`rng_seed = 0` / `UINT64_MAX`）；PRNG 只许可消费步进一次；U8 键值域/默认；`inject_illegal` 五类轮转且不耗 PRNG；`max_cycles` 默认 `10000`；`num_requests` 达量。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 `build/bin/cpptlm_traffic_generator_tests "[traffic_gen][master]"` → 编译失败（master 头不存在）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 按 `design.md` §4 实现：`MemMappedMasterLeafBase`（L2）+ `MemMappedMasterGenLeaf`（L3：五态 `State`、`comb()`/`settle_from_fire()`/`tick()`、`MasterPermit`、SplitMix64、U8 参数校验、`inject_illegal` 五类、`reset_leaf_state()`）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 `build/bin/cpptlm_traffic_generator_tests "[traffic_gen][master]"` → 全绿。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git add` + 单独 `git commit`。
 
@@ -95,23 +95,23 @@
 - Create: `src/tlm_unit/mem_mapped_traffic_generator_shell.cc`
 - Create: `test/test_mem_mapped_traffic_gen_shell.cc`（本 task 先建，后续 task 追加）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `[traffic_gen][shell]`（生成器壳板）：5 步顺序（用 record 顺序的可观测桩/钩子）；`id` 池 16 槽 + `id↔handle` 两表；分配时机 = 许可下发拍（两阶段断言）；请求 `fire` 绑 `beginSelfTxn` handle；终结响应 `fire` 释放 + `completeRootTxn`；⛔ `handle & 0xF` 负例；强制下发已租未释放 `id` ⇒ fail-loud；`max_outstanding` 越界 ⇒ `ParamValidationError`；`num_requests` 优雅 drain；`max_cycles` 触达 fail-loud + 清理解析断言；`handle` 四分支（Late/`isLocalCompleted`/`InLedger`/Unknown）+ 回执异常；`saved_cmd == CMD_INVALID`；`cmd` 来源；错误计数 `okResponses`/`errorResponses`；`Retry`/`Denied`/`SlaveErr`/`DecErr` 终结；角色 2 复位顺序（`cleanupRootLocalTxns` 先于 `TlmUnit::do_reset`）；`do_reset` 不重复 reset 子叶。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 编译失败（壳头不存在）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 按 `design.md` §6 实现：`MemMappedTrafficGeneratorShell`（`req_out_` 单 Initiator；`unique_ptr<MemMappedMasterGenLeaf>`；`on_config_loaded` 参数拆包；`tick` 5 步；`do_reset` 角色 2；`ensure_mem_mapped_traffic_generator_shell_registered()`）。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 `build/bin/cpptlm_traffic_generator_tests "[traffic_gen][shell]"` → 生成器壳用例全绿。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git add` + 单独 `git commit`。
 
@@ -122,23 +122,23 @@
 - Create: `src/tlm_unit/mem_mapped_target_shell.cc`
 - Modify: `test/test_mem_mapped_traffic_gen_shell.cc`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `[traffic_gen][shell]`（对端壳板）：外部面仅 `req_in` 单 Target（⛔ 无 `rsp_out`）；`req_in->send(rsp)` 同 pair 反向回程可被对端 `drainResponse()` 收到；`dut_model` ∈ `{ram, reg_block}` 选叶；单服务槽准入闸（在服务期间新请求留队）；`guardIncomingRequest` 分支；相①全量重写 5 组 `valid`/`ready`；`last` / 拍数一致性违例 ⇒ fail-loud + 清根子树；壳化前后 DUT 事务语义一致；复位角色 4 负例（不调 3 个收口 API）；FIFO 非空复位后不残留。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 编译失败（target 壳头不存在）。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 按 `design.md` §7 实现；`ensure_mem_mapped_target_shell_registered()`。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 `build/bin/cpptlm_traffic_generator_tests "[traffic_gen][shell]"` → 全绿。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git add` + 单独 `git commit`。
 
@@ -151,23 +151,23 @@
 - Modify: `test/test_mem_mapped_traffic_gen_shell.cc`
 - Create/Modify: `scripts/test/tlm_unit_packet_business_neutral_check.sh`（Task 6 实际创建）
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 跨壳 E2E（`[traffic_gen][shell]`）：生成器壳 → Packet → 对端壳 → DUT 叶 → 响应回生成器壳（Ram 与 RegBlock 两型号）；`handle` 往返一致；`id` 跨壳保真；事务层判据（响应 payload / `resp` / `corrupt` / `id` 回显 / 回读序列副作用 / 完成与否；⛔ 不逐拍比对；⛔ 不跨型号）；同配置两次运行 hash 相同；0/1 拍交付「响应与请求 `fire` 同拍到达」构造；`params.backend="cpphdl"` OFF 抛 `ParamValidationError`；JSON 装配 1 条 `connections[]`（`gen.req_out → peer.req_in`）+ 无环假阳性 + canonical 角色错配报错；两壳 `ensure_*_registered()` 幂等 + 经其装配可链接；`--list-types` 含两壳；`config_type_registration_check.sh` 绿。
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 `cmake --build build -j"$($HOME/.config/opencode/scripts/build-budget.sh)" --target cpptlm_traffic_generator_tests` → 链接失败/用例红。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `test/CMakeLists.txt` 增独立 target（把 3 个 `test_mem_mapped_*.cc` 从 `TEST_SOURCES` `REMOVE_ITEM`）+ 3 个 ctest；`src/CMakeLists.txt` 叶库源列表追加 3 `.cc`；`param_admission.hh` 追加两壳类型名。
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 `ctest --test-dir build -R "traffic_generator" --output-on-failure` → 全绿；`bash scripts/test/config_type_registration_check.sh` 绿。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git add` + 单独 `git commit`。
 
@@ -178,23 +178,23 @@
 - Modify: `test/CMakeLists.txt`
 - Modify: `scripts/README.md`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `bash scripts/test/tlm_unit_packet_business_neutral_check.sh --selftest` 先实现自测：合成 fixture（含禁词 → 红；仅注释内禁词 → 绿；干净 → 绿）；仓内目标现状 → 绿。
 
-- [ ] **Step 2: Run selftest to verify it fails**
+- [x] **Step 2: Run selftest to verify it fails**
 
 脚本不存在 → 失败。
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 按 `design.md` §8：剥 `//` + `/* */` 注释（⛔ 不剥字符串字面量）→ 大小写敏感 `\b(MemMapped|opcode|wstrb|burst|corrupt|RdReq|RdBeat)\b`；退出码 0/1/2；`--selftest` 双向载体。
 
-- [ ] **Step 4: Run to verify it passes**
+- [x] **Step 4: Run to verify it passes**
 
 `bash scripts/test/tlm_unit_packet_business_neutral_check.sh --selftest` 绿；`ctest --test-dir build -R tlm_unit_packet_business_neutral_check` 绿；`scripts/README.md` 登记行在。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git add` + 单独 `git commit`。
 
@@ -205,21 +205,21 @@
 - Edit: `openspec/changes/cpptlm-tlm-unit-traffic-generator/specs/tlm-unit-kernel/spec.md`（复核 P0 产物）
 - Verify: 7 条文档闸 + 白名单 + 冻结面
 
-- [ ] **Step 1: Write the failing test / probe**
+- [x] **Step 1: Write the failing test / probe**
 
 新增公共头探针（落 `test/test_mem_mapped_traffic_gen_shell.cc` 的静态检查段或独立命令行）：非壳头（master L2/L3、`mem_mapped_protocol_exts.hh`）两条命令 —— `-std=c++23 -fsyntax-only` 自包含 + `-M` 依赖闭包不含 `CPPHDL_ROOT`/`/CppHDL/`/`core/module_factory.hh`/`print`；壳头豁免 `module_factory.hh`/`print` 两项但仍须过前两条（无 CppHDL 路径）。
 
-- [ ] **Step 2: Run to verify it fails**
+- [x] **Step 2: Run to verify it fails**
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 `ADR-X.22` 纯 SU append（按 `ADR-X.27` D27-4 先例：⛔ 无 `Superseded-By` 四字段横幅、⛔ 无 §6.1 登记行、不改正文）；复核 spec delta 措辞（requirement 正文改写 + `TUK-01a`/`TUK-09a` 场景）。
 
-- [ ] **Step 4: Run all verification**
+- [x] **Step 4: Run all verification**
 
 `./build.sh && ./test.sh`（或 `ctest` 目标集）· 7 条文档闸 · `git diff --name-only <base>` + `git ls-files --others --exclude-standard` 对白名单 · 冻结面零 diff · 无新增 `TODO`/`FIXME`/`.disabled` · 无临时调试残留。
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 `git add` + 单独 `git commit`；归档前由 verifier 复核 AC-1~AC-24。
 

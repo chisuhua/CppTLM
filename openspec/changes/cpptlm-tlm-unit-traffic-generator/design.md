@@ -37,7 +37,7 @@
 |---|---|
 | `include/core/param_admission.hh` | 追加 2 个壳类型名（`MemMappedTrafficGeneratorShell` / `MemMappedTargetShell`） |
 | `src/CMakeLists.txt` | `cpptlm_stream_bundle_leaf` 的源列表追加 3 个 `.cc`（master L3 + 两壳）；**ON 源列表零变更** |
-| `test/CMakeLists.txt` | 新增独立测试 target `cpptlm_traffic_generator_tests` + `list(REMOVE_ITEM ...)` 移除 3 个测试源 + `add_test` 注册（3 个 Catch2 + 2 个机械闸） |
+| `test/CMakeLists.txt` | 新增独立测试 target `cpptlm_traffic_generator_tests` + `list(REMOVE_ITEM ...)`（master/shell 两测试源；`test_mem_mapped_protocol_exts.cc` 留在 `cpptlm_tests` 内承载 AC-22 双二进制进程内注册表断言）+ `cpptlm_tests` 链 `cpptlm_stream_bundle_leaf` + `add_test` 注册（3 个 Catch2 + 2 个机械闸 + `traffic_generator_registry_in_cpptlm_tests`） |
 | `scripts/README.md` | 通用契约闸表登记新闸 |
 | `docs/adr/ADR-X.22-tlm-unit-assembly-surface-contract.md` | **仅**纯 SU append（按 `ADR-X.27` D27-4 先例：⛔ 无 `Superseded-By` 四字段横幅、⛔ 无 §6.1 登记行、不改正文） |
 | `openspec/changes/cpptlm-tlm-unit-traffic-generator/specs/tlm-unit-kernel/spec.md` | `## MODIFIED` delta（P0 已生成） |
@@ -160,6 +160,7 @@
 - `test/test_mem_mapped_traffic_gen_shell.cc`（ctest `traffic_generator_shell`，标签 `[traffic_gen][shell]`）：
   - M4：target 壳单 Target `req_in` + 同 pair 反向回程 + 壳化前后事务一致 + 两落点守卫负例；重启角色 4（负例：不调三收口 API）。
   - M5：生成器壳 5 步 / 单 `connections[]` 装配 / 无环假阳性 / 错配报错；跨壳端到端（Ram + RegBlock）；`handle` 四分支 + 回执异常；`id` 池 16 槽、分配时机两阶段、⛔ `handle & 0xF` 负例；`max_cycles` 触达失败+清理；`num_requests` 优雅 drain；`saved_cmd == CMD_INVALID`；错误计数器 + `Retry`/`Denied`/`SlaveErr`/`DecErr` 终结；复位角色 2 顺序；公共头探针（`-fsyntax-only` + `-M` 依赖闭包）；`--list-types` 两壳可见；`ensure_*` 幂等；`config_type_registration_check.sh`。
+  - **AC-22 双二进制取证口径**（同 `cpptlm-tlm-unit-json-assembly` design §双二进制）：`cpptlm_sim --list-types` 直接输出含两壳；`cpptlm_tests`（Catch2 不接受 `--list-types`）经 `[traffic_gen][ext]` 内进程内 `ModuleFactory::getRegisteredTypes()` 断言（`cpptlm_tests` 链 `cpptlm_stream_bundle_leaf`，`ensure_*_registered()` 链接可达）。
 - **ON 手工证据（conditional）**：`params.backend="cpphdl"` 复用既有桥的跨模型对拍（需显式 `CPPHDL_ROOT`；记录 CppHDL `HEAD` 与 `libcpphdl.a` sha256；OFF-only CI 上 Skipped ≠ 通过）。
 
 ## 10. 治理义务与已知边界

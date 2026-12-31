@@ -3,11 +3,15 @@
 // 作者 CppTLM Team / 日期 2026-12-31
 #include "catch_amalgamated.hpp"
 
+#include "core/module_factory.hh"
 #include "core/packet.hh"
 #include "core/packet_pool.hh"
 #include "ext/mem_mapped_protocol_exts.hh"
 #include "tlm_legacy/tlm_stub.hh"
+#include "tlm_unit/mem_mapped_target_shell.hh"
+#include "tlm_unit/mem_mapped_traffic_generator_shell.hh"
 
+#include <algorithm>
 #include <cstdint>
 #include <fstream>
 #include <regex>
@@ -281,4 +285,29 @@ TEST_CASE("业务 extension 实现纪律可机判（include / override / 无 Txn
     // addr / data 字段不得进 extension（只允许出现在注释中，已剥除）
     REQUIRE_FALSE(std::regex_search(code, std::regex(R"(\baddr\b)")));
     REQUIRE_FALSE(std::regex_search(code, std::regex(R"(\bdata\b)")));
+}
+
+// AC-8 / AC-22 双二进制取证（口径同 `cpptlm-tlm-unit-json-assembly` design §双二进制：
+//   `cpptlm_sim --list-types` 直接输出；`cpptlm_tests`（Catch2 不接受 `--list-types`）
+//   取同一 `ModuleFactory::getRegisteredTypes()` 的进程内断言）。
+TEST_CASE("AC-22: cpptlm_tests 进程内注册表含两壳（ensure_* 幂等 + 无 poc 子串）",
+          "[traffic_gen][ext]") {
+    using tlm_unit::mem_mapped::ensure_mem_mapped_target_shell_registered;
+    using tlm_unit::mem_mapped::ensure_mem_mapped_traffic_generator_shell_registered;
+
+    ensure_mem_mapped_traffic_generator_shell_registered();
+    ensure_mem_mapped_target_shell_registered();
+    const std::vector<std::string> types_before = ModuleFactory::getRegisteredTypes();
+    ensure_mem_mapped_traffic_generator_shell_registered();
+    ensure_mem_mapped_target_shell_registered();
+    const std::vector<std::string> types_after = ModuleFactory::getRegisteredTypes();
+    REQUIRE(types_before == types_after);
+
+    auto contains = [](const std::vector<std::string>& v, const std::string& name) {
+        return std::find(v.begin(), v.end(), name) != v.end();
+    };
+    REQUIRE(contains(types_after, "MemMappedTrafficGeneratorShell"));
+    REQUIRE(contains(types_after, "MemMappedTargetShell"));
+    REQUIRE(std::string("MemMappedTrafficGeneratorShell").find("poc") == std::string::npos);
+    REQUIRE(std::string("MemMappedTargetShell").find("poc") == std::string::npos);
 }

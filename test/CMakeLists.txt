@@ -25,11 +25,13 @@ endif()
 # ==============================================================================
 # 主 cpptlm_tests 不链 cpptlm_core 之外的叶子库 ⇒ 本测试必须从 GLOB 结果中移出，
 # 否则会被 file(GLOB "test_*.cc") 收进主二进制而链接失败。
+# ⚠️ ADR-X.29 例外：`test_mem_mapped_protocol_exts.cc` 留在 cpptlm_tests 内承载
+#    AC-22 的「双二进制取证」进程内注册表断言（cpptlm_tests 已链 cpptlm_stream_bundle_leaf，
+#    口径同 `cpptlm-tlm-unit-json-assembly` design §双二进制）。
 list(REMOVE_ITEM TEST_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_mem_mapped.cc"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_reg_block.cc"
-    # ADR-X.29: 流量发生器（同属 cpptlm_stream_bundle_leaf ⇒ 独立测试 target）
-    "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_protocol_exts.cc"
+    # ADR-X.29: 流量发生器 master/shell 测试（需 cpptlm_stream_bundle_leaf 完整符号 ⇒ 独立 target）
     "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_master.cc"
     "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_shell.cc")
 
@@ -93,6 +95,9 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
 endif()
 add_test(NAME traffic_generator_ext
          COMMAND cpptlm_traffic_generator_tests "[traffic_gen][ext]" -r compact)
+# AC-22 双二进制：cpptlm_tests 进程内注册表断言（`ensure_*_registered()` 经 leaf 库链接可达）
+add_test(NAME traffic_generator_registry_in_cpptlm_tests
+         COMMAND cpptlm_tests "[traffic_gen][ext]" -r compact)
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_master.cc")
     add_test(NAME traffic_generator_master
              COMMAND cpptlm_traffic_generator_tests "[traffic_gen][master]" -r compact)
@@ -132,6 +137,12 @@ else()
 endif()
 
 target_link_libraries(cpptlm_tests PRIVATE cpptlm_core)
+# ADR-X.29 / AC-22：两壳落叶侧库；cpptlm_tests 经 ensure_*_registered() / 进程内注册表断言
+# 取证「双二进制」（口径同 `cpptlm-tlm-unit-json-assembly` design §双二进制）。
+target_link_libraries(cpptlm_tests PRIVATE cpptlm_stream_bundle_leaf)
+if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+    target_link_libraries(cpptlm_tests PRIVATE cpptlm_mem_mapped_cpphdl_bridge)
+endif()
 # T-W3-2 (T-ae-3): link cpptlm_emulator SHARED 库让 19 forward ABI 符号在
 # 测试二进制中可解析 (test_cpptlm_emulator_abi.cc + test_cpptlm_emulator_registry.cc).
 target_link_libraries(cpptlm_tests PRIVATE cpptlm_emulator)
