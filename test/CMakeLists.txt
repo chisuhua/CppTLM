@@ -27,7 +27,11 @@ endif()
 # 否则会被 file(GLOB "test_*.cc") 收进主二进制而链接失败。
 list(REMOVE_ITEM TEST_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_mem_mapped.cc"
-    "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_reg_block.cc")
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_stream_bundle_reg_block.cc"
+    # ADR-X.29: 流量发生器（同属 cpptlm_stream_bundle_leaf ⇒ 独立测试 target）
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_protocol_exts.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_master.cc"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_shell.cc")
 
 add_executable(cpptlm_stream_bundle_tests
     test_stream_bundle_mem_mapped.cc
@@ -63,6 +67,50 @@ if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
 endif()
 add_test(NAME stream_bundle_reg_block
          COMMAND cpptlm_stream_bundle_reg_block_tests "[stream_bundle][reg_block]" -r compact)
+
+# ADR-X.29 / ADR-X.30: TlmUnit 流量发生器（跨壳双层：生成器壳 ⇄ Packet ⇄ 对端壳 ⇄ DUT 叶）
+add_executable(cpptlm_traffic_generator_tests
+    test_mem_mapped_protocol_exts.cc
+    catch_amalgamated.cpp
+)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_master.cc")
+    target_sources(cpptlm_traffic_generator_tests PRIVATE test_mem_mapped_traffic_gen_master.cc)
+endif()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_shell.cc")
+    target_sources(cpptlm_traffic_generator_tests PRIVATE test_mem_mapped_traffic_gen_shell.cc)
+endif()
+target_include_directories(cpptlm_traffic_generator_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(cpptlm_traffic_generator_tests PRIVATE
+    CPPTLM_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
+    CPPTLM_CXX_COMPILER="${CMAKE_CXX_COMPILER}")
+target_link_libraries(cpptlm_traffic_generator_tests PRIVATE
+    cpptlm_core
+    cpptlm_stream_bundle_leaf
+)
+if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+    target_link_libraries(cpptlm_traffic_generator_tests PRIVATE
+        cpptlm_mem_mapped_cpphdl_bridge)
+endif()
+add_test(NAME traffic_generator_ext
+         COMMAND cpptlm_traffic_generator_tests "[traffic_gen][ext]" -r compact)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_master.cc")
+    add_test(NAME traffic_generator_master
+             COMMAND cpptlm_traffic_generator_tests "[traffic_gen][master]" -r compact)
+endif()
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/test_mem_mapped_traffic_gen_shell.cc")
+    add_test(NAME traffic_generator_shell
+             COMMAND cpptlm_traffic_generator_tests "[traffic_gen][shell]" -r compact)
+endif()
+
+# ADR-X.29 D29-7 / AC-6 / AC-14：Packet 层业务无关机械闸（双向 fixture 自测 + 仓内现状）
+add_test(NAME tlm_unit_packet_business_neutral_check
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/tlm_unit_packet_business_neutral_check.sh)
+add_test(NAME tlm_unit_packet_business_neutral_check_selftest
+         COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/test/tlm_unit_packet_business_neutral_check.sh
+                 --selftest)
+set_tests_properties(tlm_unit_packet_business_neutral_check
+                     tlm_unit_packet_business_neutral_check_selftest
+                     PROPERTIES WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 
 # ADR-X.28 D28-4: RegBlock spec 生成新鲜度检查（仅 ON；受 BUILD_TESTS 门控由根 CMake 保证）
 if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)

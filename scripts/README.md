@@ -302,6 +302,7 @@
 |------|------|------|
 | `module_group_deprecated_check.sh` | **`ModuleGroup::unregisterInstance` 弃用标注的编译诊断闸**（per `ADR-X.24` D3 · change `cpptlm-module-group-unregister-delete-removal`）：① 以 `-Werror=deprecated-declarations` 编译调用点 ⇒ **必须失败**（证明 `[[deprecated]]` 真实生效）② 不加该 flag ⇒ **必须成功**且输出含 deprecated 告警（证明失败原因不是语法错误）。⛔ 只证「编译期属性」；运行时语义（对象不被 `delete`）由 Catch2 用例 `test/test_module_group.cc` 承担 | ✅ 生效（ctest 注册为 `module_group_deprecated_check`） |
 | `tlm_unit_blueprint_contract_check.sh` | **蓝图契约闸**（doc16 §3.8 / V16-4 · change `cpptlm-tlm-unit-blueprint-contract-gate`）：扫描 `configs/templates/*.json` + `configs/interconnect/*.json`，检查顶层非空 `modules`、无 `outputs`/`inputs`、模块 `type` ∈ 运行时注册表（`cpptlm_sim --list-types --json`）；含反向自测（违例蓝图 ⇒ 红） | ✅ 生效（ctest 注册为 `blueprint_contract_check`） |
+| `tlm_unit_packet_business_neutral_check.sh` | **Packet 层业务无关机械闸**（ADR-X.29 D29-7 · doc22 §10.3 · change `cpptlm-tlm-unit-traffic-generator`）：目标默认 `include/core/packet.hh` + `include/core/tlm_unit_codec.hh`（可传参覆盖）；剥 `//` 与块注释（⛔ 不剥字符串字面量）、大小写敏感、`\b` 词边界匹配闭合词表 `MemMapped\|opcode\|wstrb\|burst\|corrupt\|RdReq\|RdBeat`；0 命中 exit 0 / 命中 exit 1 逐条打印 `file:line`；`--selftest` 双向 fixture（禁词判红 / 注释内禁词判绿 / 干净判绿 / 大小写敏感 / 字符串不剥离） | ✅ 生效（ctest 注册为 `tlm_unit_packet_business_neutral_check` + `..._selftest`） |
 
 ## 路径引用注意
 

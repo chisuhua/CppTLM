@@ -571,6 +571,12 @@ X.21 裁决了「端点怎么解析、怎么失败、所有权怎么分」，**�
   - **⛔ 不改变**：本 ADR D1~D8、判据文本、Status（Accepted）、既有回滚路径。
   - **关联**：`ADR-X.18` 同日 SU（该 ADR 是 doc17 的载体声明方）· 决策记录 `.rddf/reviews/17-tlm-unit-poc-verification-archive.md`。
 
+- **2026-12-31 · 落点 scoped 调整（`cpptlm-tlm-unit-traffic-generator` · append-only · 不改决策正文）**：
+  - **触发**：change `cpptlm-tlm-unit-traffic-generator`（决策真源 `ADR-X.29` / `ADR-X.30`）落地 MemMapped 流量发生器两壳 `MemMappedTrafficGeneratorShell` / `MemMappedTargetShell`。
+  - **条款（D6 的 scoped 调整）**：D6「实施对象 = 新的生产 `TlmUnit` 派生类族（**进 `cpptlm_core`**）」对**本 change 的两壳**读作落叶子侧库 **`cpptlm_stream_bundle_leaf`**（不进 `cpptlm_core`，无静态库环）；壳 `.cc` 内静态自注册 + `ensure_mem_mapped_traffic_generator_shell_registered()` / `ensure_mem_mapped_target_shell_registered()` 幂等入口 + `ModuleFactory::registerModule<ShellT>`（⛔ 不进 `modules_cluster.hh`）；`--list-types` 经 `cpptlm_sim` 链接叶库（whole-archive 拉入）取证；两壳类型名进 `include/core/param_admission.hh`。D6 其余条款（命名不含 `poc` 子串等）不变。
+  - **不改**：D1~D8 其余条款、V22 判据文本、Status（Accepted）；⛔ 无 `Superseded-By` 四字段横幅、⛔ 无 §6.1 登记行；依据 `ADR-X.27` D27-4 先例（纯 SU append）。
+  - **关联**：`openspec/changes/cpptlm-tlm-unit-traffic-generator/design.md` §2（精确白名单）；`ADR-X.29` / `ADR-X.30`。
+
 ## 修订记录
 
 - **2026-12-25 · Tier 1a · 事实勘误（路径）**：正文活引用 `include/tlm/` → `include/tlm_legacy/`（1 处 / 行 39）；base commit `d53690a9`；依据 Entry #586 + `.rddf/reviews/adr-x-stocktaking-path-registry.tsv`；**决策语义零变**（仅路径前缀替换，无决策增删改）。

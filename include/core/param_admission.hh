@@ -111,6 +111,11 @@ inline std::set<std::string, std::less<>>& param_admission_table() {
         //   `params`）⇒ 准入后「无 `params` 也加载一次」路径成立（未知键仍报错）。
         //   ⚠️ 准入的意义 = 「JSON 写不写 `params` 都不影响端口注册」（AC-1 的前提）。
         "TlmUnitPacketShell",
+        // ── change `cpptlm-tlm-unit-traffic-generator`（ADR-X.29 D29-6）────
+        //   两壳按 keys 归属拆包转发（成员叶永不收全量 params）；准入后未知键
+        //   ⇒ 装配期 ParamValidationError + 无 params 也加载一次（默认值落地）。
+        "MemMappedTrafficGeneratorShell",
+        "MemMappedTargetShell",
     };
     return table;
 }

@@ -193,6 +193,9 @@ endif()
 add_library(cpptlm_stream_bundle_leaf STATIC
     tlm_unit/mem_mapped_ram_leaf.cc
     tlm_unit/mem_mapped_reg_block_leaf.cc
+    tlm_unit/mem_mapped_master_gen_leaf.cc
+    tlm_unit/mem_mapped_traffic_generator_shell.cc
+    tlm_unit/mem_mapped_target_shell.cc
 )
 target_compile_features(cpptlm_stream_bundle_leaf PUBLIC cxx_std_23)
 target_include_directories(cpptlm_stream_bundle_leaf PUBLIC
@@ -334,6 +337,14 @@ endif()
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
     add_executable(cpptlm_sim main.cpp)
     target_link_libraries(cpptlm_sim PRIVATE cpptlm_core)
+    # ADR-X.29 / AC-22：两壳（落叶侧库 cpptlm_stream_bundle_leaf）的 `.cc` 内静态自注册
+    # 须经 whole-archive 拉入，才在 `--list-types` 可见（⛔ 不改 main.cpp / 不进 modules_cluster.hh）
+    target_link_libraries(cpptlm_sim PRIVATE
+        $<LINK_LIBRARY:WHOLE_ARCHIVE,cpptlm_stream_bundle_leaf>)
+    if(CPPTLM_WITH_MEM_MAPPED_CPPHDL_BRIDGE)
+        # ON：叶子库引用桥符号；cpptlm_sim 直连桥（既有权重链由 bridge PRIVATE deps 传递）
+        target_link_libraries(cpptlm_sim PRIVATE cpptlm_mem_mapped_cpphdl_bridge)
+    endif()
     if(CPPTLM_WITH_PTX_EMU)
         # HSK-8 Phase 2 Step 6: cpptlm_sim 需要 PTX-EMU shared libs
         # (libptxemu_device.so / libptxsim.so / libptx_parser.so / libcudart.so
