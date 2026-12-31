@@ -167,6 +167,27 @@
       "state": "active",
       "acquired_at": "2026-12-21T07:40:35.567Z",
       "heartbeat_at": "2026-12-21T07:40:35.567Z"
+    },
+    "/workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-traffic-generator|builder": {
+      "work_root": "/workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-traffic-generator",
+      "role": "builder",
+      "session_id": "ses_d334d310effekuD9R9JxtKHOIh",
+      "kind": "main",
+      "claim_gen": 2,
+      "state": "active",
+      "acquired_at": "2026-12-31T15:25:12.821Z",
+      "heartbeat_at": "2026-12-31T15:25:12.821Z"
+    },
+    "/workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-traffic-generator|verifier": {
+      "work_root": "/workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-traffic-generator",
+      "role": "verifier",
+      "session_id": "ses_d334d310effekuD9R9JxtKHOIh",
+      "kind": "main",
+      "claim_gen": 2,
+      "state": "released",
+      "acquired_at": "2026-12-31T15:23:20.532Z",
+      "heartbeat_at": "2026-12-31T15:23:20.532Z",
+      "released_at": "2026-12-31T15:25:12.863Z"
     }
   },
   "holders": {
@@ -516,9 +537,14 @@
       "claim_gen": 93
     },
     "ses_d35ab5880ffe6jihfriSeOFa1O": {
-      "work_root": "/workspace/main/CppTLM",
+      "work_root": "/workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-traffic-generator",
+      "role": "verifier",
+      "claim_gen": 1
+    },
+    "ses_d334d310effekuD9R9JxtKHOIh": {
+      "work_root": "/workspace/main/CppTLM/.rddf/wt/cpptlm-tlm-unit-traffic-generator",
       "role": "builder",
-      "claim_gen": 149
+      "claim_gen": 2
     }
   }
 }
