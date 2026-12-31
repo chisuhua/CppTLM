@@ -92,7 +92,7 @@ B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-02	in_repo_backed	d
 B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-02	in_repo_backed	docs/designs/dgpu-board/architecture.md	N	MODIFIED bind_display_backings() init 期调用 —— 析构顺序协议化
 B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED 23 ABI 冻结 + 0 新增
 B4	openspec/specs/display-fb-homogenization/spec.md	ADR-DGPU-08	in_repo_backed	ADR-X.22 V22-20 / ADR-X.24 V24-7（冻结面）	N	MODIFIED 23 ABI 冻结 + 0 新增 —— pcie_endpoint_ip.h 零修改
-B4	openspec/specs/driver-visible-minimal-soc/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	MODIFIED Freeze Surface Untouched（Status Update 2026-10-03 行）
+B4	openspec/specs/driver-visible-minimal-soc/spec.md	ADR-DGPU-10	in_repo_backed	docs/pcie/display-device-mvp.md §v1.2	N	残余（delta 不可表达）：Status Update 2026-10-03 行 — 原 MODIFIED Freeze Surface Untouched 块与 main 逐字相同（no-op）已删 ⇒ 另案 T-3.2
 B4	openspec/specs/gmmu-pte-wf/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（23 ABI，跨仓；须经 Hub 核实）+ ADR-X.22 V22-20 / ADR-X.24 V24-7（frozen headers）	Y	MODIFIED gc-frozen-surface-zero-diff
 B4	openspec/specs/lwc-bus-hub-mvp/spec.md	ADR-DGPU-08	remote_backed	ADR-088 §D5（跨仓 Hub 仓；须经 Hub 核实）	Y	MODIFIED lwc-frozen-surface-zero-diff
 B4	openspec/specs/minimal-dgpu-soc-architecture/spec.md	ADR-DGPU-05	in_repo_backed	docs/pcie/driver-visible-minimal-soc.md §3.1	N	RENAMED 标题：`单一 VRAM backing 真源(per ADR-DGPU-05 v1.4 B7)` → `单一 VRAM backing 真源(v1.4 B7)`

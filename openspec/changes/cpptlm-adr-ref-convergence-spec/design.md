@@ -11,12 +11,13 @@
   非 Requirement 文本（前言 / `## Status Update` 等）**不会被携带**（`openspec validate` 会告警）。
 - 命中 `II_spec` 39 处里：
   - **4 处**在 `### Requirement:` 标题内 ⇒ `RENAMED`（FROM/TO 对，TO 必须与 `MODIFIED` 的新标题逐字一致）。
-  - **34 处**在 Requirement 正文/Scenario 内 ⇒ `MODIFIED`（**整块复制**：MODIFIED 必须含全部既有 Scenario，
+  - **33 处**在 Requirement 正文/Scenario 内 ⇒ `MODIFIED`（**整块复制**：MODIFIED 必须含全部既有 Scenario，
     否则 validate 报 `missing scenarios`；并强制逐字覆盖）。
-  - **1 处**（`tlm-unit-kernel/spec.md:9`）在 **`## Requirements` 之前的前言 blockquote** ⇒ 不属于任何 Requirement 块
-    ⇒ **delta 不可表达** ⇒ 本 change 不处理（见 proposal Out of Scope）。
+  - **2 处**在 `## Requirements` 之外 ⇒ 不属于任何 Requirement 块 ⇒ **delta 不可表达** ⇒ 本 change 不处理：
+    `tlm-unit-kernel/spec.md:9`（前言 blockquote）+ `driver-visible-minimal-soc/spec.md:406`（`## Status Update` 段）
+    （见 proposal Out of Scope / 本节 §4）。
 
-## 2. 逐 capability delta 覆盖（16 capability / 29 MODIFIED 块 + 4 RENAMED）
+## 2. 逐 capability delta 覆盖（15 capability / 28 MODIFIED 块 + 4 RENAMED）
 
 | capability | MODIFIED 块数 | RENAMED | 命中的 ADR 提案 → 现行来源 |
 |---|---:|---:|---|
@@ -26,7 +27,7 @@
 | `dgpu-soc-timing` | 1 | — | DG-05 → `docs/pcie/driver-visible-minimal-soc.md §3.1` |
 | `display-device-injection-refactor` | 4 | 1 | DG-10 → `docs/pcie/display-device-mvp.md §v1.2`；DG-08 → `ADR-088 §D5` |
 | `display-fb-homogenization` | 3 | — | DG-10 → 同 §v1.2；DG-02 → `docs/designs/dgpu-board/architecture.md`；DG-08 → `ADR-088 §D5` / `ADR-X-22` |
-| `driver-visible-minimal-soc` | 1 | — | DG-10 → `docs/pcie/display-device-mvp.md §v1.2` |
+| `driver-visible-minimal-soc` | 0 | — | 残余（§4）：`spec.md:406` Status Update 行 — delta 不可表达（no-op 块已删） |
 | `gmmu-pte-wf` | 1 | — | DG-08 → `ADR-088 §D5` / `ADR-X-22` / `ADR-X-24` |
 | `lwc-bus-hub-mvp` | 1 | — | DG-08 → `ADR-088 §D5` |
 | `minimal-dgpu-soc-architecture` | 5 | 3 | DG-05 → `docs/pcie/driver-visible-minimal-soc.md §3.1`；DG-10 → `docs/pcie/display-device-mvp.md §v1.2`；DG-09 → `docs/designs/dgpu-soc/d3-evolution-roadmap.md` |
@@ -64,6 +65,7 @@ openspec archive cpptlm-adr-ref-convergence-spec -y
 | 项 | 量 | 原因 / 去向 |
 |---|---:|---|
 | `openspec/specs/tlm-unit-kernel/spec.md:9` | 1 | **前言 blockquote**（`ADR-DGPU-08` §2.4 的 4 个冻结头）⇒ OpenSpec delta 不承载非 Requirement 文本 ⇒ `II_spec` 的「delta 不可表达」残余；改指应为 `ADR-X-22` V22-20 / `ADR-X-24` V24-7（另案：前言编辑或新机制） |
+| `openspec/specs/driver-visible-minimal-soc/spec.md:406` | 1 | **`## Status Update` 段**（`per ADR-DGPU-10`）⇒ 同为非 Requirement 文本、delta 不可表达（原 `Freeze Surface Untouched` MODIFIED 块与 main 逐字相同 = no-op，已删）⇒ 残余；改指应为 `docs/pcie/display-device-mvp.md` §v1.2（另案） |
 | `test/spec_purpose_batch3_attribution.json:314/315` | 2 | 机器镜像（spec 标题）⇒ archive 后同批同步 |
 | 其余 3 个 `II_spec` 属外的引用面 | — | architect 203 / append-only 56 / Hub 核实 186 —— 按 `ADR-GOV-02` D7 各归其位 |
 

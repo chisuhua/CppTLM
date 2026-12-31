@@ -22,7 +22,7 @@
 
 ## What Changes
 
-**In Scope**（`II_spec` 39 处 → 38 处可由 delta 表达，**16 个 capability / 29 个 MODIFIED requirement 块 + 4 个 RENAMED**）：
+**In Scope**（`II_spec` 39 处 → **37 处**可由 delta 表达，**15 个 capability / 28 个 MODIFIED requirement 块 + 4 个 RENAMED**；余 2 处 delta 不可表达 — 见 Out of Scope）：
 
 | 现行来源（D4 分支） | 处理 |
 |---|---|
@@ -36,7 +36,7 @@
 
 - **4 个 Requirement 标题**（`RENAMED` delta）：`display-device-injection-refactor` 1 个 +
   `minimal-dgpu-soc-architecture` 3 个 —— 去掉标题内的 `per ADR-DGPU-0X` 按名引用。
-- **29 个 Requirement 块**（`MODIFIED` delta，whole block，含全部 Scenario）：改指现行来源 + 效力判定。
+- **28 个 Requirement 块**（`MODIFIED` delta，whole block，含全部 Scenario）：改指现行来源 + 效力判定。
 - **均不改变 Requirement 判据语义** —— 只换 citation / 补「现行依据」；⛔ 不动 Scenario 集（validate 强制校验 scenario 不丢失）。
 
 **Out of Scope**：
@@ -46,6 +46,9 @@
   OpenSpec delta 只能承载 `ADDED/MODIFIED/REMOVED/RENAMED Requirements`（+ Purpose 仅新 spec 播种）⇒
   **无法用 delta 表达前言改写** ⇒ 本 change **不改**该 1 处，登记为 `II_spec` 的「delta 不可表达」残余
   （`ADR-DGPU-08` §2.4 → `ADR-X.22` / `ADR-X.24`）。
+- ⛔ **`openspec/specs/driver-visible-minimal-soc/spec.md:406`**（**`## Status Update` 段**，不在任何 Requirement 块内）——
+  同上：非 Requirement 文本 delta 不可表达（原 `Freeze Surface Untouched` MODIFIED 块与 main 逐字相同 = no-op ⇒ 已删）⇒
+  本 change **不改**该 1 处，登记为第二处「delta 不可表达」残余（`per ADR-DGPU-10` → 现行依据 `docs/pcie/display-device-mvp.md` §v1.2）。
 - ⛔ `test/spec_purpose_batch3_attribution.json`（`II_script` 2 处）是 `minimal-dgpu-soc-architecture`
   Requirement 标题的**机器镜像**（`cep_spec_purpose_batch3_check.py` 校验 `carrier_matches_spec`）⇒
   须在本 change **archive 合并之后**随之同步（本 change 的 tasks 列出）；⛔ 不在 delta 前单独改。
@@ -57,18 +60,19 @@
 
 - **修改**：ADR 引用可解析性与效力链 —— 现役 spec 面不再把 11 份未签发提案当「已签发契约」引用；
   仍有效的约束（23 ABI 冻结 / 单一 VRAM 真源 / 4 头冻结集 / doorbell 现状）改指**真实来源**。
-- **新增**：II_spec 引用的逐条 delta 承载（RENAMED × 4 + MODIFIED × 29）。
+- **新增**：II_spec 引用的逐条 delta 承载（RENAMED × 4 + MODIFIED × 28）。
 
 ## Acceptance
 
 - [ ] **AC-1**：`openspec validate cpptlm-adr-ref-convergence-spec --strict` → `Change ... is valid`（rc=0）。
-- [ ] **AC-2**：delta 覆盖 `II_spec` **39 处中的 38 处**（4 处标题走 `RENAMED`；其余走 `MODIFIED` 的 29 个 requirement 块，
-      每块含全部既有 Scenario）；剩余 1 处 = `tlm-unit-kernel/spec.md:9`（delta 不可表达，已登记 Out of Scope）。
+- [ ] **AC-2**：delta 覆盖 `II_spec` **39 处中的 37 处**（4 处标题走 `RENAMED`；其余走 `MODIFIED` 的 28 个 requirement 块，
+      每块含全部既有 Scenario）；剩余 **2 处** = `tlm-unit-kernel/spec.md:9`（前言 blockquote）+
+      `driver-visible-minimal-soc/spec.md:406`（`## Status Update` 段）—— 均 delta 不可表达，已登记 Out of Scope。
 - [ ] **AC-3**：**0 语义扩展** —— 与 main spec 逐块比对：除 citation/来源指针与「现行依据」标注外，
       Scenario 名称集合不变（`openspec validate --strict` 强制 `missing scenarios == ∅`），⚠ 无新增/删除 SHALL 判据。
 - [ ] **AC-4**：**main specs 在本 change 未 archive 前零改动** —— `git diff --name-only -- openspec/specs` 为空。
-- [ ] **AC-5**：archive 合并后（下一阶段）：`grep -rnE 'ADR-DGPU-(0[1-9]|10)|ADR-X\.12' openspec/specs/` 命中 **0**
-      （基线 39；`tlm-unit-kernel:9` 前言残余 1 处 — 见 §残余）。
+- [ ] **AC-5**：archive 合并后（下一阶段）：`grep -rnE 'ADR-DGPU-(0[1-9]|10)|ADR-X\.12' openspec/specs/` 命中 **2**
+      （基线 39；2 处均为已登记「delta 不可表达」残余：`tlm-unit-kernel:9` 前言 + `driver-visible-minimal-soc:406` Status Update 行 — 见 §残余）。
 - [ ] **AC-6**：archive 合并后：`python3 scripts/test/cep_spec_purpose_batch3_check.py` 14/14 通过
       （需先同步 `test/spec_purpose_batch3_attribution.json:314/315` 的 requirement_titles 镜像）。
 - [ ] **AC-7**：archive 合并后：`bash scripts/test/cep_registry_baseline_check.py` / `rddf_stage_gate.sh` /
@@ -79,7 +83,7 @@
 
 - **正面**：现役契约面（`openspec/specs/**`）停止对未签发提案的「追溯赋权」；有效约束的引用链回到真实来源
   （仓内现行文档 / 已签发 ADR / 跨仓 `ADR-088 §D5` 并标 `needs_hub_verification`）。
-- **负面 / 风险**：16 个 capability / 29 个 requirement 块 —— delta 体积大（whole block 复制）⇒ 须经 `--strict`
+- **负面 / 风险**：15 个 capability / 28 个 requirement 块 —— delta 体积大（whole block 复制）⇒ 须经 `--strict`
   校验；（改动仅在 citation 层，Scenario/判据语义零变）；`openspec archive` 之后 `validate --specs --strict`
   的既有红（58 份：非 CEP Purpose 占位 / 正文 >500）**不因本 change 改变**（⛔ 不宣称变绿）。
 - **回滚**：revert 本 change（delta 文件）即可；main spec 在 archive 前完全未动。
