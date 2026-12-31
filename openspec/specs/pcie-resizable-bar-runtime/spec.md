@@ -2,7 +2,9 @@
 
 ## Purpose
 定义可调整尺寸地址空间在运行时的行为契约：尺寸变更须遵循停用、重新编程、再启用的顺序，尺寸以 64 位表达，且变更后配置空间所描述的尺寸与实际路由必须保持一致。
+
 ## Requirements
+
 ### Requirement: resizable-bar-runtime-protocol (v1.1 复用既有 + uint64)
 
 `ResizableBarRuntime` SHALL 提供 Runtime resize 协议 **薄 wrapper** (per PCIe Base Spec §7.8.6), **复用既有** `enable_resizable_bar() + on_bar_resize()` API (per `pcie_endpoint_ip.cc:670-694`).
@@ -45,7 +47,7 @@
 - **GIVEN** `DGpuBoard* board` (per `cpptlm_emulator_create("configs/dgpu_*.json")`)
 - **WHEN** `HostPcieTestStub(board, config).trigger_resize_bar(2, 0x100000000ULL)` (uint64) 调
 - **THEN** 转发到 `board->resize_bar(2, 0x100000000)` → `PcieEndpointIP::handle_resize_bar(2, 4GB)` → `ResizableBarRuntime::commit()`
-- **AND** **0 新增 ABI 函数** (per CRITICAL C2: ADR-DGPU-08 §2.3 0 新增约束)
+- **AND** **0 新增 ABI 函数** (per CRITICAL C2: 0 新增 ABI 约束 —— 现行依据 `ADR-088` §D5（跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实）)
 - **AND** `find include/abi/cpptlm_emulator_resizable_bar.h` = 0 匹配 (v1.1 删除确认)
 
 ---
@@ -97,4 +99,3 @@ Resize 完成后, config space BAR register (offset 0x10 + N*4) SHALL 同步更�
 - **AND** 字段定义遵循 PCIe spec §7.8 (BAR Index + BAR Size + 1MB granularity)
 
 ---
-

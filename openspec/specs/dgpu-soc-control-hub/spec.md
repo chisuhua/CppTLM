@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change cpptlm-dgpu-soc-control-hub. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: dgpu-soc-control-hub-module
 
 **ControlHub (Chub) 模块 SHALL 新建**, 集中承担 4 BAR decode + MSI-X 聚合 + Error 聚合, 替代当前 LwcBusHub + PcieControllerIP 分裂承担的职责。
@@ -26,7 +28,7 @@ TBD - created by archiving change cpptlm-dgpu-soc-control-hub. Update Purpose af
 - BAR0 (4KB MMIO) → `cr_master_out` → `lwc_hub` → `gmmu.cr_in`
 - BAR1 (16MB window) → `doorbell_out` → `lwc_hub` → `sdma.doorbell_in`
 - BAR2 (8GB vram aperture) → `noc_master_out` → `soc_noc` → `vram_ctrl`
-- BAR3 (隐含, per ADR-DGPU-09) → 预留
+- BAR3 (隐含) → 预留 (现行依据: `docs/designs/dgpu-driver/architecture.md` §2 BAR3+)
 
 **内部 3 类转换 adapter** (per design.md §2.4):
 - `Chub_Axi4_To_CrAdapter` (Axi4 → CrBundle, BAR0)
@@ -107,7 +109,7 @@ TBD - created by archiving change cpptlm-dgpu-soc-control-hub. Update Purpose af
 **测试迁移**:
 - `[pcie-memory]` 17 cases → 迁移到 `[pcie][bar2]` 8 + `[soc_noc][bar2]` 4 + `[chub][bar2]` 5
 
-**23 ABI 函数 0 diff** (per ADR-DGPU-08 §2.3):
+**23 ABI 函数 0 diff** (现行依据 `ADR-088` §D5 —— 跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实):
 - `cpptlm_emulator_dma_read/write` 入口不变
 - BAR2 路径内部从 PcieMemoryDevice 委托 → Chub/NoC 委托, driver 视角行为完全一致
 
@@ -190,7 +192,7 @@ TBD - created by archiving change cpptlm-dgpu-soc-control-hub. Update Purpose af
   - `[pcie-memory]` 删除 (迁移到 [pcie][bar2] + [soc_noc][bar2] + [chub][bar2])
   - `[pcie-ep-soc-bridge]` 8 cases 0 失败 (per p2-integration-unblock)
 - **AND** 新增 ≥ 52 cases (Chub 6 + Translate 5 + SDMA 3 + GMMU 3 + BAR2 4 + 4 adapter + 4 misc + 8 端口 + 4 实施)
-- **AND** frozen headers 0 diff + 23 ABI 0 变更 (per ADR-DGPU-08)
+- **AND** frozen headers 0 diff + 23 ABI 0 变更 (23 ABI 现行依据 `ADR-088` §D5；frozen headers 现行依据 `ADR-X.22` V22-20 / `ADR-X.24` V24-7)
 - **AND** `docs_sync_check.sh --strict` exit 0
 
 ---
@@ -224,4 +226,3 @@ TBD - created by archiving change cpptlm-dgpu-soc-control-hub. Update Purpose af
 - **AND** timing-mode 测试 `[dgpu_soc_timing]` 37/12024 必须 0 失败
 
 ---
-

@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change cpptlm-dgpu-d3a1-display-fb-homogenization. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: display_fb_storage_ owner 端 (DGpuBoard)
 
 DGpuBoard **SHALL** 持有 `display_fb_storage_` (类比 `vram_storage_`), 作为 Board-level backing 真源。
@@ -35,7 +37,7 @@ DGpuBoard **SHALL** 持有 `display_fb_storage_` (类比 `vram_storage_`), 作�
 
 ### Requirement: PcieDisplayDevice injected 端 (set_backing_store API)
 
-PcieDisplayDevice **SHALL** 提供 `set_backing_store(ptr, size)` API (per ADR-DGPU-10 owner/injected 两级), 接收 Board-owned backing。
+PcieDisplayDevice **SHALL** 提供 `set_backing_store(ptr, size)` API (owner/injected 两级; 现行依据 `docs/pcie/display-device-mvp.md` §v1.2), 接收 Board-owned backing。
 
 #### Scenario: set_backing_store 接收注入
 - **WHEN** `PcieDisplayDevice::set_backing_store(ptr, size)` 被调用
@@ -71,13 +73,13 @@ DGpuBoard **SHALL** 在 `init()` 期调用 `bind_display_backings()`, 类比 `bi
 #### Scenario: pcie_display 实例缺失处理
 - **WHEN** soc 缺 `pcie_display` 实例
 - **THEN** `bind_display_backings()` SHALL 输出 WARN 日志
-- **AND** SHALL **NOT** throw / abort (per ADR-DGPU-02 软失败原则)
+- **AND** SHALL **NOT** throw / abort (软失败原则; 现行依据 `docs/designs/dgpu-board/architecture.md`)
 - **AND** `display_fb_storage_` SHALL 释放 (避免泄漏)
 
 #### Scenario: backing 析构顺序
 - **WHEN** `DGpuBoard` 析构
 - **THEN** `display_fb_storage_` SHALL 在 PcieDisplayDevice 析构之后释放
-- **AND** 沿用 `vram_storage_` 析构模式 (per ADR-DGPU-02 LifecycleProtocol 5 态状态机)
+- **AND** 沿用 `vram_storage_` 析构模式 (析构顺序协议化; 现行依据 `docs/designs/dgpu-board/architecture.md`)
 
 ---
 
@@ -108,12 +110,12 @@ BAR1 mmio_read/write **SHALL** 路由到 `PcieDisplayDevice::framebuffer_data()`
 
 ### Requirement: 23 ABI 冻结 + 0 新增
 
-D3a-1 **SHALL NOT** 修改 23 ABI 签名 (per ADR-DGPU-08 §D5)。
+D3a-1 **SHALL NOT** 修改 23 ABI 签名 (现行依据 `ADR-088` §D5 —— 跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实)。
 
 #### Scenario: cpptlm_emulator.h 零 diff
 - **WHEN** D3a-1 实施完成
 - **THEN** `include/abi/cpptlm_emulator.h` SHALL 零修改 (签名级 + 二进制级)
-- **AND** `include/tlm_legacy/gpu/pcie_endpoint_ip.h` SHALL 零修改 (per ADR-DGPU-08 冻结面)
+- **AND** `include/tlm_legacy/gpu/pcie_endpoint_ip.h` SHALL 零修改 (冻结面现行依据 `ADR-X.22` V22-20 / `ADR-X.24` V24-7)
 - **AND** PcieDisplayDevice 新增 `set_backing_store()` **不**是 ABI 函数 (per ADR-088 §D5 例外条款: 内部 C++ API)
 
 #### Scenario: driver 视角闭环不破
@@ -179,4 +181,3 @@ D3a-1 实施完成后, **SHALL** 通过 docs_sync_check.sh --strict + openspec v
 - **AND** D3a-1 change SHALL 通过验证 (7 Requirements + ~14 scenarios)
 
 ---
-

@@ -2,7 +2,9 @@
 
 ## Purpose
 纠正地址翻译单元取页表的路径语义：页表取数须由该单元的专用访存客户端承接并绕开 mesh 互联，而不是借用面向板外的传输层报文类型；搬运引擎经内部互联发起请求时，其计数与路由须可被观察。
+
 ## Requirements
+
 ### Requirement: gc-gmmu-wire-format-correction (Gap I 修复, 新)
 
 `include/tlm_legacy/gpu/gmmu_tlm.hh` SHALL 将 GMMU 的 wire-format 从 `PcieTlpBundle` 切换到 `AxiMemBundle` (per §0.1 Gap 矩阵 Gap I 修复).
@@ -98,7 +100,7 @@
 
 ### Requirement: gc-frozen-surface-zero-diff (Hard Invariant)
 
-本 change SHALL 保持 23 ABI 零 diff + 5 frozen headers 零 diff (per ADR-DGPU-08 + AGENTS.md H3). 修改范围**仅限于**: GmmuTLM wire-format, SocInternalNoc route_flit 升级, DGpuBoard bind_memory_backings lambda 删除, JSON connection 调整.
+本 change SHALL 保持 23 ABI 零 diff + 5 frozen headers 零 diff (23 ABI 现行依据 `ADR-088` §D5；5 frozen headers 现行依据 `ADR-X.22` V22-20 / `ADR-X.24` V24-7 + AGENTS.md H3). 修改范围**仅限于**: GmmuTLM wire-format, SocInternalNoc route_flit 升级, DGpuBoard bind_memory_backings lambda 删除, JSON connection 调整.
 
 #### Scenario: 23 ABI 签名零变更
 
@@ -156,4 +158,3 @@ TEST_CASE("[noc][deadlock-fuzz]") {
 - `[dgpu_soc_timing]` (37 cases / 12024 assn): ✅ 保持 (timing-mode 独立)
 
 ---
-

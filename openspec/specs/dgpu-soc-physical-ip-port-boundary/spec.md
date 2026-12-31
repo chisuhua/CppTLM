@@ -2,7 +2,9 @@
 
 ## Purpose
 TBD - created by archiving change cpptlm-dgpu-soc-physical-ip-port-boundary. Update Purpose after archive.
+
 ## Requirements
+
 ### Requirement: dgpu-soc-port-typing-physical-ip-boundary
 
 SoC 内部 IP 端口类型**SHALL**按真实 dGPU 物理 IP 边界切型,不可继续使用 MVP 临时方案的"全 PcieTlpBundle"。PcieTlpBundle 只存在于 PCIe Controller ↔ 板级(host)边界。
@@ -205,7 +207,7 @@ SoC 内部 IP 端口类型**SHALL**按真实 dGPU 物理 IP 边界切型,不可�
   - `[driver_visible]` 4/40 0 失败
   - `[pcie-memory]` 17/48 0 失败
 - **AND** 新增 22 cases (6 adapter + 5 端口 + 4 E2E + 7 misc) 全过
-- **AND** frozen headers 0 diff + 23 ABI 0 变更 (per ADR-DGPU-08)
+- **AND** frozen headers 0 diff + 23 ABI 0 变更 (23 ABI 现行依据 `ADR-088` §D5；frozen headers 现行依据 `ADR-X.22` V22-20 / `ADR-X.24` V24-7)
 - **AND** `docs_sync_check.sh --strict` exit 0
 
 ---
@@ -235,4 +237,3 @@ SoC 内部 IP 端口类型**SHALL**按真实 dGPU 物理 IP 边界切型,不可�
 - **AND** timing-mode 测试 `[dgpu_soc_timing]` 37/12024 必须 0 失败
 
 ---
-

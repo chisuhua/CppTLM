@@ -311,8 +311,8 @@
       "source_change": "cpptlm-dgpu-soc-v1-architecture",
       "source_evidence": "openspec/changes/archive/2026-09-03-2027-02-09-cpptlm-dgpu-soc-v1-architecture/proposal.md",
       "requirement_titles": [
-        "单一 VRAM backing 真源(per ADR-DGPU-05 v1.4 B7)",
-        "Backing 字段命名约定(per ADR-DGPU-10)",
+        "单一 VRAM backing 真源(v1.4 B7)",
+        "Backing 字段命名约定",
         "仿真模式声明(per §1.4)",
         "BAR 布局与代码真相对齐(per §4.1)",
         "GMMU 是 Functional Translation Service(per §5)",

@@ -2,10 +2,12 @@
 
 ## Purpose
 TBD - created by archiving change cpptlm-dgpu-d3a1-display-injection-refactor. Update Purpose after archive.
-## Requirements
-### Requirement: PcieDisplayDevice non-owning + injected (per ADR-DGPU-10)
 
-PcieDisplayDevice **SHALL** 不持有任何 backing storage,改通过 `set_backing_view(ptr, size)` 注入 raw pointer 视图。
+## Requirements
+
+### Requirement: PcieDisplayDevice non-owning + injected
+
+PcieDisplayDevice **SHALL** 不持有任何 backing storage,改通过 `set_backing_view(ptr, size)` 注入 raw pointer 视图 (现行依据: `docs/pcie/display-device-mvp.md` §v1.2)。
 
 #### Scenario: 删除自有 framebuffer_ 字段
 - **WHEN** PcieDisplayDevice 头文件 `pcie_display_device.hh` 检查
@@ -74,7 +76,7 @@ PcieEndpointIP `display_device_` **SHALL** 由 `unique_ptr` 改为 raw ptr + 新
 
 ### Requirement: DGpuBoard bind_display_backings 镜像 bind_memory_backings
 
-DGpuBoard **SHALL** 新增 `display_fb_storage_` 字段 + `bind_display_backings()` 方法,镜像 `vram_storage_` + `bind_memory_backings()` (per ADR-DGPU-10 owner 端)。
+DGpuBoard **SHALL** 新增 `display_fb_storage_` 字段 + `bind_display_backings()` 方法,镜像 `vram_storage_` + `bind_memory_backings()` (owner 端规范; 现行依据 `docs/pcie/display-device-mvp.md` §v1.2)。
 
 #### Scenario: display_fb_storage_ owner 端
 - **WHEN** DGpuBoard 头文件检查
@@ -106,14 +108,14 @@ DGpuBoard **SHALL** 新增 `display_fb_storage_` 字段 + `bind_display_backings
 
 #### Scenario: 重入 guard(精确语义)
 - **WHEN** `DGpuBoard::init()` 二次调用(shutdown→init cycle)
-- **THEN** `bind_display_backings()` SHALL: `display_fb_storage_` 的 make_unique **加** guard(`if (!display_fb_storage_) { allocate }`, cc:693), 但 `set_backing_view()` + `set_display_device()` **每次 init 都执行** *(因 shutdown→init 后 soc_ 重建, value 对象的 backing_view_ 字段回到 nullptr, 需重新注入; cc:679-681 P1.1 修复注释)*
+- **THEN** `bind_display_backings()` SHALL: `display_fb_storage_` 的 make_unique **加** guard(`if (!display_fb_storage_) { allocate }`, cc:693), 但 `set_backing_view()` + `set_display_device()` **每次 init 都执行** *(因 shutdown→init 后 soc_ 重建, value 对象的 backing_view_ 字段回到 nullptr, 需重新注入; cc:679-681 修复注释)*
 - **NOT** 用整函数级 `if (display_fb_storage_) return;` 提前退出 *(会导致 soc_ 重建后留下 dangling 未注入 device)*
 
 ---
 
 ### Requirement: 23 ABI 冻结 + 0 新增
 
-D3a-2 **SHALL NOT** 修改 23 ABI 签名 (per ADR-DGPU-08 §D5)。
+D3a-2 **SHALL NOT** 修改 23 ABI 签名 (现行依据 `ADR-088` §D5 —— 跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实)。
 
 #### Scenario: cpptlm_emulator.h 零 diff
 - **WHEN** D3a-2 实施完成
@@ -168,7 +170,7 @@ D3a-2 **SHALL** 新增 `display_device_injection_` 测试家族,覆盖 owner/inj
   - `set_backing_view(uint8_t*, uint64_t) noexcept`
   - `has_backing_view() const noexcept → bool`
   - `backing_size() const noexcept → uint64_t` *(API 名是 `backing_size()`, 不是 `backing_view_size()` — 后者是私有字段名)*
-- **AND** 编译期保证对称性(per ADR-DGPU-10 §2.2 + §3 Inv-2)
+- **AND** 编译期保证对称性(镜像 `set_backing_view` / `has_backing_view` / `backing_size` 三 API 签名; 现行依据 `docs/pcie/display-device-mvp.md` §v1.2)
 
 ---
 
@@ -191,4 +193,3 @@ D3a-2 实施完成后, **SHALL** 通过 docs_sync_check.sh --strict + openspec v
 - **AND** D3a-1 不阻塞 KPI(归档后离开 openspec/changes/)
 
 ---
-

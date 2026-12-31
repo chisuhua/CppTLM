@@ -5,9 +5,9 @@
 
 ## Requirements
 
-### Requirement: 单一 VRAM backing 真源(per ADR-DGPU-05 v1.4 B7)
+### Requirement: 单一 VRAM backing 真源(v1.4 B7)
 
-`DGpuBoard` SHALL be SoC 全部访存的唯一 backing owner,其他组件通过 raw pointer 注入访问,**不持有分配权**。
+`DGpuBoard` SHALL be SoC 全部访存的唯一 backing owner,其他组件通过 raw pointer 注入访问,**不持有分配权** (现行依据: `docs/pcie/driver-visible-minimal-soc.md` §3.1)。
 
 #### Scenario: backing 注入 5 消费者共享
 - **GIVEN** `DGpuBoard::vram_storage_` 已分配 (8GB default-init, Linux lazy commit)
@@ -16,14 +16,14 @@
 - **AND** 全部指向同一地址 (`assert(all_pointers_equal)`)
 - **AND** 任何消费者对 backing 的写入立即对其他消费者可见 (天然 coherence)
 
-### Requirement: Backing 字段命名约定(per ADR-DGPU-10)
+### Requirement: Backing 字段命名约定
 
 三类后缀语义严格分离。模块 SHALL NOT 违反命名约定,否则不通过代码审查。
 
 #### Scenario: owner 后缀唯一性
 - **GIVEN** SoC 内任意模块声明 backing 字段
 - **WHEN** 字段名以 `_storage_` 结尾
-- **THEN** 该模块必须是 `DGpuBoard`(per ADR-DGPU-10 §3 Inv-1)
+- **THEN** 该模块必须是 `DGpuBoard`(owner/injected 两级命名约定; 现行依据 `docs/pcie/display-device-mvp.md` §v1.2)
 - **AND** 类型必须是 RAII 容器 (`std::vector<uint8_t>` / `std::unique_ptr<uint8_t[]>`)
 - **AND** 该字段在所有其他模块 **0 匹配**(`grep -rn '_storage_' include/ src/ test/ | grep -v 'dgpu_board_shell\|vram_storage_'` 必须空)
 
@@ -53,7 +53,7 @@ Minimal SoC v1.0 SHALL be **Functional Mode (LT, zero-delay)**,5 条简化是设
 
 ### Requirement: BAR 布局与代码真相对齐(per §4.1)
 
-`kBar1DoorbellOffset = 0x10010000ULL` SHALL be hardcoded 常量(7 阶段 PCIe EP 共识)。该偏移是**测试专用合成偏移** —— doorbell 路由**不依赖** `pcie_ep.params.bar_sizes[1]` 的大小(BAR1 实窗为 16MB 时同样命中);⛔ 本仓**不**设置"实窗大小"类约束(依据 per `ADR-DGPU-09 §2.2.2`)。
+`kBar1DoorbellOffset = 0x10010000ULL` SHALL be hardcoded 常量(7 阶段 PCIe EP 共识)。该偏移是**测试专用合成偏移** —— doorbell 路由**不依赖** `pcie_ep.params.bar_sizes[1]` 的大小(BAR1 实窗为 16MB 时同样命中);⛔ 本仓**不**设置"实窗大小"类约束(依据 `docs/designs/dgpu-soc/d3-evolution-roadmap.md` 的 doorbell 议题结论)。
 
 #### Scenario: doorbell 配置命中
 - **GIVEN** `pcie_ep.params.bar_sizes[1] = 268435464` (256MB+64KB+8 字节)
@@ -99,14 +99,14 @@ SDMA H2D 完整路径 SHALL 走 functional-mode memcpy,**不**经 MemoryTLM::tic
 - **GIVEN** architecture.md 顶部 ## 关联 OpenSpec changes 段
 - **WHEN** 用户打开任一关联 change 路径
 - **THEN** 必须能跳转到对应 proposal.md / design.md
-- **AND** architecture.md 必须引用 ADR-DGPU-05/06/07/10(配套 ADR 列表)
+- **AND** architecture.md 必须引用现行依据文档(配套列表 = `docs/pcie/driver-visible-minimal-soc.md` + `docs/designs/dgpu-soc/architecture.md` §2.4 等;原引 4 份未签发提案已归档、不承载决策效力)
 
-### Requirement: doorbell 合成偏移是已裁定的现状(per ADR-DGPU-09 §2.2.2 + d3-evolution-roadmap)
+### Requirement: doorbell 合成偏移是已裁定的现状(per d3-evolution-roadmap)
 
-doorbell 使用**测试专用合成偏移** (`kBar1DoorbellOffset = 0x10010000`) SHALL 被视为**已裁定的现状**,而非待修缺陷 —— 依据 `ADR-DGPU-09 §2.2.2`(「测试专用合成偏移;不依赖 BAR1 实窗大小;**不修**」)+ `docs/designs/dgpu-soc/d3-evolution-roadmap.md` 的 doorbell 议题结论(「维持现状,不修」)。⛔ 本仓**不**维护「配置大小 vs 代码常量」类对账条款。
+doorbell 使用**测试专用合成偏移** (`kBar1DoorbellOffset = 0x10010000`) SHALL 被视为**已裁定的现状**,而非待修缺陷 —— 依据 `docs/designs/dgpu-soc/d3-evolution-roadmap.md` 的 doorbell 议题结论(「测试专用合成偏移;不依赖 BAR1 实窗大小;**不修**」/「维持现状,不修」)。⛔ 本仓**不**维护「配置大小 vs 代码常量」类对账条款。
 
 #### Scenario: 风险追踪
-- **GIVEN** 合成偏移与 BAR1 实窗大小**无关**(per `ADR-DGPU-09 §2.2.2`「不依赖 BAR1 实窗大小」+ d3-roadmap「维持现状,不修」)
+- **GIVEN** 合成偏移与 BAR1 实窗大小**无关**(per d3-roadmap「不依赖 BAR1 实窗大小」「维持现状,不修」)
 - **WHEN** 复核本 Requirement
 - **THEN** 该偏移作为**已裁定的现状**被承认,⛔ **不**列为待修缺陷
 - **AND** ⛔ 本仓**不**维护「配置大小 vs 代码常量」类对账条款
@@ -121,7 +121,7 @@ doorbell 使用**测试专用合成偏移** (`kBar1DoorbellOffset = 0x10010000`)
 - **GIVEN** 后续**真 driver 集成**时 doorbell **物理地址 ≠ 0x10010000**(合成偏移不再是可用的替代地址)
 - **WHEN** 复核本 Requirement
 - **THEN** 必须回头修订本 Requirement(⛔ 不得沿用「维持现状」措辞)
-- **AND** 修订须走 ADR `## Status Update` 流程(per `ADR-DGPU-09 §2.2.2`)
+- **AND** 修订须走 ADR `## Status Update` 流程(per d3-evolution-roadmap doorbell 议题结论)
 
 #### Scenario: 复活条件(可机判触发带 · 数值比较)
 - **GIVEN** 任一含 SoC 的配置出现 `pcie_ep.params.bar_sizes[1] >= 268435464`(= 256MB+64KB)⇒ 合成偏移将落入 BAR1 实窗内 ⇒「测试专用偏移」的前提失效

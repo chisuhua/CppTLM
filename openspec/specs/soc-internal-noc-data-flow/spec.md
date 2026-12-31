@@ -2,7 +2,9 @@
 
 ## Purpose
 在内部互联骨架之上把实际数据流接通并使其可观测：经内部网络的搬运须留下可统计的报文痕迹，数据流所及的目标端须经适配器转换到内部类型，请求与响应的区分由流类别字段承载而不另造报文类型。
+
 ## Requirements
+
 ### Requirement: e1-datanoc-scope (v1.1 新增)
 
 E.1 SHALL 仅承载 **DataNoC** (SDMA bulk DMA 路径), 显式排除 PT_BASE / doorbell / page walk 流量。
@@ -245,7 +247,7 @@ E.1 SHALL 仅承载 **DataNoC** (SDMA bulk DMA 路径), 显式排除 PT_BASE / d
 
 - **WHEN** `git diff cpptlm_emulator.h pcie_endpoint_tlm.h pcie_display_device.hh pcie_bundles_tlm.hh` 跑
 - **THEN** 0 行 diff
-- **NOTE**: per ADR-DGPU-08 freeze policy, 强制锁
+- **NOTE**: 23 ABI 现行依据 `ADR-088` §D5; frozen headers 现行依据 `ADR-X.22` V22-20 / `ADR-X.24` V24-7, 强制锁
 
 #### Scenario: DataNoC 删除项确认 (v1.1 新增, per AC-E1-1.6 + AC-E1-6.2 + AC-E1-6.3)
 
@@ -268,4 +270,3 @@ E.1 SHALL 仅承载 **DataNoC** (SDMA bulk DMA 路径), 显式排除 PT_BASE / d
 - **NOTE**: 新 E.1 design doc 路径在 AGENTS.md / architecture.md 引用
 
 ---
-

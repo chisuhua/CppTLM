@@ -2,7 +2,9 @@
 
 ## Purpose
 宿主侧 PCIe 测试夹具的宿主验证口径：测试基础设施、功能级复位与可调整尺寸地址空间三项能力，须在宿主进程内被端到端用例覆盖，而不是各自单测通过即可。
+
 ## Requirements
+
 ### Requirement: pcie-host-test-infrastructure
 
 `HostPcieTestStub` SHALL be a new class in `include/tlm_legacy/pcie/host_pcie_test_stub.hh` providing in-process host-side PCIe TLP traffic generation + error injection + state trigger, **不依赖 UsrLinuxEmu 跨仓 driver** (per 用户决策 2026-10-09).
@@ -60,7 +62,7 @@ HostPcieTestStub(DGpuBoard* board, const std::string& config_path);
 - **GIVEN** `DGpuBoard* board` init via `cpptlm_emulator_create("configs/dgpu_soc_v2_realip_p2.json")`
 - **WHEN** `HostPcieTestStub(board, config).trigger_flr()` 调 (per X1 G3)
 - **THEN** `board->trigger_flr()` → `PcieEndpointIP::flr_pf()` → `pool_.flr_pf()` 自动调
-- **AND** **0 调用 23 ABI** (per CRITICAL C2: ADR-DGPU-08 §2.3 0 新增约束)
+- **AND** **0 调用 23 ABI** (per CRITICAL C2: 0 新增 ABI 约束 —— 现行依据 `ADR-088` §D5（跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实）)
 - **AND** **不重建 DGpuBoard::eq_** (per Step 0 P0 SIGSEGV fix, commit `4d35faee`)
 - **AND** **0 新增 ABI 头文件** (`find include/abi/cpptlm_emulator_flr.h` = 0 匹配)
 
@@ -71,7 +73,7 @@ HostPcieTestStub(DGpuBoard* board, const std::string& config_path);
 - **THEN** host 读 BAR0/BAR1/BAR2 寄存器全部归零 (per state reset)
 - **AND** host 读 config space **Device Control Register offset 0x08** bit 15 = 1 during reset
 - **AND** host 读 MSI-X PBA 表全部清零 (**v1.1 修 v1.0 spec 矛盾**)
-- **AND** 4 internal `routing_enabled_*_` flag 0 触动 (per ADR-DGPU-10 + C.4 REVISED)
+- **AND** 4 internal `routing_enabled_*_` flag 0 触动 (防劫持屏障; 现行依据 `docs/pcie/driver-visible-minimal-soc.md` §2.2 + C.4 REVISED)
 
 ---
 
@@ -110,7 +112,7 @@ HostPcieTestStub(DGpuBoard* board, const std::string& config_path);
 - **GIVEN** `DGpuBoard* board` init via `cpptlm_emulator_create("configs/dgpu_soc_v2_realip_p2.json")`
 - **WHEN** `HostPcieTestStub(board, config).trigger_resize_bar(2, 0x100000000ULL)` (uint64) 调 (per X1 G4)
 - **THEN** `board->resize_bar(2, 0x100000000)` → `PcieEndpointIP::handle_resize_bar(2, 4GB)` → `ResizableBarRuntime::commit()` 自动调
-- **AND** **0 调用 23 ABI** (per CRITICAL C2: ADR-DGPU-08 §2.3 0 新增约束)
+- **AND** **0 调用 23 ABI** (per CRITICAL C2: 0 新增 ABI 约束 —— 现行依据 `ADR-088` §D5（跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实）)
 - **AND** config space 0x18 寄存器重写（64-bit encoding: low=0, high=1）
 - **AND** **0 新增 ABI 头文件** (`find include/abi/cpptlm_emulator_resizable_bar.h` = 0 匹配)
 
@@ -125,7 +127,6 @@ HostPcieTestStub(DGpuBoard* board, const std::string& config_path);
 - **AND** host 写 BAR2 offset 0x40000000 (1GB) 命中 VRAM (4GB 范围内)
 - **AND** host 写 BAR2 offset 0x200000000 (8GB) 触发 out-of-range (4GB 范围外)
 - **AND** DGpuBoard routing verdict 与 new_size 一致 (per Change C Strangler gate)
-- **AND** 4 internal `routing_enabled_*_` flag 0 触动 (per ADR-DGPU-10 + C.4 REVISED)
+- **AND** 4 internal `routing_enabled_*_` flag 0 触动 (防劫持屏障; 现行依据 `docs/pcie/driver-visible-minimal-soc.md` §2.2 + C.4 REVISED)
 
 ---
-

@@ -217,7 +217,7 @@
 
 - **GIVEN** `git diff HEAD -- include/abi/` 检查
 - **THEN** output 为空
-- **NOTE**: per ADR-DGPU-08 §D5 + AGENTS.md H3
+- **NOTE**: 现行依据 `ADR-088` §D5（跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实）+ AGENTS.md H3
 
 #### Scenario: 5 frozen headers 仅新增 API (per H-B5 + H-B8)
 

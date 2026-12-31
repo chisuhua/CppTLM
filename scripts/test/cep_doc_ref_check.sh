@@ -273,6 +273,7 @@ VIRTUAL_PATHS=(
   "include/tlm/cep/litmus_falsifier.hh"          # 已改名 ⇒ include/tlm_legacy/cep/compound_graph_falsifier.hh（历史引述）
   "include/tlm/cep/null_protocol_engine.hh"      # ADR-CEP-07 决策 4 草图的落点路径（实现落 protocol_engine_base.hh）
   "include/tlm/cep/ssps.json"                    # 已迁出 ⇒ configs/cep/{std,user}/（Entry #566 物理删除）
+  "openspec/changes/cpptlm-adr-ref-convergence-spec"  # change **已归档**(2027-01-01,✅ 已完成归档语义 · delta 合并进 15 份 main spec;归档名 `2027-01-01-cpptlm-adr-ref-convergence-spec`)⇒ 台账历史 Entry 的归档前路径引用
 )
 
 is_virtual_path() {

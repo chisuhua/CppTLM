@@ -94,7 +94,7 @@ CEP SHALL 将 **`ADR-CEP-05` 的 Stub Cache Core 定义**(6 接口 / 5 态状态
 #### Scenario: stub SHALL **NOT** 注册 23 ABI 且 SHALL **NOT** 进 `ModuleFactory`
 
 - **WHEN** 检查 stub 的集成面
-- **THEN** SHALL **不**新增任何 `include/abi/` 下的 ABI 函数(per `ADR-DGPU-08` 的 23 ABI 冻结)
+- **THEN** SHALL **不**新增任何 `include/abi/` 下的 ABI 函数(23 ABI 冻结；现行依据 `ADR-088` §D5 —— 跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实)
 - **AND** SHALL **不**经 `ModuleFactory::registerObject` / `registerModule` 注册(stub 是 **testbench 定位**的组件,由测试夹具装配)
 - **AND** SHALL **不**改动任何 frozen header
 

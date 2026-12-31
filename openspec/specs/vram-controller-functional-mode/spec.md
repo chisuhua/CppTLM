@@ -2,6 +2,7 @@
 
 ## Purpose
 让显存控制器在功能形态下真正参与数据路径：模式切换须可被配置显式声明，切回旧行为时须保持向后兼容，使该组件不再只是存在却未接入。
+
 ## Requirements
 
 ### Requirement: vc-functional-mode-data-path (新)
@@ -151,7 +152,7 @@ TEST_CASE("[vram_controller][functional] functional-mode path", "[vram_controlle
 
 - **GIVEN** `git diff HEAD -- include/abi/` 检查
 - **THEN** output 为空
-- **NOTE**: per ADR-DGPU-08 §D5 + AGENTS.md H3 不动约束; VramController 配置在 abi 层**之后** (DGpuBoard level)
+- **NOTE**: 现行依据 `ADR-088` §D5（跨仓 Hub 仓 · 本仓无正文，须经 Hub 核实）+ AGENTS.md H3 不动约束; VramController 配置在 abi 层**之后** (DGpuBoard level)
 
 ---
 
