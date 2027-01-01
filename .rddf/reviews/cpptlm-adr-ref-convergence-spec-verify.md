@@ -92,3 +92,31 @@
 - **AC-5 / AC-6 / AC-7 仍为 archive 后阶段（未取证）**：本轮只做只读预检（模拟合并后 grep = 2，等同已登记残余；AC-6 需 archive 后 T-2.2 同步 attribution json 314/315；AC-7 预检 5 闸中 4 绿 + registry baseline 已修复为绿）。
 - 本地验收额外门仍不满足：`tasks.md` 5/11（T-2.x / T-3.x 未勾）⇒ 整体 verdict **仍不判 PASS**；**允许推进 archive**（T-2.1），archive 后须复验 AC-5/6/7 并勾选 tasks。
 - 已用轮次：2。下一轮只验：archive 后的 AC-5（grep=2）/ AC-6（14/14，含 attribution 同步）/ AC-7（5 闸全绿）。
+
+---
+
+# 第 3 轮复验（AC-5 / AC-6 / AC-7 归档后实测 · 2027-01-01 · HEAD `19f7e3c8`）
+
+> 归档：`openspec archive` → `openspec/changes/archive/2027-01-01-cpptlm-adr-ref-convergence-spec/`（merge commit `abe28dec`；`openspec list --json` ⇒ `changes: []` 0 active）
+> tasks：**10/10 本 change 在范围内任务已勾**（T-1×5 + T-2×5）；T-3.1 / T-3.2 为 Out of Scope 另案、保持未勾。
+
+## 逐条判定（AC-5/6/7）
+
+| AC | 判定 | 实测证据 |
+|---|---|---|
+| AC-5 禁词命中 2（已登记残余） | **PASS** | `grep -rnE 'ADR-DGPU-(0[1-9]|10)|ADR-X\.12' openspec/specs/` → **2 命中**，逐条 = 已登记残余：`openspec/specs/driver-visible-minimal-soc/spec.md:406`（Status Update 行 `per ADR-DGPU-10`）+ `openspec/specs/tlm-unit-kernel/spec.md:9`（前言 `ADR-DGPU-08`）；其余原 37 处已消除（39→2） |
+| AC-6 purpose 闸 14/14 | **PASS** | `python3 scripts/test/cep_spec_purpose_batch3_check.py` → **通过 14/14**（rc=0）；`test/spec_purpose_batch3_attribution.json:314/315` 已同步为新标题（`单一 VRAM backing 真源(v1.4 B7)` / `Backing 字段命名约定`） |
+| AC-7 5 闸全绿 | **PASS** | `cep_registry_baseline_check.py` rc=0 · `rddf_stage_gate.sh` rc=0 · `docs_sync_check.sh --strict` rc=0 · `cep_doc_ref_check.sh --strict` rc=0 · `docs_adr_index_check.sh` rc=0 |
+
+## 归档后一致性复核
+
+- RENAMED 4 标题已落到 main spec（`PcieDisplayDevice non-owning + injected` @ `display-device-injection-refactor:8` · `单一 VRAM backing 真源(v1.4 B7)` @ `minimal-dgpu-soc-architecture:8` · `Backing 字段命名约定` @ `minimal-dgpu-soc-architecture:19` · `doorbell 合成偏移是已裁定的现状(per d3-evolution-roadmap)` @ `minimal-dgpu-soc-architecture:104`）；旧标题残留在 main spec = **0**。
+- AC-1（`openspec validate <change> --strict`）已于第 1/2 轮（archive 前）取证 PASS；归档后 change 目录已移入 archive，`--strict` 针对 archived change 不再适用。
+- AC-2/AC-3/AC-4/AC-8 与第 2 轮一致（delta/覆盖/零语义扩展/main spec 零前改/处置 TSV 1:1），archive 应用（28 modified + 4 renamed，无 error）未引入偏离。
+- 遗留清扫：`git status` 仅余 verifier 角色切换状态文件（`.rddf/state/{role.json,role-claims.json}`）；无 TODO/临时日志残留。
+
+## 第 3 轮判定
+
+- **AC-1 ~ AC-8 全项 PASS**（AC-5 按修订口径 = 2 已登记残余；AC-6/AC-7 归档后实测通过）。
+- 本地验收额外门：本 change 范围内 tasks **10/10 已勾**；T-3.1/T-3.2 为 Out of Scope 另案（非本 change 未完成项）。
+- **总判定：PASS**（已用轮次 3；0 failed AC）。
